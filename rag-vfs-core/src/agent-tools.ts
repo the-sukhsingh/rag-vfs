@@ -3,9 +3,9 @@
  * Binds VFS and VectorStore primitives into executable agent tools
  */
 
-import { VirtualFileSystem } from './vfs.ts';
-import { VectorStore } from './vector-store.ts';
-import { VerificationHarness } from './verification.ts';
+import { VirtualFileSystem } from './vfs';
+import { VectorStore } from './vector-store';
+import { VerificationHarness } from './verification';
 
 export interface VFSToolContext {
   vfs: VirtualFileSystem;
@@ -126,3 +126,4 @@ export function createAgentToolHandlers(ctx: VFSToolContext) {
     },
   };
 }
+

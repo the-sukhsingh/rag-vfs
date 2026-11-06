@@ -3,7 +3,7 @@
  * Hybrid Local (ONNX/@xenova) & Cloud (Gemini/OpenAI) Vector Embeddings
  */
 
-import type { EmbeddingProvider } from './types.ts';
+import type { EmbeddingProvider } from './types';
 
 /**
  * Calculates cosine similarity between two numeric vectors
@@ -94,7 +94,9 @@ export class XenovaEmbeddingProvider implements EmbeddingProvider {
   private async getPipeline() {
     if (!this.pipelineInstance) {
       try {
-        const { pipeline } = await import('@xenova/transformers');
+        // Dynamic runtime import without webpack static bundling failure
+        const importModule = new Function('m', 'return import(m)');
+        const { pipeline } = await importModule('@xenova/transformers');
         this.pipelineInstance = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
       } catch {
         return null;
@@ -171,3 +173,4 @@ export function createEmbeddingProvider(): EmbeddingProvider {
   }
   return new XenovaEmbeddingProvider();
 }
+

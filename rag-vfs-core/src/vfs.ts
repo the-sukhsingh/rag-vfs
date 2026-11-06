@@ -13,7 +13,7 @@ import type {
   GrepMatch,
   CatResult,
   StatResult,
-} from './types.ts';
+} from './types';
 
 export class VirtualFileSystem {
   private root: VirtualDirectory;
@@ -389,3 +389,4 @@ export class VirtualFileSystem {
     return current;
   }
 }
+

@@ -3,13 +3,13 @@
  * Anti-hallucination guardrail cross-referencing agent-claimed citations against mounted VFS
  */
 
-import { VirtualFileSystem } from './vfs.ts';
+import { VirtualFileSystem } from './vfs';
 import type {
   Citation,
   CitationVerification,
   VerificationReport,
   VerificationState,
-} from './types.ts';
+} from './types';
 
 export class VerificationHarness {
   /**

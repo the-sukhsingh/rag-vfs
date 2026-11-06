@@ -3,10 +3,10 @@
  * Validates VFS, VectorStore, and Two-Pass Auto-Correction Verification Harness
  */
 
-import { VirtualFileSystem } from '../vfs.ts';
-import { VectorStore } from '../vector-store.ts';
-import { VerificationHarness } from '../verification.ts';
-import { DeterministicLocalEmbeddingProvider } from '../embeddings.ts';
+import { VirtualFileSystem } from '../vfs';
+import { VectorStore } from '../vector-store';
+import { VerificationHarness } from '../verification';
+import { DeterministicLocalEmbeddingProvider } from '../embeddings';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -112,7 +112,7 @@ async function runTests() {
 
   // 4. Agent Tools Binding Test
   console.log('🔹 Test 4: Agent Tools Binding (VFS + RAG Tool Handlers)');
-  const { createAgentToolHandlers } = await import('../agent-tools.ts');
+  const { createAgentToolHandlers } = await import('../agent-tools');
   const tools = createAgentToolHandlers({ vfs, vectorStore });
 
   const lsResult = await tools.vfs_ls({ path: '/src' });

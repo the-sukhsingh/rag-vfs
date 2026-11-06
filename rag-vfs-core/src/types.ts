@@ -129,3 +129,4 @@ export interface VerificationReport {
   score: number; // 0 to 100%
   allVerified: boolean;
 }
+
