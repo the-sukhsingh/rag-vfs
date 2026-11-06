@@ -37,3 +37,4 @@ export interface ProjectEvaluation {
   toolCalls: ToolCallLog[];
   executiveSummary: string;
 }
+

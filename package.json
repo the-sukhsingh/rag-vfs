@@ -13,3 +13,4 @@
     "dev:chatbot": "npm --workspace=embeddable-chatbot run dev"
   }
 }
+

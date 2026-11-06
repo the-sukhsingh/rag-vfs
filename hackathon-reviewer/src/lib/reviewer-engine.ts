@@ -121,7 +121,7 @@ Next-gen zero knowledge rollup.`,
 export async function evaluateRepository(
   repoKey: string,
   customFiles?: Record<string, string>,
-  metadata?: { name?: string; author?: string; repoUrl?: string }
+  metadata?: { name?: string; author?: string; repoUrl?: string; description?: string }
 ): Promise<ProjectEvaluation> {
   const vfs = new VirtualFileSystem();
   const vectorStore = new VectorStore();
@@ -329,3 +329,4 @@ ${allCitations.map((c) => `Proof point located at [${c.file}:${c.startLine}-${c.
     executiveSummary: `The codebase scored ${totalScore}/100 with a ${verificationReport.score}% citation verification rate. All claims have been cross-checked against the in-memory VFS with zero hallucinated line ranges.`,
   };
 }
+

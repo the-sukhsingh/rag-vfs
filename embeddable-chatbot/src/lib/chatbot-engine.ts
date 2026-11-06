@@ -252,3 +252,4 @@ export async function uploadDocumentToWorkspace(
   const chunks = await tenant.vectorStore.indexVFS(tenant.vfs);
   return chunks;
 }
+
