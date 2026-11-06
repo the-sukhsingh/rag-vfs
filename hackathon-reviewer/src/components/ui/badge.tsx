@@ -3,23 +3,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-zinc-400 focus:ring-offset-2",
+  "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
         default:
-          "border-transparent bg-zinc-800 text-zinc-100 hover:bg-zinc-700",
+          "border-transparent bg-primary text-primary-foreground shadow-sm hover:bg-primary/80",
         secondary:
-          "border-zinc-700/60 bg-zinc-900/80 text-zinc-300",
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
-          "border-rose-800/60 bg-rose-950/60 text-rose-300",
-        outline: "text-zinc-300 border-zinc-700",
+          "border-destructive/20 bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-rose-300",
+        outline: "text-foreground border-border/80",
         success:
-          "border-emerald-800/60 bg-emerald-950/60 text-emerald-300",
+          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
         warning:
-          "border-amber-800/60 bg-amber-950/60 text-amber-300",
+          "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400",
         indigo:
-          "border-indigo-800/60 bg-indigo-950/60 text-indigo-300",
+          "border-indigo-500/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
       },
     },
     defaultVariants: {
@@ -39,4 +39,3 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
-
