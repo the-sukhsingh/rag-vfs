@@ -279,30 +279,40 @@ const INITIAL_EVALUATIONS: ProjectEvaluation[] = [
   },
 ];
 
-let evaluationsStore: ProjectEvaluation[] = [...INITIAL_EVALUATIONS];
+// Global singleton store for Next.js multi-bundle & dev persistence
+const globalForEvaluations = globalThis as unknown as {
+  __evaluationsStore?: ProjectEvaluation[];
+};
+
+if (!globalForEvaluations.__evaluationsStore) {
+  globalForEvaluations.__evaluationsStore = [...INITIAL_EVALUATIONS];
+}
+
+const getStore = (): ProjectEvaluation[] => globalForEvaluations.__evaluationsStore!;
 
 export async function getAllEvaluations(): Promise<ProjectEvaluation[]> {
-  return [...evaluationsStore].sort((a, b) => b.totalScore - a.totalScore);
+  return [...getStore()].sort((a, b) => b.totalScore - a.totalScore);
 }
 
 export async function getEvaluationById(id: string): Promise<ProjectEvaluation | undefined> {
-  return evaluationsStore.find((e) => e.id.toLowerCase() === id.toLowerCase());
+  return getStore().find((e) => e.id.toLowerCase() === id.toLowerCase());
 }
 
 export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<ProjectEvaluation> {
-  const existingIdx = evaluationsStore.findIndex(
+  const store = getStore();
+  const existingIdx = store.findIndex(
     (e) => e.id.toLowerCase() === evaluation.id.toLowerCase()
   );
 
   if (existingIdx >= 0) {
-    evaluationsStore[existingIdx] = evaluation;
+    store[existingIdx] = evaluation;
   } else {
-    evaluationsStore.push(evaluation);
+    store.push(evaluation);
   }
 
   // Recalculate ranks dynamically
-  evaluationsStore.sort((a, b) => b.totalScore - a.totalScore);
-  evaluationsStore.forEach((p, idx) => {
+  store.sort((a, b) => b.totalScore - a.totalScore);
+  store.forEach((p, idx) => {
     p.rank = idx + 1;
   });
 

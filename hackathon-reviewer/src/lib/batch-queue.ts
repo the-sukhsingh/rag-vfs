@@ -320,5 +320,10 @@ app.listen(3000, () => console.log('Starter service listening on 3000'));`,
   };
 }
 
-export const batchQueue = new BatchQueueManager();
+const globalForQueue = globalThis as unknown as {
+  __batchQueue?: BatchQueueManager;
+};
+
+export const batchQueue =
+  globalForQueue.__batchQueue || (globalForQueue.__batchQueue = new BatchQueueManager());
 
