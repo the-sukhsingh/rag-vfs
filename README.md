@@ -97,3 +97,4 @@ npm run dev:chatbot
 
 * **Skeleton Crew**: Contains the reusable core foundation package (`rag-vfs-core`) powering two distinct production applications (`hackathon-reviewer` and `embeddable-chatbot`).
 * **Zero Hallucination Guarantee**: Every point awarded and every bot statement is backed by verifiable line ranges directly verified against the in-memory VFS.
+

@@ -56,12 +56,13 @@ export async function runGrandFinalEvaluation(
 
   // 2. Authentication Analysis
   const authGrep = await tools.vfs_grep({ pattern: 'jwt|bcrypt|cookie|token|refresh|verifyAccessToken', ignoreCase: true });
-  logCall('vfs_grep', { pattern: 'jwt|bcrypt|cookie|token' }, `Found ${authGrep.totalMatches} auth-related lines in ${authGrep.filesMatched} files.`);
+  logCall('vfs_grep', { pattern: 'jwt|bcrypt|cookie|token' }, `Found ${authGrep.totalMatches ?? 0} auth-related lines in ${authGrep.filesMatched ?? 0} files.`);
 
   const hasDualJwt = authGrep.matches?.some((m) => m.content.includes('refresh') || m.content.includes('type: "refresh"'));
   const hasHttpOnly = authGrep.matches?.some((m) => m.content.toLowerCase().includes('httponly'));
   const hasBcrypt = authGrep.matches?.some((m) => m.content.includes('bcrypt'));
-  const hasZod = (await tools.vfs_grep({ pattern: 'zod|z.object', ignoreCase: true })).totalMatches > 0;
+  const zodGrep = await tools.vfs_grep({ pattern: 'zod|z.object', ignoreCase: true });
+  const hasZod = (zodGrep?.totalMatches ?? 0) > 0;
 
   let authScore = 5;
   if (hasBcrypt) authScore += 1;
@@ -79,7 +80,7 @@ export async function runGrandFinalEvaluation(
         file: authFile.path.replace(/^\//, ''),
         startLine: cat.startLine!,
         endLine: cat.endLine!,
-        snippet: cat.content.slice(0, 300),
+        snippet: (cat.content || '').slice(0, 300),
         verified: true,
       });
     }
@@ -87,7 +88,7 @@ export async function runGrandFinalEvaluation(
 
   // 3. Protected Route Handling Analysis
   const routeGrep = await tools.vfs_grep({ pattern: 'requireAuth|authenticate|Bearer|router\\.|routes', ignoreCase: true });
-  logCall('vfs_grep', { pattern: 'requireAuth|authenticate|Bearer' }, `Located ${routeGrep.totalMatches} route protection markers.`);
+  logCall('vfs_grep', { pattern: 'requireAuth|authenticate|Bearer' }, `Located ${routeGrep.totalMatches ?? 0} route protection markers.`);
 
   const hasRequireAuth = routeGrep.matches?.some((m) => m.content.includes('requireAuth') || m.content.includes('authenticate'));
   let routeScore = 6;
@@ -101,7 +102,7 @@ export async function runGrandFinalEvaluation(
         file: routeFile.path.replace(/^\//, ''),
         startLine: cat.startLine!,
         endLine: cat.endLine!,
-        snippet: cat.content.slice(0, 300),
+        snippet: (cat.content || '').slice(0, 300),
         verified: true,
       });
     }
@@ -109,7 +110,7 @@ export async function runGrandFinalEvaluation(
 
   // 4. Booking / Core Domain Logic Analysis
   const logicGrep = await tools.vfs_grep({ pattern: 'transaction|update|isBooked|seatId|movieId|lock', ignoreCase: true });
-  logCall('vfs_grep', { pattern: 'transaction|update|isBooked' }, `Inspected business logic: ${logicGrep.totalMatches} transactional operations.`);
+  logCall('vfs_grep', { pattern: 'transaction|update|isBooked' }, `Inspected business logic: ${logicGrep.totalMatches ?? 0} transactional operations.`);
 
   let logicScore = 7;
   const logicCitations: RubricCriterion['citations'] = [];
@@ -121,7 +122,7 @@ export async function runGrandFinalEvaluation(
         file: serviceFile.path.replace(/^\//, ''),
         startLine: cat.startLine!,
         endLine: cat.endLine!,
-        snippet: cat.content.slice(0, 300),
+        snippet: (cat.content || '').slice(0, 300),
         verified: true,
       });
     }
@@ -129,7 +130,8 @@ export async function runGrandFinalEvaluation(
 
   // 5. Code Structure & Readability Analysis
   const isTypeScript = fileNames.some((f) => f.endsWith('.ts') || f.endsWith('.tsx'));
-  const hasErrorHandler = (await tools.vfs_grep({ pattern: 'error.middleware|ApiError|errorHandler', ignoreCase: true })).totalMatches > 0;
+  const errGrep = await tools.vfs_grep({ pattern: 'error.middleware|ApiError|errorHandler', ignoreCase: true });
+  const hasErrorHandler = (errGrep?.totalMatches ?? 0) > 0;
   let structScore = 6;
   if (isTypeScript) structScore += 1;
   if (hasErrorHandler) structScore += 1;
@@ -137,7 +139,7 @@ export async function runGrandFinalEvaluation(
 
   // 6. Integration with Existing Codebase (Starter Extension)
   const legacyGrep = await tools.vfs_grep({ pattern: 'legacy|backward-compat|/seats|PUT /:id/:name', ignoreCase: true });
-  const hasLegacyPreservation = legacyGrep.totalMatches > 2;
+  const hasLegacyPreservation = (legacyGrep.totalMatches ?? 0) > 2;
   const isCompleteRewrite = isTypeScript && !hasLegacyPreservation;
   const starterScore = isCompleteRewrite ? 4 : hasLegacyPreservation ? 7 : 5;
 
@@ -247,3 +249,4 @@ ${rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).join('\n\n
 
   return { evaluation, rawScorecard };
 }
+

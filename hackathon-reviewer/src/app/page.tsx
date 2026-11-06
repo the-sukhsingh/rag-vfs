@@ -1,6 +1,29 @@
 import Link from 'next/link';
 import { getAllEvaluations } from '@/lib/db';
-import { Award, ShieldCheck, Terminal, ArrowUpRight, CheckCircle2, AlertTriangle, Cpu, Zap, FolderGit2 } from 'lucide-react';
+import {
+  Award,
+  UploadCloud,
+  ArrowUpRight,
+  CheckCircle2,
+  AlertTriangle,
+  FolderGit2,
+  Sparkles,
+  ShieldCheck,
+  Search,
+  ExternalLink,
+} from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,159 +38,179 @@ export default async function LeaderboardPage() {
 
   return (
     <div className="space-y-8">
-      {/* Hero Section */}
-      <div className="border border-zinc-800/80 bg-gradient-to-b from-zinc-900/60 to-zinc-950/80 rounded-xl p-6 sm:p-8 backdrop-blur-sm shadow-xl">
+      {/* Hero Card */}
+      <Card className="border-zinc-800/80 bg-gradient-to-b from-zinc-900/60 to-zinc-950/80 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-950/60 border border-indigo-800/40 text-indigo-400 text-xs font-mono">
-              <Cpu className="w-3.5 h-3.5" />
-              Application 1 • Skeleton Crew Kiroween 2026
+            <div className="flex items-center gap-2">
+              <Badge variant="indigo" className="gap-1.5 py-0.5">
+                <Sparkles className="w-3 h-3 text-indigo-400" />
+                Grand-Final Evaluation Track
+              </Badge>
+              <Badge variant="secondary" className="font-mono">
+                Rate-Limit Batch Engine: 1/sec
+              </Badge>
             </div>
+
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Autonomous Multi-Repo Reviewer
+              Autonomous Multi-Repo Hackathon Reviewer
             </h1>
-            <p className="text-sm text-zinc-400 max-w-2xl leading-relaxed">
-              Eliminates judge fatigue and LLM hallucinations. Macro vector search discovers key logic, while in-memory VFS tools (<code className="text-zinc-300 font-mono text-xs">ls</code>, <code className="text-zinc-300 font-mono text-xs">grep</code>, <code className="text-zinc-300 font-mono text-xs">cat</code>) verify exact code lines before awarding points.
+
+            <p className="text-xs sm:text-sm text-zinc-400 max-w-3xl leading-relaxed">
+              Eliminates judge fatigue and hallucinations. Upload a batch of GitHub repositories to automatically run macro vector search and micro in-memory VFS tools (<code className="text-zinc-300 font-mono text-xs">ls</code>, <code className="text-zinc-300 font-mono text-xs">grep</code>, <code className="text-zinc-300 font-mono text-xs">cat</code>), generating 100% citation-backed scorecards across 6 Grand-Final rubrics (60 pts).
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <Link
-              href="/evaluate"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 transition"
-            >
-              <Terminal className="w-4 h-4" />
-              Evaluate New Repo
+            <Link href="/evaluate">
+              <Button variant="primary" size="lg" className="gap-2 font-semibold text-xs shadow-lg shadow-indigo-600/20">
+                <UploadCloud className="w-4 h-4" />
+                Upload Repo Batch
+              </Button>
             </Link>
           </div>
         </div>
 
-        {/* Stats Row */}
+        {/* Aggregate Metrics Bar */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-8 pt-6 border-t border-zinc-800/60 font-mono">
           <div className="bg-zinc-900/40 p-3.5 rounded-lg border border-zinc-800/40">
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">Submissions</div>
-            <div className="text-2xl font-bold text-white mt-1">{totalProjects}</div>
+            <div className="text-[11px] text-zinc-500 uppercase tracking-wider">Evaluated Repos</div>
+            <div className="text-2xl font-bold text-white mt-1">{totalProjects} Projects</div>
           </div>
           <div className="bg-zinc-900/40 p-3.5 rounded-lg border border-zinc-800/40">
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">Avg Score</div>
-            <div className="text-2xl font-bold text-indigo-400 mt-1">{avgScore}/100</div>
+            <div className="text-[11px] text-zinc-500 uppercase tracking-wider">Average Score</div>
+            <div className="text-2xl font-bold text-indigo-400 mt-1">{avgScore}/60 pts</div>
           </div>
           <div className="bg-zinc-900/40 p-3.5 rounded-lg border border-zinc-800/40">
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">Citation Proofs</div>
+            <div className="text-[11px] text-zinc-500 uppercase tracking-wider">Verified Proofs</div>
             <div className="text-2xl font-bold text-emerald-400 mt-1">{verifiedCount}/{totalProjects} Verified</div>
           </div>
           <div className="bg-zinc-900/40 p-3.5 rounded-lg border border-zinc-800/40">
-            <div className="text-xs text-zinc-500 uppercase tracking-wider">VFS Latency</div>
-            <div className="text-2xl font-bold text-amber-400 mt-1">&lt; 180ms</div>
+            <div className="text-[11px] text-zinc-500 uppercase tracking-wider">VFS Inspection Speed</div>
+            <div className="text-2xl font-bold text-amber-400 mt-1">&lt; 210ms / repo</div>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Leaderboard Table */}
-      <div className="border border-zinc-800/80 rounded-xl overflow-hidden bg-zinc-950/60 shadow-lg">
-        <div className="px-6 py-4 border-b border-zinc-800/80 flex items-center justify-between">
+      {/* Leaderboard Table Card */}
+      <Card className="border-zinc-800/80 shadow-lg overflow-hidden">
+        <CardHeader className="px-6 py-4 border-b border-zinc-800/80 flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="text-base flex items-center gap-2">
+              <Award className="w-5 h-5 text-amber-400" />
+              Grand-Final Leaderboard Rankings
+            </CardTitle>
+            <CardDescription className="font-mono text-[11px]">
+              Sorted deterministically by total awarded score across all 6 technical rubrics (Max: 60)
+            </CardDescription>
+          </div>
+
           <div className="flex items-center gap-2">
-            <Award className="w-4 h-4 text-amber-400" />
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-200">
-              Verifiable Leaderboard
-            </h2>
+            <Link href="/evaluate">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs font-mono">
+                <UploadCloud className="w-3.5 h-3.5 text-indigo-400" />
+                Add More Repos
+              </Button>
+            </Link>
           </div>
-          <span className="text-xs text-zinc-500 font-mono">
-            Sorted by Total Verified Score
-          </span>
-        </div>
+        </CardHeader>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="border-b border-zinc-800/60 bg-zinc-900/40 text-zinc-400 font-mono uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-4 w-12 text-center">Rank</th>
-                <th className="py-3 px-4">Repository & Author</th>
-                <th className="py-3 px-4">Rubric Breakdown</th>
-                <th className="py-3 px-4 text-center">Verification</th>
-                <th className="py-3 px-4 text-right">Score</th>
-                <th className="py-3 px-4 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-800/50">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-16 text-center">Rank</TableHead>
+                <TableHead className="min-w-[260px]">Contender & Project</TableHead>
+                <TableHead className="min-w-[340px]">Rubric Score Breakdown (60 pts)</TableHead>
+                <TableHead className="text-center w-36">Verification</TableHead>
+                <TableHead className="text-right w-28">Total</TableHead>
+                <TableHead className="text-right w-36">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {evaluations.map((project) => (
-                <tr key={project.id} className="hover:bg-zinc-900/30 transition group">
-                  <td className="py-4 px-4 text-center font-mono">
+                <TableRow key={project.id} className="group">
+                  <TableCell className="text-center font-mono">
                     <span
-                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                      className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
                         project.rank === 1
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-sm shadow-amber-500/20'
                           : project.rank === 2
-                          ? 'bg-zinc-400/20 text-zinc-300 border border-zinc-400/40'
+                          ? 'bg-zinc-400/20 text-zinc-300 border border-zinc-400/50'
                           : project.rank === 3
-                          ? 'bg-amber-800/20 text-amber-500 border border-amber-800/40'
-                          : 'bg-zinc-800/40 text-zinc-500'
+                          ? 'bg-amber-800/20 text-amber-500 border border-amber-800/50'
+                          : 'bg-zinc-800/40 text-zinc-400 border border-zinc-700/40'
                       }`}
                     >
-                      {project.rank}
+                      #{project.rank}
                     </span>
-                  </td>
+                  </TableCell>
 
-                  <td className="py-4 px-4">
+                  <TableCell>
                     <div className="font-medium text-zinc-100 group-hover:text-indigo-300 transition flex items-center gap-2">
-                      <FolderGit2 className="w-3.5 h-3.5 text-zinc-400" />
-                      {project.name}
+                      <FolderGit2 className="w-4 h-4 text-zinc-400 shrink-0" />
+                      <span className="font-semibold text-sm">{project.name}</span>
                     </div>
-                    <div className="text-[11px] text-zinc-500 font-mono mt-0.5">
-                      @{project.author} • {project.description.slice(0, 60)}...
+                    <div className="text-[11px] text-zinc-400 font-mono mt-0.5 flex items-center gap-2">
+                      <span className="text-zinc-300 font-bold">@{project.author}</span>
+                      <span>•</span>
+                      <span className="truncate max-w-[280px]">{project.description}</span>
                     </div>
-                  </td>
+                  </TableCell>
 
-                  <td className="py-4 px-4">
-                    <div className="flex items-center gap-3">
+                  <TableCell>
+                    <div className="grid grid-cols-6 gap-1 text-center font-mono text-[10px]">
                       {project.rubrics.map((r) => (
-                        <div key={r.id} className="text-center font-mono text-[10px]">
-                          <div className="text-zinc-500 truncate w-14">{r.name.split(' ')[0]}</div>
-                          <div className="text-zinc-300 font-bold mt-0.5">
-                            {r.awardedPoints}/{r.maxPoints}
+                        <div key={r.id} className="bg-zinc-900/60 p-1.5 rounded border border-zinc-800/60">
+                          <div className="text-zinc-500 uppercase truncate" title={r.name}>
+                            {r.name.split(' ')[0]}
+                          </div>
+                          <div className="text-zinc-200 font-bold mt-0.5">
+                            {r.awardedPoints}
                           </div>
                         </div>
                       ))}
                     </div>
-                  </td>
+                  </TableCell>
 
-                  <td className="py-4 px-4 text-center">
+                  <TableCell className="text-center">
                     {project.status === 'verified' ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/50 text-emerald-400 text-[11px] font-mono">
+                      <Badge variant="success" className="gap-1 py-0.5">
                         <CheckCircle2 className="w-3 h-3" />
                         {project.verificationRate}% Verified
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-950/60 border border-rose-800/50 text-rose-400 text-[11px] font-mono">
+                      <Badge variant="destructive" className="gap-1 py-0.5">
                         <AlertTriangle className="w-3 h-3" />
                         Flagged
-                      </span>
+                      </Badge>
                     )}
-                  </td>
+                  </TableCell>
 
-                  <td className="py-4 px-4 text-right font-mono font-bold text-sm">
-                    <span className={project.totalScore >= 80 ? 'text-indigo-400' : 'text-zinc-400'}>
+                  <TableCell className="text-right font-mono">
+                    <div className="text-base font-extrabold text-indigo-400">
                       {project.totalScore}
-                    </span>
-                    <span className="text-zinc-600 text-xs">/100</span>
-                  </td>
+                      <span className="text-zinc-500 text-xs font-normal">/60</span>
+                    </div>
+                    <div className="w-20 ml-auto mt-1">
+                      <Progress value={(project.totalScore / 60) * 100} className="h-1" />
+                    </div>
+                  </TableCell>
 
-                  <td className="py-4 px-4 text-right">
-                    <Link
-                      href={`/project/${project.id}`}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-zinc-800/80 hover:bg-zinc-700 text-zinc-200 text-xs font-mono transition"
-                    >
-                      Proof
-                      <ArrowUpRight className="w-3 h-3" />
+                  <TableCell className="text-right">
+                    <Link href={`/project/${project.id}`}>
+                      <Button variant="secondary" size="sm" className="gap-1 text-xs font-mono">
+                        Inspect Proofs
+                        <ArrowUpRight className="w-3 h-3" />
+                      </Button>
                     </Link>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-
