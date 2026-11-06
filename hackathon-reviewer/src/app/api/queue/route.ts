@@ -41,3 +41,12 @@ export async function POST(req: Request) {
   }
 }
 
+export async function DELETE() {
+  try {
+    batchQueue.clearQueue();
+    return NextResponse.json({ success: true, message: 'Batch queue cleared' });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  }
+}
+

@@ -43,10 +43,11 @@ https://github.com/c3-drizzle-sqlite/raw-sql-hybrid`;
 
 export default function BatchIngestPage() {
   const router = useRouter();
-  const [urlsInput, setUrlsInput] = useState<string>(DEFAULT_SAMPLE_URLS);
+  const [urlsInput, setUrlsInput] = useState<string>('');
   const [githubToken, setGithubToken] = useState<string>('');
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [isClearingQueue, setIsClearingQueue] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchQueue = async () => {
@@ -57,6 +58,16 @@ export default function BatchIngestPage() {
         setQueue(data.queue);
       }
     } catch {}
+  };
+
+  const handleClearQueue = async () => {
+    setIsClearingQueue(true);
+    try {
+      await fetch('/api/queue', { method: 'DELETE' });
+      fetchQueue();
+    } catch {} finally {
+      setIsClearingQueue(false);
+    }
   };
 
   useEffect(() => {
@@ -148,40 +159,66 @@ export default function BatchIngestPage() {
 
             <CardContent className="space-y-4 pt-0">
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
                   <span>Candidate Repositories:</span>
 
-                  <label className="cursor-pointer text-foreground hover:underline flex items-center gap-1 transition-opacity">
-                    <UploadCloud className="w-3.5 h-3.5" />
-                    Upload .txt / .csv
-                    <input
-                      type="file"
-                      accept=".txt,.csv"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = (event) => {
-                          const text = event.target?.result as string;
-                          const matches = text.match(/https?:\/\/github\.com\/[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+/gi);
-                          if (matches && matches.length > 0) {
-                            const unique = Array.from(new Set(matches)).join('\n');
-                            setUrlsInput(unique);
-                          } else {
-                            setUrlsInput(text);
-                          }
-                        };
-                        reader.readAsText(file);
-                      }}
-                    />
-                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setUrlsInput(DEFAULT_SAMPLE_URLS)}
+                      className="text-foreground hover:underline flex items-center gap-1 transition-opacity"
+                    >
+                      <Play className="w-3 h-3 text-muted-foreground" />
+                      Insert Benchmark URLs
+                    </button>
+
+                    <span className="text-border">|</span>
+
+                    <label className="cursor-pointer text-foreground hover:underline flex items-center gap-1 transition-opacity">
+                      <UploadCloud className="w-3.5 h-3.5" />
+                      Upload .txt / .csv
+                      <input
+                        type="file"
+                        accept=".txt,.csv"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = (event) => {
+                            const text = event.target?.result as string;
+                            const matches = text.match(/https?:\/\/github\.com\/[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+/gi);
+                            if (matches && matches.length > 0) {
+                              const unique = Array.from(new Set(matches)).join('\n');
+                              setUrlsInput(unique);
+                            } else {
+                              setUrlsInput(text);
+                            }
+                          };
+                          reader.readAsText(file);
+                        }}
+                      />
+                    </label>
+
+                    {urlsInput && (
+                      <>
+                        <span className="text-border">|</span>
+                        <button
+                          type="button"
+                          onClick={() => setUrlsInput('')}
+                          className="text-muted-foreground hover:text-destructive transition-colors"
+                        >
+                          Clear
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
                 <Textarea
                   value={urlsInput}
                   onChange={(e) => setUrlsInput(e.target.value)}
                   rows={5}
-                  placeholder="https://github.com/org/repo-1&#10;https://github.com/org/repo-2"
+                  placeholder="https://github.com/organization/repo-1&#10;https://github.com/organization/repo-2"
                   className="font-mono text-xs leading-relaxed bg-background border-border/80 focus-visible:ring-1"
                 />
               </div>
@@ -284,6 +321,16 @@ export default function BatchIngestPage() {
               <Badge variant="success" className="text-[10px]">
                 {completedItems.length} Completed
               </Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearQueue}
+                disabled={isClearingQueue}
+                className="h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive gap-1"
+                title="Clear finished or failed queue items"
+              >
+                Clear Queue
+              </Button>
             </div>
           </div>
 

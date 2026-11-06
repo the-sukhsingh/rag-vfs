@@ -1,11 +1,20 @@
 import { NextResponse } from 'next/server';
-import { getAllEvaluations, saveEvaluation } from '@/lib/db';
+import { getAllEvaluations, saveEvaluation, clearAllEvaluations } from '@/lib/db';
 import { evaluateRepository } from '@/lib/reviewer-engine';
 
 export async function GET() {
   try {
     const list = await getAllEvaluations();
     return NextResponse.json({ success: true, evaluations: list });
+  } catch (err: any) {
+    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  }
+}
+
+export async function DELETE() {
+  try {
+    await clearAllEvaluations();
+    return NextResponse.json({ success: true, message: 'All evaluations cleared' });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
