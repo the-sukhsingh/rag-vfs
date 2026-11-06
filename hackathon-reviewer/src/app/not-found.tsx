@@ -6,10 +6,10 @@ import { ArrowLeft } from 'lucide-react';
 export default function NotFound() {
   return (
     <div className="max-w-md mx-auto py-16 text-center space-y-4">
-      <Card className="border-zinc-800 p-8 shadow-xl">
+      <Card className="border-border p-8 shadow-sm">
         <CardHeader className="p-0 space-y-2">
-          <div className="text-4xl font-bold font-mono text-indigo-400">404</div>
-          <CardTitle className="text-base text-zinc-100">Scorecard or Page Not Found</CardTitle>
+          <div className="text-4xl font-bold font-mono text-indigo-500">404</div>
+          <CardTitle className="text-base text-foreground">Scorecard or Page Not Found</CardTitle>
           <CardDescription className="text-xs">
             The requested hackathon project or page could not be located in the in-memory VFS database.
           </CardDescription>
