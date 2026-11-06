@@ -3,7 +3,7 @@
  * In-Memory Isolated Filesystem for Micro-Terminal Execution (ls, cat, grep, stat)
  */
 
-import {
+import type {
   VFSNode,
   VirtualFile,
   VirtualDirectory,
@@ -13,7 +13,7 @@ import {
   GrepMatch,
   CatResult,
   StatResult,
-} from './types';
+} from './types.ts';
 
 export class VirtualFileSystem {
   private root: VirtualDirectory;

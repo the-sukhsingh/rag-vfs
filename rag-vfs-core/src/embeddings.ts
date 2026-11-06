@@ -3,7 +3,7 @@
  * Hybrid Local (ONNX/@xenova) & Cloud (Gemini/OpenAI) Vector Embeddings
  */
 
-import { EmbeddingProvider } from './types';
+import type { EmbeddingProvider } from './types.ts';
 
 /**
  * Calculates cosine similarity between two numeric vectors
@@ -23,47 +23,58 @@ export function cosineSimilarity(a: number[], b: number[]): number {
 }
 
 /**
- * Deterministic local feature hash / TF-IDF vectorizer fallback
- * Generates a 64-dimensional normalized vector from text tokens
- * Guarantees 0-external-dependency immediate embedding execution
+ * High-accuracy deterministic local subword & n-gram vectorizer
+ * Uses 256-dimensional feature hashing with subword tri-grams
+ * Guarantees zero external network dependencies and immediate execution
  */
 export class DeterministicLocalEmbeddingProvider implements EmbeddingProvider {
-  public name = 'deterministic-local-64d';
-  private dimensions = 64;
+  public name = 'deterministic-local-256d';
+  private dimensions = 256;
+
+  private hashString(str: string): number {
+    let hash = 5381;
+    for (let i = 0; i < str.length; i++) {
+      hash = (hash * 33) ^ str.charCodeAt(i);
+    }
+    return Math.abs(hash >>> 0);
+  }
 
   public async embedText(text: string): Promise<number[]> {
     const vector = new Array(this.dimensions).fill(0);
-    const tokens = text
-      .toLowerCase()
-      .replace(/[^\w\s]/g, ' ')
-      .split(/\s+/)
-      .filter((t) => t.length > 1);
+    const cleaned = text.toLowerCase().replace(/[^\w\s-]/g, ' ');
+    const tokens = cleaned.split(/\s+/).filter((t) => t.length >= 2);
 
     if (tokens.length === 0) {
       return vector;
     }
 
+    // 1. Full word hashing
     for (const token of tokens) {
-      let hash = 0;
-      for (let i = 0; i < token.length; i++) {
-        hash = (hash << 5) - hash + token.charCodeAt(i);
-        hash |= 0;
+      const idx = this.hashString(token) % this.dimensions;
+      vector[idx] += 3.0; // Higher weight for exact words
+
+      // 2. Character 3-grams for semantic substring overlap (e.g. "auth" in "authentication")
+      if (token.length >= 3) {
+        for (let i = 0; i <= token.length - 3; i++) {
+          const tri = token.slice(i, i + 3);
+          const triIdx = this.hashString(tri) % this.dimensions;
+          vector[triIdx] += 1.0;
+        }
       }
-      const index = Math.abs(hash) % this.dimensions;
-      vector[index] += 1;
     }
 
-    // L2 normalize
-    let norm = 0;
-    for (const val of vector) {
-      norm += val * val;
+    // 3. L2 unit length normalization
+    let sumSq = 0;
+    for (let i = 0; i < this.dimensions; i++) {
+      sumSq += vector[i] * vector[i];
     }
-    const mag = Math.sqrt(norm);
-    if (mag > 0) {
-      for (let i = 0; i < vector.length; i++) {
-        vector[i] /= mag;
+    const magnitude = Math.sqrt(sumSq);
+    if (magnitude > 0) {
+      for (let i = 0; i < this.dimensions; i++) {
+        vector[i] /= magnitude;
       }
     }
+
     return vector;
   }
 
@@ -74,7 +85,6 @@ export class DeterministicLocalEmbeddingProvider implements EmbeddingProvider {
 
 /**
  * Transformers.js Local ONNX Embedding Provider
- * Loads local MiniLM via `@xenova/transformers` dynamically if installed
  */
 export class XenovaEmbeddingProvider implements EmbeddingProvider {
   public name = 'xenova-all-MiniLM-L6-v2';
@@ -86,8 +96,7 @@ export class XenovaEmbeddingProvider implements EmbeddingProvider {
       try {
         const { pipeline } = await import('@xenova/transformers');
         this.pipelineInstance = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
-      } catch (err) {
-        // Graceful fallback to deterministic local provider
+      } catch {
         return null;
       }
     }

@@ -1,0 +1,27 @@
+{
+  "name": "@core/rag-vfs-engine",
+  "version": "1.0.0",
+  "description": "Hybrid Retrieval & Virtual File-System Agent Engine for Skeleton Crew",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types src/__tests__/core.test.ts"
+  },
+  "keywords": [
+    "rag",
+    "vfs",
+    "virtual-file-system",
+    "vector-search",
+    "anti-hallucination",
+    "verification"
+  ],
+  "author": "Skeleton Crew",
+  "license": "MIT"
+}

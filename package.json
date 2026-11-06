@@ -1,0 +1,15 @@
+{
+  "name": "kiroween-2026-skeleton-crew",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "rag-vfs-core",
+    "hackathon-reviewer",
+    "embeddable-chatbot"
+  ],
+  "scripts": {
+    "test:core": "npm --workspace=rag-vfs-core test",
+    "dev:reviewer": "npm --workspace=hackathon-reviewer run dev",
+    "dev:chatbot": "npm --workspace=embeddable-chatbot run dev"
+  }
+}

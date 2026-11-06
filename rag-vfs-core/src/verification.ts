@@ -3,13 +3,13 @@
  * Anti-hallucination guardrail cross-referencing agent-claimed citations against mounted VFS
  */
 
-import { VirtualFileSystem } from './vfs';
-import {
+import { VirtualFileSystem } from './vfs.ts';
+import type {
   Citation,
   CitationVerification,
   VerificationReport,
   VerificationState,
-} from './types';
+} from './types.ts';
 
 export class VerificationHarness {
   /**
@@ -94,7 +94,10 @@ export class VerificationHarness {
         const cleanActual = actualContent.replace(/\s+/g, ' ').trim().toLowerCase();
 
         // Exact or fuzzy substring match in claimed range
-        if (cleanActual.includes(cleanClaim) || cleanClaim.includes(cleanActual)) {
+        if (
+          cleanActual.length > 0 &&
+          (cleanActual.includes(cleanClaim) || cleanClaim.includes(cleanActual))
+        ) {
           return {
             citation,
             state: 'verified',
@@ -187,7 +190,7 @@ export class VerificationHarness {
       // Check if there is an adjacent code block right after the citation
       const escapedRaw = citation.raw.replace(/[[\]]/g, '\\$&');
       const snippetRegex = new RegExp(
-        `${escapedRaw}\\s*\\n*\\`{3}(?:[a-zA-Z0-9_-]+)?\\n([\\s\\S]*?)\\`{3}`,
+        escapedRaw + '[:\\s\\-]*\\n*```(?:[a-zA-Z0-9_-]+)?\\n([\\s\\S]*?)```',
         'i'
       );
       const snippetMatch = markdownText.match(snippetRegex);
