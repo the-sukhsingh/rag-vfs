@@ -56,18 +56,18 @@ export default function RubricsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <Link href="/">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-mono text-zinc-400 mb-2">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-mono text-muted-foreground hover:text-foreground mb-2">
               <ArrowLeft className="w-3.5 h-3.5" />
               Back to Leaderboard
             </Button>
           </Link>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2">
-            <ShieldCheck className="w-7 h-7 text-indigo-400" />
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <ShieldCheck className="w-7 h-7 text-indigo-500" />
             Grand-Final Rubric Standards (60 pts)
           </h1>
 
-          <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
             Every score awarded is verified deterministically against the in-memory Virtual File System with zero hallucinations.
           </p>
         </div>
@@ -83,13 +83,13 @@ export default function RubricsPage() {
       {/* Rubric Cards List */}
       <div className="grid grid-cols-1 gap-4">
         {rubrics.map((r, idx) => (
-          <Card key={idx} className="border-zinc-800 shadow-md">
+          <Card key={idx} className="border-border shadow-sm">
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base text-zinc-100">{r.title}</CardTitle>
-                <div className="text-[11px] font-mono text-zinc-500 mt-1 flex items-center gap-2">
+                <CardTitle className="text-base text-foreground">{r.title}</CardTitle>
+                <div className="text-[11px] font-mono text-muted-foreground mt-1 flex items-center gap-2">
                   <span>VFS Tool:</span>
-                  <code className="px-1.5 py-0.5 rounded bg-zinc-900 text-indigo-300 border border-zinc-800">
+                  <code className="px-1.5 py-0.5 rounded bg-muted text-indigo-500 border border-border">
                     {r.tool}
                   </code>
                 </div>
@@ -101,9 +101,9 @@ export default function RubricsPage() {
             </CardHeader>
 
             <CardContent className="space-y-3 pt-0 text-xs leading-relaxed">
-              <p className="text-zinc-300">{r.desc}</p>
-              <div className="p-3 rounded-lg bg-zinc-900/50 border border-zinc-800/60 text-zinc-400 font-mono text-[11px]">
-                <strong className="text-amber-400">Security & Architecture Deductions: </strong>
+              <p className="text-muted-foreground">{r.desc}</p>
+              <div className="p-3 rounded-lg bg-muted/40 border border-border text-muted-foreground font-mono text-[11px]">
+                <strong className="text-amber-500">Security & Architecture Deductions: </strong>
                 {r.gaps}
               </div>
             </CardContent>
