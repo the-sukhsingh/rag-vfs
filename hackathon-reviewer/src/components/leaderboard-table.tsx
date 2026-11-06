@@ -237,38 +237,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           </Button>
         </div>
       </div>
-            placeholder="Search projects or @author..."
-            className="pl-9 h-8 text-xs font-mono bg-background border-border/80 focus-visible:ring-1"
-          />
-        </div>
-
-        <div className="flex items-center gap-2.5 w-full sm:w-auto font-mono text-xs">
-          <div className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
-            <Filter className="w-3 h-3" />
-            <span>Filter:</span>
-          </div>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-8 bg-background border border-border/80 rounded-md px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="all">All Statuses ({initialEvaluations.length})</option>
-            <option value="verified">100% Verified Only</option>
-            <option value="flagged">Flagged Only</option>
-          </select>
-
-          <select
-            value={minScore}
-            onChange={(e) => setMinScore(Number(e.target.value))}
-            className="h-8 bg-background border border-border/80 rounded-md px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="0">All Scores (0–60)</option>
-            <option value="35">Score ≥ 35</option>
-            <option value="40">Score ≥ 40 (Top Tier)</option>
-          </select>
-        </div>
-      </div>
 
       {/* Table */}
       <div className="overflow-x-auto">
