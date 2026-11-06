@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { ShieldCheck, Cpu, Search, Terminal, Award, FileCheck, ArrowLeft, UploadCloud } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { ShieldCheck, ArrowLeft, UploadCloud } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -51,59 +51,65 @@ export default function RubricsPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-6">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
         <div>
           <Link href="/">
-            <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-mono text-muted-foreground hover:text-foreground mb-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-1"
+            >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back to Leaderboard
+              Leaderboard
             </Button>
           </Link>
 
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <ShieldCheck className="w-7 h-7 text-indigo-500" />
-            Grand-Final Rubric Standards (60 pts)
+          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            Grand-Final Rubric Standards
           </h1>
 
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-            Every score awarded is verified deterministically against the in-memory Virtual File System with zero hallucinations.
+          <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
+            6 core technical evaluation categories (60 points total) verified deterministically against the in-memory Virtual File System.
           </p>
         </div>
 
         <Link href="/evaluate">
-          <Button variant="primary" size="sm" className="gap-1.5 text-xs font-semibold">
+          <Button
+            size="sm"
+            className="h-8 px-3.5 text-xs font-medium gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150"
+          >
             <UploadCloud className="w-3.5 h-3.5" />
-            Upload Repos for Review
+            Evaluate Repos
           </Button>
         </Link>
       </div>
 
       {/* Rubric Cards List */}
-      <div className="grid grid-cols-1 gap-4">
+      <div className="space-y-3">
         {rubrics.map((r, idx) => (
-          <Card key={idx} className="border-border shadow-sm">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
+          <Card key={idx} className="border-border/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+            <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base text-foreground">{r.title}</CardTitle>
-                <div className="text-[11px] font-mono text-muted-foreground mt-1 flex items-center gap-2">
+                <CardTitle className="text-sm font-semibold text-foreground">{r.title}</CardTitle>
+                <div className="text-[11px] font-mono text-muted-foreground mt-0.5 flex items-center gap-1.5">
                   <span>VFS Tool:</span>
-                  <code className="px-1.5 py-0.5 rounded bg-muted text-indigo-500 border border-border">
+                  <code className="px-1.5 py-0.5 rounded bg-muted/60 text-foreground/80 border border-border/60 text-[10px]">
                     {r.tool}
                   </code>
                 </div>
               </div>
 
-              <Badge variant="indigo" className="font-mono text-xs font-bold py-1 px-3">
+              <Badge variant="outline" className="font-mono text-xs font-bold py-0.5 px-2.5">
                 {r.points}
               </Badge>
             </CardHeader>
 
-            <CardContent className="space-y-3 pt-0 text-xs leading-relaxed">
+            <CardContent className="p-4 pt-1 space-y-2 text-xs leading-relaxed">
               <p className="text-muted-foreground">{r.desc}</p>
-              <div className="p-3 rounded-lg bg-muted/40 border border-border text-muted-foreground font-mono text-[11px]">
-                <strong className="text-amber-500">Security & Architecture Deductions: </strong>
+              <div className="p-2.5 rounded-md bg-muted/30 border border-border/60 text-muted-foreground font-mono text-[11px]">
+                <strong className="text-foreground">Security & Architecture Deductions: </strong>
                 {r.gaps}
               </div>
             </CardContent>

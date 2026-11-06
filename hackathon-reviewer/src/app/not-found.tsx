@@ -1,29 +1,25 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="max-w-md mx-auto py-16 text-center space-y-4">
-      <Card className="border-border p-8 shadow-sm">
-        <CardHeader className="p-0 space-y-2">
-          <div className="text-4xl font-bold font-mono text-indigo-500">404</div>
-          <CardTitle className="text-base text-foreground">Scorecard or Page Not Found</CardTitle>
-          <CardDescription className="text-xs">
-            The requested hackathon project or page could not be located in the in-memory VFS database.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0 pt-6">
+    <div className="max-w-md mx-auto py-20 text-center space-y-4">
+      <div className="rounded-xl border border-border/80 bg-card p-8 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-3">
+        <div className="text-3xl font-bold font-mono text-foreground">404</div>
+        <h2 className="text-sm font-semibold text-foreground">Scorecard or Page Not Found</h2>
+        <p className="text-xs text-muted-foreground">
+          The requested hackathon project could not be located in the in-memory database.
+        </p>
+        <div className="pt-3">
           <Link href="/">
-            <Button variant="primary" size="sm" className="gap-2 text-xs">
+            <Button size="sm" className="h-8 px-3.5 text-xs font-medium gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150">
               <ArrowLeft className="w-3.5 h-3.5" />
               Return to Leaderboard
             </Button>
           </Link>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }
-

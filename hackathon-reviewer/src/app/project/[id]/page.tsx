@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { notFound, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
   ShieldCheck,
@@ -12,12 +12,9 @@ import {
   FileCode2,
   Terminal,
   ExternalLink,
-  Award,
   Copy,
   Check,
   Download,
-  Share2,
-  Sparkles,
 } from 'lucide-react';
 import {
   Dialog,
@@ -31,7 +28,6 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { Separator } from '@/components/ui/separator';
 import { ProjectEvaluation } from '@/lib/types';
 
 export default function ProjectScorecardPage() {
@@ -63,21 +59,25 @@ export default function ProjectScorecardPage() {
 
   if (loading) {
     return (
-      <div className="max-w-5xl mx-auto py-12 text-center text-xs font-mono text-zinc-500">
-        Loading verified evaluation scorecard...
+      <div className="max-w-4xl mx-auto py-16 text-center text-xs font-mono text-muted-foreground">
+        Loading evaluation scorecard...
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="max-w-5xl mx-auto py-12 text-center text-xs font-mono text-zinc-500">
-        Evaluation not found.
+      <div className="max-w-4xl mx-auto py-16 text-center space-y-3">
+        <div className="text-xs font-mono text-muted-foreground">Evaluation not found.</div>
+        <Link href="/">
+          <Button variant="outline" size="sm" className="text-xs">
+            Return to Leaderboard
+          </Button>
+        </Link>
       </div>
     );
   }
 
-  // Format raw judge text matching user's exact specification
   const rawScorecardText = `Rank #${project.rank} | ${project.author} (${project.name}) — ${project.totalScore}/60
 ${project.rubrics.map((r) => `${r.name.split(' ')[0]}: ${r.awardedPoints}`).join(', ')}
 
@@ -104,13 +104,17 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Navigation Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Top Navigation */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link href="/">
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-mono text-muted-foreground hover:text-foreground">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 px-2.5 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Leaderboard
+            Leaderboard
           </Button>
         </Link>
 
@@ -119,76 +123,89 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             variant="outline"
             size="sm"
             onClick={copyToClipboard}
-            className="gap-1.5 text-xs font-mono"
+            className="h-8 px-3 text-xs font-mono gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
-            {copied ? 'Copied Scorecard' : 'Copy Judge Output'}
+            {copied ? 'Copied' : 'Copy Judge Output'}
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={downloadMarkdown}
-            className="gap-1.5 text-xs font-mono"
+            className="h-8 px-3 text-xs font-mono gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150"
           >
             <Download className="w-3.5 h-3.5 text-muted-foreground" />
-            Export Markdown
+            Export MD
           </Button>
 
           <a href={project.repoUrl} target="_blank" rel="noreferrer">
-            <Button variant="secondary" size="sm" className="gap-1.5 text-xs font-mono">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-8 px-3 text-xs font-mono gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150"
+            >
               <ExternalLink className="w-3.5 h-3.5" />
-              GitHub Repository
+              Repository
             </Button>
           </a>
         </div>
       </div>
 
       {/* Hero Header Card */}
-      <Card className="border-border bg-card/70 backdrop-blur-md p-6 sm:p-8 shadow-sm">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
+      <div className="rounded-xl border border-border/80 bg-card p-6 shadow-[0_1px_3px_rgba(0,0,0,0.03)] space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <Badge variant="indigo" className="font-mono text-[11px] py-0.5">
+              <Badge
+                variant="outline"
+                className={`font-mono text-xs font-semibold ${
+                  project.rank === 1
+                    ? 'border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/10'
+                    : 'border-border text-foreground'
+                }`}
+              >
                 [GRAND-FINAL] Rank #{project.rank}
               </Badge>
-              <Badge variant="secondary" className="font-mono text-[11px]">
+              <span className="text-[11px] font-mono text-muted-foreground">
                 Evaluated: {new Date(project.evaluatedAt).toLocaleDateString()}
-              </Badge>
+              </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-3">
-              <FolderGit2 className="w-7 h-7 text-indigo-500 shrink-0" />
+            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
+              <FolderGit2 className="w-6 h-6 text-muted-foreground shrink-0" />
               {project.name}
               <span className="text-sm font-normal text-muted-foreground font-mono">
                 (@{project.author})
               </span>
             </h1>
 
-            <p className="text-xs text-muted-foreground font-mono">
-              Repository: <a href={project.repoUrl} target="_blank" rel="noreferrer" className="text-indigo-500 hover:underline">{project.repoUrl}</a>
+            <p className="text-xs text-muted-foreground font-mono truncate max-w-xl">
+              <a href={project.repoUrl} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
+                {project.repoUrl}
+              </a>
             </p>
           </div>
 
-          <div className="flex items-center gap-4 bg-muted/40 p-4 rounded-xl border border-border shadow-inner">
-            <div className="text-right">
-              <div className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">Grand-Final Score</div>
-              <div className="text-3xl font-extrabold text-indigo-500 font-mono">
+          <div className="flex items-center gap-3 bg-muted/30 px-4 py-3 rounded-lg border border-border/70 shrink-0">
+            <div>
+              <div className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">Score</div>
+              <div className="text-2xl font-bold text-foreground font-mono">
                 {project.totalScore}
-                <span className="text-muted-foreground text-sm font-normal">/60</span>
+                <span className="text-muted-foreground text-xs font-normal"> / 60</span>
               </div>
             </div>
 
-            <Separator orientation="vertical" className="h-10 bg-border" />
+            <div className="h-8 w-px bg-border/80" />
 
             <div>
               {project.status === 'verified' ? (
-                <Badge variant="success" className="gap-1.5 py-1 px-3 text-xs font-mono">
+                <Badge variant="success" className="gap-1 py-1 px-2.5 text-[11px] font-mono">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {project.verificationRate}% Verified
                 </Badge>
               ) : (
-                <Badge variant="destructive" className="gap-1.5 py-1 px-3 text-xs font-mono">
+                <Badge variant="destructive" className="gap-1 py-1 px-2.5 text-[11px] font-mono">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Flagged Proofs
                 </Badge>
@@ -197,15 +214,15 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
           </div>
         </div>
 
-        {/* Rubrics Pill Summary Bar */}
-        <div className="mt-6 pt-5 border-t border-border">
+        {/* Rubric Score Strip */}
+        <div className="pt-4 border-t border-border/60">
           <div className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
             Rubric Scores (Max 60):
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 font-mono text-xs text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 font-mono text-xs">
             {project.rubrics.map((r) => (
-              <div key={r.id} className="bg-muted/40 p-2 rounded-lg border border-border">
-                <div className="text-muted-foreground text-[10px] uppercase truncate" title={r.name}>
+              <div key={r.id} className="bg-muted/40 p-2 rounded-md border border-border/60 text-center">
+                <div className="text-[10px] text-muted-foreground uppercase truncate" title={r.name}>
                   {r.name.split(' ')[0]}
                 </div>
                 <div className="text-sm font-bold text-foreground mt-0.5">
@@ -217,58 +234,58 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
           </div>
         </div>
 
-        {/* Executive Synthesis Summary */}
-        <div className="mt-6 pt-6 border-t border-border bg-muted/30 p-4 rounded-lg border border-border text-xs text-foreground/90 leading-relaxed font-sans">
-          <span className="font-semibold text-indigo-500 font-mono text-xs uppercase tracking-wider mr-2">
+        {/* Executive Synthesis */}
+        <div className="pt-4 border-t border-border/60 text-xs text-foreground/90 leading-relaxed bg-muted/20 p-3.5 rounded-lg border border-border/60">
+          <strong className="font-semibold text-foreground font-mono uppercase tracking-wider mr-2 text-[11px]">
             Executive Synthesis:
-          </span>
+          </strong>
           {project.executiveSummary}
         </div>
-      </Card>
+      </div>
 
-      {/* Detailed Rubric Sections Matching User Format */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-indigo-500" />
-            Grand-Final Rubric Technical Evaluations & Gap Analysis
+      {/* Rubric Breakdowns */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between pb-1">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-muted-foreground" />
+            Technical Rubric Evaluations & Gap Analysis
           </h2>
-          <Badge variant="secondary" className="font-mono text-[10px]">
-            6 Independent Rubrics
-          </Badge>
+          <span className="text-[11px] font-mono text-muted-foreground">
+            6 Independent Checks
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4">
+        <div className="space-y-3">
           {project.rubrics.map((rubric) => (
-            <Card key={rubric.id} className="border-border shadow-sm">
-              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+            <Card key={rubric.id} className="border-border/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+              <CardHeader className="p-4 pb-2.5 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <CardTitle className="text-xs font-bold text-foreground flex items-center gap-2">
                     {rubric.name}
-                    <Badge variant="indigo" className="font-mono text-xs">
-                      {rubric.awardedPoints}/{rubric.maxPoints}
+                    <Badge variant="outline" className="font-mono text-[11px]">
+                      {rubric.awardedPoints} / {rubric.maxPoints}
                     </Badge>
                   </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-1">
+                  <CardDescription className="text-[11px] text-muted-foreground mt-0.5">
                     {rubric.description}
                   </CardDescription>
                 </div>
 
-                <div className="w-24">
-                  <Progress value={(rubric.awardedPoints / rubric.maxPoints) * 100} className="h-2" />
+                <div className="w-20">
+                  <Progress value={(rubric.awardedPoints / rubric.maxPoints) * 100} className="h-1.5" />
                 </div>
               </CardHeader>
 
-              <CardContent className="space-y-4 pt-0">
-                <div className="p-3.5 rounded-lg bg-muted/30 border border-border text-xs text-foreground/90 leading-relaxed">
+              <CardContent className="p-4 pt-1 space-y-3">
+                <div className="p-3 rounded-md bg-muted/30 border border-border/60 text-xs text-foreground/90 leading-relaxed">
                   {rubric.findings}
                 </div>
 
                 {/* Verified Line Proofs */}
                 {rubric.citations.length > 0 && (
-                  <div className="space-y-2 pt-2">
-                    <div className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <FileCode2 className="w-3.5 h-3.5 text-emerald-500" />
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                      <FileCode2 className="w-3 h-3 text-emerald-500" />
                       Verified Source Line Proofs in VFS (Click to Inspect)
                     </div>
 
@@ -276,24 +293,23 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
                       <div
                         key={idx}
                         onClick={() => setInspectingCitation(cite)}
-                        className="group border border-border rounded-lg overflow-hidden bg-card font-mono text-xs cursor-pointer hover:border-indigo-500 transition-all shadow-sm"
+                        className="group border border-border/80 rounded-md overflow-hidden bg-muted/20 font-mono text-xs cursor-pointer hover:border-foreground/30 transition-all shadow-[0_1px_2px_rgba(0,0,0,0.02)]"
                       >
-                        <div className="px-3 py-1.5 bg-muted/60 border-b border-border flex items-center justify-between text-[11px]">
-                          <span className="text-indigo-500 font-medium flex items-center gap-1.5">
+                        <div className="px-3 py-1 bg-muted/60 border-b border-border/70 flex items-center justify-between text-[11px]">
+                          <span className="text-foreground font-medium flex items-center gap-1">
                             📄 {cite.file}#L{cite.startLine}-L{cite.endLine}
                           </span>
                           <div className="flex items-center gap-2">
-                            <Badge variant="success" className="text-[10px] py-0 px-2">
-                              <CheckCircle2 className="w-3 h-3 mr-1" />
-                              VERIFIED 100% IN VFS
+                            <Badge variant="success" className="text-[9px] py-0 px-1.5">
+                              100% VFS Match
                             </Badge>
-                            <span className="text-[10px] text-muted-foreground group-hover:text-indigo-500 underline">
+                            <span className="text-[10px] text-muted-foreground group-hover:text-foreground underline">
                               Inspect Lines →
                             </span>
                           </div>
                         </div>
 
-                        <pre className="p-3 text-[11px] overflow-x-auto leading-relaxed bg-zinc-950 text-zinc-200 dark:bg-black dark:text-zinc-200">
+                        <pre className="p-2.5 text-[11px] overflow-x-auto leading-relaxed bg-zinc-950 text-zinc-200 dark:bg-black dark:text-zinc-200">
                           <code>{cite.snippet}</code>
                         </pre>
                       </div>
@@ -306,26 +322,26 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
         </div>
       </div>
 
-      {/* Tool Call Invocations & Verification Audit Log */}
+      {/* Audit Log */}
       {project.toolCalls.length > 0 && (
-        <Card className="border-border shadow-sm">
-          <CardHeader className="px-5 py-3 border-b border-border bg-muted/40 flex flex-row items-center justify-between">
-            <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center gap-2 text-foreground">
-              <Terminal className="w-3.5 h-3.5 text-indigo-500" />
-              Audit Trail: Real-Time VFS Tool Invocations
+        <Card className="border-border/80 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <CardHeader className="px-4 py-2.5 border-b border-border/70 bg-muted/20 flex flex-row items-center justify-between">
+            <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 text-foreground">
+              <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
+              VFS Tool Execution Audit Trail
             </CardTitle>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              {project.toolCalls.length} calls logged
+            <span className="text-[10px] font-mono text-muted-foreground">
+              {project.toolCalls.length} calls
             </span>
           </CardHeader>
-          <CardContent className="p-4 space-y-2 font-mono text-xs max-h-72 overflow-y-auto divide-y divide-border">
+          <CardContent className="p-3 space-y-1 font-mono text-xs max-h-60 overflow-y-auto divide-y divide-border/40">
             {project.toolCalls.map((tc, idx) => (
-              <div key={idx} className="flex items-start gap-3 py-1 text-[11px]">
-                <span className="text-muted-foreground shrink-0">[{tc.timestamp}]</span>
-                <Badge variant="secondary" className="text-[10px] py-0">
+              <div key={idx} className="flex items-start gap-2.5 py-1 text-[11px]">
+                <span className="text-muted-foreground shrink-0 text-[10px]">[{tc.timestamp}]</span>
+                <Badge variant="outline" className="text-[9px] py-0 h-4">
                   {tc.tool}
                 </Badge>
-                <span className="text-foreground/90">{tc.resultSummary}</span>
+                <span className="text-foreground/90 truncate">{tc.resultSummary}</span>
               </div>
             ))}
           </CardContent>
@@ -334,27 +350,27 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
 
       {/* Citation Inspector Dialog */}
       <Dialog open={!!inspectingCitation} onOpenChange={(open) => !open && setInspectingCitation(null)}>
-        <DialogContent className="max-w-3xl sm:max-w-4xl">
+        <DialogContent className="max-w-2xl sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-mono text-sm">
-              <FileCode2 className="w-4 h-4 text-indigo-500" />
+            <DialogTitle className="flex items-center gap-2 font-mono text-xs">
+              <FileCode2 className="w-4 h-4 text-emerald-500" />
               <span>{inspectingCitation?.file}</span>
-              <Badge variant="outline" className="font-mono text-xs">
-                Lines {inspectingCitation?.startLine} – {inspectingCitation?.endLine}
+              <Badge variant="outline" className="font-mono text-[10px]">
+                Lines {inspectingCitation?.startLine}–{inspectingCitation?.endLine}
               </Badge>
             </DialogTitle>
-            <DialogDescription className="text-xs font-mono">
-              In-Memory Virtual File System (VFS) Zero-Hallucination Verified Proof
+            <DialogDescription className="text-xs font-mono text-muted-foreground">
+              Deterministic In-Memory VFS Zero-Hallucination Verification
             </DialogDescription>
           </DialogHeader>
 
-          <div className="mt-2 space-y-2">
+          <div className="space-y-2 mt-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-              <span>Status: <strong className="text-emerald-500">100% Deterministic Match</strong></span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">100% Deterministic Match</span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 text-xs font-mono gap-1"
+                className="h-6 px-2 text-xs font-mono gap-1"
                 onClick={() => {
                   if (inspectingCitation?.snippet) {
                     navigator.clipboard.writeText(inspectingCitation.snippet);
@@ -362,32 +378,32 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
                 }}
               >
                 <Copy className="w-3 h-3" />
-                Copy Code
+                Copy
               </Button>
             </div>
 
             <div className="rounded-lg overflow-hidden border border-border bg-zinc-950 text-zinc-100 dark:bg-black dark:text-zinc-200">
-              <div className="px-3 py-1.5 bg-zinc-900 border-b border-zinc-800 text-[11px] font-mono text-zinc-400 flex items-center justify-between">
-                <span>VFS File Snapshot: {inspectingCitation?.file}</span>
-                <span>Lines {inspectingCitation?.startLine} to {inspectingCitation?.endLine}</span>
+              <div className="px-3 py-1 bg-zinc-900 border-b border-zinc-800 text-[10px] font-mono text-zinc-400 flex items-center justify-between">
+                <span>VFS Snapshot: {inspectingCitation?.file}</span>
+                <span>Lines {inspectingCitation?.startLine}–{inspectingCitation?.endLine}</span>
               </div>
-              <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed max-h-96">
+              <pre className="p-3 text-xs font-mono overflow-x-auto leading-relaxed max-h-80">
                 <code>{inspectingCitation?.snippet}</code>
               </pre>
             </div>
           </div>
 
-          <DialogFooter className="flex sm:justify-between items-center">
-            <span className="text-[11px] text-muted-foreground font-mono">
-              Verified by RAG VFS Anti-Hallucination Harness
+          <DialogFooter className="flex sm:justify-between items-center pt-2">
+            <span className="text-[10px] text-muted-foreground font-mono">
+              Verified by Anti-Hallucination Harness
             </span>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setInspectingCitation(null)}
-              className="text-xs font-mono"
+              className="text-xs font-mono h-7 px-3"
             >
-              Close Inspector
+              Close
             </Button>
           </DialogFooter>
         </DialogContent>

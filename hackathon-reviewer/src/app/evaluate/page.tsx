@@ -12,11 +12,10 @@ import {
   AlertCircle,
   Loader2,
   ArrowRight,
+  ArrowLeft,
   ShieldCheck,
   FolderGit2,
   Key,
-  Layers,
-  Sparkles,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -104,53 +103,57 @@ export default function BatchIngestPage() {
   const pendingItems = queue.filter((q) => q.status === 'pending');
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2">
-          <Badge variant="indigo" className="gap-1 font-mono text-[10px]">
-            <Sparkles className="w-3 h-3 text-indigo-500" />
-            Organizer Workflow
-          </Badge>
-          <Badge variant="secondary" className="font-mono text-[10px]">
-            Concurrency: 1 Repo / Batch
-          </Badge>
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
+        <div>
+          <Link href="/">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Leaderboard
+            </Button>
+          </Link>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            Batch Repository Ingestion
+          </h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Sequential rate-limited evaluation (1 repo at a time) with deterministic VFS citation verification.
+          </p>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mt-1 flex items-center gap-2">
-          <UploadCloud className="w-7 h-7 text-indigo-500" />
-          Batch GitHub Repository Ingestion & Reviewer
-        </h1>
-
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-3xl leading-relaxed">
-          Upload a list of candidate GitHub repositories. The engine fetches trees, mounts code into an isolated in-memory Virtual File System, executes semantic macro-routing, inspects source lines (<code className="text-foreground font-mono">ls</code>, <code className="text-foreground font-mono">grep</code>, <code className="text-foreground font-mono">cat</code>), and cross-checks all claims with the anti-hallucination verification harness.
-        </p>
+        <div className="flex items-center gap-2 font-mono text-xs">
+          <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground">
+            Rate limit: 1 repo/sec
+          </Badge>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column: Input Form */}
         <div className="lg:col-span-2 space-y-6">
-          <Card className="border-border shadow-sm">
-            <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <FolderGit2 className="w-5 h-5 text-indigo-500" />
-                Upload Repository URLs
+          <Card className="border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)]">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                <FolderGit2 className="w-4 h-4 text-muted-foreground" />
+                Repository URLs
               </CardTitle>
-              <CardDescription className="text-xs">
-                Paste one GitHub repository URL per line. Repositories will be processed sequentially (rate-limit: 1 at a time).
+              <CardDescription className="text-xs text-muted-foreground">
+                Paste candidate GitHub repositories (1 per line). Repos are evaluated sequentially.
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-                    GitHub URLs (1 per line)
-                  </label>
+            <CardContent className="space-y-4 pt-0">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                  <span>Candidate Repositories:</span>
 
-                  <label className="cursor-pointer text-[11px] font-mono text-indigo-500 hover:text-indigo-400 flex items-center gap-1 transition">
+                  <label className="cursor-pointer text-foreground hover:underline flex items-center gap-1 transition-opacity">
                     <UploadCloud className="w-3.5 h-3.5" />
-                    Upload .txt or .csv
+                    Upload .txt / .csv
                     <input
                       type="file"
                       accept=".txt,.csv"
@@ -177,15 +180,15 @@ export default function BatchIngestPage() {
                 <Textarea
                   value={urlsInput}
                   onChange={(e) => setUrlsInput(e.target.value)}
-                  rows={6}
-                  placeholder="https://github.com/organization/repo-1&#10;https://github.com/organization/repo-2"
-                  className="font-mono text-xs leading-relaxed"
+                  rows={5}
+                  placeholder="https://github.com/org/repo-1&#10;https://github.com/org/repo-2"
+                  className="font-mono text-xs leading-relaxed bg-background border-border/80 focus-visible:ring-1"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-mono text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                  <Key className="w-3.5 h-3.5 text-muted-foreground" />
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
+                  <Key className="w-3 h-3 text-muted-foreground" />
                   GitHub Personal Access Token (Optional)
                 </label>
                 <Input
@@ -193,40 +196,40 @@ export default function BatchIngestPage() {
                   value={githubToken}
                   onChange={(e) => setGithubToken(e.target.value)}
                   placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (Prevents API rate limiting)"
-                  className="font-mono text-xs"
+                  className="font-mono text-xs h-8 bg-background border-border/80 focus-visible:ring-1"
                 />
-                <p className="text-[11px] text-muted-foreground font-mono">
-                  If omitted, public endpoints and high-fidelity local mirrors are used automatically.
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  If omitted, public endpoints and local fallback codebases are used automatically.
                 </p>
               </div>
 
               {errorMsg && (
-                <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono">
+                <div className="p-2.5 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono">
                   {errorMsg}
                 </div>
               )}
             </CardContent>
 
-            <CardFooter className="border-t border-border pt-4 flex items-center justify-between">
+            <CardFooter className="border-t border-border/70 pt-3 flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground font-mono">
-                {urlsInput.split('\n').filter((u) => u.trim()).length} repos ready
+                {urlsInput.split('\n').filter((u) => u.trim()).length} repos prepared
               </span>
 
               <Button
-                variant="primary"
                 onClick={handleStartBatch}
                 disabled={isSubmitting}
-                className="gap-2 font-semibold text-xs shadow-md shadow-indigo-600/30"
+                size="sm"
+                className="h-8 px-4 text-xs font-medium gap-1.5 enabled:active:scale-[0.96] transition-transform duration-150 ease-out"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     Enqueuing...
                   </>
                 ) : (
                   <>
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    Start Batch Evaluation
+                    Start Evaluation
                   </>
                 )}
               </Button>
@@ -236,90 +239,89 @@ export default function BatchIngestPage() {
 
         {/* Right Column: Rate Limit & Settings Info */}
         <div className="space-y-6">
-          <Card className="border-border bg-card/60 shadow-sm">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-mono uppercase tracking-wider flex items-center gap-2 text-foreground">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                Grand-Final Standard
+          <Card className="border-border/80 shadow-[0_1px_3px_rgba(0,0,0,0.03)] bg-card">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center gap-2 text-foreground">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                6 Grand-Final Rubrics (60 pts)
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3 text-xs text-muted-foreground leading-relaxed">
-              <p>Each repository is evaluated across 6 core technical rubrics (max 60 points):</p>
-              <ul className="space-y-1.5 font-mono text-[11px] list-disc list-inside text-foreground">
+            <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-0">
+              <ul className="space-y-1 font-mono text-[11px] list-disc list-inside text-foreground/80">
                 <li>Authentication (10 pts)</li>
                 <li>Protected Routes (10 pts)</li>
-                <li>Booking Logic Correctness (10 pts)</li>
+                <li>Booking Logic (10 pts)</li>
                 <li>Code Structure (10 pts)</li>
                 <li>Starter Extension (10 pts)</li>
                 <li>Frontend Bonus (10 pts)</li>
               </ul>
-              <div className="pt-2 border-t border-border text-[11px] text-muted-foreground font-mono">
-                All claims cross-referenced with exact file line numbers in VFS.
+              <div className="pt-2 border-t border-border/60 text-[10px] text-muted-foreground font-mono">
+                Evaluations cross-verify actual source line proofs in VFS before awarding scores.
               </div>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* Live Batch Execution Monitor */}
+      {/* Live Batch Queue Monitor */}
       {queue.length > 0 && (
-        <Card className="border-border shadow-sm overflow-hidden">
-          <CardHeader className="px-6 py-4 border-b border-border bg-muted/40 flex flex-row items-center justify-between">
-            <div className="space-y-1">
-              <CardTitle className="text-base flex items-center gap-2 font-mono text-foreground">
-                <Terminal className="w-4 h-4 text-indigo-500" />
-                Live Batch Queue Monitor ({queue.length} Total)
-              </CardTitle>
-              <CardDescription className="text-xs font-mono">
-                {activeProcessing ? 'Processing repository 1-by-1' : 'All queued tasks completed'}
-              </CardDescription>
+        <div className="rounded-xl border border-border/80 bg-card shadow-[0_1px_3px_rgba(0,0,0,0.03)] overflow-hidden">
+          <div className="px-5 py-3 border-b border-border/70 bg-muted/20 flex flex-row items-center justify-between">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold flex items-center gap-2 text-foreground font-mono">
+                <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
+                Evaluation Queue ({queue.length})
+              </div>
+              <div className="text-[11px] font-mono text-muted-foreground">
+                {activeProcessing ? 'Processing sequentially (rate-limit: 1)' : 'All queued tasks completed'}
+              </div>
             </div>
 
             <div className="flex items-center gap-2 font-mono text-xs">
-              <Badge variant="secondary">
+              <Badge variant="outline" className="text-[10px]">
                 {pendingItems.length} Pending
               </Badge>
-              <Badge variant="success">
+              <Badge variant="success" className="text-[10px]">
                 {completedItems.length} Completed
               </Badge>
             </div>
-          </CardHeader>
+          </div>
 
-          <CardContent className="p-0 divide-y divide-border font-mono text-xs">
+          <div className="divide-y divide-border/60 font-mono text-xs">
             {queue.map((item) => {
               const isActive = item.status === 'fetching' || item.status === 'evaluating';
               return (
-                <div key={item.id} className="p-5 space-y-3 hover:bg-muted/40 transition">
+                <div key={item.id} className="p-4 space-y-2 hover:bg-muted/30 transition-colors duration-100 ease-out">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <FolderGit2 className="w-4 h-4 text-muted-foreground" />
-                      <span className="font-bold text-foreground">
+                      <FolderGit2 className="w-4 h-4 text-muted-foreground shrink-0" />
+                      <span className="font-semibold text-foreground">
                         {item.owner} / {item.repo}
                       </span>
-                      <span className="text-muted-foreground text-[11px]">({item.repoUrl})</span>
+                      <span className="text-muted-foreground text-[10px]">({item.repoUrl})</span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       {item.status === 'completed' && (
-                        <Badge variant="success" className="gap-1">
+                        <Badge variant="success" className="gap-1 text-[10px]">
                           <CheckCircle2 className="w-3 h-3" />
-                          Completed
+                          Done
                         </Badge>
                       )}
                       {isActive && (
-                        <Badge variant="indigo" className="gap-1 animate-pulse">
+                        <Badge variant="outline" className="gap-1 text-[10px] text-indigo-500 border-indigo-500/30">
                           <Loader2 className="w-3 h-3 animate-spin" />
                           Evaluating
                         </Badge>
                       )}
                       {item.status === 'pending' && (
-                        <Badge variant="secondary" className="gap-1">
+                        <Badge variant="secondary" className="gap-1 text-[10px]">
                           <Clock className="w-3 h-3" />
                           Queued
                         </Badge>
                       )}
                       {item.status === 'failed' && (
-                        <Badge variant="destructive" className="gap-1">
+                        <Badge variant="destructive" className="gap-1 text-[10px]">
                           <AlertCircle className="w-3 h-3" />
                           Failed
                         </Badge>
@@ -327,8 +329,12 @@ export default function BatchIngestPage() {
 
                       {item.evaluationId && (
                         <Link href={`/project/${item.evaluationId}`}>
-                          <Button variant="secondary" size="sm" className="gap-1 text-xs">
-                            View Scorecard
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-[11px] gap-1 enabled:active:scale-[0.96] transition-transform duration-150"
+                          >
+                            Scorecard
                             <ArrowRight className="w-3 h-3" />
                           </Button>
                         </Link>
@@ -336,27 +342,26 @@ export default function BatchIngestPage() {
                     </div>
                   </div>
 
-                  {/* Progress bar and step */}
                   {isActive && (
-                    <div className="space-y-1.5 pt-1">
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                        <span className="text-indigo-500">{item.currentStep}</span>
+                    <div className="space-y-1 pt-1">
+                      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                        <span className="text-foreground">{item.currentStep}</span>
                         <span>{item.progress}%</span>
                       </div>
-                      <Progress value={item.progress} className="h-1.5" />
+                      <Progress value={item.progress} className="h-1" />
                     </div>
                   )}
 
                   {!isActive && (
-                    <div className="text-[11px] text-muted-foreground">
+                    <div className="text-[10px] text-muted-foreground">
                       {item.currentStep}
                     </div>
                   )}
                 </div>
               );
             })}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
     </div>
   );
