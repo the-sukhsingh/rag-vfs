@@ -7,3 +7,4 @@ export { StandingsSection } from "./standings-section";
 export { PricingSection } from "./pricing-section";
 export { FaqSection } from "./faq-section";
 export { CtaSection } from "./cta-section";
+
