@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ThemeProvider } from '@/components/theme-provider';
 import { AuthProvider } from '@/components/auth-context';
 import { Navbar } from '@/components/navbar';
+import { FloatingDock } from '@/components/floating-dock';
 
 export const metadata: Metadata = {
   title: 'Autonomous Hackathon Reviewer | Kiroween 2026',
@@ -57,6 +58,9 @@ export default function RootLayout({
                 </div>
               </div>
             </footer>
+
+            {/* Floating Quick Action Dock */}
+            <FloatingDock />
           </AuthProvider>
         </ThemeProvider>
       </body>
