@@ -18,26 +18,25 @@ export default {
     extend: {
       fontFamily: {
         serif: [
-          "var(--font-serif)",
+          '"Instrument Serif"',
           "Domaine Display",
           "Newsreader",
-          "Playfair Display",
+          '"Playfair Display"',
           "Georgia",
+          "Cambria",
           "serif",
         ],
         sans: [
-          "var(--font-sans)",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
-          "Segoe UI",
+          '"Segoe UI"',
           "Roboto",
           "sans-serif",
         ],
         mono: [
-          "var(--font-mono)",
-          "Geist Mono",
-          "JetBrains Mono",
+          '"JetBrains Mono"',
+          '"Geist Mono"',
           "Menlo",
           "Monaco",
           "Consolas",
@@ -66,7 +65,7 @@ export default {
         "accent-green": "#11ff99",
         "accent-red": "#ff2047",
 
-        // Radix/shadcn mapping to Resend theme
+        // Radix/shadcn mapping
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -119,15 +118,10 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "pulse-subtle": {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.5" },
-        },
       },
       animation: {
-        "accordion-down": "accordion-down 0.2s ease-out",
-        "accordion-up": "accordion-up 0.2s ease-out",
-        "pulse-subtle": "pulse-subtle 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        "accordion-down": "accordion-down 0.2s cubic-bezier(0.2, 0, 0, 1)",
+        "accordion-up": "accordion-up 0.2s cubic-bezier(0.2, 0, 0, 1)",
       },
     },
   },

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -58,14 +58,25 @@
   * {
     @apply border-border;
   }
+  html {
+    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
     -webkit-tap-highlight-color: transparent;
     letter-spacing: -0.01em;
   }
-  h1, h2, h3, h4, .resend-serif {
-    font-feature-settings: "ss01" 1, "ss04" 1, "ss11" 1, "liga" 1;
+  /* Heading typography per better-typography */
+  h1, h2, h3, h4, .font-serif {
+    font-feature-settings: "liga" 1, "calt" 1, "ss01" 1;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
   }
 }
 
@@ -130,6 +141,16 @@
   height: 8px;
   border-radius: 9999px;
   background-color: #11ff99;
+}
+
+/* Motion Preferences per better-ui */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Minimal Clean Scrollbar */
