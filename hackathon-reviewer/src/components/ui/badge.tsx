@@ -3,23 +3,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium font-mono transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-mono font-medium transition-colors focus:outline-none shadow-none",
   {
     variants: {
       variant: {
+        // Resend badge-pill default
         default:
-          "border-transparent bg-primary text-primary-foreground shadow-sm hover:bg-primary/80",
+          "border-white/[0.08] bg-[#101012] text-[#fcfdff]/80 hover:bg-[#18181c]",
         secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive:
-          "border-destructive/20 bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-rose-300",
-        outline: "text-foreground border-border/80",
+          "border-white/[0.08] bg-[#101012] text-[#fcfdff]/70 hover:bg-[#18181c]",
+        outline:
+          "border-white/[0.14] bg-transparent text-[#888e90]",
+        // Resend accent glows applied to status pills
         success:
-          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+          "border-[#11ff99]/25 bg-[#11ff99]/10 text-[#11ff99]",
         warning:
-          "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400",
+          "border-[#ffc53d]/25 bg-[#ffc53d]/10 text-[#ffc53d]",
+        destructive:
+          "border-[#ff2047]/25 bg-[#ff2047]/10 text-[#ff2047]",
         indigo:
-          "border-indigo-500/20 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
+          "border-[#3b9eff]/25 bg-[#3b9eff]/10 text-[#3b9eff]",
       },
     },
     defaultVariants: {
