@@ -108,11 +108,11 @@ export default function BatchIngestPage() {
   const pendingItems = queue.filter((q) => q.status === 'pending');
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 font-sans">
+    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 font-sans">
       {/* Page Header: Quiet, calm */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
         <div className="space-y-1.5">
-          <Link href="/">
+          <Link href="/leaderboard">
             <Button
               variant="ghost"
               size="sm"

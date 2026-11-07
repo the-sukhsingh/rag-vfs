@@ -63,7 +63,7 @@ export default function ProjectScorecardPage() {
     return (
       <div className="max-w-4xl mx-auto py-20 text-center space-y-4">
         <div className="text-xs font-mono text-muted-foreground">Evaluation not found.</div>
-        <Link href="/">
+        <Link href="/leaderboard">
           <Button variant="outline" size="sm" className="text-xs border-border text-foreground">
             Return to Leaderboard
           </Button>
@@ -98,10 +98,10 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-sans">
+    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 font-sans">
       {/* Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Link href="/">
+        <Link href="/leaderboard">
           <Button
             variant="ghost"
             size="sm"
