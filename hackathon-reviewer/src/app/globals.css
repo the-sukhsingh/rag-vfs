@@ -1,77 +1,148 @@
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --background: 240 5% 99%;
-    --foreground: 240 10% 4%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 4%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 4%;
-    --primary: 240 6% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 240 6% 10%;
-    --muted: 240 5% 96%;
-    --muted-foreground: 240 4% 45%;
-    --accent: 240 5% 96%;
-    --accent-foreground: 240 6% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-    --radius: 0.5rem;
+    /* Resend Pure Black Canvas (#000000) & Tokens */
+    --background: 0 0% 0%;
+    --foreground: 220 100% 99%; /* #fcfdff */
+    --card: 240 9% 4%; /* #0a0a0c */
+    --card-foreground: 220 100% 99%;
+    --popover: 240 6% 7%; /* #101012 */
+    --popover-foreground: 220 100% 99%;
+    --primary: 220 100% 99%; /* #fcfdff */
+    --primary-foreground: 0 0% 0%; /* #000000 */
+    --secondary: 240 6% 7%; /* #101012 */
+    --secondary-foreground: 220 100% 99%;
+    --muted: 240 6% 7%; /* #101012 */
+    --muted-foreground: 195 3% 55%; /* #888e90 */
+    --accent: 240 6% 7%; /* #101012 */
+    --accent-foreground: 220 100% 99%;
+    --destructive: 350 100% 56%; /* #ff2047 */
+    --destructive-foreground: 220 100% 99%;
+    --border: 0 0% 100% / 0.08; /* translucent 8% */
+    --input: 0 0% 100% / 0.14; /* translucent 14% strong border */
+    --ring: 220 100% 99% / 0.3;
+    --radius: 0.75rem; /* 12px container vocabulary */
   }
 
   .dark {
-    --background: 240 6% 7%;
-    --foreground: 0 0% 98%;
-    --card: 240 5% 9.5%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 5% 9.5%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 4% 13%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 4% 13%;
-    --muted-foreground: 240 4% 60%;
-    --accent: 240 4% 13%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 4% 16%;
-    --input: 240 4% 16%;
-    --ring: 240 4.9% 83.9%;
+    --background: 0 0% 0%;
+    --foreground: 220 100% 99%;
+    --card: 240 9% 4%;
+    --card-foreground: 220 100% 99%;
+    --popover: 240 6% 7%;
+    --popover-foreground: 220 100% 99%;
+    --primary: 220 100% 99%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 240 6% 7%;
+    --secondary-foreground: 220 100% 99%;
+    --muted: 240 6% 7%;
+    --muted-foreground: 195 3% 55%;
+    --accent: 240 6% 7%;
+    --accent-foreground: 220 100% 99%;
+    --destructive: 350 100% 56%;
+    --destructive-foreground: 220 100% 99%;
+    --border: 0 0% 100% / 0.08;
+    --input: 0 0% 100% / 0.14;
+    --ring: 220 100% 99% / 0.3;
+    --radius: 0.75rem;
   }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    border-color: rgba(255, 255, 255, 0.08);
   }
   body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    background-color: #000000;
+    color: #fcfdff;
+    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
     -webkit-tap-highlight-color: transparent;
+    letter-spacing: -0.01em;
+  }
+  h1, h2, h3, h4, .resend-serif {
+    font-feature-settings: "ss01" 1, "ss04" 1, "ss11" 1, "liga" 1;
   }
 }
 
-/* Minimal clean scrollbars */
+/* Atmospheric Gradients per Resend Spec */
+.resend-glow-blue {
+  background: radial-gradient(circle 800px at 50% -120px, rgba(0, 117, 255, 0.16), transparent 70%);
+}
+
+.resend-glow-orange {
+  background: radial-gradient(circle 700px at 50% -100px, rgba(255, 89, 0, 0.12), transparent 65%);
+}
+
+.resend-glow-green {
+  background: radial-gradient(circle 600px at 50% -80px, rgba(34, 255, 153, 0.10), transparent 60%);
+}
+
+.resend-glow-section {
+  position: relative;
+}
+.resend-glow-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 900px;
+  height: 220px;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(59, 158, 255, 0.14), transparent 80%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Translucent Hairlines - No Drop Shadows in Resend */
+.border-hairline {
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.border-hairline-strong {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.border-divider-soft {
+  border-color: rgba(255, 255, 255, 0.04);
+}
+
+/* Minimal Code Window per Resend Spec */
+.resend-code-window {
+  background-color: #06060a;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 12px;
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  color: rgba(252, 253, 255, 0.86);
+}
+
+/* Resend status dot */
+.resend-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #11ff99;
+}
+
+/* Minimal Clean Scrollbar */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground) / 0.4);
+  background: rgba(255, 255, 255, 0.22);
 }
