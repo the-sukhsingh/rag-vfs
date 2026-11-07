@@ -40,3 +40,4 @@ export const DEFAULT_SETTINGS: AppSettings = {
   rubricWeights: DEFAULT_RUBRIC_WEIGHTS,
   updatedAt: new Date().toISOString(),
 };
+
