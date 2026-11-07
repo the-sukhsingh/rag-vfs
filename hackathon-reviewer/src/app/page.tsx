@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  ChevronRight,
   UploadCloud,
   Terminal,
   FolderGit2,
@@ -17,6 +18,7 @@ import BoxCanvas from '@/components/box-canvas';
 import HairlineFigure from '@/components/hairline/hairline-figure';
 import { RubricExplorer } from '@/components/rubric-explorer';
 import { DottedGuide } from '@/components/ui/dotted-guide';
+import { ColoredButton } from '@/components/ui/colored-button';
 import { getAllEvaluations } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -59,19 +61,19 @@ export default async function LandingPage() {
         {/* Left Vertical Configurable SVG Dotted Guide */}
         <DottedGuide
           orientation="vertical"
-          dotSize={1.5}
+          dotSize={2}
           gap={8}
           fade="top"
-          className="absolute -left-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+          className="absolute -left-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
         />
 
         {/* Right Vertical Configurable SVG Dotted Guide */}
         <DottedGuide
           orientation="vertical"
-          dotSize={1.5}
+          dotSize={2}
           gap={8}
           fade="top"
-          className="absolute -right-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+          className="absolute -right-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
         />
 
         {/* 
@@ -94,27 +96,31 @@ export default async function LandingPage() {
             Mount repositories into an in-memory VFS to extract verifiable AST line citations with zero LLM hallucinations.
           </p>
 
-          {/* Redesigned CTA Buttons */}
+          {/* Resumely-Inspired Tactile CTA Buttons */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link href="/evaluate">
-              <button
-                type="button"
-                className="group inline-flex items-center gap-2.5 h-11 px-6 text-sm font-semibold rounded-full bg-[#1E66F5] hover:bg-[#1554d1] text-white shadow-sm hover:shadow-md active:scale-[0.98] transition-all cursor-pointer"
+              <ColoredButton
+                color="blue"
+                size="xl"
+                className="pl-6 pr-5 group/button shadow-md hover:shadow-lg"
               >
                 <span>Launch Studio</span>
-                <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold group-hover:bg-white/30 transition-colors">
+                <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold group-hover/button:bg-white/30 transition-colors">
                   AR
                 </div>
-              </button>
+                <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 group-hover/button:translate-x-0.5 ml-0.5" />
+              </ColoredButton>
             </Link>
 
             <Link href="/leaderboard">
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 h-11 px-6 text-sm font-semibold rounded-full border border-slate-200/90 dark:border-border/80 bg-white/95 dark:bg-card/95 hover:bg-slate-50 dark:hover:bg-secondary/60 text-slate-800 dark:text-slate-200 shadow-2xs hover:shadow-xs active:scale-[0.98] transition-all cursor-pointer"
+              <ColoredButton
+                color="neutral"
+                size="xl"
+                className="pl-6 pr-5 group/button"
               >
                 <span>Explore our work</span>
-              </button>
+                <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/button:text-slate-600 dark:group-hover/button:text-slate-200 transition-all duration-150 group-hover/button:translate-x-0.5 ml-0.5" />
+              </ColoredButton>
             </Link>
           </div>
         </section>
@@ -764,24 +770,28 @@ export default async function LandingPage() {
               Queue candidate codebases for automated judging with verified source line citations and durable Inngest background orchestration.
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
               <Link href="/evaluate">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 h-10 px-6 text-xs sm:text-sm font-semibold rounded-full bg-[#1E66F5] hover:bg-[#1554d1] text-white transition-all cursor-pointer shadow-sm"
+                <ColoredButton
+                  color="blue"
+                  size="xl"
+                  className="pl-6 pr-5 group/cta shadow-md hover:shadow-lg"
                 >
                   <UploadCloud className="w-4 h-4" />
                   <span>Launch Reviewer Studio</span>
-                </button>
+                  <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 group-hover/cta:translate-x-0.5 ml-0.5" />
+                </ColoredButton>
               </Link>
 
               <Link href="/leaderboard">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 h-10 px-6 text-xs sm:text-sm font-semibold rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-800 transition-all cursor-pointer shadow-xs"
+                <ColoredButton
+                  color="neutral"
+                  size="xl"
+                  className="pl-6 pr-5 group/cta"
                 >
                   <span>Browse Full Leaderboard</span>
-                </button>
+                  <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/cta:text-slate-600 dark:group-hover/cta:text-slate-200 transition-all duration-150 group-hover/cta:translate-x-0.5 ml-0.5" />
+                </ColoredButton>
               </Link>
             </div>
           </div>

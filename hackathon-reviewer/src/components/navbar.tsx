@@ -6,6 +6,7 @@ import { UploadCloud, Trophy, ShieldCheck, Settings as SettingsIcon } from 'luci
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
 import { DottedGuide } from '@/components/ui/dotted-guide';
+import { ColoredButton } from '@/components/ui/colored-button';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -71,12 +72,13 @@ export function Navbar() {
           <UserNav />
 
           <Link href="/evaluate">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 h-8 px-4 text-xs font-semibold rounded-full bg-[#1E66F5] hover:bg-[#1554d1] text-white active:scale-[0.96] transition-all duration-150 shadow-xs cursor-pointer"
+            <ColoredButton
+              color="blue"
+              size="sm"
+              className="h-8 px-3.5 text-xs font-semibold"
             >
               <span>Launch Studio</span>
-            </button>
+            </ColoredButton>
           </Link>
         </div>
       </header>
