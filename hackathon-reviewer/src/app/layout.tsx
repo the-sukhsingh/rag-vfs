@@ -33,9 +33,9 @@ export default function RootLayout({
               {children}
             </main>
 
-            {/* Clean Full-Width Footer with Breathing Room */}
+            {/* Clean Full-Width Footer with Constrained Content Width */}
             <footer className="border-t border-border/40 bg-background py-10 text-xs text-muted-foreground font-mono">
-              <div className="w-full px-6 sm:px-10 lg:px-16 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="w-full max-w-6xl mx-auto px-6 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="font-medium text-foreground">Kiroween 2026</span>
                   <span>·</span>

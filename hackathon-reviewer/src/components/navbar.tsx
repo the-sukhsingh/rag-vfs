@@ -18,7 +18,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 dark:bg-background/50 backdrop-blur-xl transition-colors">
-      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-16 flex items-center justify-between">
+      <div className="w-full max-w-6xl mx-auto px-6 sm:px-8 h-16 flex items-center justify-between">
         {/* Brand Identity & Live Engine Status */}
         <div className="flex items-center gap-6 sm:gap-10">
           <Link
