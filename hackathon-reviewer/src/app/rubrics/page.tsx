@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowLeft, UploadCloud } from 'lucide-react';
+import { ArrowLeft, UploadCloud, ShieldCheck, Terminal, Award } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,7 +51,7 @@ export default function RubricsPage() {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-8 font-sans">
       {/* Resend Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
         <div className="space-y-1.5">
@@ -61,12 +61,12 @@ export default function RubricsPage() {
               size="sm"
               className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-2 -ml-2"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[1.75]" />
               Leaderboard
             </Button>
           </Link>
 
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground flex items-center gap-2 leading-[1.15] [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2 leading-tight [text-wrap:balance]">
             Grand-Final Rubric Standards
           </h1>
 
@@ -89,27 +89,30 @@ export default function RubricsPage() {
       {/* Resend Rubric Cards List */}
       <div className="space-y-3.5">
         {rubrics.map((r, idx) => (
-          <Card key={idx} className="border-border bg-card shadow-none hover:border-foreground/20 transition-colors">
+          <Card key={idx} className="border-border bg-card shadow-none hover:border-foreground/20 transition-[border-color] duration-150 ease-out">
             <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-sm font-medium text-foreground">{r.title}</CardTitle>
+                <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <span>{r.title}</span>
+                </CardTitle>
                 <div className="text-[11px] font-mono text-muted-foreground mt-1 flex items-center gap-1.5">
+                  <Terminal className="w-3 h-3 text-muted-foreground" />
                   <span>VFS Tool:</span>
-                  <code className="px-2 py-0.5 rounded bg-muted text-foreground/90 border border-border text-[10px]">
+                  <code className="px-2 py-0.5 rounded-md bg-secondary text-foreground/90 border border-border text-[10px]">
                     {r.tool}
                   </code>
                 </div>
               </div>
 
-              <Badge variant="outline" className="font-mono text-xs font-medium py-0.5 px-3 border-border text-foreground bg-secondary tabular-nums">
+              <Badge variant="outline" className="font-mono text-xs font-semibold py-0.5 px-2.5 border-border text-foreground bg-secondary/80 tabular-nums">
                 {r.points}
               </Badge>
             </CardHeader>
 
             <CardContent className="p-5 pt-1 space-y-3 text-xs leading-relaxed">
               <p className="text-muted-foreground [text-wrap:pretty]">{r.desc}</p>
-              <div className="p-3 rounded-lg bg-muted/30 border border-border text-muted-foreground font-mono text-[11px]">
-                <strong className="text-foreground">Security & Architecture Deductions: </strong>
+              <div className="p-3 rounded-lg bg-secondary/40 border border-border text-muted-foreground font-mono text-[11px]">
+                <strong className="text-foreground">Security &amp; Architecture Deductions: </strong>
                 {r.gaps}
               </div>
             </CardContent>
