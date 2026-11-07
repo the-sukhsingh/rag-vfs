@@ -42,6 +42,7 @@ export default function BoxCanvas({
     active: false,
     intensity: 0, // lerp multiplier for active hover state (0 -> 1)
     hasJustEntered: false,
+    lastMovedTime: 0,
   });
 
   useEffect(() => {
@@ -130,9 +131,13 @@ export default function BoxCanvas({
 
       ctx.clearRect(0, 0, width, height);
       const mouse = mouseRef.current;
+      const now = performance.now();
 
-      // Target intensity stays 1.0 while mouse is active inside hero area
-      const targetIntensity = mouse.active ? 1.0 : 0.0;
+      // Mouse is considered actively moving if within 200ms of latest pointer movement
+      const isMouseMoving = mouse.active && (now - mouse.lastMovedTime < 200);
+
+      // Target intensity is 1.0 during active movement, and smoothly relaxes to 0.0 when mouse is stable/stationary
+      const targetIntensity = isMouseMoving ? 1.0 : 0.0;
 
       if (mouse.hasJustEntered) {
         mouse.x = mouse.targetX;
@@ -140,9 +145,12 @@ export default function BoxCanvas({
         mouse.hasJustEntered = false;
       }
 
-      // Smooth interpolation for fluid inertia
-      const lerpSpeed = 0.08;
+      // Smooth interpolation: swift response on movement, smooth settle back to 1x when stable
+      const lerpSpeed = targetIntensity === 0 ? 0.08 : 0.12;
       mouse.intensity += (targetIntensity - mouse.intensity) * lerpSpeed;
+      if (mouse.intensity < 0.002) {
+        mouse.intensity = 0;
+      }
       mouse.x += (mouse.targetX - mouse.x) * 0.12;
       mouse.y += (mouse.targetY - mouse.y) * 0.12;
 
@@ -178,20 +186,18 @@ export default function BoxCanvas({
             let scale = 1.0;
             let borderOpacity = 0.0;
 
-            // 1. Mouse interactive magnification
-            if (mouse.intensity > 0.005) {
+            // 1. Mouse interactive magnification (active only during mouse movement)
+            if (mouse.intensity > 0.001) {
               const proximity = Math.max(0, 1 - dist / proximityRadius);
               const ease = proximity * proximity;
               scale = 1.0 + (maxScale - 1.0) * ease * mouse.intensity;
               borderOpacity = 0.4 * ease * mouse.intensity;
             }
 
-            // 2. Ambient breathing ripple (ensures visual life even without mouse movement)
+            // 2. Subtle ambient grid shimmer (keeps 1x scale stable without pulsating zoom)
             if (ambientMotion) {
               const wave = Math.sin(time * 1.6 + (c * 0.28) + (r * 0.28));
-              const ambientScale = Math.max(0, wave) * 0.06; // 6% organic ripple
-              scale += ambientScale;
-              const ambientBorder = Math.max(0, wave) * 0.12; // subtle glowing grid lines
+              const ambientBorder = Math.max(0, wave) * 0.08;
               borderOpacity = Math.max(borderOpacity, ambientBorder);
             }
 
@@ -254,6 +260,7 @@ export default function BoxCanvas({
         mouseRef.current.targetX = x;
         mouseRef.current.targetY = y;
         mouseRef.current.active = true;
+        mouseRef.current.lastMovedTime = performance.now();
       } else {
         mouseRef.current.active = false;
       }
@@ -275,6 +282,7 @@ export default function BoxCanvas({
         mouseRef.current.targetX = x;
         mouseRef.current.targetY = y;
         mouseRef.current.active = true;
+        mouseRef.current.lastMovedTime = performance.now();
       }
     };
 
