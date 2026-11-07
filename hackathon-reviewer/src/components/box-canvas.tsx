@@ -381,10 +381,6 @@ export default function BoxCanvas({
         className={`absolute inset-0 block pointer-events-none ${className}`}
       />
 
-      {/* Subtle Luminous Lighting Gradient: Keeps image vivid while assuring text legibility */}
-      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-background via-background/40 to-transparent dark:from-background dark:via-background/55 dark:to-transparent" />
-      <div className="absolute inset-0 pointer-events-none bg-radial-[circle_at_center] from-transparent via-transparent to-background/50 dark:to-background/70" />
-
       {/* Loading Overlay: Persists in DOM with opacity transition so React never attempts removeChild */}
       <div
         className={`absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-xs text-muted-foreground gap-2 z-10 transition-opacity duration-300 pointer-events-none ${
