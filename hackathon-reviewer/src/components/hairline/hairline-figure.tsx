@@ -22,6 +22,7 @@ interface HairlineFigureProps {
   className?: string;
   theme?: 'light' | 'dark' | 'auto';
   autoPlayTour?: boolean;
+  bare?: boolean;
 }
 
 export default function HairlineFigure({
@@ -29,6 +30,7 @@ export default function HairlineFigure({
   className = '',
   theme = 'auto',
   autoPlayTour = true,
+  bare = false,
 }: HairlineFigureProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [readout, setReadout] = useState('rest');
@@ -103,6 +105,14 @@ export default function HairlineFigure({
       }
     };
   }, [figure, theme, autoPlayTour]);
+
+  if (bare) {
+    return (
+      <div className={`relative w-full h-full select-none overflow-hidden cursor-crosshair ${className}`}>
+        <div ref={stageRef} className="absolute inset-0 w-full h-full" />
+      </div>
+    );
+  }
 
   return (
     <div className={`relative flex flex-col justify-between select-none ${className}`}>
