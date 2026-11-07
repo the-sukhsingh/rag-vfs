@@ -89,7 +89,7 @@ export default function RootLayout({
                 <Link href="/evaluate">
                   <Button
                     size="sm"
-                    className="h-8 px-3.5 text-xs font-medium rounded-lg active:scale-[0.98] transition-all shadow-none"
+                    className="h-8 px-3.5 text-xs font-medium rounded-lg shadow-none"
                   >
                     <UploadCloud className="w-3.5 h-3.5 mr-1.5" />
                     Upload Repos
