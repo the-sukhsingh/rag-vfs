@@ -2,15 +2,23 @@
 
 import React, { useRef, useEffect, useState } from 'react';
 import { HL } from './hairline-kernel';
-import { vfsTerrainFigure, rubricDeckFigure, type HairlineFigureDef } from './figures';
+import {
+  vfsTerrainFigure,
+  rubricDeckFigure,
+  inngestLocksFigure,
+  proofLoupeFigure,
+  type HairlineFigureDef,
+} from './figures';
 
 const FIGURE_REGISTRY: Record<string, HairlineFigureDef> = {
   'vfs-radar': vfsTerrainFigure,
   'rubric-deck': rubricDeckFigure,
+  'inngest-pipeline': inngestLocksFigure,
+  'proof-loupe': proofLoupeFigure,
 };
 
 interface HairlineFigureProps {
-  figureName: 'vfs-radar' | 'rubric-deck';
+  figureName: 'vfs-radar' | 'rubric-deck' | 'inngest-pipeline' | 'proof-loupe';
   className?: string;
   theme?: 'light' | 'dark' | 'auto';
   autoPlayTour?: boolean;
@@ -37,10 +45,8 @@ export default function HairlineFigure({
     let tourHandle: { stop: () => void } | null = null;
 
     try {
-      // Inject Hairline core styles
       HL.inject(document);
 
-      // Clean out any previously appended children safely
       while (stage.firstChild) {
         stage.removeChild(stage.firstChild);
       }
@@ -112,11 +118,8 @@ export default function HairlineFigure({
 
       {/* The Isometric Hairline Stage Wrapper */}
       <div className="w-full aspect-5/4 relative overflow-hidden rounded-lg cursor-crosshair">
-        {/* Isolated leaf element for imperative third-party SVG rendering.
-            React will NEVER reconcile children inside this element. */}
         <div ref={stageRef} className="absolute inset-0 w-full h-full" />
 
-        {/* Loading overlay remains in DOM with opacity transition so React never attempts removeChild */}
         <div
           className={`absolute inset-0 flex items-center justify-center text-muted-foreground font-mono text-[10px] pointer-events-none transition-opacity duration-300 ${
             mounted ? 'opacity-0' : 'opacity-100'

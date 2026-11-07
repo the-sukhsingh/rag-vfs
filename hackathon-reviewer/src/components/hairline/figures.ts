@@ -331,3 +331,219 @@ export const rubricDeckFigure: HairlineFigureDef = {
   },
 };
 
+// -------------------------------------------------------------
+// Figure 3: Inngest Sluice Locks (Durable Execution Pipeline)
+// -------------------------------------------------------------
+const STAGES = [
+  { name: '1. Mount VFS', label: '18ms' },
+  { name: '2. AST Regex Grep', label: '92ms' },
+  { name: '3. Webhook Dispatch', label: 'async' },
+];
+
+export const inngestLocksFigure: HairlineFigureDef = {
+  name: 'inngest-pipeline',
+  means: 'Durable Inngest execution pipeline. Sluice gates lift sequentially with rate-limited queue concurrency.',
+  rules: [1, 2, 4, 8],
+  range: [15, 30, 45],
+  tour: [[140, 140], [200, 160], [260, 180]],
+  mount({ stage, svg, read }, value) {
+    const bag = disposer();
+    const C = Cam(45, 0.5, 1.6);
+    fit(C, [[-10, -10, -4], [110, 80, 40]], 200, 160);
+    const P = proj(C), front = facing(C);
+
+    const g = mk('g', {}, svg);
+    const gates: any[] = [];
+
+    // Base terraced channel
+    const [pr, pi] = rings(-8, -6, 108, 76, 6, 2.0);
+    put(solid(g), prism(P, front, pr, pi, -4, 0));
+
+    for (let i = 0; i < 3; i++) {
+      const gx = 10 + i * 32;
+      const [gr, gi] = rings(gx, 4, gx + 24, 66, 3, 1.2);
+      const gateSolid = solid(g);
+      gates.push({
+        i,
+        info: STAGES[i],
+        gr,
+        gi,
+        gateSolid,
+        sp: spring(6, { eps: 0.05 }),
+        drawnH: NaN,
+      });
+    }
+
+    let activeGate: number | null = null;
+
+    function drawGate(gt: any) {
+      const h = Math.max(1, gt.sp.x);
+      if (Math.abs(h - gt.drawnH) < 0.05) return;
+      gt.drawnH = h;
+      put(gt.gateSolid, prism(P, front, gt.gr, gt.gi, 0, h));
+      gt.gateSolid.sil.classList.toggle('hi', gt.i === activeGate);
+    }
+
+    function tick(dt: number) {
+      let moving = false;
+      gates.forEach((gt) => {
+        if (stepS(gt.sp, dt)) moving = true;
+        drawGate(gt);
+      });
+      return moving;
+    }
+
+    const loop = register(stage, tick);
+    bag.add(loop.unregister);
+
+    function pick(pos: [number, number] | null) {
+      if (!pos) {
+        if (activeGate !== null) {
+          activeGate = null;
+          read.textContent = 'rest';
+          gates.forEach((gt) => {
+            gt.sp.t = 6;
+          });
+          loop.wake();
+        }
+        return;
+      }
+
+      const [gx] = unproj(C, pos[0], pos[1], 0);
+      const idx = clamp(Math.floor((gx - 5) / 32), 0, 2);
+
+      if (activeGate !== idx) {
+        activeGate = idx;
+        read.textContent = `${STAGES[idx].name} · ${STAGES[idx].label}`;
+        gates.forEach((gt) => {
+          gt.sp.t = gt.i === idx ? 28 : 6;
+        });
+        loop.wake();
+      }
+    }
+
+    bag.add(
+      pointer(stage, {
+        move: pick,
+        down: pick,
+        leave: () => pick(null),
+      })
+    );
+
+    read.textContent = 'rest';
+
+    return {
+      set() {
+        loop.wake();
+      },
+      destroy: bag.dispose,
+    };
+  },
+};
+
+// -------------------------------------------------------------
+// Figure 4: Line Proof Loupe (Deterministic Citation Loupe)
+// -------------------------------------------------------------
+const PROOFS = [
+  'jwt.ts:54–82',
+  'tx.ts:108–134',
+  'guard.ts:19–42',
+  'env.ts:18–42',
+];
+
+export const proofLoupeFigure: HairlineFigureDef = {
+  name: 'proof-loupe',
+  means: 'Deterministic AST citation loupe. Sliding over the code bed locks onto verified line spans with zero hallucination.',
+  rules: [1, 3, 4, 8],
+  range: [10, 25, 40],
+  tour: [[150, 150], [210, 170], [270, 150]],
+  mount({ stage, svg, read }, value) {
+    const bag = disposer();
+    const C = Cam(45, 0.5, 1.6);
+    fit(C, [[-8, -8, -4], [108, 68, 30]], 200, 160);
+    const P = proj(C), front = facing(C);
+
+    const g = mk('g', {}, svg);
+
+    // Bed plate
+    const [br, bi] = rings(-6, -6, 106, 66, 5, 1.8);
+    put(solid(g), prism(P, front, br, bi, -4, 0));
+
+    // Register blocks
+    const blocks: any[] = [];
+    for (let i = 0; i < 4; i++) {
+      const bx = 8 + i * 23;
+      const [r1, r2] = rings(bx, 10, bx + 18, 50, 2.5, 1.0);
+      const blkSolid = solid(g);
+      put(blkSolid, prism(P, front, r1, r2, 0, 4));
+      blocks.push({ i, proof: PROOFS[i], blkSolid, r1, r2 });
+    }
+
+    // Loupe prism ring that glides on top
+    const loupeSolid = solid(g);
+    const loupeSp = spring(40, { eps: 0.1 });
+    let activeIdx: number | null = null;
+    let drawnLx = NaN;
+
+    function drawLoupe() {
+      const lx = loupeSp.x;
+      if (Math.abs(lx - drawnLx) < 0.1) return;
+      drawnLx = lx;
+      const [lr, li] = rings(lx - 12, 6, lx + 12, 54, 4, 1.4);
+      put(loupeSolid, prism(P, front, lr, li, 4, 16));
+      loupeSolid.sil.classList.toggle('hi', activeIdx !== null);
+    }
+
+    function tick(dt: number) {
+      const moving = stepS(loupeSp, dt);
+      drawLoupe();
+      return moving;
+    }
+
+    const loop = register(stage, tick);
+    bag.add(loop.unregister);
+
+    function pick(pos: [number, number] | null) {
+      if (!pos) {
+        if (activeIdx !== null) {
+          activeIdx = null;
+          read.textContent = 'rest';
+          loupeSp.t = 40;
+          blocks.forEach((b) => b.blkSolid.sil.classList.remove('hi'));
+          loop.wake();
+        }
+        return;
+      }
+
+      const [gx] = unproj(C, pos[0], pos[1], 8);
+      const idx = clamp(Math.floor((gx - 5) / 23), 0, 3);
+
+      if (activeIdx !== idx) {
+        activeIdx = idx;
+        read.textContent = `verified · ${PROOFS[idx]}`;
+        loupeSp.t = 17 + idx * 23;
+        blocks.forEach((b, k) => {
+          b.blkSolid.sil.classList.toggle('hi', k === idx);
+        });
+        loop.wake();
+      }
+    }
+
+    bag.add(
+      pointer(stage, {
+        move: pick,
+        down: pick,
+        leave: () => pick(null),
+      })
+    );
+
+    read.textContent = 'rest';
+
+    return {
+      set() {
+        loop.wake();
+      },
+      destroy: bag.dispose,
+    };
+  },
+};
