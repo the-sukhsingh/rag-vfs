@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useId } from 'react';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -16,8 +16,9 @@ import {
   Check,
   Code2,
   Network,
-  Hash,
   Clock3,
+  Binary,
+  Hash,
 } from 'lucide-react';
 
 interface RubricTab {
@@ -300,10 +301,125 @@ const RUBRIC_TABS: RubricTab[] = [
   },
 ];
 
+/**
+ * High-performance lightweight tokenizer for TS/JS syntax highlighting
+ */
+function renderSyntaxHighlightedLine(code: string) {
+  const tokenRegex =
+    /(\/\/.*$)|("[^"]*"|'[^']*'|`[^`]*`)|(@\w+)|(\b(?:async|await|const|let|var|return|export|class|extends|implements|public|private|protected|if|else|throw|new|function|import|from|type|interface)\b)|(\b(?:string|number|boolean|any|void|Promise|Record|Array|TokenPair|ExecutionContext|Request|EntityManager|MigrationInterface|QueryRunner|BookingState|SeatEntity|MovieEntity)\b)|(\b[a-zA-Z_$][a-zA-Z0-9_$]*(?=\())/g;
+
+  let lastIdx = 0;
+  let m: RegExpExecArray | null;
+  const elements: React.ReactNode[] = [];
+  let keyCounter = 0;
+
+  while ((m = tokenRegex.exec(code)) !== null) {
+    if (m.index > lastIdx) {
+      elements.push(
+        <span key={`p-${keyCounter++}`} className="text-neutral-300 dark:text-neutral-200">
+          {code.slice(lastIdx, m.index)}
+        </span>
+      );
+    }
+
+    const [full, comment, str, decorator, keyword, type, fn] = m;
+
+    if (comment) {
+      elements.push(
+        <span key={`c-${keyCounter++}`} className="text-neutral-500 italic">
+          {comment}
+        </span>
+      );
+    } else if (str) {
+      elements.push(
+        <span key={`s-${keyCounter++}`} className="text-[#9ece6a]">
+          {str}
+        </span>
+      );
+    } else if (decorator) {
+      elements.push(
+        <span key={`d-${keyCounter++}`} className="text-[#e0af68] font-medium">
+          {decorator}
+        </span>
+      );
+    } else if (keyword) {
+      elements.push(
+        <span key={`k-${keyCounter++}`} className="text-[#7aa2f7] font-medium">
+          {keyword}
+        </span>
+      );
+    } else if (type) {
+      elements.push(
+        <span key={`t-${keyCounter++}`} className="text-[#2ac3de]">
+          {type}
+        </span>
+      );
+    } else if (fn) {
+      elements.push(
+        <span key={`f-${keyCounter++}`} className="text-[#bb9af7]">
+          {fn}
+        </span>
+      );
+    }
+
+    lastIdx = tokenRegex.lastIndex;
+  }
+
+  if (lastIdx < code.length) {
+    elements.push(
+      <span key={`tail-${keyCounter++}`} className="text-neutral-300 dark:text-neutral-200">
+        {code.slice(lastIdx)}
+      </span>
+    );
+  }
+
+  return elements.length > 0 ? elements : code;
+}
+
+/**
+ * Syntax highlighter for AST JSON view
+ */
+function renderSyntaxHighlightedJson(json: string) {
+  const lines = json.split('\n');
+  return lines.map((line, idx) => {
+    // Check if line contains "key": value
+    const match = line.match(/^(\s*)("([^"]+)")(\s*:\s*)(.*)$/);
+    if (!match) {
+      return (
+        <div key={idx} className="leading-relaxed">
+          <span className="text-neutral-500">{line}</span>
+        </div>
+      );
+    }
+
+    const [, indent, , key, colon, value] = match;
+    let valueElement: React.ReactNode = <span className="text-neutral-300">{value}</span>;
+
+    if (/^"[^"]*"/.test(value.trim())) {
+      valueElement = <span className="text-[#9ece6a]">{value}</span>;
+    } else if (/^(true|false|null|\d+)/.test(value.trim())) {
+      valueElement = <span className="text-[#ff9e64]">{value}</span>;
+    } else if (/^[{\[]/.test(value.trim())) {
+      valueElement = <span className="text-neutral-500">{value}</span>;
+    }
+
+    return (
+      <div key={idx} className="leading-relaxed">
+        <span className="whitespace-pre">{indent}</span>
+        <span className="text-[#7aa2f7]">"{key}"</span>
+        <span className="text-neutral-500">{colon}</span>
+        {valueElement}
+      </div>
+    );
+  });
+}
+
 export function RubricExplorer() {
   const [activeTabId, setActiveTabId] = useState<string>('auth');
   const [viewMode, setViewMode] = useState<'code' | 'ast'>('code');
-  const [copied, setCopied] = useState<boolean>(false);
+  const [codeCopied, setCodeCopied] = useState<boolean>(false);
+  const [citationCopied, setCitationCopied] = useState<boolean>(false);
+  const tabListId = useId();
 
   const activeTab = RUBRIC_TABS.find((t) => t.id === activeTabId) || RUBRIC_TABS[0];
 
@@ -314,41 +430,70 @@ export function RubricExplorer() {
         : activeTab.astTreeSnippet;
 
     navigator.clipboard?.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    setCodeCopied(true);
+    setTimeout(() => setCodeCopied(false), 1800);
+  };
+
+  const handleCopyCitation = () => {
+    const citation = `${activeTab.citationFile}#${activeTab.lineRange}`;
+    navigator.clipboard?.writeText(citation);
+    setCitationCopied(true);
+    setTimeout(() => setCitationCopied(false), 1800);
+  };
+
+  // Keyboard navigation for tab list
+  const handleKeyDown = (e: React.KeyboardEvent, currentIndex: number) => {
+    if (e.key === 'ArrowRight') {
+      const nextIndex = (currentIndex + 1) % RUBRIC_TABS.length;
+      setActiveTabId(RUBRIC_TABS[nextIndex].id);
+    } else if (e.key === 'ArrowLeft') {
+      const prevIndex = (currentIndex - 1 + RUBRIC_TABS.length) % RUBRIC_TABS.length;
+      setActiveTabId(RUBRIC_TABS[prevIndex].id);
+    }
   };
 
   return (
-    <div className="w-full rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-[#0c0d12] shadow-xs overflow-hidden transition-all duration-200">
+    <div className="w-full rounded-2xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-[#0c0d12] shadow-2xs overflow-hidden transition-all">
       {/* Sleek Segmented Tab Strip */}
-      <div className="border-b border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/70 dark:bg-neutral-900/40 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {RUBRIC_TABS.map((tab) => {
+      <div
+        role="tablist"
+        aria-label="Evaluation Disciplines"
+        id={tabListId}
+        className="border-b border-neutral-200/80 dark:border-neutral-800/80 bg-neutral-50/60 dark:bg-neutral-900/40 px-3 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar scroll-smooth"
+      >
+        <div className="flex items-center gap-1 sm:gap-1.5 min-w-max">
+          {RUBRIC_TABS.map((tab, idx) => {
             const isActive = tab.id === activeTabId;
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
+                role="tab"
+                id={`tab-${tab.id}`}
+                aria-selected={isActive}
+                aria-controls={`panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                onKeyDown={(e) => handleKeyDown(e, idx)}
                 type="button"
                 onClick={() => setActiveTabId(tab.id)}
-                className={`group flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                className={`group flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer select-none ${
                   isActive
-                    ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs border border-neutral-200/70 dark:border-neutral-700/60'
-                    : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-100/70 dark:hover:bg-neutral-800/40 border border-transparent'
+                    ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs border border-neutral-200/80 dark:border-neutral-700/70 font-semibold'
+                    : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-200/40 dark:hover:bg-neutral-800/40 border border-transparent'
                 }`}
               >
                 <Icon
                   className={`w-3.5 h-3.5 transition-colors ${
                     isActive
                       ? 'text-[#1E66F5] dark:text-[#60a5fa]'
-                      : 'text-neutral-400 dark:text-neutral-500 group-hover:text-neutral-700 dark:group-hover:text-neutral-300'
+                      : 'text-neutral-400 dark:text-neutral-500 group-hover:text-neutral-600 dark:group-hover:text-neutral-300'
                   }`}
                 />
                 <span>{tab.name}</span>
                 <span
                   className={`text-[10px] font-mono px-1.5 py-0.2 rounded transition-colors ${
                     isActive
-                      ? 'bg-neutral-100 dark:bg-neutral-700/60 text-neutral-700 dark:text-neutral-300'
+                      ? 'bg-neutral-100 dark:bg-neutral-700/60 text-neutral-800 dark:text-neutral-200'
                       : 'text-neutral-400 dark:text-neutral-500'
                   }`}
                 >
@@ -359,22 +504,28 @@ export function RubricExplorer() {
           })}
         </div>
 
-        {/* Global Grand Final Badge */}
-        <div className="hidden lg:flex items-center gap-1.5 text-[11px] font-mono text-neutral-400 dark:text-neutral-500 shrink-0 pr-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>60/60 Verified</span>
+        {/* Global Grand Final Status Indicator */}
+        <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-neutral-500 dark:text-neutral-400 shrink-0 pr-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span>60/60 Grand-Final Verified</span>
         </div>
       </div>
 
       {/* Main Two-Column Showcase */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200/80 dark:divide-neutral-800/80">
+      <div
+        role="tabpanel"
+        id={`panel-${activeTab.id}`}
+        aria-labelledby={`tab-${activeTab.id}`}
+        className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-neutral-200/80 dark:divide-neutral-800/80"
+      >
         {/* Left Column: Code / AST Window */}
         <div className="lg:col-span-7 flex flex-col bg-[#090a0f] text-neutral-200 font-mono text-xs">
           {/* Header Bar */}
-          <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-neutral-800/90 text-[11px] text-neutral-400 bg-[#0c0d13]">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center justify-between px-3 sm:px-6 py-2.5 border-b border-neutral-800/80 text-[11px] text-neutral-400 bg-[#0c0d13]">
+            {/* File Path & Citation Badge */}
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <FileCode2 className="w-3.5 h-3.5 text-[#1E66F5] shrink-0" />
-              <span className="text-neutral-200 font-medium truncate">
+              <span className="text-neutral-200 font-medium truncate max-w-[125px] sm:max-w-none">
                 {activeTab.citationFile}
               </span>
               <span className="text-neutral-500 font-mono text-[10px] shrink-0">
@@ -388,7 +539,7 @@ export function RubricExplorer() {
                 <button
                   type="button"
                   onClick={() => setViewMode('code')}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-all cursor-pointer ${
                     viewMode === 'code'
                       ? 'bg-neutral-800 text-white font-medium shadow-2xs'
                       : 'text-neutral-400 hover:text-neutral-200'
@@ -400,7 +551,7 @@ export function RubricExplorer() {
                 <button
                   type="button"
                   onClick={() => setViewMode('ast')}
-                  className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-all cursor-pointer ${
                     viewMode === 'ast'
                       ? 'bg-neutral-800 text-white font-medium shadow-2xs'
                       : 'text-neutral-400 hover:text-neutral-200'
@@ -417,7 +568,7 @@ export function RubricExplorer() {
                 title="Copy snippet"
                 className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 transition-colors cursor-pointer"
               >
-                {copied ? (
+                {codeCopied ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
@@ -427,45 +578,56 @@ export function RubricExplorer() {
           </div>
 
           {/* Code or AST Content */}
-          <div className="flex-1 p-4 sm:p-6 overflow-x-auto min-h-[290px] leading-relaxed">
+          <div className="flex-1 p-3 sm:p-5 overflow-x-auto min-h-[300px] leading-relaxed">
             {viewMode === 'code' ? (
-              <div className="space-y-1">
+              <div className="space-y-0.5 font-mono">
                 {activeTab.codeSnippet.lines.map((l) => (
                   <div
                     key={l.num}
-                    className={`flex items-start gap-4 px-2 py-0.5 rounded-sm transition-colors ${
+                    className={`relative flex items-start gap-4 px-3 py-0.5 rounded-sm transition-colors ${
                       l.highlighted
-                        ? 'bg-[#1E66F5]/15 border-l-2 border-[#1E66F5] text-neutral-100'
-                        : 'text-neutral-400 hover:text-neutral-300'
+                        ? 'bg-[#1E66F5]/15 text-neutral-100 font-medium'
+                        : 'text-neutral-400 hover:bg-neutral-900/60'
                     }`}
                   >
-                    <span className="w-6 text-right select-none text-neutral-600 font-mono text-[10px] pt-0.5">
+                    {/* Left hairline accent for matched AST lines */}
+                    {l.highlighted && (
+                      <span className="absolute left-0 top-0 bottom-0 w-0.5 bg-[#1E66F5]" />
+                    )}
+                    <span
+                      className={`w-6 text-right select-none text-[10px] tabular-nums pt-0.5 shrink-0 ${
+                        l.highlighted ? 'text-[#60a5fa] font-bold' : 'text-neutral-600'
+                      }`}
+                    >
                       {l.num}
                     </span>
                     <span className="whitespace-pre font-mono text-[11px] sm:text-xs">
-                      {l.code}
+                      {renderSyntaxHighlightedLine(l.code)}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <pre className="text-[11px] sm:text-xs text-emerald-400/90 font-mono whitespace-pre overflow-x-auto leading-relaxed">
-                {activeTab.astTreeSnippet}
-              </pre>
+              <div className="font-mono text-[11px] sm:text-xs overflow-x-auto p-1">
+                <div className="text-[10px] text-neutral-500 mb-2 pb-1 border-b border-neutral-800/80 font-mono">
+                  // In-Memory Virtual File System (VFS) Abstract Syntax Tree Representation
+                </div>
+                {renderSyntaxHighlightedJson(activeTab.astTreeSnippet)}
+              </div>
             )}
           </div>
 
           {/* AST Query Sub-Footer */}
           <div className="px-4 sm:px-6 py-2.5 border-t border-neutral-800/80 bg-[#0a0b10] flex items-center justify-between text-[11px] text-neutral-400">
             <div className="flex items-center gap-2 truncate">
-              <span className="text-neutral-500 font-mono text-[10px]">AST NODE:</span>
+              <span className="text-neutral-500 font-mono text-[10px]">AST QUERY:</span>
               <span className="text-neutral-300 font-medium truncate font-mono text-[11px]">
                 {activeTab.astQuery}
               </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0 text-neutral-500 text-[10px] font-mono">
+            <div className="flex items-center gap-2 shrink-0 text-neutral-400 text-[10px] font-mono">
               <Clock3 className="w-3 h-3 text-[#1E66F5]" />
-              <span>{activeTab.scanTime}</span>
+              <span>{activeTab.scanTime} scan</span>
             </div>
           </div>
         </div>
@@ -497,7 +659,7 @@ export function RubricExplorer() {
               </p>
             </div>
 
-            {/* Crisp Proof Evidence Spec (Minimal Grid) */}
+            {/* Crisp Proof Evidence Spec (Clean Key-Value Matrix) */}
             <div className="border border-neutral-200/80 dark:border-neutral-800/80 rounded-xl divide-y divide-neutral-200/60 dark:divide-neutral-800/60 bg-neutral-50/50 dark:bg-neutral-900/30 text-xs font-mono">
               <div className="p-3 flex items-center justify-between gap-3">
                 <span className="text-neutral-500 text-[11px]">AST Matcher</span>
@@ -505,21 +667,37 @@ export function RubricExplorer() {
                   {activeTab.astNodeType}
                 </span>
               </div>
+
+              {/* Citation Target with one-click copy */}
               <div className="p-3 flex items-center justify-between gap-3">
                 <span className="text-neutral-500 text-[11px]">Citation Target</span>
-                <span className="text-neutral-800 dark:text-neutral-200 text-[11px]">
-                  {activeTab.citationFile.split('/').pop()} · {activeTab.lineRange}
-                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyCitation}
+                  title="Click to copy file citation"
+                  className="flex items-center gap-1.5 text-neutral-800 dark:text-neutral-200 hover:text-[#1E66F5] dark:hover:text-[#60a5fa] text-[11px] transition-colors cursor-pointer group"
+                >
+                  <span>
+                    {activeTab.citationFile.split('/').pop()} · {activeTab.lineRange}
+                  </span>
+                  {citationCopied ? (
+                    <Check className="w-3 h-3 text-emerald-500" />
+                  ) : (
+                    <Copy className="w-3 h-3 text-neutral-400 group-hover:text-neutral-600 dark:group-hover:text-neutral-300 transition-colors" />
+                  )}
+                </button>
               </div>
+
               <div className="p-3 flex items-center justify-between gap-3">
                 <span className="text-neutral-500 text-[11px]">SHA-256 Digest</span>
                 <span className="text-neutral-700 dark:text-neutral-300 text-[11px] font-mono">
                   {activeTab.shaDigest}
                 </span>
               </div>
+
               <div className="p-3 flex items-center justify-between gap-3">
                 <span className="text-neutral-500 text-[11px]">Traversal Engine</span>
-                <span className="text-emerald-600 dark:text-emerald-400 font-medium text-[11px] flex items-center gap-1">
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium text-[11px] flex items-center gap-1.5">
                   <CheckCircle2 className="w-3 h-3" />
                   <span>In-Memory RAM VFS</span>
                 </span>
@@ -531,9 +709,9 @@ export function RubricExplorer() {
           <div className="pt-4 border-t border-neutral-200/80 dark:border-neutral-800/80 flex items-center justify-between gap-3">
             <Link
               href="/rubrics"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white transition-colors group"
             >
-              <span>Full 60-pt specification</span>
+              <span>Full 60-pt rubric breakdown</span>
               <ArrowRight className="w-3.5 h-3.5 text-neutral-400 group-hover:translate-x-0.5 transition-transform" />
             </Link>
 
