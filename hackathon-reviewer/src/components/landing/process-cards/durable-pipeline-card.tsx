@@ -1,60 +1,118 @@
 "use client";
 
-import React, { useState } from "react";
-import HairlineFigure from "@/components/hairline/hairline-figure";
-import { Layers } from "lucide-react";
+import React from "react";
+import { ExternalLink, Send } from "lucide-react";
 
 export function DurablePipelineCard() {
-  const [activeStage, setActiveStage] = useState("AST Engine · Inngest Durable Step");
-
-  const handleReadout = (text: string) => {
-    if (text && text !== "rest") {
-      setActiveStage(text);
-    }
-  };
-
   return (
-    <div className="relative w-full max-w-md mx-auto h-[310px] rounded-2xl bg-neutral-50/70 dark:bg-[#11131a]/90 border border-neutral-200/80 dark:border-white/[0.07] shadow-xs flex flex-col justify-between p-4 overflow-hidden select-none transition-all duration-200 hover:border-neutral-300 dark:hover:border-white/[0.12]">
-      {/* Top Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-neutral-200/60 dark:border-white/[0.06]">
+    <div className="relative w-full max-w-md mx-auto h-[340px] sm:h-[350px] bg-white dark:bg-neutral-900 rounded-2xl shadow-xl shadow-neutral-200/50 dark:shadow-neutral-950/60 border border-neutral-200/90 dark:border-neutral-800 overflow-hidden flex flex-col justify-between select-none">
+      {/* Chat Window Header */}
+      <div className="h-9 px-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-900/90 text-xs shrink-0">
         <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-[#F97316]/10 text-[#F97316] flex items-center justify-center shrink-0">
-            <Layers className="w-3 h-3" />
-          </div>
-          <span className="font-mono text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-            #inngest-pipeline
+          <span className="font-bold text-neutral-800 dark:text-neutral-100 text-[11px] sm:text-xs">
+            #daily-audit
+          </span>
+          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+            Mainline
           </span>
         </div>
 
-        <span className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 font-medium shrink-0 flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-neutral-200/60 dark:bg-white/[0.05] border border-neutral-300/40 dark:border-white/[0.08]">
+        <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 font-medium font-mono">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Live Concurrency
-        </span>
-      </div>
-
-      {/* Center Stage: Minimal, Spacious Hairline Concurrency Pipeline */}
-      <div className="flex-1 my-2 flex flex-col items-center justify-center relative">
-        {/* Dynamic Readout Pill */}
-        <div className="mb-1 flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-white/90 dark:bg-white/[0.05] border border-neutral-200/60 dark:border-white/[0.08] shadow-2xs text-[11px] font-mono text-[#F97316] dark:text-orange-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#F97316]" />
-          <span className="font-medium truncate">{activeStage}</span>
-        </div>
-
-        {/* 3D Hairline Concurrency Stage */}
-        <div className="w-[235px] h-[170px] relative flex items-center justify-center">
-          <HairlineFigure
-            bare={true}
-            figureName="inngest-pipeline"
-            autoPlayTour={true}
-            onReadoutChange={handleReadout}
-          />
+          <span>Live</span>
         </div>
       </div>
 
-      {/* Quiet Dispatch Footer */}
-      <div className="pt-2 border-t border-neutral-200/60 dark:border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-neutral-400 dark:text-neutral-500">
-        <span className="truncate">inngest.send(&quot;eval.complete&quot;)</span>
-        <span className="text-emerald-600 dark:text-emerald-400 font-semibold shrink-0">200 OK</span>
+      {/* Messages Scroll Area */}
+      <div className="flex-1 p-3 space-y-2.5 overflow-hidden text-xs flex flex-col justify-between">
+        {/* Date Stamp Pill */}
+        <div className="text-center">
+          <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
+            Today
+          </span>
+        </div>
+
+        {/* Message 1: Alex */}
+        <div className="flex items-start gap-2 max-w-[88%]">
+          <div className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-[9px] font-bold text-neutral-700 dark:text-neutral-200 shrink-0">
+            A
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
+                Alex
+              </span>
+              <span className="text-[8px] text-neutral-400">9:41 AM</span>
+            </div>
+            <div className="bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-2xl rounded-tl-sm px-3 py-1.5 leading-relaxed text-[10px]">
+              Can we verify the dual refresh token rotation in booking-api?
+            </div>
+          </div>
+        </div>
+
+        {/* Message 2: Ava (Royal Blue bubble with Inngest Link Card) */}
+        <div className="flex items-start justify-end gap-2 max-w-[94%] ml-auto">
+          <div className="space-y-0.5 text-right">
+            <div className="flex items-center justify-end gap-1.5">
+              <span className="text-[8px] text-neutral-400">9:42 AM</span>
+              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
+                Ava
+              </span>
+            </div>
+            <div className="bg-[#1E66F5] text-white rounded-2xl rounded-tr-sm p-2.5 text-left text-[10px] leading-relaxed shadow-xs">
+              <p>
+                Verified in AST. Line proof extracted at src/auth/auth.service.ts:54–82 with atomic database lock.
+              </p>
+
+              {/* Inngest/Vercel Preview Link Card */}
+              <div className="mt-2 bg-black/20 hover:bg-black/30 border border-white/20 rounded-xl p-2 transition-colors cursor-pointer">
+                <div className="text-[8px] uppercase tracking-wider text-white/70 font-mono">
+                  INNGEST.COM
+                </div>
+                <div className="flex items-center justify-between text-[10px] font-medium text-white mt-0.5">
+                  <span>Preview - audit-run-8f91</span>
+                  <ExternalLink className="w-2.5 h-2.5 text-white/80" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center text-[9px] font-bold text-[#1E66F5] shrink-0">
+            Av
+          </div>
+        </div>
+
+        {/* Message 3: Alex follow up */}
+        <div className="flex items-start gap-2 max-w-[88%]">
+          <div className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-[9px] font-bold text-neutral-700 dark:text-neutral-200 shrink-0">
+            A
+          </div>
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
+                Alex
+              </span>
+              <span className="text-[8px] text-neutral-400">9:46 AM</span>
+            </div>
+            <div className="bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-2xl rounded-tl-sm px-3 py-1.5 leading-relaxed text-[10px]">
+              10/10 points verified. Pushing final score to leaderboard.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Chat Input Bar */}
+      <div className="h-9 px-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-400 bg-neutral-50/50 dark:bg-neutral-900/50 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-neutral-300 dark:text-neutral-600 text-xs">◆</span>
+          <span className="text-[10px]">Message #daily-audit</span>
+        </div>
+        <button
+          type="button"
+          aria-label="Send message"
+          className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors p-1"
+        >
+          <Send className="w-3 h-3" />
+        </button>
       </div>
     </div>
   );

@@ -10,57 +10,29 @@ import {
 
 export function ProcessSection() {
   return (
-    <section className="py-16 sm:py-24 space-y-12">
+    <section id="process" className="py-16 sm:py-24 space-y-10">
       {/* Section Header */}
-      <div className="space-y-2.5 text-left max-w-2xl">
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-          A process tuned for deterministic proof
+      <div className="space-y-2 text-left max-w-2xl">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100">
+          A process tuned for momentum
         </h2>
         <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed font-normal">
-          Mount, evaluate, prove, and publish. Nothing is accepted without an AST line verification.
+          Mount, evaluate, prove, and stay in sync. Nothing gets lost in the handoff.
         </p>
       </div>
 
-      {/* 2x2 Precision Quadrant Grid with Bespoke Non-Generic Background */}
-      <div className="relative rounded-3xl border border-neutral-200/80 dark:border-white/[0.07] bg-[#FAFBFD] dark:bg-[#0B0C11] overflow-hidden shadow-2xs">
-        {/* Layer 1: Atmospheric Ambient Vignette Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(30,102,245,0.07),transparent_70%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_0%,rgba(30,102,245,0.12),transparent_70%)] pointer-events-none" />
-
-        {/* Layer 2: Bespoke Staggered Coordinate Matrix Pattern (Fades softly toward borders) */}
-        <div
-          className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-25"
-          style={{
-            backgroundImage: `radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)`,
-            backgroundSize: "28px 28px",
-            maskImage:
-              "radial-gradient(ellipse 70% 65% at 50% 50%, #000 20%, transparent 95%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 70% 65% at 50% 50%, #000 20%, transparent 95%)",
-          }}
-        />
-
-        {/* Layer 3: Precision Architectural Corner Alignment Reticles */}
-        <div className="absolute top-3 left-3 w-3 h-3 border-t border-l border-neutral-400/50 dark:border-white/20 pointer-events-none select-none" />
-        <div className="absolute top-3 right-3 w-3 h-3 border-t border-r border-neutral-400/50 dark:border-white/20 pointer-events-none select-none" />
-        <div className="absolute bottom-3 left-3 w-3 h-3 border-b border-l border-neutral-400/50 dark:border-white/20 pointer-events-none select-none" />
-        <div className="absolute bottom-3 right-3 w-3 h-3 border-b border-r border-neutral-400/50 dark:border-white/20 pointer-events-none select-none" />
-
-        {/* Center Intersection Reticle */}
-        <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 items-center justify-center font-mono text-[10px] text-neutral-400 dark:text-neutral-600 pointer-events-none select-none z-20">
-          +
-        </div>
-
-        {/* 2x2 Grid of Minimal Quadrants */}
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2">
+      {/* 2x2 Quadrant Grid Framed on Subtle Stippled Canvas */}
+      <div className="relative rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-[radial-gradient(#d4d4d8_1.25px,transparent_1.25px)] dark:bg-[radial-gradient(#27272a_1.25px,transparent_1.25px)] [background-size:16px_16px] bg-white dark:bg-[#0c0d12] overflow-hidden shadow-2xs">
+        <div className="grid grid-cols-1 md:grid-cols-2">
           {/* ================================================================== */}
-          {/* Quadrant 1: VFS Traversal                                          */}
+          {/* Quadrant 1: VFS Traversal (Design Studio Form)                     */}
           {/* ================================================================== */}
-          <div className="p-6 sm:p-10 border-b md:border-r border-neutral-200/60 dark:border-white/[0.05] flex flex-col justify-between space-y-6">
-            <div className="flex-1 flex items-center justify-center py-2">
+          <div className="p-6 sm:p-10 border-b md:border-r border-dashed border-neutral-300 dark:border-neutral-800 flex flex-col justify-between space-y-8">
+            <div className="flex-1 flex items-center justify-center">
               <VfsIngestCard />
             </div>
 
-            <div className="flex items-start gap-3.5 pt-1">
+            <div className="flex items-start gap-3.5 pt-2">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#1E66F5] text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
                 1
               </div>
@@ -68,20 +40,20 @@ export function ProcessSection() {
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
                   VFS Traversal
                 </strong>{" "}
-                mounts repository AST into memory buffers in under 210ms with zero hallucination.
+                with top notch attention to detail for every AST node.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 2: Rubric Evaluation                                      */}
+          {/* Quadrant 2: Rubric Evaluation (Smartphone Device Form)             */}
           {/* ================================================================== */}
-          <div className="p-6 sm:p-10 border-b border-neutral-200/60 dark:border-white/[0.05] flex flex-col justify-between space-y-6">
-            <div className="flex-1 flex items-center justify-center py-2">
+          <div className="p-6 sm:p-10 border-b border-dashed border-neutral-300 dark:border-neutral-800 flex flex-col justify-between space-y-8">
+            <div className="flex-1 flex items-center justify-center">
               <RubricDeckCard />
             </div>
 
-            <div className="flex items-start gap-3.5 pt-1">
+            <div className="flex items-start gap-3.5 pt-2">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F59E0B] text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
                 2
               </div>
@@ -89,20 +61,20 @@ export function ProcessSection() {
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
                   Rubric Evaluation
                 </strong>{" "}
-                scores code across 6 strict Grand-Final disciplines with deterministic criteria.
+                with the latest stack and 60-point rules, performance optimized and scalable.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 3: Line Proofs                                            */}
+          {/* Quadrant 3: Line Proofs (Tactile Motion Slider Form)               */}
           {/* ================================================================== */}
-          <div className="p-6 sm:p-10 md:border-r border-neutral-200/60 dark:border-white/[0.05] flex flex-col justify-between space-y-6">
-            <div className="flex-1 flex items-center justify-center py-2">
+          <div className="p-6 sm:p-10 md:border-r border-dashed border-neutral-300 dark:border-neutral-800 flex flex-col justify-between space-y-8">
+            <div className="flex-1 flex items-center justify-center">
               <ProofLoupeCard />
             </div>
 
-            <div className="flex items-start gap-3.5 pt-1">
+            <div className="flex items-start gap-3.5 pt-2">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F43F5E] text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
                 3
               </div>
@@ -110,20 +82,20 @@ export function ProcessSection() {
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
                   Line Proofs
                 </strong>{" "}
-                citation loupe locks onto exact AST line spans for every awarded point.
+                that feel intentional and verify every awarded point without hallucination.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 4: Durable Orchestration                                  */}
+          {/* Quadrant 4: Durable Orchestration (Team Chat Window Form)          */}
           {/* ================================================================== */}
-          <div className="p-6 sm:p-10 flex flex-col justify-between space-y-6">
-            <div className="flex-1 flex items-center justify-center py-2">
+          <div className="p-6 sm:p-10 flex flex-col justify-between space-y-8">
+            <div className="flex-1 flex items-center justify-center">
               <DurablePipelineCard />
             </div>
 
-            <div className="flex items-start gap-3.5 pt-1">
+            <div className="flex items-start gap-3.5 pt-2">
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#F97316] text-white font-bold text-xs sm:text-sm flex items-center justify-center shrink-0">
                 4
               </div>
@@ -131,7 +103,7 @@ export function ProcessSection() {
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
                   Durable Orchestration
                 </strong>{" "}
-                with Inngest workflows, mutex locks, and immutable leaderboard records.
+                with clear and concise Inngest workflows, regular leaderboard updates.
               </p>
             </div>
           </div>
