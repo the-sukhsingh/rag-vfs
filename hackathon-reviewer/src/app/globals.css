@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,51 +6,51 @@
 
 @layer base {
   :root {
-    /* Clean Light Canvas with Subtle Depth */
-    --background: 240 5% 98%; /* #f8f9fa subtle off-white canvas */
-    --foreground: 240 10% 4%; /* #09090b */
-    --card: 0 0% 100%; /* #ffffff crisp elevated white surface */
-    --card-foreground: 240 10% 4%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 4%;
-    --primary: 240 10% 4%; /* #09090b */
+    /* Unslop Graphite Neutral Ramp (Light) */
+    --background: 0 0% 98%;          /* #fafafa page background */
+    --foreground: 0 0% 9%;           /* #171717 primary text */
+    --card: 0 0% 100%;               /* #ffffff card surface */
+    --card-foreground: 0 0% 9%;      /* #171717 */
+    --popover: 0 0% 100%;            /* #ffffff */
+    --popover-foreground: 0 0% 9%;
+    --primary: 0 0% 9%;              /* #171717 primary action fill */
     --primary-foreground: 0 0% 100%; /* #ffffff */
-    --secondary: 240 5% 94%; /* #eeeeef */
-    --secondary-foreground: 240 10% 4%;
-    --muted: 240 5% 94%;
-    --muted-foreground: 240 4% 45%; /* #6e7075 */
-    --accent: 240 5% 94%;
-    --accent-foreground: 240 10% 4%;
-    --destructive: 350 100% 56%; /* #ff2047 */
+    --secondary: 240 5% 96%;         /* #f4f4f5 raised surface */
+    --secondary-foreground: 0 0% 9%;
+    --muted: 240 5% 96%;             /* #f4f4f5 */
+    --muted-foreground: 0 0% 45%;    /* #737373 muted text & icons */
+    --accent: 240 5% 96%;            /* #f4f4f5 */
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84% 60%;        /* #dc2626 toned negative */
     --destructive-foreground: 0 0% 100%;
-    --border: 240 6% 90%; /* #e4e4e7 clean structural border */
-    --input: 240 6% 88%;
-    --ring: 240 10% 4% / 0.15;
-    --radius: 0.75rem; /* 12px */
+    --border: 0 0% 89%;              /* #e4e4e7 quiet 8% hairline */
+    --input: 0 0% 89%;
+    --ring: 0 0% 9% / 0.15;
+    --radius: 0.75rem;               /* 12px card container */
   }
 
   .dark {
-    /* Clean Dark Canvas with Subtle Depth */
-    --background: 240 10% 3.5%; /* #09090b deep neutral canvas */
-    --foreground: 0 0% 98%; /* #fafafa crisp text */
-    --card: 240 6% 6.5%; /* #111114 subtle card elevation */
-    --card-foreground: 0 0% 98%;
-    --popover: 240 6% 7%; /* #121216 */
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%; /* #fafafa */
-    --primary-foreground: 240 10% 4%; /* #09090b */
-    --secondary: 240 5% 12%; /* #1e1e23 */
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 5% 12%;
-    --muted-foreground: 240 4% 60%; /* #94949e */
-    --accent: 240 5% 12%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 350 100% 56%;
+    /* Unslop Graphite Neutral Ramp (Dark) */
+    --background: 240 2% 8%;         /* #141415 page background */
+    --foreground: 0 0% 93%;          /* #ededed primary text */
+    --card: 240 4% 10%;              /* #19191b card surface */
+    --card-foreground: 0 0% 93%;     /* #ededed */
+    --popover: 240 4% 10%;           /* #19191b */
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%;             /* #ededed primary button on dark */
+    --primary-foreground: 240 2% 8%; /* #141415 */
+    --secondary: 240 3% 14%;         /* #232325 raised surface / input */
+    --secondary-foreground: 0 0% 93%;
+    --muted: 240 3% 14%;             /* #232325 */
+    --muted-foreground: 240 2% 54%;  /* #85858b muted text & icons */
+    --accent: 240 3% 14%;            /* #232325 */
+    --accent-foreground: 0 0% 93%;
+    --destructive: 358 75% 59%;      /* #e5484d toned negative */
     --destructive-foreground: 0 0% 100%;
-    --border: 240 5% 15%; /* #24242a subtle dark border */
-    --input: 240 5% 18%;
-    --ring: 0 0% 98% / 0.2;
-    --radius: 0.75rem;
+    --border: 0 0% 100% / 0.08;      /* primary text at 8% hairline */
+    --input: 0 0% 100% / 0.10;
+    --ring: 0 0% 93% / 0.2;
+    --radius: 0.75rem;               /* 12px card container */
   }
 }
 
@@ -67,10 +67,9 @@
   body {
     @apply bg-background text-foreground font-sans;
     -webkit-tap-highlight-color: transparent;
-    letter-spacing: -0.01em;
   }
   h1, h2, h3, h4 {
-    @apply tracking-tight font-semibold text-foreground;
+    @apply font-medium text-foreground tracking-tight;
     text-wrap: balance;
   }
   p {
@@ -78,26 +77,18 @@
   }
 }
 
-/* Atmospheric Gradients adapted for both Light and Dark modes */
-.resend-glow-blue {
-  background: radial-gradient(circle 800px at 50% -120px, rgba(59, 130, 246, 0.05), transparent 70%);
-}
-.dark .resend-glow-blue {
-  background: radial-gradient(circle 800px at 50% -120px, rgba(59, 130, 246, 0.12), transparent 70%);
-}
-
 /* Minimal Code Window */
 .resend-code-window {
   background-color: #0c0c0e;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
   font-family: var(--font-mono), monospace;
   font-size: 13px;
   line-height: 1.6;
-  color: rgba(250, 250, 250, 0.9);
+  color: #ededed;
 }
 
-/* Motion Preferences per better-ui */
+/* Reduced Motion Preference per unslop & better-ui */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
@@ -107,7 +98,7 @@
   }
 }
 
-/* Minimal Clean Scrollbar */
+/* Minimal Quiet Scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -117,14 +108,14 @@
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(120, 120, 120, 0.2);
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.12);
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(120, 120, 120, 0.35);
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.2);
 }

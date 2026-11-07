@@ -8,7 +8,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 
 export const metadata: Metadata = {
   title: 'Autonomous Hackathon Reviewer | Kiroween 2026',
-  description: 'Zero-hallucination multi-repo code evaluation engine powered by in-memory VFS and macro vector search. Styled with Resend Design System.',
+  description: 'Deterministic repository evaluation engine with in-memory Virtual File System (VFS) and semantic code verification.',
 };
 
 export default function RootLayout({
@@ -18,32 +18,26 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans selection:bg-foreground selection:text-background relative">
+      <body className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans selection:bg-foreground selection:text-background">
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
           enableSystem
           disableTransitionOnChange
         >
-          {/* Atmospheric Radial Glow */}
-          <div
-            className="pointer-events-none fixed inset-0 z-0 resend-glow-blue"
-            aria-hidden="true"
-          />
-
-          {/* Resend Navbar: Editorial hairline border, clean backdrop blur */}
-          <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/80 backdrop-blur-md">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[58px] flex items-center justify-between">
-              {/* Brand and Nav */}
+          {/* Top Navigation Bar: Quiet, clean chrome */}
+          <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-sm">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+              {/* Brand and Links */}
               <div className="flex items-center gap-8">
                 <Link
                   href="/"
-                  className="flex items-center gap-2.5 text-sm font-medium tracking-tight text-foreground hover:opacity-90 transition-opacity"
+                  className="flex items-center gap-2.5 text-sm font-medium tracking-tight text-foreground hover:opacity-85 transition-opacity"
                 >
-                  <div className="w-5 h-5 rounded-[5px] bg-foreground text-background flex items-center justify-center font-mono text-xs font-bold">
+                  <div className="w-5 h-5 rounded bg-foreground text-background flex items-center justify-center font-mono text-xs font-semibold">
                     K
                   </div>
-                  <span className="font-sans font-medium text-xs tracking-normal">Kiroween Reviewer</span>
+                  <span className="font-medium text-xs tracking-normal">Kiroween Reviewer</span>
                 </Link>
 
                 <nav className="hidden md:flex items-center gap-1 text-xs">
@@ -62,7 +56,7 @@ export default function RootLayout({
                       size="sm"
                       className="h-8 px-3 text-muted-foreground hover:text-foreground text-xs font-normal"
                     >
-                      Batch Ingest
+                      Batch Ingestion
                     </Button>
                   </Link>
                   <Link href="/rubrics">
@@ -77,22 +71,17 @@ export default function RootLayout({
                 </nav>
               </div>
 
-              {/* Actions, Theme Toggle & VFS Engine Status */}
+              {/* Actions & Theme Toggle */}
               <div className="flex items-center gap-2.5">
-                <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-secondary border border-border text-foreground/80 text-[11px] font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  VFS Engine Active
-                </div>
-
                 <ThemeToggle />
 
                 <Link href="/evaluate">
                   <Button
                     size="sm"
-                    className="h-8 px-3.5 text-xs font-medium rounded-lg shadow-none"
+                    className="h-8 px-3.5 text-xs font-medium rounded-lg shadow-none gap-1.5"
                   >
-                    <UploadCloud className="w-3.5 h-3.5 mr-1.5" />
-                    Upload Repos
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    Evaluate Repos
                   </Button>
                 </Link>
               </div>
@@ -100,18 +89,15 @@ export default function RootLayout({
           </header>
 
           {/* Main Content */}
-          <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
+          <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
             {children}
           </main>
 
-          {/* Resend Minimal Clean Footer */}
-          <footer className="relative z-10 border-t border-border/60 bg-background py-8 text-center text-xs text-muted-foreground font-mono">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span>Kiroween 2026 · Grand-Final Autonomous Judge</span>
-              </div>
-              <span className="text-muted-foreground/80">100% Deterministic VFS Verification · Zero Hallucinations</span>
+          {/* Quiet Footer */}
+          <footer className="border-t border-border bg-background py-6 text-xs text-muted-foreground font-mono">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+              <span>Kiroween 2026 · Grand-Final Autonomous Judge</span>
+              <span className="text-muted-foreground/80">Deterministic in-memory VFS verification</span>
             </div>
           </footer>
         </ThemeProvider>
