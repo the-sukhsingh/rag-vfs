@@ -9,20 +9,20 @@ export const coloredButtonVariants = cva(
   {
     variants: {
       color: {
-        // Resumely signature Royal Blue: rich top-lit bevel with ambient depth
-        blue: "text-white bg-gradient-to-b from-[#2A75FF] via-[#1E66F5] to-[#1456E8] hover:from-[#3D82FF] hover:via-[#256BF5] hover:to-[#175CE8] shadow-[0_0_0_1px_rgba(255,255,255,0.22)_inset,0_1px_2px_rgba(0,0,0,0.15),0_4px_14px_rgba(30,102,245,0.32)] focus-visible:outline-[#1E66F5] dark:from-[#2A75FF] dark:to-[#1554D1] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.25)_inset,0_2px_4px_rgba(0,0,0,0.4),0_6px_20px_rgba(30,102,245,0.4)]",
+        // Royal Blue: crisp, vivid fill with subtle border, zero outer shadow
+        blue: "text-white bg-[#1E66F5] hover:bg-[#1556E8] border border-blue-400/25 focus-visible:outline-[#1E66F5] dark:bg-[#1E66F5] dark:hover:bg-[#1556E8] dark:border-blue-300/25",
 
-        // Resumely signature Neo Neutral: tactile cream/slate gradient with inset highlight
-        neutral: "text-slate-900 bg-gradient-to-b from-white via-slate-50 to-slate-100 hover:from-white hover:to-slate-200/90 shadow-[0_0_0_1px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.06),inset_0_1px_0_rgba(255,255,255,0.9)] focus-visible:outline-slate-400 dark:from-slate-800/90 dark:via-slate-850 dark:to-slate-900 dark:hover:from-slate-700/80 dark:hover:to-slate-850 dark:text-slate-100 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.1),inset_0_1px_0_rgba(255,255,255,0.1),0_2px_8px_rgba(0,0,0,0.35)]",
+        // Neo Neutral: clean bordered pill with subtle hover state, zero outer shadow
+        neutral: "text-slate-800 bg-white hover:bg-slate-50 border border-slate-200/90 focus-visible:outline-slate-400 dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:text-slate-100 dark:border-white/15",
 
-        // Resumely Dark / Jet Neo:
-        dark: "text-neutral-100 bg-gradient-to-b from-neutral-800 via-neutral-900 to-neutral-950 hover:from-neutral-700 hover:to-neutral-900 shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_2px_6px_rgba(0,0,0,0.35)] focus-visible:outline-neutral-400",
+        // Jet Dark:
+        dark: "text-neutral-100 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700/60 focus-visible:outline-neutral-400 dark:bg-neutral-900 dark:border-white/15",
 
-        // Resumely Emerald:
-        emerald: "text-emerald-950 bg-gradient-to-b from-emerald-100/90 to-emerald-300/90 hover:from-emerald-200/80 hover:to-emerald-300 shadow-[0_0_0_1px_rgba(16,185,129,0.2),0_1px_2px_rgba(0,0,0,0.05)] dark:from-emerald-600/30 dark:to-emerald-700/50 dark:text-emerald-200 dark:shadow-[0_0_0_1px_rgba(16,185,129,0.3)_inset]",
+        // Emerald:
+        emerald: "text-emerald-950 bg-emerald-100/90 hover:bg-emerald-200 border border-emerald-500/30 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-600/40",
 
-        // Resumely Amber:
-        amber: "text-amber-950 bg-gradient-to-b from-amber-100/90 to-amber-300/90 hover:from-amber-200/80 hover:to-amber-300 shadow-[0_0_0_1px_rgba(245,158,11,0.2),0_1px_2px_rgba(0,0,0,0.05)] dark:from-amber-600/30 dark:to-amber-700/50 dark:text-amber-200 dark:shadow-[0_0_0_1px_rgba(245,158,11,0.3)_inset]",
+        // Amber:
+        amber: "text-amber-950 bg-amber-100/90 hover:bg-amber-200 border border-amber-500/30 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-600/40",
       },
       size: {
         xl: "h-11 px-6 rounded-full text-sm font-semibold gap-2.5 [&_svg]:size-4",

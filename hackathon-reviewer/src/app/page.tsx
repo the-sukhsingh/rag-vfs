@@ -102,7 +102,7 @@ export default async function LandingPage() {
               <ColoredButton
                 color="blue"
                 size="xl"
-                className="pl-6 pr-5 group/button shadow-md hover:shadow-lg"
+                className="pl-6 pr-5 group/button"
               >
                 <span>Launch Studio</span>
                 <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold group-hover/button:bg-white/30 transition-colors">
@@ -801,7 +801,7 @@ export default async function LandingPage() {
                 <ColoredButton
                   color="blue"
                   size="xl"
-                  className="pl-6 pr-5 group/cta shadow-md hover:shadow-lg"
+                  className="pl-6 pr-5 group/cta"
                 >
                   <UploadCloud className="w-4 h-4" />
                   <span>Launch Reviewer Studio</span>
