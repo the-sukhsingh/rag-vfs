@@ -53,24 +53,24 @@ export default function RubricsPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Resend Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-white/[0.06]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
         <div className="space-y-1.5">
           <Link href="/">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs font-mono text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05] gap-1.5 mb-2 -ml-2"
+              className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-2 -ml-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Leaderboard
             </Button>
           </Link>
 
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-[#fcfdff] flex items-center gap-2">
+          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-foreground flex items-center gap-2">
             Grand-Final Rubric Standards
           </h1>
 
-          <p className="text-xs sm:text-sm text-[#888e90] max-w-xl">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
             6 core technical evaluation categories (60 points total) verified deterministically against the in-memory Virtual File System.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default function RubricsPage() {
         <Link href="/evaluate">
           <Button
             size="sm"
-            className="h-9 px-4 text-xs font-medium gap-2 bg-[#fcfdff] text-[#000000] hover:bg-[#f1f7fe] active:scale-[0.98] transition-all shadow-none rounded-lg"
+            className="h-9 px-4 text-xs font-medium gap-2 active:scale-[0.98] transition-all shadow-none rounded-lg"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             Evaluate Repos
@@ -89,27 +89,27 @@ export default function RubricsPage() {
       {/* Resend Rubric Cards List */}
       <div className="space-y-3.5">
         {rubrics.map((r, idx) => (
-          <Card key={idx} className="border-white/[0.08] bg-[#0a0a0c] shadow-none hover:border-white/[0.14] transition-colors">
+          <Card key={idx} className="border-border bg-card shadow-none hover:border-foreground/20 transition-colors">
             <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-sm font-medium text-[#fcfdff]">{r.title}</CardTitle>
-                <div className="text-[11px] font-mono text-[#888e90] mt-1 flex items-center gap-1.5">
+                <CardTitle className="text-sm font-medium text-foreground">{r.title}</CardTitle>
+                <div className="text-[11px] font-mono text-muted-foreground mt-1 flex items-center gap-1.5">
                   <span>VFS Tool:</span>
-                  <code className="px-2 py-0.5 rounded bg-[#06060a] text-[#fcfdff]/90 border border-white/[0.08] text-[10px]">
+                  <code className="px-2 py-0.5 rounded bg-muted text-foreground/90 border border-border text-[10px]">
                     {r.tool}
                   </code>
                 </div>
               </div>
 
-              <Badge variant="outline" className="font-mono text-xs font-medium py-0.5 px-3 border-white/[0.14] text-[#fcfdff] bg-[#101012]">
+              <Badge variant="outline" className="font-mono text-xs font-medium py-0.5 px-3 border-border text-foreground bg-secondary">
                 {r.points}
               </Badge>
             </CardHeader>
 
             <CardContent className="p-5 pt-1 space-y-3 text-xs leading-relaxed">
-              <p className="text-[#888e90]">{r.desc}</p>
-              <div className="p-3 rounded-lg bg-[#06060a]/70 border border-white/[0.06] text-[#888e90] font-mono text-[11px]">
-                <strong className="text-[#fcfdff]">Security & Architecture Deductions: </strong>
+              <p className="text-muted-foreground">{r.desc}</p>
+              <div className="p-3 rounded-lg bg-muted/30 border border-border text-muted-foreground font-mono text-[11px]">
+                <strong className="text-foreground">Security & Architecture Deductions: </strong>
                 {r.gaps}
               </div>
             </CardContent>
