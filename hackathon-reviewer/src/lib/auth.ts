@@ -1,58 +1,17 @@
 /**
- * Production User Authentication & Persona Management
+ * Server-Side User Authentication & Persistence
  * Persisted in .data/users.json with secure session cookie handling
  */
 
 import fs from 'fs';
 import path from 'path';
 import { cookies } from 'next/headers';
+import { User, UserRole, DEMO_USERS, AUTH_COOKIE_NAME } from './auth-types';
 
-export type UserRole = 'lead_judge' | 'organizer' | 'contender';
-
-export interface User {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  title: string;
-  organization: string;
-  avatarUrl?: string;
-  createdAt: string;
-}
+export * from './auth-types';
 
 const DATA_DIR = path.join(process.cwd(), '.data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
-export const AUTH_COOKIE_NAME = 'kiroween_reviewer_session';
-
-export const DEMO_USERS: User[] = [
-  {
-    id: 'usr_judge_01',
-    name: 'Alex Rivera',
-    email: 'alex.rivera@kiroween.dev',
-    role: 'lead_judge',
-    title: 'Lead Technical Judge',
-    organization: 'Kiroween Grand-Final Jury',
-    createdAt: '2026-10-01T00:00:00Z',
-  },
-  {
-    id: 'usr_organizer_02',
-    name: 'Elena Rostova',
-    email: 'elena.rostova@hackathons.io',
-    role: 'organizer',
-    title: 'Hackathon Director',
-    organization: 'Global Hackathon Consortium',
-    createdAt: '2026-10-05T00:00:00Z',
-  },
-  {
-    id: 'usr_contender_03',
-    name: 'Preet Jain',
-    email: 'preetjain2200@github.com',
-    role: 'contender',
-    title: 'Track Contender',
-    organization: 'Stellar Tickets Team',
-    createdAt: '2026-10-10T00:00:00Z',
-  },
-];
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -115,15 +74,11 @@ export function createUser(userData: Omit<User, 'id' | 'createdAt'>): User {
   return newUser;
 }
 
-/**
- * Server-side helper to get the currently authenticated user from cookies
- */
 export async function getCurrentUserServer(): Promise<User | null> {
   try {
     const cookieStore = await cookies();
     const sessionCookie = cookieStore.get(AUTH_COOKIE_NAME);
     if (!sessionCookie || !sessionCookie.value) {
-      // Default to demo lead judge for immediate testing ease if no session is set
       return DEMO_USERS[0];
     }
 
