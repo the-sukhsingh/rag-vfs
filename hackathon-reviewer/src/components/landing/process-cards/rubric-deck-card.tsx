@@ -54,13 +54,15 @@ export function RubricDeckCard() {
             </div>
 
             {/* Embedded Bare Hairline Figure */}
-            <div className="flex-1 w-full relative my-1 overflow-hidden">
-              <HairlineFigure
-                bare={true}
-                figureName="rubric-deck"
-                autoPlayTour={true}
-                onReadoutChange={handleReadout}
-              />
+            <div className="flex-1 w-full relative my-1 overflow-hidden flex items-center justify-center">
+              <div className="w-[225px] h-[180px] relative shrink-0">
+                <HairlineFigure
+                  bare={true}
+                  figureName="rubric-deck"
+                  autoPlayTour={true}
+                  onReadoutChange={handleReadout}
+                />
+              </div>
             </div>
 
             {/* Micro-label footer */}

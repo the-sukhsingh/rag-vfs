@@ -27,6 +27,14 @@
     --input: 0 0% 89%;
     --ring: 0 0% 9% / 0.15;
     --radius: 0.75rem;               /* 12px card container */
+
+    /* Hairline Isometric Token Tuning */
+    --hairline-plate: #ffffff;
+    --hairline-hi: #1e66f5;
+    --hairline-edge: #334155;
+    --hairline-mid: #64748b;
+    --hairline-lo: #cbd5e1;
+    --hairline-stroke: 1.1;
   }
 
   .dark {
@@ -51,6 +59,14 @@
     --input: 0 0% 100% / 0.10;
     --ring: 0 0% 93% / 0.2;
     --radius: 0.75rem;               /* 12px card container */
+
+    /* Hairline Isometric Token Tuning */
+    --hairline-plate: #161822;
+    --hairline-hi: #60a5fa;
+    --hairline-edge: #94a3b8;
+    --hairline-mid: #64748b;
+    --hairline-lo: #334155;
+    --hairline-stroke: 1.1;
   }
 }
 

@@ -2,10 +2,10 @@
 
 import React from "react";
 import {
-  DesigningCard,
-  DevelopmentCard,
-  MicrointeractionsCard,
-  CommunicationCard,
+  VfsIngestCard,
+  RubricDeckCard,
+  ProofLoupeCard,
+  DurablePipelineCard,
 } from "./process-cards";
 
 export function ProcessSection() {
@@ -14,22 +14,50 @@ export function ProcessSection() {
       {/* Section Header */}
       <div className="space-y-2.5 text-left max-w-2xl">
         <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-          A process tuned for momentum
+          A process tuned for deterministic proof
         </h2>
         <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed font-normal">
-          Design, build, polish, and stay in sync. Nothing gets lost in the handoff.
+          Mount, evaluate, prove, and publish. Nothing is accepted without an AST line verification.
         </p>
       </div>
 
-      {/* 2x2 Dotted Quadrant Grid */}
-      <div className="relative rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-[radial-gradient(#e5e7eb_1.5px,transparent_1.5px)] dark:bg-[radial-gradient(#262626_1.5px,transparent_1.5px)] [background-size:18px_18px] bg-white dark:bg-neutral-950 overflow-hidden shadow-2xs">
-        <div className="grid grid-cols-1 md:grid-cols-2">
+      {/* 2x2 Architectural Blueprint Quadrant Grid */}
+      <div className="relative rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-[#0A0B10] overflow-hidden shadow-2xs">
+        {/* Layer 1: Atmospheric Top Ambient Luminous Glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(30,102,245,0.09),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_60%_at_50%_0%,rgba(30,102,245,0.16),transparent_70%)] pointer-events-none" />
+
+        {/* Layer 2: Dual-Layer Engineering Blueprint Grid */}
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(0,0,0,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(0,0,0,0.035)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+
+        {/* Center Crosshair Intersection (+) */}
+        <div className="hidden md:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 items-center justify-center font-mono text-xs text-neutral-400 dark:text-neutral-500 pointer-events-none select-none z-20">
+          +
+        </div>
+        {/* Top Center Notch */}
+        <div className="hidden md:flex absolute left-1/2 top-0 -translate-x-1/2 w-4 h-4 items-center justify-center font-mono text-[10px] text-neutral-300 dark:text-neutral-700 pointer-events-none select-none z-20">
+          +
+        </div>
+        {/* Bottom Center Notch */}
+        <div className="hidden md:flex absolute left-1/2 bottom-0 -translate-x-1/2 w-4 h-4 items-center justify-center font-mono text-[10px] text-neutral-300 dark:text-neutral-700 pointer-events-none select-none z-20">
+          +
+        </div>
+        {/* Left Center Notch */}
+        <div className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 w-4 h-4 items-center justify-center font-mono text-[10px] text-neutral-300 dark:text-neutral-700 pointer-events-none select-none z-20">
+          +
+        </div>
+        {/* Right Center Notch */}
+        <div className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 items-center justify-center font-mono text-[10px] text-neutral-300 dark:text-neutral-700 pointer-events-none select-none z-20">
+          +
+        </div>
+
+        {/* 2x2 Grid of Quadrants */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2">
           {/* ================================================================== */}
-          {/* Quadrant 1: Designing                                              */}
+          {/* Quadrant 1: VFS Traversal                                          */}
           {/* ================================================================== */}
           <div className="p-6 sm:p-10 border-b md:border-r border-dashed border-neutral-200 dark:border-neutral-800/80 flex flex-col justify-between space-y-8">
             <div className="flex-1 flex items-center justify-center">
-              <DesigningCard />
+              <VfsIngestCard />
             </div>
 
             <div className="flex items-start gap-3.5 pt-2">
@@ -38,19 +66,19 @@ export function ProcessSection() {
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
-                  Designing
+                  VFS Traversal
                 </strong>{" "}
-                with top notch attention to detail for every pixel.
+                mounts repository AST into memory buffers in under 210ms with zero hallucination.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 2: Development                                            */}
+          {/* Quadrant 2: Rubric Evaluation                                      */}
           {/* ================================================================== */}
           <div className="p-6 sm:p-10 border-b border-dashed border-neutral-200 dark:border-neutral-800/80 flex flex-col justify-between space-y-8">
             <div className="flex-1 flex items-center justify-center">
-              <DevelopmentCard />
+              <RubricDeckCard />
             </div>
 
             <div className="flex items-start gap-3.5 pt-2">
@@ -59,19 +87,19 @@ export function ProcessSection() {
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
-                  Development
+                  Rubric Evaluation
                 </strong>{" "}
-                with the latest stack and tools, performance optimized and scalable.
+                scores code across 6 strict Grand-Final disciplines with deterministic criteria.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 3: Microinteractions                                      */}
+          {/* Quadrant 3: Line Proofs                                            */}
           {/* ================================================================== */}
           <div className="p-6 sm:p-10 md:border-r border-dashed border-neutral-200 dark:border-neutral-800/80 flex flex-col justify-between space-y-8">
             <div className="flex-1 flex items-center justify-center">
-              <MicrointeractionsCard />
+              <ProofLoupeCard />
             </div>
 
             <div className="flex items-start gap-3.5 pt-2">
@@ -80,19 +108,19 @@ export function ProcessSection() {
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
-                  Microinteractions
+                  Line Proofs
                 </strong>{" "}
-                that feel intentional and makes your webpage unique.
+                citation loupe locks onto exact AST line spans for every awarded point.
               </p>
             </div>
           </div>
 
           {/* ================================================================== */}
-          {/* Quadrant 4: Communication                                          */}
+          {/* Quadrant 4: Durable Orchestration                                  */}
           {/* ================================================================== */}
           <div className="p-6 sm:p-10 flex flex-col justify-between space-y-8">
             <div className="flex-1 flex items-center justify-center">
-              <CommunicationCard />
+              <DurablePipelineCard />
             </div>
 
             <div className="flex items-start gap-3.5 pt-2">
@@ -101,9 +129,9 @@ export function ProcessSection() {
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">
                 <strong className="font-bold text-neutral-900 dark:text-neutral-100">
-                  Communication
+                  Durable Orchestration
                 </strong>{" "}
-                with clear and concise channel, regular updates.
+                with Inngest workflows, mutex locks, and immutable leaderboard records.
               </p>
             </div>
           </div>

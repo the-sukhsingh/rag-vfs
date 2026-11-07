@@ -157,3 +157,4 @@ export function DeveloperAvatarIllustration({ className = "" }: { className?: st
     </div>
   );
 }
+
