@@ -112,3 +112,4 @@ The evaluation queue (`src/app/api/queue/route.ts`) implements a fail-safe dual-
 1. When a batch is submitted, it pushes to the local memory/disk queue for immediate real-time browser polling.
 2. It simultaneously dispatches the typed event to Inngest via `inngest.send()`.
 3. If the local Inngest Dev CLI is not running, the dispatch error is safely caught and logged, ensuring zero dropped submissions during development or offline testing.
+
