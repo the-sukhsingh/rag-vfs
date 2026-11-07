@@ -7,7 +7,6 @@ import {
   FileCode2,
   FolderGit2,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import BoxCanvas from '@/components/box-canvas';
 import HairlineFigure from '@/components/hairline/hairline-figure';
@@ -23,101 +22,86 @@ export default async function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen font-sans selection:bg-foreground selection:text-background w-full">
       {/* 
-        HERO SECTION: Asymmetric Split Hero
-        Left: Editorial typography, calm space, 2 subtle actions.
-        Right: The centerpiece BoxCanvas visual stage with unhindered artwork visibility & interactive lens!
+        HERO SECTION: Background image with interactive BoxCanvas.
+        The scenic wildflower hills (/image.png) span the full background width with interactive inertia tiles,
+        while the central content is cleanly constrained for perfect reading proportion.
       */}
-      <section className="w-full border-b border-border/50 bg-background/50">
-        <div className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-20 py-16 sm:py-20 lg:py-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            {/* Left Column: Calm Text Space */}
-            <div className="lg:col-span-6 space-y-8 text-left">
-              <div className="space-y-4">
-                <div className="inline-flex items-center gap-2 text-xs font-mono text-muted-foreground">
-                  <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
-                  <span className="text-foreground font-medium">Kiroween 2026</span>
-                  <span>·</span>
-                  <span>Grand-Final Autonomous Judge</span>
-                </div>
+      <section className="relative w-full overflow-hidden border-b border-border min-h-[580px] sm:min-h-[640px] flex items-center justify-center">
+        {/* Background Canvas Layer: 100% visible, fully responsive, interactive */}
+        <div className="absolute inset-0 z-0">
+          <BoxCanvas
+            imageSrc="/image.png"
+            fallbackSrc="/image.png"
+            cellSize={54}
+            maxScale={2.1}
+            proximityRadius={180}
+            containerClassName="w-full h-full min-h-[580px] sm:min-h-[640px]"
+            className="w-full h-full"
+          />
+          {/* Subtle edge fade to blend smoothly into the white/dark background below */}
+          <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-background via-transparent to-transparent opacity-80" />
+        </div>
 
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-foreground leading-[1.08] [text-wrap:balance]">
-                  Deterministic code review for high-stakes hackathons
-                </h1>
+        {/* Constrained Hero Content Layer */}
+        <div className="relative z-10 w-full max-w-4xl mx-auto px-6 py-20 text-center flex flex-col items-center space-y-6">
+          {/* Status Badge */}
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-background/90 dark:bg-card/90 backdrop-blur-md border border-border/80 text-xs font-mono text-muted-foreground shadow-xs">
+            <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
+            <span className="text-foreground font-medium">Kiroween 2026</span>
+            <span>·</span>
+            <span>Grand-Final Autonomous Judge</span>
+          </div>
 
-                <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl [text-wrap:pretty]">
-                  Mounts candidate repositories into an in-memory Virtual File System (VFS).
-                  Extracts verifiable AST line citations across 6 Grand-Final rubrics with zero LLM hallucinations.
-                </p>
-              </div>
+          {/* Headline & Subtitle with crisp contrast */}
+          <div className="space-y-4 max-w-3xl">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight text-foreground leading-[1.08] [text-wrap:balance]">
+              Deterministic code review for high-stakes hackathons
+            </h1>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto [text-wrap:pretty]">
+              Mounts candidate repositories into an in-memory Virtual File System (VFS).
+              Extracts verifiable AST line citations across 6 Grand-Final rubrics with zero LLM hallucinations.
+            </p>
+          </div>
 
-              {/* Two Clean, Subtle Actions */}
-              <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link href="/evaluate">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-2 h-10 px-5 text-xs sm:text-sm font-medium rounded-full bg-foreground text-background hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer shadow-xs"
-                  >
-                    <UploadCloud className="w-4 h-4" />
-                    <span>Launch Reviewer Studio</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-80" />
-                  </button>
-                </Link>
+          {/* Two Clean, Subtle Actions */}
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link href="/evaluate">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 h-10 px-5 text-xs sm:text-sm font-medium rounded-full bg-foreground text-background hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+              >
+                <UploadCloud className="w-4 h-4" />
+                <span>Launch Reviewer Studio</span>
+                <ArrowRight className="w-3.5 h-3.5 opacity-80" />
+              </button>
+            </Link>
 
-                <Link href="/leaderboard">
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-2 h-10 px-5 text-xs sm:text-sm font-medium rounded-full border border-border/80 bg-background hover:bg-secondary/70 text-foreground active:scale-[0.98] transition-all cursor-pointer"
-                  >
-                    <Terminal className="w-4 h-4 text-muted-foreground" />
-                    <span>Leaderboard ({totalSubmissions})</span>
-                  </button>
-                </Link>
-              </div>
+            <Link href="/leaderboard">
+              <button
+                type="button"
+                className="inline-flex items-center gap-2 h-10 px-5 text-xs sm:text-sm font-medium rounded-full border border-border/80 bg-background/90 hover:bg-secondary/80 backdrop-blur-md text-foreground active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+              >
+                <Terminal className="w-4 h-4 text-muted-foreground" />
+                <span>Leaderboard ({totalSubmissions})</span>
+              </button>
+            </Link>
+          </div>
 
-              {/* Quiet Meta Stats Row */}
-              <div className="pt-6 border-t border-border/60 grid grid-cols-3 gap-6 font-mono text-xs max-w-md">
-                <div>
-                  <div className="text-lg font-medium text-foreground tabular-nums">&lt; 210ms</div>
-                  <div className="text-muted-foreground text-[11px]">VFS Traversal</div>
-                </div>
-                <div>
-                  <div className="text-lg font-medium text-foreground tabular-nums">100%</div>
-                  <div className="text-muted-foreground text-[11px]">Citation Proofs</div>
-                </div>
-                <div>
-                  <div className="text-lg font-medium text-foreground tabular-nums">60 pts</div>
-                  <div className="text-muted-foreground text-[11px]">Rubric Ceiling</div>
-                </div>
-              </div>
+          {/* Quiet Tabular Meta Row */}
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-6 sm:gap-10 text-xs font-mono text-muted-foreground px-5 py-2 rounded-full bg-background/85 dark:bg-card/85 backdrop-blur-md border border-border/60 shadow-xs">
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" />
+              <span>&lt; 210ms VFS Traversal</span>
             </div>
-
-            {/* Right Column: High-Fidelity BoxCanvas Visual Stage (100% Visible & Interactive!) */}
-            <div className="lg:col-span-6 w-full">
-              <div className="rounded-2xl border border-border/80 bg-card overflow-hidden shadow-xl transition-all duration-300">
-                {/* Visual Window Chrome */}
-                <div className="px-4 py-2.5 bg-secondary/50 border-b border-border/70 flex items-center justify-between text-xs font-mono text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#4cc38a]" />
-                    <span className="text-foreground font-medium text-[11px]">kiroween-scene // wildflower-hills.png</span>
-                  </div>
-                  <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                    interactive inertia lens · 48px grid
-                  </span>
-                </div>
-
-                {/* The Unhindered BoxCanvas */}
-                <div className="relative aspect-16/10 sm:aspect-16/9 w-full overflow-hidden bg-zinc-950">
-                  <BoxCanvas
-                    imageSrc="/image.png"
-                    fallbackSrc="/image.png"
-                    cellSize={48}
-                    maxScale={2.1}
-                    proximityRadius={180}
-                    containerClassName="w-full h-full"
-                    className="w-full h-full"
-                  />
-                </div>
-              </div>
+            <span>·</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
+              <span>100% Citation Proofs</span>
+            </div>
+            <span>·</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
+              <span>60-Point Rubric Standard</span>
             </div>
           </div>
         </div>
@@ -125,9 +109,9 @@ export default async function LandingPage() {
 
       {/* 
         BELOW-HERO SHOWCASE: Live VFS AST Inspection Console
-        Wide, full-width window with real-time VFS command execution and deterministic scorecard.
+        Constrained to max-w-6xl for optimal desktop balance.
       */}
-      <section className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-20">
+      <section className="w-full max-w-6xl mx-auto px-6 py-16 sm:py-20">
         <div className="rounded-2xl border border-border/80 bg-card shadow-sm overflow-hidden">
           {/* Console Header */}
           <div className="px-6 py-3 bg-secondary/40 border-b border-border/70 flex items-center justify-between text-xs font-mono text-muted-foreground">
@@ -246,19 +230,18 @@ export default async function LandingPage() {
       </section>
 
       {/* 
-        BENTO GRID ARCHITECTURE: Seamless Hairline Bento Layout
-        Single unified grid container with 1px hairlines between cells.
-        Embeds the interactive Hairline figures!
+        BENTO GRID ARCHITECTURE: Seamless 1px Hairline Bento Layout
+        Constrained to max-w-6xl.
       */}
-      <section className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-20 py-16 lg:py-24 space-y-10">
-        <div className="max-w-2xl space-y-2 text-left">
+      <section className="w-full max-w-6xl mx-auto px-6 py-16 space-y-10">
+        <div className="max-w-xl space-y-2 text-left">
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
             // Architecture &amp; Verification Matrix
           </div>
-          <h2 className="text-3xl sm:text-4xl font-medium tracking-tight text-foreground [text-wrap:balance]">
+          <h2 className="text-3xl font-medium tracking-tight text-foreground [text-wrap:balance]">
             Deterministic judging engine
           </h2>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed [text-wrap:pretty]">
+          <p className="text-sm text-muted-foreground leading-relaxed [text-wrap:pretty]">
             Traditional LLM evaluators hallucinate code they never read. Kiroween enforces deterministic
             AST citations, in-memory virtual file systems, and Inngest durable steps.
           </p>
@@ -427,10 +410,10 @@ export default async function LandingPage() {
       </section>
 
       {/* 
-        LIVE BENCHMARK CONTENDERS: Clean Wide Grid
+        LIVE BENCHMARK CONTENDERS: Clean Grid (Constrained to max-w-6xl)
       */}
       {topEvaluations.length > 0 && (
-        <section className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-20 py-16 space-y-6 border-t border-border/50">
+        <section className="w-full max-w-6xl mx-auto px-6 py-16 space-y-6 border-t border-border/50">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1">
               <div className="text-xs text-muted-foreground font-mono uppercase tracking-wider">
@@ -491,9 +474,9 @@ export default async function LandingPage() {
       )}
 
       {/* 
-        QUIET BOTTOM CALL TO ACTION
+        QUIET BOTTOM CALL TO ACTION (Constrained to max-w-6xl)
       */}
-      <section className="w-full max-w-[1680px] mx-auto px-6 sm:px-10 lg:px-16 xl:px-20 py-20 sm:py-24">
+      <section className="w-full max-w-6xl mx-auto px-6 py-16 sm:py-20">
         <div className="rounded-2xl border border-border/70 bg-secondary/30 p-10 sm:p-14 text-center space-y-5">
           <div className="max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground [text-wrap:balance]">

@@ -18,8 +18,8 @@ interface BoxCanvasProps {
 export default function BoxCanvas({
   imageSrc = "/image.png",
   fallbackSrc = "/image.png",
-  cellSize = 48,
-  maxScale = 2.2,
+  cellSize = 52,
+  maxScale = 2.0,
   proximityRadius = 180,
   className = "",
   containerClassName = "",
@@ -85,13 +85,16 @@ export default function BoxCanvas({
     // Handle high DPI resizing
     const resizeCanvas = () => {
       const rect = container.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2); // Cap at 2x for smooth 60fps
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      const w = Math.max(rect.width, 300);
+      const h = Math.max(rect.height, 300);
 
-      canvas.style.width = `${rect.width}px`;
-      canvas.style.height = `${rect.height}px`;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
 
       const ctx = canvas.getContext('2d');
       if (ctx) {
@@ -132,15 +135,14 @@ export default function BoxCanvas({
       if (!ctx) return;
 
       const rect = canvas.getBoundingClientRect();
-      const width = rect.width;
-      const height = rect.height;
+      const width = Math.max(rect.width, 300);
+      const height = Math.max(rect.height, 300);
 
       time += 0.015;
 
       ctx.clearRect(0, 0, width, height);
       const mouse = mouseRef.current;
 
-      // Smooth inertia logic (LERP)
       const targetIntensity = (mouse.active && !mouse.stationary) ? 1.0 : 0.0;
 
       if (mouse.hasJustEntered) {
@@ -192,8 +194,7 @@ export default function BoxCanvas({
               scale = 1.0 + (maxScale - 1.0) * ease * mouse.intensity;
               borderOpacity = 0.35 * ease * mouse.intensity;
             } else if (ambientMotion) {
-              // Subtle breathing ripple when resting
-              const wave = Math.sin(time + (c * 0.2) + (r * 0.2)) * 0.03;
+              const wave = Math.sin(time + (c * 0.2) + (r * 0.2)) * 0.02;
               scale = 1.0 + Math.max(0, wave);
             }
 
@@ -216,8 +217,7 @@ export default function BoxCanvas({
                 tx, ty, tw, th
               );
             } catch {
-              ctx.fillStyle = "#121214";
-              ctx.fillRect(tx, ty, tw, th);
+              // Graceful fallback
             }
 
             if (borderOpacity > 0.01) {
@@ -227,20 +227,8 @@ export default function BoxCanvas({
             }
           }
         }
-      } else {
-        // Skeleton grid
-        const cols = Math.ceil(width / cellSize);
-        const rows = Math.ceil(height / cellSize);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
-        ctx.lineWidth = 0.5;
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            ctx.strokeRect(c * cellSize, r * cellSize, cellSize, cellSize);
-          }
-        }
       }
 
-      // If no mouse interaction and ambient is disabled or settled, idle
       if (mouse.intensity < 0.001 && !ambientMotion) {
         isIdling = true;
         mouse.intensity = 0;
@@ -373,27 +361,27 @@ export default function BoxCanvas({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden select-none transition-all duration-300 ${containerClassName}`}
+      className={`relative w-full h-full min-h-[300px] overflow-hidden select-none transition-all duration-300 ${containerClassName}`}
     >
-      {/* The interactive canvas */}
-      <canvas
-        ref={canvasRef}
-        className={`absolute inset-0 block pointer-events-none ${className}`}
+      {/* 
+        Instant Static Image Underlay:
+        Guarantees that /image.png is immediately 100% visible from frame zero.
+      */}
+      <img
+        src={imageSrc}
+        alt="Hero Background Scenic Scene"
+        className="absolute inset-0 w-full h-full object-cover object-top pointer-events-none -z-10"
       />
 
-      {/* Loading Overlay: Persists in DOM with opacity transition so React never attempts removeChild */}
-      <div
-        className={`absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-xs text-muted-foreground gap-2 z-10 transition-opacity duration-300 pointer-events-none ${
-          isLoaded || hasError ? 'opacity-0' : 'opacity-100'
-        }`}
-      >
-        <div className="w-5 h-5 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-        <span className="text-[10px] font-mono tracking-wider">Mounting Visual Stage...</span>
-      </div>
+      {/* The interactive canvas overlay that slices and zooms on hover */}
+      <canvas
+        ref={canvasRef}
+        className={`absolute inset-0 w-full h-full block pointer-events-none ${className}`}
+      />
 
       {/* Error Overlay */}
       <div
-        className={`absolute inset-0 flex flex-col items-center justify-center bg-background text-muted-foreground gap-2 z-10 pointer-events-none transition-opacity duration-300 ${
+        className={`absolute inset-0 flex flex-col items-center justify-center bg-background/80 text-muted-foreground gap-2 z-10 pointer-events-none transition-opacity duration-300 ${
           hasError ? 'opacity-100' : 'opacity-0'
         }`}
       >
