@@ -7,22 +7,20 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        // Resend badge-pill default
         default:
-          "border-white/[0.08] bg-[#101012] text-[#fcfdff]/80 hover:bg-[#18181c]",
+          "border-border bg-secondary text-secondary-foreground hover:bg-secondary/80",
         secondary:
-          "border-white/[0.08] bg-[#101012] text-[#fcfdff]/70 hover:bg-[#18181c]",
+          "border-border bg-secondary text-secondary-foreground/80 hover:bg-secondary/80",
         outline:
-          "border-white/[0.14] bg-transparent text-[#888e90]",
-        // Resend accent glows applied to status pills
+          "border-border bg-transparent text-muted-foreground",
         success:
-          "border-[#11ff99]/25 bg-[#11ff99]/10 text-[#11ff99]",
+          "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-[#11ff99]",
         warning:
-          "border-[#ffc53d]/25 bg-[#ffc53d]/10 text-[#ffc53d]",
+          "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-[#ffc53d]",
         destructive:
-          "border-[#ff2047]/25 bg-[#ff2047]/10 text-[#ff2047]",
+          "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-[#ff2047]",
         indigo:
-          "border-[#3b9eff]/25 bg-[#3b9eff]/10 text-[#3b9eff]",
+          "border-blue-500/25 bg-blue-500/10 text-blue-600 dark:text-[#3b9eff]",
       },
     },
     defaultVariants: {

@@ -3,28 +3,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-150 ease-out enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/30 disabled:pointer-events-none disabled:opacity-40 select-none",
+  "inline-flex items-center justify-center whitespace-nowrap text-sm font-medium transition-all duration-150 ease-out enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40 select-none",
   {
     variants: {
       variant: {
-        // Resend Primary: White pill/rectangle, black text - the brightest pixel on the canvas
+        // Resend Primary: In light mode solid black with white text; in dark mode solid white with black text
         default:
-          "bg-[#fcfdff] text-[#000000] hover:bg-[#f1f7fe] border border-transparent shadow-none",
+          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-none",
         primary:
-          "bg-[#fcfdff] text-[#000000] hover:bg-[#f1f7fe] border border-transparent shadow-none",
-        // Resend Outline: Canvas background with 14% translucent border
+          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-none",
+        // Resend Outline: Hairline border with transparent background
         outline:
-          "border border-white/[0.14] bg-transparent text-[#fcfdff] hover:bg-white/[0.05] shadow-none",
+          "border border-border bg-transparent text-foreground hover:bg-secondary shadow-none",
         // Resend Ghost: Surface-elevated or transparent with subtle hover
         ghost:
-          "bg-transparent text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05] shadow-none",
-        // Resend Secondary: Surface-elevated (#101012) with hairline border
+          "bg-transparent text-muted-foreground hover:text-foreground hover:bg-secondary shadow-none",
+        // Resend Secondary: Elevated surface with subtle border
         secondary:
-          "bg-[#101012] text-[#fcfdff] border border-white/[0.08] hover:bg-[#18181c] hover:border-white/[0.14] shadow-none",
+          "bg-secondary text-secondary-foreground border border-border hover:bg-secondary/80 shadow-none",
         // Resend Destructive: Subtle red wash with translucent border
         destructive:
-          "bg-[#ff2047]/10 text-[#ff2047] border border-[#ff2047]/25 hover:bg-[#ff2047]/20 shadow-none",
-        link: "text-[#3b9eff] underline-offset-4 hover:underline",
+          "bg-destructive/10 text-destructive border border-destructive/25 hover:bg-destructive/20 shadow-none",
+        link: "text-blue-600 dark:text-[#3b9eff] underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-4 py-2 text-sm rounded-lg",
