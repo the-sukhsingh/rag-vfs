@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { UploadCloud } from 'lucide-react';
+import { UploadCloud, FolderGit2, Award, ShieldCheck, Zap, BookOpen } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LeaderboardTable } from '@/components/leaderboard-table';
@@ -17,11 +17,11 @@ export default async function LeaderboardPage() {
 
   return (
     <div className="space-y-8 font-sans">
-      {/* Clean Developer Hero Section: Geist typography, tight tracking, clear hierarchy */}
+      {/* Clean Developer Hero Section: Inter typography, tight tracking, clear hierarchy */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-border">
         <div className="space-y-3 max-w-2xl">
           <div className="flex items-center gap-2.5">
-            <Badge variant="outline" className="font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase bg-secondary/60">
+            <Badge variant="outline" className="font-mono text-[10px] font-medium tracking-wider text-muted-foreground uppercase bg-secondary/80 border-border">
               Grand-Final Track
             </Badge>
             <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5">
@@ -30,7 +30,7 @@ export default async function LeaderboardPage() {
             </span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-semibold tracking-[-0.03em] text-foreground leading-[1.1] [text-wrap:balance]">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight [text-wrap:balance]">
             Submissions Leaderboard
           </h1>
 
@@ -44,8 +44,9 @@ export default async function LeaderboardPage() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 px-3.5 text-xs font-medium"
+              className="h-9 px-3.5 text-xs font-medium gap-1.5"
             >
+              <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
               Rubrics (60 pts)
             </Button>
           </Link>
@@ -61,23 +62,54 @@ export default async function LeaderboardPage() {
         </div>
       </div>
 
-      {/* Clean Stat Cards: 12px rounded, tabular-nums on values, zero drop shadow */}
+      {/* Clean Stat Cards with Micro-Icons & Tabular Numbers */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Evaluated Repos</div>
-          <div className="text-xl sm:text-2xl font-semibold text-foreground mt-1 font-mono tabular-nums">{totalProjects} <span className="text-xs font-normal text-muted-foreground">Submissions</span></div>
+        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Evaluated Repos</span>
+            <div className="w-6 h-6 rounded-md bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+              <FolderGit2 className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-foreground font-mono tabular-nums">
+            {totalProjects} <span className="text-xs font-normal text-muted-foreground font-sans">Submissions</span>
+          </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Average Score</div>
-          <div className="text-xl sm:text-2xl font-semibold text-foreground mt-1 font-mono tabular-nums">{avgScore} <span className="text-xs font-normal text-muted-foreground">/ 60 pts</span></div>
+
+        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Average Score</span>
+            <div className="w-6 h-6 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+              <Award className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-foreground font-mono tabular-nums">
+            {avgScore} <span className="text-xs font-normal text-muted-foreground font-sans">/ 60 pts</span>
+          </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Verified Proofs</div>
-          <div className="text-xl sm:text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1 font-mono tabular-nums">{verifiedCount} / {totalProjects}</div>
+
+        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">Verified Proofs</span>
+            <div className="w-6 h-6 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+              <ShieldCheck className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
+            {verifiedCount} <span className="text-xs font-normal text-muted-foreground font-sans">/ {totalProjects}</span>
+          </div>
         </div>
-        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">VFS Inspect Time</div>
-          <div className="text-xl sm:text-2xl font-semibold text-foreground mt-1 font-mono tabular-nums">&lt; 210ms <span className="text-xs font-normal text-muted-foreground">/ repo</span></div>
+
+        <div className="rounded-xl border border-border bg-card p-4 transition-[border-color] duration-150 ease-out hover:border-foreground/20 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">VFS Inspect Time</span>
+            <div className="w-6 h-6 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center">
+              <Zap className="w-3.5 h-3.5" />
+            </div>
+          </div>
+          <div className="text-2xl font-bold text-foreground font-mono tabular-nums">
+            &lt; 210ms <span className="text-xs font-normal text-muted-foreground font-sans">/ repo</span>
+          </div>
         </div>
       </div>
 
