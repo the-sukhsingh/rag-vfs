@@ -23,6 +23,7 @@ interface HairlineFigureProps {
   theme?: 'light' | 'dark' | 'auto';
   autoPlayTour?: boolean;
   bare?: boolean;
+  onReadoutChange?: (readout: string) => void;
 }
 
 export default function HairlineFigure({
@@ -31,6 +32,7 @@ export default function HairlineFigure({
   theme = 'auto',
   autoPlayTour = true,
   bare = false,
+  onReadoutChange,
 }: HairlineFigureProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [readout, setReadout] = useState('rest');
@@ -71,7 +73,9 @@ export default function HairlineFigure({
           return readout;
         },
         set textContent(val: string) {
-          setReadout(val || 'rest');
+          const next = val || 'rest';
+          setReadout(next);
+          onReadoutChange?.(next);
         },
       };
 
