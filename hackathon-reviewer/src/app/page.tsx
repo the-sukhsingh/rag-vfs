@@ -89,22 +89,20 @@ export default async function LandingPage() {
             in the first run
           </h1>
 
-          {/* Subtitle */}
+          {/* Subtitle: Shortened & Crisp */}
           <p className="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">
-            Kiroween is an autonomous code reviewer for high-stakes hackathons.
-            We mount repositories into an in-memory Virtual File System (VFS) to extract
-            verifiable AST line citations with zero LLM hallucinations.
+            Mount repositories into an in-memory VFS to extract verifiable AST line citations with zero LLM hallucinations.
           </p>
 
-          {/* Action Buttons: Blue Pill with mini Avatar + White Pill */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {/* Redesigned CTA Buttons */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link href="/evaluate">
               <button
                 type="button"
-                className="inline-flex items-center gap-2.5 h-10 px-5 text-xs sm:text-sm font-semibold rounded-full bg-[#1E66F5] hover:bg-[#1554d1] text-white active:scale-[0.98] transition-all cursor-pointer shadow-sm"
+                className="group inline-flex items-center gap-2.5 h-11 px-6 text-sm font-semibold rounded-full bg-[#1E66F5] hover:bg-[#1554d1] text-white shadow-sm hover:shadow-md active:scale-[0.98] transition-all cursor-pointer"
               >
                 <span>Launch Studio</span>
-                <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold">
+                <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold group-hover:bg-white/30 transition-colors">
                   AR
                 </div>
               </button>
@@ -113,29 +111,11 @@ export default async function LandingPage() {
             <Link href="/leaderboard">
               <button
                 type="button"
-                className="inline-flex items-center gap-2 h-10 px-5 text-xs sm:text-sm font-semibold rounded-full border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card hover:bg-slate-50 dark:hover:bg-secondary/60 text-slate-800 dark:text-slate-200 active:scale-[0.98] transition-all cursor-pointer shadow-2xs"
+                className="inline-flex items-center gap-2 h-11 px-6 text-sm font-semibold rounded-full border border-slate-200/90 dark:border-border/80 bg-white/95 dark:bg-card/95 hover:bg-slate-50 dark:hover:bg-secondary/60 text-slate-800 dark:text-slate-200 shadow-2xs hover:shadow-xs active:scale-[0.98] transition-all cursor-pointer"
               >
                 <span>Explore our work</span>
               </button>
             </Link>
-          </div>
-
-          {/* Tabular Guarantees Pill */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-slate-600 dark:text-muted-foreground px-4 py-1.5 rounded-full bg-white/80 dark:bg-card/80 backdrop-blur-md border border-slate-200/70 dark:border-border/50 shadow-2xs">
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>&lt; 210ms VFS Index</span>
-            </div>
-            <span className="text-slate-300 dark:text-slate-700">·</span>
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1E66F5]" />
-              <span>100% Line Proofs</span>
-            </div>
-            <span className="text-slate-300 dark:text-slate-700">·</span>
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-              <span>60-Point Standard</span>
-            </div>
           </div>
         </section>
 
