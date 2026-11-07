@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import BoxCanvas from '@/components/box-canvas';
 import HairlineFigure from '@/components/hairline/hairline-figure';
-import { vfsTerrainFigure, rubricDeckFigure } from '@/components/hairline/figures';
 import { getAllEvaluations } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -279,7 +278,7 @@ export default async function LandingPage() {
 
             {/* Hairline Figure 1: VFS Terrain */}
             <div className="rounded-xl border border-border/60 bg-background/50 p-4">
-              <HairlineFigure figure={vfsTerrainFigure} autoPlayTour={true} />
+              <HairlineFigure figureName="vfs-radar" autoPlayTour={true} />
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-muted-foreground pt-2 border-t border-border/50">
@@ -308,7 +307,7 @@ export default async function LandingPage() {
 
             {/* Hairline Figure 2: Rubric Deck */}
             <div className="rounded-xl border border-border/60 bg-background/50 p-4">
-              <HairlineFigure figure={rubricDeckFigure} autoPlayTour={true} />
+              <HairlineFigure figureName="rubric-deck" autoPlayTour={true} />
             </div>
 
             <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-muted-foreground pt-2 border-t border-border/50">
