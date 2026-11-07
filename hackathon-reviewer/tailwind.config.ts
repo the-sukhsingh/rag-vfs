@@ -17,16 +17,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        serif: [
-          '"Instrument Serif"',
-          "Domaine Display",
-          "Newsreader",
-          '"Playfair Display"',
-          "Georgia",
-          "Cambria",
-          "serif",
-        ],
         sans: [
+          "Geist",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",
@@ -34,9 +26,26 @@ export default {
           "Roboto",
           "sans-serif",
         ],
+        heading: [
+          "Geist",
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "Roboto",
+          "sans-serif",
+        ],
+        serif: [
+          "Geist",
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          '"Segoe UI"',
+          "sans-serif",
+        ],
         mono: [
-          '"JetBrains Mono"',
           '"Geist Mono"',
+          '"JetBrains Mono"',
           "Menlo",
           "Monaco",
           "Consolas",

@@ -83,7 +83,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
     }
   };
 
-  // Resend empty state: clean, confident, editorial type, white CTA, code-window cards
+  // Clean empty state: modern sans typography, clear white CTA, structured cards
   if (initialEvaluations.length === 0) {
     return (
       <div className="p-8 sm:p-14 text-center space-y-8">
@@ -92,7 +92,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
         </div>
 
         <div className="max-w-xl mx-auto space-y-2.5">
-          <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-foreground [text-wrap:balance]">
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance]">
             No Repositories Evaluated Yet
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-prose mx-auto [text-wrap:pretty]">
@@ -286,7 +286,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                     <div className="flex items-start gap-2.5">
                       <FolderGit2 className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-medium text-sm text-foreground flex items-center gap-2">
+                        <div className="font-semibold text-sm text-foreground flex items-center gap-2">
                           <span>{project.name}</span>
                           <span className="font-mono text-[11px] font-normal text-muted-foreground">
                             @{project.author}
@@ -309,7 +309,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                           title={`${r.name}: ${r.awardedPoints}/${r.maxPoints}`}
                         >
                           <span className="text-[9px] uppercase tracking-wider text-muted-foreground/80">{r.name.split(' ')[0]}:</span>
-                          <span className="font-medium text-foreground">{r.awardedPoints}</span>
+                          <span className="font-semibold text-foreground">{r.awardedPoints}</span>
                         </div>
                       ))}
                     </div>

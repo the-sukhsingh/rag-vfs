@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,14 +6,14 @@
 
 @layer base {
   :root {
-    /* Resend Light Canvas (#ffffff / near-white) & Editorial Tokens */
+    /* Clean Light Canvas (#ffffff) & Modern Tokens */
     --background: 0 0% 100%;
     --foreground: 240 10% 4%; /* #09090b */
     --card: 0 0% 100%;
     --card-foreground: 240 10% 4%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 4%;
-    --primary: 240 10% 4%; /* In light mode, primary button is solid black #09090b */
+    --primary: 240 10% 4%; /* Solid black primary in light mode */
     --primary-foreground: 0 0% 100%; /* #ffffff */
     --secondary: 240 5% 96%; /* #f4f4f5 */
     --secondary-foreground: 240 10% 4%;
@@ -30,14 +30,14 @@
   }
 
   .dark {
-    /* Resend Dark Canvas (#000000) & Tokens */
+    /* Clean Dark Canvas (#000000) & Tokens */
     --background: 0 0% 0%;
     --foreground: 220 100% 99%; /* #fcfdff */
     --card: 240 9% 4%; /* #0a0a0c */
     --card-foreground: 220 100% 99%;
     --popover: 240 6% 7%; /* #101012 */
     --popover-foreground: 220 100% 99%;
-    --primary: 220 100% 99%; /* In dark mode, primary button is white #fcfdff */
+    --primary: 220 100% 99%; /* Clean white primary in dark mode */
     --primary-foreground: 0 0% 0%; /* #000000 */
     --secondary: 240 6% 7%; /* #101012 */
     --secondary-foreground: 220 100% 99%;
@@ -59,20 +59,19 @@
     @apply border-border;
   }
   html {
-    font-feature-settings: "rlig" 1, "calt" 1, "ss01" 1;
+    font-feature-settings: "rlig" 1, "calt" 1;
     font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
     -webkit-tap-highlight-color: transparent;
     letter-spacing: -0.01em;
   }
-  /* Heading typography per better-typography */
-  h1, h2, h3, h4, .font-serif {
-    font-feature-settings: "liga" 1, "calt" 1, "ss01" 1;
+  h1, h2, h3, h4 {
+    @apply tracking-tight font-semibold text-foreground;
     text-wrap: balance;
   }
   p {
