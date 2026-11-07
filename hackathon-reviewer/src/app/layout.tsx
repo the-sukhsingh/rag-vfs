@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import Link from 'next/link';
-import { Award, UploadCloud, BookOpen, Layers } from 'lucide-react';
+import { UploadCloud, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 
 export const metadata: Metadata = {
   title: 'Autonomous Hackathon Reviewer | Kiroween 2026',
-  description: 'Zero-hallucination multi-repo code evaluation engine powered by in-memory VFS and macro vector search.',
+  description: 'Zero-hallucination multi-repo code evaluation engine powered by in-memory VFS and macro vector search. Styled with Resend Design System.',
 };
 
 export default function RootLayout({
@@ -17,35 +17,41 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans selection:bg-zinc-800 selection:text-zinc-100">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className="min-h-screen bg-[#000000] text-[#fcfdff] antialiased flex flex-col font-sans selection:bg-[#fcfdff] selection:text-[#000000] relative">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="dark"
+          forcedTheme="dark"
           disableTransitionOnChange
         >
-          {/* Top Navbar */}
-          <header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/80 backdrop-blur-md">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+          {/* Resend Atmospheric Radial Glow */}
+          <div
+            className="pointer-events-none fixed inset-0 z-0 resend-glow-blue"
+            aria-hidden="true"
+          />
+
+          {/* Resend Navbar: Pure black canvas, hairline border, no chrome */}
+          <header className="sticky top-0 z-50 w-full border-b border-white/[0.06] bg-[#000000]/80 backdrop-blur-md">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[58px] flex items-center justify-between">
               {/* Brand and Nav */}
               <div className="flex items-center gap-8">
                 <Link
                   href="/"
-                  className="flex items-center gap-2.5 font-semibold text-sm tracking-tight text-foreground hover:opacity-90 transition-opacity"
+                  className="flex items-center gap-2.5 text-sm font-medium tracking-tight text-[#fcfdff] hover:opacity-90 transition-opacity"
                 >
-                  <div className="w-6 h-6 rounded-md bg-foreground text-background flex items-center justify-center font-mono text-xs font-bold shadow-sm">
+                  <div className="w-5 h-5 rounded-[5px] bg-[#fcfdff] text-[#000000] flex items-center justify-center font-mono text-xs font-bold">
                     K
                   </div>
-                  <span>Kiroween Reviewer</span>
+                  <span className="font-sans font-medium text-xs tracking-normal">Kiroween Reviewer</span>
                 </Link>
 
-                <nav className="hidden md:flex items-center gap-1 text-xs font-medium">
+                <nav className="hidden md:flex items-center gap-1 text-xs">
                   <Link href="/">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-3 text-muted-foreground hover:text-foreground text-xs"
+                      className="h-8 px-3 text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05] text-xs font-normal"
                     >
                       Leaderboard
                     </Button>
@@ -54,7 +60,7 @@ export default function RootLayout({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-3 text-muted-foreground hover:text-foreground text-xs"
+                      className="h-8 px-3 text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05] text-xs font-normal"
                     >
                       Batch Ingest
                     </Button>
@@ -63,7 +69,7 @@ export default function RootLayout({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-3 text-muted-foreground hover:text-foreground text-xs"
+                      className="h-8 px-3 text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05] text-xs font-normal"
                     >
                       Rubrics (60 pts)
                     </Button>
@@ -71,11 +77,11 @@ export default function RootLayout({
                 </nav>
               </div>
 
-              {/* Actions & Theme */}
+              {/* Actions & VFS Engine Status */}
               <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-mono">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  VFS Engine
+                <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#101012] border border-white/[0.08] text-[#fcfdff]/80 text-[11px] font-mono">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#11ff99] animate-pulse"></span>
+                  VFS Engine Active
                 </div>
 
                 <ThemeToggle />
@@ -83,7 +89,7 @@ export default function RootLayout({
                 <Link href="/evaluate">
                   <Button
                     size="sm"
-                    className="h-8 px-3.5 text-xs font-medium rounded-lg shadow-sm enabled:active:scale-[0.96] transition-transform duration-150 ease-out"
+                    className="h-8 px-3.5 text-xs font-medium rounded-lg bg-[#fcfdff] text-[#000000] hover:bg-[#f1f7fe] active:scale-[0.98] transition-all shadow-none"
                   >
                     <UploadCloud className="w-3.5 h-3.5 mr-1.5" />
                     Upload Repos
@@ -94,15 +100,18 @@ export default function RootLayout({
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+          <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10">
             {children}
           </main>
 
-          {/* Minimal Clean Footer */}
-          <footer className="border-t border-border/60 py-6 text-center text-xs text-muted-foreground font-mono">
-            <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span>Kiroween 2026 · Skeleton Crew Track</span>
-              <span>100% Deterministic VFS Verification · Zero Hallucinations</span>
+          {/* Resend Minimal Clean Footer */}
+          <footer className="relative z-10 border-t border-white/[0.06] bg-[#000000] py-8 text-center text-xs text-[#888e90] font-mono">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#11ff99]"></span>
+                <span>Kiroween 2026 · Grand-Final Autonomous Judge</span>
+              </div>
+              <span className="text-[#464a4d]">100% Deterministic VFS Verification · Zero Hallucinations</span>
             </div>
           </footer>
         </ThemeProvider>
