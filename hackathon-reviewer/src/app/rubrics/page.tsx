@@ -66,7 +66,7 @@ export default function RubricsPage() {
             </Button>
           </Link>
 
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-foreground flex items-center gap-2 leading-[1.08] [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground flex items-center gap-2 leading-[1.15] [text-wrap:balance]">
             Grand-Final Rubric Standards
           </h1>
 

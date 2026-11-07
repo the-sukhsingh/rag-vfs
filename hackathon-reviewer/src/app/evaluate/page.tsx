@@ -128,7 +128,7 @@ export default function BatchIngestPage() {
               Leaderboard
             </Button>
           </Link>
-          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-foreground leading-[1.08] [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground leading-[1.15] [text-wrap:balance]">
             Batch Repository Ingestion
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-prose [text-wrap:pretty]">
