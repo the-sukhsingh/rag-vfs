@@ -385,21 +385,25 @@ export default function BoxCanvas({
       <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-background via-background/40 to-transparent dark:from-background dark:via-background/55 dark:to-transparent" />
       <div className="absolute inset-0 pointer-events-none bg-radial-[circle_at_center] from-transparent via-transparent to-background/50 dark:to-background/70" />
 
-      {/* Loading Overlay */}
-      {!isLoaded && !hasError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-xs text-muted-foreground gap-2 z-10">
-          <div className="w-5 h-5 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
-          <span className="text-[10px] font-mono tracking-wider">Mounting Visual Stage...</span>
-        </div>
-      )}
+      {/* Loading Overlay: Persists in DOM with opacity transition so React never attempts removeChild */}
+      <div
+        className={`absolute inset-0 flex flex-col items-center justify-center bg-background/60 backdrop-blur-xs text-muted-foreground gap-2 z-10 transition-opacity duration-300 pointer-events-none ${
+          isLoaded || hasError ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <div className="w-5 h-5 border-2 border-primary/20 border-t-primary rounded-full animate-spin" />
+        <span className="text-[10px] font-mono tracking-wider">Mounting Visual Stage...</span>
+      </div>
 
       {/* Error Overlay */}
-      {hasError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center bg-background text-muted-foreground gap-2 z-10">
-          <ImageIcon className="w-6 h-6 opacity-40" />
-          <span className="text-xs font-mono">Image Asset Unavailable</span>
-        </div>
-      )}
+      <div
+        className={`absolute inset-0 flex flex-col items-center justify-center bg-background text-muted-foreground gap-2 z-10 pointer-events-none transition-opacity duration-300 ${
+          hasError ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <ImageIcon className="w-6 h-6 opacity-40" />
+        <span className="text-xs font-mono">Image Asset Unavailable</span>
+      </div>
 
       {/* Embedded Children / Content Layer */}
       {children && (

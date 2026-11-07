@@ -33,12 +33,18 @@ export default function HairlineFigure({
     const stage = stageRef.current;
     if (!stage || typeof window === 'undefined') return;
 
+    let handle: { set: (val: number) => void; destroy: () => void } | null = null;
+    let tourHandle: { stop: () => void } | null = null;
+
     try {
       // Inject Hairline core styles
       HL.inject(document);
 
-      // Prepare stage container
-      stage.innerHTML = '';
+      // Clean out any previously appended children safely
+      while (stage.firstChild) {
+        stage.removeChild(stage.firstChild);
+      }
+
       stage.setAttribute('data-hairline', figure.name);
       stage.setAttribute('role', 'img');
       stage.setAttribute('aria-label', figure.means);
@@ -62,28 +68,34 @@ export default function HairlineFigure({
       };
 
       const initialVal = figure.range[1]; // mid value
-      const handle = figure.mount({ stage, svg, read }, initialVal);
+      handle = figure.mount({ stage, svg, read }, initialVal);
 
-      let tourHandle: any = null;
       if (autoPlayTour && figure.tour) {
         tourHandle = HL.tour(stage, figure.tour, () => {});
       }
-
-      return () => {
-        if (tourHandle) {
-          try {
-            tourHandle.stop();
-          } catch {}
-        }
-        if (handle && handle.destroy) {
-          try {
-            handle.destroy();
-          } catch {}
-        }
-      };
     } catch (e) {
       console.warn('Hairline mount notice:', e);
     }
+
+    return () => {
+      if (tourHandle) {
+        try {
+          tourHandle.stop();
+        } catch {}
+      }
+      if (handle && handle.destroy) {
+        try {
+          handle.destroy();
+        } catch {}
+      }
+      if (stage) {
+        while (stage.firstChild) {
+          try {
+            stage.removeChild(stage.firstChild);
+          } catch {}
+        }
+      }
+    };
   }, [figure, theme, autoPlayTour]);
 
   return (
@@ -98,16 +110,20 @@ export default function HairlineFigure({
         </span>
       </div>
 
-      {/* The Isometric Hairline Stage */}
-      <div
-        ref={stageRef}
-        className="w-full aspect-5/4 relative overflow-hidden rounded-lg cursor-crosshair transition-opacity duration-300"
-      >
-        {!mounted && (
-          <div className="absolute inset-0 flex items-center justify-center text-muted-foreground font-mono text-[10px]">
-            Loading Isometric Stage...
-          </div>
-        )}
+      {/* The Isometric Hairline Stage Wrapper */}
+      <div className="w-full aspect-5/4 relative overflow-hidden rounded-lg cursor-crosshair">
+        {/* Isolated leaf element for imperative third-party SVG rendering.
+            React will NEVER reconcile children inside this element. */}
+        <div ref={stageRef} className="absolute inset-0 w-full h-full" />
+
+        {/* Loading overlay remains in DOM with opacity transition so React never attempts removeChild */}
+        <div
+          className={`absolute inset-0 flex items-center justify-center text-muted-foreground font-mono text-[10px] pointer-events-none transition-opacity duration-300 ${
+            mounted ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          Loading Isometric Stage...
+        </div>
       </div>
 
       {/* Meaning Caption */}
