@@ -5,16 +5,12 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
   ArrowLeft,
-  ShieldCheck,
-  CheckCircle2,
-  AlertTriangle,
-  FolderGit2,
-  FileCode2,
   Terminal,
   ExternalLink,
   Copy,
   Check,
   Download,
+  FileCode2,
 } from 'lucide-react';
 import {
   Dialog,
@@ -24,7 +20,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { ProjectEvaluation } from '@/lib/types';
@@ -58,7 +53,7 @@ export default function ProjectScorecardPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto py-24 text-center text-xs font-mono text-muted-foreground">
+      <div className="max-w-4xl mx-auto py-20 text-center text-xs font-mono text-muted-foreground">
         Loading evaluation scorecard…
       </div>
     );
@@ -66,7 +61,7 @@ export default function ProjectScorecardPage() {
 
   if (!project) {
     return (
-      <div className="max-w-4xl mx-auto py-24 text-center space-y-4">
+      <div className="max-w-4xl mx-auto py-20 text-center space-y-4">
         <div className="text-xs font-mono text-muted-foreground">Evaluation not found.</div>
         <Link href="/">
           <Button variant="outline" size="sm" className="text-xs border-border text-foreground">
@@ -104,7 +99,7 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 font-sans">
-      {/* Top Navigation & Toolbar */}
+      {/* Top Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link href="/">
           <Button
@@ -112,7 +107,7 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             size="sm"
             className="h-8 pl-2 pr-3 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 -ml-2"
           >
-            <ArrowLeft className="w-3.5 h-3.5 stroke-[1.75]" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             Leaderboard
           </Button>
         </Link>
@@ -122,21 +117,17 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             variant="outline"
             size="sm"
             onClick={copyToClipboard}
-            className="h-8 pl-2.5 pr-3 text-xs font-mono gap-1.5 border-border text-foreground hover:bg-secondary"
+            className="h-8 px-2.5 text-xs font-mono gap-1.5 border-border text-foreground hover:bg-secondary"
           >
-            {copied ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500 stroke-[2]" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 text-muted-foreground" />
-            )}
-            {copied ? 'Copied' : 'Copy Judge Output'}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#4cc38a]" /> : <Copy className="w-3.5 h-3.5 text-muted-foreground" />}
+            {copied ? 'Copied' : 'Copy output'}
           </Button>
 
           <Button
             variant="outline"
             size="sm"
             onClick={downloadMarkdown}
-            className="h-8 pl-2.5 pr-3 text-xs font-mono gap-1.5 border-border text-foreground hover:bg-secondary"
+            className="h-8 px-2.5 text-xs font-mono gap-1.5 border-border text-foreground hover:bg-secondary"
           >
             <Download className="w-3.5 h-3.5 text-muted-foreground" />
             Export MD
@@ -146,7 +137,7 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             <Button
               variant="secondary"
               size="sm"
-              className="h-8 pl-2.5 pr-3 text-xs font-mono gap-1.5"
+              className="h-8 px-2.5 text-xs font-mono gap-1.5"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               Repository
@@ -155,31 +146,20 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
         </div>
       </div>
 
-      {/* Resend Hero Header Card */}
-      <div className="rounded-xl border border-border bg-card p-6 sm:p-7 shadow-none space-y-6">
+      {/* Hero Header Card: Quiet typography, no capsule badges */}
+      <div className="rounded-xl border border-border bg-card p-6 shadow-none space-y-6">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2.5">
-              <Badge
-                variant="outline"
-                className={`font-mono text-xs font-medium py-0.5 px-2.5 tabular-nums ${
-                  project.rank === 1
-                    ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 bg-amber-500/10'
-                    : 'border-border text-foreground bg-secondary'
-                }`}
-              >
-                [GRAND-FINAL] Rank #{project.rank}
-              </Badge>
-              <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-                Evaluated: {new Date(project.evaluatedAt).toLocaleDateString()}
-              </span>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-mono text-muted-foreground tabular-nums">
+              <span>Rank #{project.rank}</span>
+              <span>·</span>
+              <span>Evaluated {new Date(project.evaluatedAt).toLocaleDateString()}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground flex items-center gap-2.5 leading-tight [text-wrap:balance]">
-              <FolderGit2 className="w-6 h-6 text-muted-foreground shrink-0 stroke-[1.75]" />
+            <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-tight [text-wrap:balance]">
               {project.name}
-              <span className="text-sm font-normal text-muted-foreground font-mono">
-                (@{project.author})
+              <span className="text-sm font-normal text-muted-foreground font-mono ml-2">
+                @{project.author}
               </span>
             </h1>
 
@@ -190,10 +170,10 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             </p>
           </div>
 
-          <div className="flex items-center gap-3.5 bg-secondary/80 px-4 py-3 rounded-xl border border-border shrink-0 tabular-nums">
+          <div className="flex items-center gap-4 bg-secondary/40 px-4 py-3 rounded-lg border border-border shrink-0 tabular-nums">
             <div>
-              <div className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">Score</div>
-              <div className="text-2xl font-bold text-foreground font-mono tabular-nums">
+              <div className="text-[11px] text-muted-foreground">Total score</div>
+              <div className="text-2xl font-medium text-foreground font-mono tabular-nums">
                 {project.totalScore}
                 <span className="text-muted-foreground text-xs font-normal"> / 60</span>
               </div>
@@ -202,45 +182,39 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
             <div className="h-8 w-px bg-border" />
 
             <div>
-              {project.status === 'verified' ? (
-                <Badge variant="success" className="gap-1 py-1 px-2.5 text-[11px] font-mono tabular-nums whitespace-nowrap">
-                  <CheckCircle2 className="w-3.5 h-3.5 stroke-[2]" />
-                  {project.verificationRate}% Verified
-                </Badge>
-              ) : (
-                <Badge variant="destructive" className="gap-1 py-1 px-2.5 text-[11px] font-mono whitespace-nowrap">
-                  <AlertTriangle className="w-3.5 h-3.5 stroke-[2]" />
-                  Flagged Proofs
-                </Badge>
-              )}
+              <div className="text-[11px] text-muted-foreground">Verification</div>
+              <div className="flex items-center gap-1.5 text-xs font-mono text-foreground font-medium mt-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
+                {project.verificationRate}% VFS
+              </div>
             </div>
           </div>
         </div>
 
         {/* Rubric Score Strip */}
         <div className="pt-4 border-t border-border">
-          <div className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider mb-2.5">
-            Rubric Scores (Max 60):
+          <div className="text-xs text-muted-foreground mb-2">
+            Rubric breakdown:
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 font-mono text-xs tabular-nums">
+          <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
             {project.rubrics.map((r) => (
-              <div key={r.id} className="bg-muted/40 p-2.5 rounded-lg border border-border text-center">
-                <div className="text-[10px] text-muted-foreground uppercase truncate" title={r.name}>
+              <div key={r.id} className="bg-secondary/40 p-2 rounded-md border border-border text-center">
+                <div className="text-[11px] text-muted-foreground truncate" title={r.name}>
                   {r.name.split(' ')[0]}
                 </div>
-                <div className="text-sm font-bold text-foreground mt-0.5 tabular-nums">
+                <div className="text-sm font-medium text-foreground font-mono mt-0.5 tabular-nums">
                   {r.awardedPoints}
-                  <span className="text-muted-foreground text-[10px] font-normal">/{r.maxPoints}</span>
+                  <span className="text-muted-foreground text-[11px] font-normal">/{r.maxPoints}</span>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Executive Synthesis */}
-        <div className="pt-4 border-t border-border text-xs text-foreground/90 leading-relaxed bg-muted/20 p-4 rounded-xl border border-border [text-wrap:pretty]">
-          <strong className="font-semibold text-foreground font-mono uppercase tracking-wider mr-2 text-[11px]">
-            Executive Synthesis:
+        {/* Executive Summary */}
+        <div className="pt-4 border-t border-border text-xs text-foreground/90 leading-relaxed bg-secondary/20 p-3.5 rounded-lg border border-border [text-wrap:pretty]">
+          <strong className="font-medium text-foreground mr-1.5">
+            Executive summary:
           </strong>
           {project.executiveSummary}
         </div>
@@ -249,74 +223,68 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
       {/* Rubric Breakdowns */}
       <div className="space-y-4">
         <div className="flex items-center justify-between pb-1">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground font-mono flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-muted-foreground stroke-[1.75]" />
-            Technical Rubric Evaluations &amp; Gap Analysis
+          <h2 className="text-xs font-medium text-muted-foreground font-mono">
+            Technical rubric evaluations
           </h2>
-          <span className="text-[11px] font-mono text-muted-foreground tabular-nums">
-            6 Independent Checks
+          <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            6 checks
           </span>
         </div>
 
-        <div className="space-y-3.5">
+        <div className="space-y-3">
           {project.rubrics.map((rubric) => (
             <Card key={rubric.id} className="border-border bg-card shadow-none">
-              <CardHeader className="p-5 pb-3 flex flex-row items-center justify-between">
+              <CardHeader className="p-4 pb-2.5 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-                    {rubric.name}
-                    <Badge variant="outline" className="font-mono text-[11px] border-border text-foreground bg-secondary tabular-nums">
-                      {rubric.awardedPoints} / {rubric.maxPoints}
-                    </Badge>
+                  <CardTitle className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <span>{rubric.name}</span>
+                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                      ({rubric.awardedPoints} / {rubric.maxPoints} pts)
+                    </span>
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground mt-0.5 [text-wrap:pretty]">
                     {rubric.description}
                   </CardDescription>
                 </div>
 
-                <div className="w-20">
+                <div className="w-16">
                   <Progress
                     value={(rubric.awardedPoints / rubric.maxPoints) * 100}
                     className="h-1 bg-secondary"
-                    indicatorClassName={rubric.awardedPoints >= 7 ? 'bg-emerald-500' : 'bg-foreground'}
+                    indicatorClassName="bg-foreground"
                   />
                 </div>
               </CardHeader>
 
-              <CardContent className="p-5 pt-1 space-y-3.5">
-                <div className="p-3.5 rounded-lg bg-muted/30 border border-border text-xs text-foreground/90 leading-relaxed [text-wrap:pretty]">
+              <CardContent className="p-4 pt-1 space-y-3">
+                <div className="p-3 rounded-md bg-secondary/30 border border-border text-xs text-foreground/90 leading-relaxed [text-wrap:pretty]">
                   {rubric.findings}
                 </div>
 
-                {/* Verified Line Proofs: Styled as Code Windows */}
+                {/* Verified Line Proofs */}
                 {rubric.citations.length > 0 && (
-                  <div className="space-y-2 pt-1">
-                    <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <FileCode2 className="w-3.5 h-3.5 text-emerald-500 stroke-[1.75]" />
-                      Verified Source Line Proofs in VFS (Click to Inspect)
+                  <div className="space-y-1.5 pt-1">
+                    <div className="text-[11px] font-mono text-muted-foreground flex items-center gap-1.5">
+                      <FileCode2 className="w-3.5 h-3.5 text-[#4cc38a]" />
+                      Verified source citations (click to inspect)
                     </div>
 
                     {rubric.citations.map((cite, idx) => (
                       <div
                         key={idx}
                         onClick={() => setInspectingCitation(cite)}
-                        className="group border border-border rounded-xl overflow-hidden bg-muted/20 font-mono text-xs cursor-pointer hover:border-foreground/30 transition-colors"
+                        className="group border border-border rounded-md overflow-hidden bg-background font-mono text-xs cursor-pointer hover:border-foreground/30 transition-colors"
                       >
-                        <div className="px-3.5 py-2 bg-secondary/80 border-b border-border flex items-center justify-between text-[11px]">
-                          <span className="text-foreground font-medium flex items-center gap-1.5 tabular-nums">
-                            📄 {cite.file}#L{cite.startLine}–L{cite.endLine}
+                        <div className="px-3 py-1.5 bg-secondary/50 border-b border-border flex items-center justify-between text-[11px]">
+                          <span className="text-foreground font-medium tabular-nums">
+                            {cite.file}:{cite.startLine}–{cite.endLine}
                           </span>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="success" className="text-[9px] py-0 px-1.5 whitespace-nowrap tabular-nums">
-                              100% VFS Match
-                            </Badge>
-                            <span className="text-[10px] text-muted-foreground group-hover:text-foreground underline">
-                              Inspect Lines →
-                            </span>
-                          </div>
+                          <span className="text-[11px] text-muted-foreground group-hover:text-foreground">
+                            Inspect lines →
+                          </span>
                         </div>
 
-                        <pre className="p-3 text-[11px] overflow-x-auto leading-relaxed bg-zinc-950 text-zinc-100 dark:bg-[#06060a] dark:text-[#fcfdff]/90">
+                        <pre className="p-2.5 text-[11px] overflow-x-auto leading-relaxed bg-zinc-950 text-zinc-200">
                           <code>{cite.snippet}</code>
                         </pre>
                       </div>
@@ -332,23 +300,21 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
       {/* Audit Log */}
       {project.toolCalls.length > 0 && (
         <Card className="border-border bg-card shadow-none">
-          <CardHeader className="px-4 py-3 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
-            <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 text-foreground">
+          <CardHeader className="px-4 py-2.5 border-b border-border bg-secondary/20 flex flex-row items-center justify-between">
+            <CardTitle className="text-xs font-mono flex items-center gap-1.5 text-foreground">
               <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-              VFS Tool Execution Audit Trail
+              Tool execution trail
             </CardTitle>
-            <span className="text-[10px] font-mono text-muted-foreground tabular-nums">
+            <span className="text-xs font-mono text-muted-foreground tabular-nums">
               {project.toolCalls.length} calls
             </span>
           </CardHeader>
-          <CardContent className="p-3.5 space-y-1 font-mono text-xs max-h-60 overflow-y-auto divide-y divide-border/40 overscroll-contain">
+          <CardContent className="p-3 space-y-1 font-mono text-xs max-h-52 overflow-y-auto divide-y divide-border/40 overscroll-contain">
             {project.toolCalls.map((tc, idx) => (
-              <div key={idx} className="flex items-start gap-2.5 py-1.5 text-[11px] tabular-nums">
-                <span className="text-muted-foreground shrink-0 text-[10px]">[{tc.timestamp}]</span>
-                <Badge variant="outline" className="text-[9px] py-0 h-4 border-border text-muted-foreground">
-                  {tc.tool}
-                </Badge>
-                <span className="text-foreground/90 truncate">{tc.resultSummary}</span>
+              <div key={idx} className="flex items-start gap-2 py-1 text-[11px] tabular-nums">
+                <span className="text-muted-foreground shrink-0">[{tc.timestamp}]</span>
+                <span className="text-foreground font-medium">{tc.tool}</span>
+                <span className="text-muted-foreground truncate">{tc.resultSummary}</span>
               </div>
             ))}
           </CardContent>
@@ -360,24 +326,23 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
         <DialogContent className="max-w-2xl sm:max-w-3xl bg-card border border-border rounded-xl shadow-none overscroll-contain">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-mono text-xs text-foreground">
-              <FileCode2 className="w-4 h-4 text-emerald-500" />
               <span>{inspectingCitation?.file}</span>
-              <Badge variant="outline" className="font-mono text-[10px] border-border text-muted-foreground tabular-nums">
-                Lines {inspectingCitation?.startLine}–{inspectingCitation?.endLine}
-              </Badge>
+              <span className="text-muted-foreground tabular-nums">
+                (lines {inspectingCitation?.startLine}–{inspectingCitation?.endLine})
+              </span>
             </DialogTitle>
             <DialogDescription className="text-xs font-mono text-muted-foreground">
-              Deterministic In-Memory VFS Zero-Hallucination Verification
+              In-memory VFS citation snapshot
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2.5 mt-2">
+          <div className="space-y-2 mt-2">
             <div className="flex items-center justify-between text-xs text-muted-foreground font-mono">
-              <span className="text-emerald-600 dark:text-emerald-400 font-medium">100% Deterministic Match</span>
+              <span className="text-[#4cc38a] font-medium">100% verified citation</span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 pl-2 pr-2.5 text-xs font-mono gap-1 text-muted-foreground hover:text-foreground"
+                className="h-6 px-2 text-xs font-mono gap-1 text-muted-foreground hover:text-foreground"
                 onClick={() => {
                   if (inspectingCitation?.snippet) {
                     navigator.clipboard.writeText(inspectingCitation.snippet);
@@ -389,18 +354,8 @@ ${project.rubrics.map((r) => `${r.name} (${r.awardedPoints}): ${r.findings}`).jo
               </Button>
             </div>
 
-            {/* Code-window with traffic light dots */}
-            <div className="rounded-xl overflow-hidden border border-border bg-zinc-950 text-zinc-100 dark:bg-[#06060a] dark:text-[#fcfdff]">
-              <div className="px-3.5 py-2 bg-zinc-900 border-b border-zinc-800 text-[10px] font-mono text-zinc-400 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-rose-500/80 inline-block"></span>
-                  <span className="w-2 h-2 rounded-full bg-amber-500/80 inline-block"></span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-500/80 inline-block"></span>
-                  <span className="ml-2">VFS Snapshot: {inspectingCitation?.file}</span>
-                </div>
-                <span className="tabular-nums">Lines {inspectingCitation?.startLine}–{inspectingCitation?.endLine}</span>
-              </div>
-              <pre className="p-3.5 text-xs font-mono overflow-x-auto leading-relaxed max-h-80 text-zinc-200">
+            <div className="rounded-md overflow-hidden border border-border bg-zinc-950 text-zinc-100">
+              <pre className="p-3 text-xs font-mono overflow-x-auto leading-relaxed max-h-80 text-zinc-200">
                 <code>{inspectingCitation?.snippet}</code>
               </pre>
             </div>
