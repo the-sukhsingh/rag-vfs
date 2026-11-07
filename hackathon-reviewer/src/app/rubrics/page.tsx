@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldCheck, ArrowLeft, UploadCloud } from 'lucide-react';
+import { ArrowLeft, UploadCloud } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -66,11 +66,11 @@ export default function RubricsPage() {
             </Button>
           </Link>
 
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-foreground flex items-center gap-2">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-foreground flex items-center gap-2 leading-[1.08] [text-wrap:balance]">
             Grand-Final Rubric Standards
           </h1>
 
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl [text-wrap:pretty]">
             6 core technical evaluation categories (60 points total) verified deterministically against the in-memory Virtual File System.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default function RubricsPage() {
         <Link href="/evaluate">
           <Button
             size="sm"
-            className="h-9 px-4 text-xs font-medium gap-2 active:scale-[0.98] transition-all shadow-none rounded-lg"
+            className="h-9 pl-3.5 pr-4 text-xs font-medium gap-2 shadow-none rounded-lg"
           >
             <UploadCloud className="w-3.5 h-3.5" />
             Evaluate Repos
@@ -101,13 +101,13 @@ export default function RubricsPage() {
                 </div>
               </div>
 
-              <Badge variant="outline" className="font-mono text-xs font-medium py-0.5 px-3 border-border text-foreground bg-secondary">
+              <Badge variant="outline" className="font-mono text-xs font-medium py-0.5 px-3 border-border text-foreground bg-secondary tabular-nums">
                 {r.points}
               </Badge>
             </CardHeader>
 
             <CardContent className="p-5 pt-1 space-y-3 text-xs leading-relaxed">
-              <p className="text-muted-foreground">{r.desc}</p>
+              <p className="text-muted-foreground [text-wrap:pretty]">{r.desc}</p>
               <div className="p-3 rounded-lg bg-muted/30 border border-border text-muted-foreground font-mono text-[11px]">
                 <strong className="text-foreground">Security & Architecture Deductions: </strong>
                 {r.gaps}

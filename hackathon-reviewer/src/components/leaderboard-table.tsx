@@ -92,10 +92,10 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
         </div>
 
         <div className="max-w-xl mx-auto space-y-2.5">
-          <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-foreground">
+          <h2 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-foreground [text-wrap:balance]">
             No Repositories Evaluated Yet
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-prose mx-auto [text-wrap:pretty]">
             Upload candidate GitHub repositories to begin autonomous multi-repo judging. The evaluation engine mounts codebases into an in-memory Virtual File System (VFS), executes semantic macro-search, and deterministically scores each repository across the 6 Grand-Final rubrics (60 pts max).
           </p>
         </div>
@@ -104,7 +104,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <Link href="/evaluate">
             <Button
               size="sm"
-              className="h-9 px-4 text-xs font-medium gap-2 active:scale-[0.98] transition-all shadow-none"
+              className="h-9 pl-3.5 pr-4 text-xs font-medium gap-2 shadow-none"
             >
               <UploadCloud className="w-3.5 h-3.5" />
               Upload GitHub Repos
@@ -116,12 +116,12 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             size="sm"
             onClick={handleRunBenchmark}
             disabled={isStartingBenchmark}
-            className="h-9 px-4 text-xs font-medium gap-2 active:scale-[0.98] transition-all"
+            className="h-9 px-4 text-xs font-medium gap-2"
           >
             {isStartingBenchmark ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Queueing Benchmark Track...
+                Queueing Benchmark Track…
               </>
             ) : (
               <>
@@ -193,7 +193,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search projects or @author..."
+            placeholder="Search projects or @author…"
             className="pl-9 h-8 text-xs font-mono bg-background border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1"
           />
         </div>
@@ -207,7 +207,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground focus:outline-none focus:border-foreground/30"
+            className="h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground focus:outline-none focus:border-foreground/30 tabular-nums"
           >
             <option value="all">All Statuses ({initialEvaluations.length})</option>
             <option value="verified">100% Verified Only</option>
@@ -217,7 +217,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <select
             value={minScore}
             onChange={(e) => setMinScore(Number(e.target.value))}
-            className="h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground focus:outline-none focus:border-foreground/30"
+            className="h-8 bg-background border border-border rounded-lg px-2.5 text-xs text-foreground focus:outline-none focus:border-foreground/30 tabular-nums"
           >
             <option value="0">All Scores (0–60)</option>
             <option value="35">Score ≥ 35</option>
@@ -265,7 +265,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                   className="hover:bg-muted/50 dark:hover:bg-[#101012]/80 transition-colors duration-150 ease-out border-border/60"
                 >
                   {/* Rank Column */}
-                  <TableCell className="text-center font-mono">
+                  <TableCell className="text-center font-mono tabular-nums">
                     <span
                       className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-medium ${
                         project.rank === 1
@@ -301,7 +301,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
 
                   {/* Rubric Breakdown Column */}
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px]">
+                    <div className="flex flex-wrap items-center gap-1 font-mono text-[10px] tabular-nums">
                       {project.rubrics.map((r) => (
                         <div
                           key={r.id}
@@ -316,14 +316,14 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                   </TableCell>
 
                   {/* Verification Column */}
-                  <TableCell className="text-center">
+                  <TableCell className="text-center font-mono tabular-nums">
                     {project.status === 'verified' ? (
-                      <Badge variant="success" className="gap-1 py-0.5 text-[10px] font-mono">
+                      <Badge variant="success" className="gap-1 py-0.5 text-[10px] font-mono tabular-nums whitespace-nowrap">
                         <CheckCircle2 className="w-3 h-3" />
                         {project.verificationRate}% VFS
                       </Badge>
                     ) : (
-                      <Badge variant="destructive" className="gap-1 py-0.5 text-[10px] font-mono">
+                      <Badge variant="destructive" className="gap-1 py-0.5 text-[10px] font-mono whitespace-nowrap">
                         <AlertTriangle className="w-3 h-3" />
                         Flagged
                       </Badge>
@@ -331,7 +331,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                   </TableCell>
 
                   {/* Score Column */}
-                  <TableCell className="text-right font-mono">
+                  <TableCell className="text-right font-mono tabular-nums">
                     <div className="text-sm font-bold text-foreground">
                       {project.totalScore}
                       <span className="text-[10px] font-normal text-muted-foreground">/60</span>

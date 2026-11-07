@@ -128,15 +128,15 @@ export default function BatchIngestPage() {
               Leaderboard
             </Button>
           </Link>
-          <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-foreground leading-tight">
+          <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl font-normal tracking-tight text-foreground leading-[1.08] [text-wrap:balance]">
             Batch Repository Ingestion
           </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-prose [text-wrap:pretty]">
             Sequential rate-limited evaluation (1 repo at a time) with deterministic VFS citation verification.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs">
+        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
           <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground border-border bg-secondary/50">
             Rate limit: 1 repo/sec
           </Badge>
@@ -152,7 +152,7 @@ export default function BatchIngestPage() {
                 <FolderGit2 className="w-4 h-4 text-muted-foreground" />
                 Repository URLs
               </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
+              <CardDescription className="text-xs text-muted-foreground [text-wrap:pretty]">
                 Paste candidate GitHub repositories (1 per line). Repos are evaluated sequentially without hallucinations.
               </CardDescription>
             </CardHeader>
@@ -249,7 +249,7 @@ export default function BatchIngestPage() {
             </CardContent>
 
             <CardFooter className="border-t border-border py-3.5 flex items-center justify-between">
-              <span className="text-[11px] text-muted-foreground font-mono">
+              <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                 {urlsInput.split('\n').filter((u) => u.trim()).length} repos prepared
               </span>
 
@@ -257,12 +257,12 @@ export default function BatchIngestPage() {
                 onClick={handleStartBatch}
                 disabled={isSubmitting}
                 size="sm"
-                className="h-9 px-4 text-xs font-medium gap-2 active:scale-[0.98] transition-all shadow-none rounded-lg"
+                className="h-9 pl-3.5 pr-4 text-xs font-medium gap-2 shadow-none rounded-lg"
               >
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Enqueuing...
+                    Enqueuing…
                   </>
                 ) : (
                   <>
@@ -306,7 +306,7 @@ export default function BatchIngestPage() {
         <div className="rounded-xl border border-border bg-card shadow-none overflow-hidden">
           <div className="px-5 py-3.5 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
             <div className="space-y-0.5">
-              <div className="text-sm font-medium flex items-center gap-2 text-foreground font-mono">
+              <div className="text-sm font-medium flex items-center gap-2 text-foreground font-mono tabular-nums">
                 <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
                 Evaluation Queue ({queue.length})
               </div>
@@ -315,11 +315,11 @@ export default function BatchIngestPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <Badge variant="outline" className="text-[10px] border-border text-muted-foreground">
+            <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+              <Badge variant="outline" className="text-[10px] border-border text-muted-foreground tabular-nums">
                 {pendingItems.length} Pending
               </Badge>
-              <Badge variant="success" className="text-[10px]">
+              <Badge variant="success" className="text-[10px] tabular-nums">
                 {completedItems.length} Completed
               </Badge>
               <Button
@@ -349,7 +349,7 @@ export default function BatchIngestPage() {
                       <span className="text-muted-foreground text-[10px]">({item.repoUrl})</span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 font-mono tabular-nums">
                       {item.status === 'completed' && (
                         <Badge variant="success" className="gap-1 text-[10px]">
                           <CheckCircle2 className="w-3 h-3" />
@@ -392,7 +392,7 @@ export default function BatchIngestPage() {
 
                   {isActive && (
                     <div className="space-y-1 pt-1">
-                      <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+                      <div className="flex items-center justify-between text-[10px] text-muted-foreground tabular-nums">
                         <span className="text-foreground">{item.currentStep}</span>
                         <span>{item.progress}%</span>
                       </div>
