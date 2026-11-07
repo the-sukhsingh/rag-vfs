@@ -273,10 +273,10 @@ export default async function LandingPage() {
               <Layers className="w-4 h-4" />
             </div>
             <CardTitle className="text-sm font-medium text-foreground pt-1">
-              Sequential Batch Engine
+              Durable Inngest Workflows
             </CardTitle>
             <CardDescription className="text-xs text-muted-foreground leading-relaxed">
-              Queue dozens of GitHub URLs via paste or file import. The queue processes repos sequentially at 1 repo/sec to ensure clean rate-limit compliance.
+              Powered by Inngest durable step functions with concurrency limits (1 repo/s), automatic transient error retries, and decoupled webhook event fan-out.
             </CardDescription>
           </Card>
 
