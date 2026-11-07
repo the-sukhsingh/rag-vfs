@@ -130,8 +130,13 @@ export default function BatchIngestPage() {
           </p>
         </div>
 
-        <div className="text-xs font-mono text-muted-foreground tabular-nums">
-          Rate limit: 1 repo/sec
+        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
+          <span className="flex items-center gap-1.5 text-[#4cc38a]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
+            Inngest Engine Active
+          </span>
+          <span className="text-muted-foreground">·</span>
+          <span className="text-muted-foreground">Rate limit: 1 repo/sec</span>
         </div>
       </div>
 

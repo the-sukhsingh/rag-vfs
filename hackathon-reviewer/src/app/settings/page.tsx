@@ -14,6 +14,7 @@ import {
   Download,
   ShieldCheck,
   RefreshCw,
+  Zap,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -310,6 +311,61 @@ export default function SettingsPage() {
                     Controls whether full points require verified line citations.
                   </p>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-border bg-card shadow-none">
+            <CardHeader className="pb-3.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-sm font-medium text-foreground flex items-center gap-2">
+                    <Zap className="w-4 h-4 text-amber-500" />
+                    Inngest Workflow Engine
+                  </CardTitle>
+                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
+                    Durable serverless orchestration for repository evaluation, AST traversal, and webhook dispatching.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-1.5 text-xs font-mono text-[#4cc38a]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
+                  Active (3 Functions)
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3 pt-0 text-xs">
+              <div className="space-y-1.5 font-mono text-[11px] divide-y divide-border/50">
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="space-y-0.5">
+                    <span className="font-medium text-foreground">evaluate-repository</span>
+                    <p className="text-muted-foreground font-sans text-[11px]">Step-based VFS mounting, vector indexing &amp; scoring</p>
+                  </div>
+                  <span className="text-muted-foreground">Concurrency: 1 · Retries: 2</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="space-y-0.5">
+                    <span className="font-medium text-foreground">batch-evaluate-repositories</span>
+                    <p className="text-muted-foreground font-sans text-[11px]">Fanned-out batch evaluation queue manager</p>
+                  </div>
+                  <span className="text-muted-foreground">Fan-out event dispatch</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5">
+                  <div className="space-y-0.5">
+                    <span className="font-medium text-foreground">dispatch-evaluation-webhook</span>
+                    <p className="text-muted-foreground font-sans text-[11px]">External Slack/Discord notification sender</p>
+                  </div>
+                  <span className="text-muted-foreground">Retries: 3</span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-md bg-secondary/40 border border-border space-y-1.5">
+                <div className="text-[11px] font-mono text-foreground font-medium">Local Inngest Dev Server Command:</div>
+                <code className="block p-2 rounded bg-background border border-border text-[11px] font-mono text-foreground select-all">
+                  npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+                </code>
+                <p className="text-[10px] text-muted-foreground">
+                  Starts the Inngest local dashboard on port 8288 for visual step inspection, event triggers, and function replays.
+                </p>
               </div>
             </CardContent>
           </Card>
