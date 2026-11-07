@@ -38,19 +38,19 @@ export default async function LandingPage() {
         {/* Left Vertical Configurable SVG Dotted Path */}
         <DottedGuide
           orientation="vertical"
-          dotSize={1.5}
+          dotSize={2}
           gap={8}
           fade="top"
-          className="absolute -left-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+          className="absolute -left-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
         />
 
         {/* Right Vertical Configurable SVG Dotted Path */}
         <DottedGuide
           orientation="vertical"
-          dotSize={1.5}
+          dotSize={2}
           gap={8}
           fade="top"
-          className="absolute -right-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+          className="absolute -right-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
         />
 
         {/* 
