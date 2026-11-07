@@ -133,11 +133,23 @@ export default function BoxCanvas({
       const mouse = mouseRef.current;
       const now = performance.now();
 
-      // Mouse is considered actively moving if within 200ms of latest pointer movement
-      const isMouseMoving = mouse.active && (now - mouse.lastMovedTime < 200);
+      // Calculate idle duration since pointer last moved
+      const idleTime = now - mouse.lastMovedTime;
 
-      // Target intensity is 1.0 during active movement, and smoothly relaxes to 0.0 when mouse is stable/stationary
-      const targetIntensity = isMouseMoving ? 1.0 : 0.0;
+      // Silky-smooth S-curve decay when mouse becomes stable:
+      // Holds steady during micro-pauses (<100ms), then eases down over 550ms with zero jerk
+      let targetIntensity = 0.0;
+      if (mouse.active) {
+        if (idleTime < 100) {
+          targetIntensity = 1.0;
+        } else if (idleTime < 650) {
+          // Cubic smoothstep ease-in-out from 1.0 to 0.0
+          const p = (idleTime - 100) / 550;
+          targetIntensity = 1.0 - (p * p * (3 - 2 * p));
+        } else {
+          targetIntensity = 0.0;
+        }
+      }
 
       if (mouse.hasJustEntered) {
         mouse.x = mouse.targetX;
@@ -145,10 +157,10 @@ export default function BoxCanvas({
         mouse.hasJustEntered = false;
       }
 
-      // Smooth interpolation: swift response on movement, smooth settle back to 1x when stable
-      const lerpSpeed = targetIntensity === 0 ? 0.08 : 0.12;
+      // Asymmetric interpolation: instant response on movement, cushioned organic settle when stable
+      const lerpSpeed = targetIntensity > mouse.intensity ? 0.15 : 0.08;
       mouse.intensity += (targetIntensity - mouse.intensity) * lerpSpeed;
-      if (mouse.intensity < 0.002) {
+      if (mouse.intensity < 0.001) {
         mouse.intensity = 0;
       }
       mouse.x += (mouse.targetX - mouse.x) * 0.12;
@@ -186,12 +198,13 @@ export default function BoxCanvas({
             let scale = 1.0;
             let borderOpacity = 0.0;
 
-            // 1. Mouse interactive magnification (active only during mouse movement)
-            if (mouse.intensity > 0.001) {
+            // 1. Mouse interactive magnification (with smooth spherical lens falloff)
+            if (mouse.intensity > 0.0005) {
               const proximity = Math.max(0, 1 - dist / proximityRadius);
-              const ease = proximity * proximity;
+              // Hermite smoothstep for organic spherical dome falloff
+              const ease = proximity * proximity * (3 - 2 * proximity);
               scale = 1.0 + (maxScale - 1.0) * ease * mouse.intensity;
-              borderOpacity = 0.4 * ease * mouse.intensity;
+              borderOpacity = 0.35 * ease * mouse.intensity;
             }
 
             // 2. Subtle ambient grid shimmer (keeps 1x scale stable without pulsating zoom)
