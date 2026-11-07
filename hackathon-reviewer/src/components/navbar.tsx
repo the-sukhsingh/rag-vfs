@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { UploadCloud, Trophy, ShieldCheck, Settings as SettingsIcon } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
+import { DottedGuide } from '@/components/ui/dotted-guide';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -29,7 +30,12 @@ export function Navbar() {
               Kiroween
             </span>
           </Link>
-          <div className="h-4 border-r border-dashed border-slate-300 dark:border-border/80 hidden sm:block" />
+          <DottedGuide
+            orientation="vertical"
+            dotSize={1.5}
+            gap={4}
+            className="h-4 text-slate-300 dark:text-border/80 hidden sm:block"
+          />
         </div>
 
         {/* Center Segment: Nav Links separated by subtle dots */}

@@ -16,6 +16,7 @@ import {
 import BoxCanvas from '@/components/box-canvas';
 import HairlineFigure from '@/components/hairline/hairline-figure';
 import { RubricExplorer } from '@/components/rubric-explorer';
+import { DottedGuide } from '@/components/ui/dotted-guide';
 import { getAllEvaluations } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -27,41 +28,57 @@ export default async function LandingPage() {
 
   return (
     <div className="relative flex flex-col min-h-screen font-sans selection:bg-[#1E66F5] selection:text-white w-full bg-white dark:bg-background overflow-x-hidden">
-      
-
       {/* 
         ========================================================================
-        FRAMED CONTENT CONTAINER WITH DASHED GUIDELINES (max-w-5xl)
-        Matches the exact design studio framing from the reference image
+        FRAMED CONTENT CONTAINER WITH CONFIGURABLE SVG DOTTED PATHS
+        Vector-sharp round dots (customizable dotSize & gap) instead of CSS borders
         ========================================================================
       */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto border-x border-dashed border-slate-200/90 dark:border-border/60">
+      <div className="relative z-10 w-full max-w-7xl mx-auto">
+        {/* Left Vertical Configurable SVG Dotted Path */}
+        <DottedGuide
+          orientation="vertical"
+          dotSize={1.5}
+          gap={8}
+          fade="top"
+          className="absolute -left-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+        />
+
+        {/* Right Vertical Configurable SVG Dotted Path */}
+        <DottedGuide
+          orientation="vertical"
+          dotSize={1.5}
+          gap={8}
+          fade="top"
+          className="absolute -right-2 top-0 bottom-0 text-slate-300 dark:text-border/70 z-20"
+        />
+
         {/* 
-        ========================================================================
-        ATMOSPHERIC MOUNTAIN HERO BACKGROUND (Underlays Navbar and Hero Area)
-        Seamlessly fades down from scenic mountain peaks into pure white
-        ========================================================================
-      */}
-        <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] z-0 overflow-hidden pointer-events-none select-none">
+          ========================================================================
+          ATMOSPHERIC MOUNTAIN HERO BACKGROUND (Underlays Navbar and Hero Area)
+          Seamlessly fades down from scenic mountain peaks into pure white
+          ========================================================================
+        */}
+        <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] -z-10 overflow-hidden pointer-events-none select-none">
           <BoxCanvas
             imageSrc="/image.png"
             fallbackSrc="/image.png"
             cellSize={46}
-            maxScale={1.9}
-            proximityRadius={180}
+            maxScale={2.1}
+            proximityRadius={190}
             containerClassName="w-full h-full"
+            ambientMotion={true}
           />
           {/* Luminous gentle gradient fade to pure white */}
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
         </div>
 
         {/* 
-
           ======================================================================
           1. HERO SECTION: Title, Highlight Badge, Subtitle & Action Pills
           ======================================================================
         */}
-        <section className="pt-32 sm:pt-40 pb-12 px-6 sm:px-8 text-center flex flex-col items-center">
+        <section className="pt-32 sm:pt-40 pb-12 px-6 sm:px-8 text-center flex flex-col items-center relative z-10">
           {/* Centered Bold Headline with Signature Highlighter Pen Badge */}
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-foreground leading-[1.12] [text-wrap:balance] max-w-3xl">
             Deterministic code reviews that{' '}
@@ -124,10 +141,9 @@ export default async function LandingPage() {
         {/* 
           ======================================================================
           2. LOGOS STRIP (4 Columns with icons & 2-line descriptions)
-          Separated by a clean dashed bottom border
           ======================================================================
         */}
-        <section className="pt-6 pb-16 px-6 sm:px-8 border-b border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="pt-6 pb-16 px-6 sm:px-8">
           <div className="text-center space-y-1 mb-8">
             <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Some of the engines &amp; stacks
@@ -183,6 +199,9 @@ export default async function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
 
         {/* 
           ======================================================================
@@ -325,12 +344,15 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           4. INTERACTIVE RUBRICS & AST PROOF EXPLORER
           ======================================================================
         */}
-        <section className="py-12 px-6 sm:px-8 space-y-6 border-t border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="py-12 px-6 sm:px-8 space-y-6">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
               Live AST Proof Explorer
@@ -343,12 +365,15 @@ export default async function LandingPage() {
           <RubricExplorer />
         </section>
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           5. TESTIMONIALS MASONRY GRID (With Signature Royal Blue Hero Card)
           ======================================================================
         */}
-        <section className="py-14 px-6 sm:px-8 space-y-10 border-t border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="py-14 px-6 sm:px-8 space-y-10">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
               Trusted by hackathon organizers &amp; lead judges
@@ -478,13 +503,16 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           6. LIVE GRAND-FINAL STANDINGS
           ======================================================================
         */}
         {topEvaluations.length > 0 && (
-          <section className="py-12 px-6 sm:px-8 space-y-6 border-t border-dashed border-slate-200/90 dark:border-border/60">
+          <section className="py-12 px-6 sm:px-8 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="space-y-1">
                 <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
@@ -542,12 +570,15 @@ export default async function LandingPage() {
           </section>
         )}
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           7. PRICING TIERS (Community Free vs Grand-Final Enterprise)
           ======================================================================
         */}
-        <section className="py-14 px-6 sm:px-8 space-y-10 border-t border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="py-14 px-6 sm:px-8 space-y-10">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
               Simple, transparent judging plans
@@ -658,12 +689,15 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           8. FREQUENTLY ASKED QUESTIONS
           ======================================================================
         */}
-        <section className="py-14 px-6 sm:px-8 space-y-10 border-t border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="py-14 px-6 sm:px-8 space-y-10">
           <div className="text-center max-w-xl mx-auto space-y-2">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
               Frequently asked questions
@@ -732,12 +766,15 @@ export default async function LandingPage() {
           </div>
         </section>
 
+        {/* Configurable SVG Dotted Path Divider */}
+        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
+
         {/* 
           ======================================================================
           9. BOTTOM CALL TO ACTION
           ======================================================================
         */}
-        <section className="py-16 sm:py-20 px-6 sm:px-8 border-t border-dashed border-slate-200/90 dark:border-border/60">
+        <section className="py-16 sm:py-20 px-6 sm:px-8">
           <div className="rounded-3xl border border-slate-200/90 dark:border-border/80 bg-slate-50/70 dark:bg-card/70 p-10 sm:p-12 text-center space-y-5 shadow-xs">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
               Ready to evaluate hackathon repositories?
