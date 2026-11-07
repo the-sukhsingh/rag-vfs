@@ -18,9 +18,9 @@ interface BoxCanvasProps {
 export default function BoxCanvas({
   imageSrc = "/image.png",
   fallbackSrc = "/image.png",
-  cellSize = 52,
-  maxScale = 2.0,
-  proximityRadius = 180,
+  cellSize = 48,
+  maxScale = 2.1,
+  proximityRadius = 190,
   className = "",
   containerClassName = "",
   children,
@@ -35,31 +35,29 @@ export default function BoxCanvas({
 
   // Track mouse coordinates with inertia
   const mouseRef = useRef({
-    x: 0,
-    y: 0,
-    targetX: 0,
-    targetY: 0,
+    x: -9999,
+    y: -9999,
+    targetX: -9999,
+    targetY: -9999,
     active: false,
     intensity: 0, // lerp multiplier for active hover state (0 -> 1)
     hasJustEntered: false,
-    stationary: false,
   });
 
-  const stopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
-    // 1. Load background image with fallback
+    // 1. Load background image with instant cache detection
     const img = new Image();
-    img.src = imageSrc;
-    img.onload = () => {
+    img.crossOrigin = "anonymous";
+
+    const handleSuccess = () => {
       imageRef.current = img;
       setIsLoaded(true);
       setHasError(false);
     };
-    img.onerror = () => {
+
+    const handleFail = () => {
       console.warn(`Failed to load image: ${imageSrc}. Trying fallback: ${fallbackSrc}`);
       const fallbackImg = new Image();
-      fallbackImg.src = fallbackSrc;
       fallbackImg.onload = () => {
         imageRef.current = fallbackImg;
         setIsLoaded(true);
@@ -69,7 +67,17 @@ export default function BoxCanvas({
         console.error(`Failed to load fallback image: ${fallbackSrc}`);
         setHasError(true);
       };
+      fallbackImg.src = fallbackSrc;
     };
+
+    img.onload = handleSuccess;
+    img.onerror = handleFail;
+    img.src = imageSrc;
+
+    // Check if image is already cached and loaded synchronously
+    if (img.complete && img.naturalWidth > 0) {
+      handleSuccess();
+    }
   }, [imageSrc, fallbackSrc]);
 
   useEffect(() => {
@@ -79,7 +87,6 @@ export default function BoxCanvas({
     if (!canvas || !container) return;
 
     let animationFrameId: number;
-    let isIdling = false;
     let time = 0;
 
     // Handle high DPI resizing
@@ -100,11 +107,6 @@ export default function BoxCanvas({
       if (ctx) {
         ctx.scale(dpr, dpr);
       }
-
-      if (isIdling) {
-        isIdling = false;
-        renderLoop();
-      }
     };
 
     const resizeObserver = new ResizeObserver(() => {
@@ -113,21 +115,7 @@ export default function BoxCanvas({
     resizeObserver.observe(container);
     resizeCanvas();
 
-    const resetStationaryTimer = () => {
-      mouseRef.current.stationary = false;
-      if (stopTimeoutRef.current) {
-        clearTimeout(stopTimeoutRef.current);
-      }
-      stopTimeoutRef.current = setTimeout(() => {
-        mouseRef.current.stationary = true;
-        if (isIdling && ambientMotion) {
-          isIdling = false;
-          renderLoop();
-        }
-      }, 150);
-    };
-
-    // The animation render loop
+    // The animation render loop (runs at 60fps)
     function renderLoop() {
       const img = imageRef.current;
       if (!canvas) return;
@@ -138,12 +126,13 @@ export default function BoxCanvas({
       const width = Math.max(rect.width, 300);
       const height = Math.max(rect.height, 300);
 
-      time += 0.015;
+      time += 0.02;
 
       ctx.clearRect(0, 0, width, height);
       const mouse = mouseRef.current;
 
-      const targetIntensity = (mouse.active && !mouse.stationary) ? 1.0 : 0.0;
+      // Target intensity stays 1.0 while mouse is active inside hero area
+      const targetIntensity = mouse.active ? 1.0 : 0.0;
 
       if (mouse.hasJustEntered) {
         mouse.x = mouse.targetX;
@@ -151,22 +140,23 @@ export default function BoxCanvas({
         mouse.hasJustEntered = false;
       }
 
-      const lerpSpeed = (mouse.active && mouse.stationary) ? 0.04 : 0.08;
+      // Smooth interpolation for fluid inertia
+      const lerpSpeed = 0.08;
       mouse.intensity += (targetIntensity - mouse.intensity) * lerpSpeed;
-      mouse.x += (mouse.targetX - mouse.x) * 0.1;
-      mouse.y += (mouse.targetY - mouse.y) * 0.1;
+      mouse.x += (mouse.targetX - mouse.x) * 0.12;
+      mouse.y += (mouse.targetY - mouse.y) * 0.12;
 
-      // Draw background image if loaded
-      if (img && isLoaded) {
-        const scaleImg = Math.max(width / img.naturalWidth, height / img.naturalHeight);
-        const drawW = img.naturalWidth * scaleImg;
-        const drawH = img.naturalHeight * scaleImg;
+      // Draw interactive grid tiles
+      if (img && (img.complete || isLoaded)) {
+        const scaleImg = Math.max(width / (img.naturalWidth || 1920), height / (img.naturalHeight || 1080));
+        const drawW = (img.naturalWidth || 1920) * scaleImg;
+        const drawH = (img.naturalHeight || 1080) * scaleImg;
 
         const offsetX = (width - drawW) / 2;
         const offsetY = (height - drawH) / 2;
 
-        const ratioX = img.naturalWidth / drawW;
-        const ratioY = img.naturalHeight / drawH;
+        const ratioX = (img.naturalWidth || 1920) / drawW;
+        const ratioY = (img.naturalHeight || 1080) / drawH;
 
         const cols = Math.ceil(width / cellSize);
         const rows = Math.ceil(height / cellSize);
@@ -188,14 +178,21 @@ export default function BoxCanvas({
             let scale = 1.0;
             let borderOpacity = 0.0;
 
+            // 1. Mouse interactive magnification
             if (mouse.intensity > 0.005) {
               const proximity = Math.max(0, 1 - dist / proximityRadius);
               const ease = proximity * proximity;
               scale = 1.0 + (maxScale - 1.0) * ease * mouse.intensity;
-              borderOpacity = 0.35 * ease * mouse.intensity;
-            } else if (ambientMotion) {
-              const wave = Math.sin(time + (c * 0.2) + (r * 0.2)) * 0.02;
-              scale = 1.0 + Math.max(0, wave);
+              borderOpacity = 0.4 * ease * mouse.intensity;
+            }
+
+            // 2. Ambient breathing ripple (ensures visual life even without mouse movement)
+            if (ambientMotion) {
+              const wave = Math.sin(time * 1.6 + (c * 0.28) + (r * 0.28));
+              const ambientScale = Math.max(0, wave) * 0.06; // 6% organic ripple
+              scale += ambientScale;
+              const ambientBorder = Math.max(0, wave) * 0.12; // subtle glowing grid lines
+              borderOpacity = Math.max(borderOpacity, ambientBorder);
             }
 
             const sx = (tx - offsetX) * ratioX;
@@ -220,6 +217,7 @@ export default function BoxCanvas({
               // Graceful fallback
             }
 
+            // Draw crisp tile borders
             if (borderOpacity > 0.01) {
               ctx.strokeStyle = `rgba(255, 255, 255, ${borderOpacity})`;
               ctx.lineWidth = 0.6;
@@ -229,62 +227,40 @@ export default function BoxCanvas({
         }
       }
 
-      if (mouse.intensity < 0.001 && !ambientMotion) {
-        isIdling = true;
-        mouse.intensity = 0;
-        return;
-      }
-
       animationFrameId = requestAnimationFrame(renderLoop);
     }
 
     animationFrameId = requestAnimationFrame(renderLoop);
 
-    const handleMouseMove = (e: MouseEvent) => {
+    // Global Window Mouse Listener:
+    // Ensures cursor movements over foreground text, buttons, and margins still drive the canvas!
+    const handleGlobalMouseMove = (e: MouseEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
+      const pad = 80;
+      const isInHero = (
+        e.clientX >= rect.left - pad &&
+        e.clientX <= rect.right + pad &&
+        e.clientY >= rect.top - pad &&
+        e.clientY <= rect.bottom + pad
+      );
 
-      if (!mouseRef.current.active) {
-        mouseRef.current.hasJustEntered = true;
-      }
+      if (isInHero) {
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
 
-      mouseRef.current.targetX = x;
-      mouseRef.current.targetY = y;
-      mouseRef.current.active = true;
-
-      resetStationaryTimer();
-      if (isIdling) {
-        isIdling = false;
-        renderLoop();
+        if (!mouseRef.current.active) {
+          mouseRef.current.hasJustEntered = true;
+        }
+        mouseRef.current.targetX = x;
+        mouseRef.current.targetY = y;
+        mouseRef.current.active = true;
+      } else {
+        mouseRef.current.active = false;
       }
     };
 
-    const handleMouseEnter = (e: MouseEvent) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      mouseRef.current.targetX = x;
-      mouseRef.current.targetY = y;
-      mouseRef.current.x = x;
-      mouseRef.current.y = y;
-      mouseRef.current.active = true;
-      mouseRef.current.hasJustEntered = true;
-
-      resetStationaryTimer();
-      if (isIdling) {
-        isIdling = false;
-        renderLoop();
-      }
-    };
-
-    const handleMouseLeave = () => {
+    const handleGlobalMouseLeave = () => {
       mouseRef.current.active = false;
-      mouseRef.current.stationary = false;
-      if (stopTimeoutRef.current) {
-        clearTimeout(stopTimeoutRef.current);
-      }
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -296,65 +272,28 @@ export default function BoxCanvas({
         if (!mouseRef.current.active) {
           mouseRef.current.hasJustEntered = true;
         }
-
         mouseRef.current.targetX = x;
         mouseRef.current.targetY = y;
         mouseRef.current.active = true;
-
-        resetStationaryTimer();
-        if (isIdling) {
-          isIdling = false;
-          renderLoop();
-        }
-      }
-    };
-
-    const handleTouchStart = (e: TouchEvent) => {
-      if (e.touches.length > 0) {
-        const rect = canvas.getBoundingClientRect();
-        const x = e.touches[0].clientX - rect.left;
-        const y = e.touches[0].clientY - rect.top;
-        mouseRef.current.targetX = x;
-        mouseRef.current.targetY = y;
-        mouseRef.current.x = x;
-        mouseRef.current.y = y;
-      }
-      mouseRef.current.active = true;
-      mouseRef.current.hasJustEntered = true;
-      resetStationaryTimer();
-      if (isIdling) {
-        isIdling = false;
-        renderLoop();
       }
     };
 
     const handleTouchEnd = () => {
       mouseRef.current.active = false;
-      mouseRef.current.stationary = false;
-      if (stopTimeoutRef.current) {
-        clearTimeout(stopTimeoutRef.current);
-      }
     };
 
-    container.addEventListener('mousemove', handleMouseMove);
-    container.addEventListener('mouseenter', handleMouseEnter);
-    container.addEventListener('mouseleave', handleMouseLeave);
-    container.addEventListener('touchmove', handleTouchMove, { passive: true });
-    container.addEventListener('touchstart', handleTouchStart, { passive: true });
-    container.addEventListener('touchend', handleTouchEnd);
+    window.addEventListener('mousemove', handleGlobalMouseMove, { passive: true });
+    window.addEventListener('mouseleave', handleGlobalMouseLeave);
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd);
 
     return () => {
       resizeObserver.disconnect();
       cancelAnimationFrame(animationFrameId);
-      if (stopTimeoutRef.current) {
-        clearTimeout(stopTimeoutRef.current);
-      }
-      container.removeEventListener('mousemove', handleMouseMove);
-      container.removeEventListener('mouseenter', handleMouseEnter);
-      container.removeEventListener('mouseleave', handleMouseLeave);
-      container.removeEventListener('touchmove', handleTouchMove);
-      container.removeEventListener('touchstart', handleTouchStart);
-      container.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('mousemove', handleGlobalMouseMove);
+      window.removeEventListener('mouseleave', handleGlobalMouseLeave);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
     };
   }, [isLoaded, cellSize, maxScale, proximityRadius, ambientMotion]);
 
@@ -365,7 +304,7 @@ export default function BoxCanvas({
     >
       {/* 
         Instant Static Image Underlay:
-        Guarantees that /image.png is immediately 100% visible from frame zero.
+        Guarantees that /image.png is immediately visible before canvas mounts.
       */}
       <img
         src={imageSrc}

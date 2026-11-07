@@ -27,24 +27,7 @@ export default async function LandingPage() {
 
   return (
     <div className="relative flex flex-col min-h-screen font-sans selection:bg-[#1E66F5] selection:text-white w-full bg-white dark:bg-background overflow-x-hidden">
-      {/* 
-        ========================================================================
-        ATMOSPHERIC MOUNTAIN HERO BACKGROUND (Underlays Navbar and Hero Area)
-        Seamlessly fades down from scenic mountain peaks into pure white
-        ========================================================================
-      */}
-      <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] z-0 overflow-hidden pointer-events-none select-none">
-        <BoxCanvas
-          imageSrc="/image.png"
-          fallbackSrc="/image.png"
-          cellSize={46}
-          maxScale={1.9}
-          proximityRadius={180}
-          containerClassName="w-full h-full"
-        />
-        {/* Luminous gentle gradient fade to pure white */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
-      </div>
+      
 
       {/* 
         ========================================================================
@@ -52,8 +35,28 @@ export default async function LandingPage() {
         Matches the exact design studio framing from the reference image
         ========================================================================
       */}
-      <div className="relative z-10 w-full max-w-5xl mx-auto border-x border-dashed border-slate-200/90 dark:border-border/60">
+      <div className="relative z-10 w-full max-w-7xl mx-auto border-x border-dashed border-slate-200/90 dark:border-border/60">
         {/* 
+        ========================================================================
+        ATMOSPHERIC MOUNTAIN HERO BACKGROUND (Underlays Navbar and Hero Area)
+        Seamlessly fades down from scenic mountain peaks into pure white
+        ========================================================================
+      */}
+        <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] z-0 overflow-hidden pointer-events-none select-none">
+          <BoxCanvas
+            imageSrc="/image.png"
+            fallbackSrc="/image.png"
+            cellSize={46}
+            maxScale={1.9}
+            proximityRadius={180}
+            containerClassName="w-full h-full"
+          />
+          {/* Luminous gentle gradient fade to pure white */}
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
+        </div>
+
+        {/* 
+
           ======================================================================
           1. HERO SECTION: Title, Highlight Badge, Subtitle & Action Pills
           ======================================================================
