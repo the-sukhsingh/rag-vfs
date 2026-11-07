@@ -83,19 +83,19 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
     }
   };
 
-  // If there are zero evaluations in the database, show clean production empty state
+  // Resend empty state: clean, confident, editorial type, white CTA, code-window cards
   if (initialEvaluations.length === 0) {
     return (
-      <div className="p-8 sm:p-12 text-center space-y-6">
-        <div className="w-12 h-12 rounded-xl bg-muted/60 border border-border/80 flex items-center justify-center mx-auto text-muted-foreground shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-          <FolderGit2 className="w-6 h-6" />
+      <div className="p-8 sm:p-14 text-center space-y-8">
+        <div className="w-12 h-12 rounded-xl bg-[#101012] border border-white/[0.08] flex items-center justify-center mx-auto text-[#888e90]">
+          <FolderGit2 className="w-5 h-5 text-[#fcfdff]" />
         </div>
 
-        <div className="max-w-xl mx-auto space-y-2">
-          <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
+        <div className="max-w-xl mx-auto space-y-2.5">
+          <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-[#fcfdff]">
             No Repositories Evaluated Yet
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#888e90] leading-relaxed">
             Upload candidate GitHub repositories to begin autonomous multi-repo judging. The evaluation engine mounts codebases into an in-memory Virtual File System (VFS), executes semantic macro-search, and deterministically scores each repository across the 6 Grand-Final rubrics (60 pts max).
           </p>
         </div>
@@ -104,7 +104,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <Link href="/evaluate">
             <Button
               size="sm"
-              className="h-9 px-4 text-xs font-medium gap-2 enabled:active:scale-[0.96] transition-transform duration-150 ease-out shadow-sm"
+              className="h-9 px-4 text-xs font-medium gap-2 bg-[#fcfdff] text-[#000000] hover:bg-[#f1f7fe] active:scale-[0.98] transition-all shadow-none"
             >
               <UploadCloud className="w-3.5 h-3.5" />
               Upload GitHub Repos
@@ -116,7 +116,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             size="sm"
             onClick={handleRunBenchmark}
             disabled={isStartingBenchmark}
-            className="h-9 px-4 text-xs font-medium gap-2 text-muted-foreground hover:text-foreground enabled:active:scale-[0.96] transition-transform duration-150 ease-out"
+            className="h-9 px-4 text-xs font-medium gap-2 border-white/[0.14] text-[#fcfdff] hover:bg-white/[0.05] active:scale-[0.98] transition-all"
           >
             {isStartingBenchmark ? (
               <>
@@ -132,35 +132,35 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           </Button>
         </div>
 
-        <div className="pt-6 border-t border-border/60 max-w-2xl mx-auto">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-3 flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+        <div className="pt-8 border-t border-white/[0.06] max-w-2xl mx-auto">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-[#888e90] mb-3.5 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#11ff99]" />
             Deterministic Grand-Final Evaluation Standard (60 pts max)
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-left font-mono text-[11px]">
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">1. Auth (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Dual JWT, cookies, rotation</p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left font-mono text-[11px]">
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">1. Auth (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">Dual JWT, cookies, rotation</p>
             </div>
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">2. Routes (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">requireAuth, bearer guards</p>
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">2. Routes (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">requireAuth, bearer guards</p>
             </div>
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">3. Logic (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Atomic locks, double-booking</p>
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">3. Logic (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">Atomic locks, double-booking</p>
             </div>
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">4. Structure (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">TypeScript, 4-layer pattern</p>
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">4. Structure (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">TypeScript, 4-layer pattern</p>
             </div>
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">5. Starter Ext (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Legacy route preservation</p>
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">5. Starter Ext (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">Legacy route preservation</p>
             </div>
-            <div className="p-2.5 rounded-md bg-muted/30 border border-border/60">
-              <span className="font-semibold text-foreground">6. Frontend (10 pts)</span>
-              <p className="text-[10px] text-muted-foreground mt-0.5">Seat grid SPA, silent refresh</p>
+            <div className="p-3 rounded-lg bg-[#06060a] border border-white/[0.08]">
+              <span className="font-semibold text-[#fcfdff]">6. Frontend (10 pts)</span>
+              <p className="text-[10px] text-[#888e90] mt-0.5">Seat grid SPA, silent refresh</p>
             </div>
           </div>
         </div>
@@ -187,19 +187,19 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   return (
     <div>
       {/* Search and Filters Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-b border-border/70 bg-muted/20">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-5 py-3 border-b border-white/[0.06] bg-[#06060a]/70">
         <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[#888e90] absolute left-3 top-1/2 -translate-y-1/2" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search projects or @author..."
-            className="pl-9 h-8 text-xs font-mono bg-background border-border/80 focus-visible:ring-1"
+            className="pl-9 h-8 text-xs font-mono bg-[#0a0a0c] border-white/[0.10] text-[#fcfdff] placeholder:text-[#888e90]/60 focus-visible:ring-1 focus-visible:ring-white/20"
           />
         </div>
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto font-mono text-xs">
-          <div className="flex items-center gap-1.5 text-muted-foreground text-[11px]">
+          <div className="flex items-center gap-1.5 text-[#888e90] text-[11px]">
             <Filter className="w-3 h-3" />
             <span>Filter:</span>
           </div>
@@ -207,7 +207,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="h-8 bg-background border border-border/80 rounded-md px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-8 bg-[#0a0a0c] border border-white/[0.10] rounded-lg px-2.5 text-xs text-[#fcfdff] focus:outline-none focus:border-white/30"
           >
             <option value="all">All Statuses ({initialEvaluations.length})</option>
             <option value="verified">100% Verified Only</option>
@@ -217,7 +217,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <select
             value={minScore}
             onChange={(e) => setMinScore(Number(e.target.value))}
-            className="h-8 bg-background border border-border/80 rounded-md px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-8 bg-[#0a0a0c] border border-white/[0.10] rounded-lg px-2.5 text-xs text-[#fcfdff] focus:outline-none focus:border-white/30"
           >
             <option value="0">All Scores (0–60)</option>
             <option value="35">Score ≥ 35</option>
@@ -230,7 +230,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             onClick={handleClearAll}
             disabled={isClearing}
             title="Clear all stored evaluations"
-            className="h-8 px-2 text-muted-foreground hover:text-destructive gap-1 text-[11px]"
+            className="h-8 px-2 text-[#888e90] hover:text-[#ff2047] gap-1 text-[11px] hover:bg-white/[0.05]"
           >
             {isClearing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
             Reset
@@ -238,11 +238,11 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
         </div>
       </div>
 
-      {/* Table */}
+      {/* Resend Table */}
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow className="hover:bg-transparent border-border/70">
+            <TableRow className="hover:bg-transparent border-white/[0.06]">
               <TableHead className="w-14 text-center text-xs font-mono">Rank</TableHead>
               <TableHead className="min-w-[240px] text-xs">Contender & Project</TableHead>
               <TableHead className="min-w-[320px] text-xs font-mono">Rubric Breakdown (60 pts)</TableHead>
@@ -254,7 +254,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-10 text-muted-foreground font-mono text-xs">
+                <TableCell colSpan={6} className="text-center py-12 text-[#888e90] font-mono text-xs">
                   No submissions match the search filter.
                 </TableCell>
               </TableRow>
@@ -262,19 +262,19 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               filtered.map((project) => (
                 <TableRow
                   key={project.id}
-                  className="hover:bg-muted/40 transition-colors duration-100 ease-out border-border/60"
+                  className="hover:bg-[#101012]/80 transition-colors duration-150 ease-out border-white/[0.04]"
                 >
                   {/* Rank Column */}
                   <TableCell className="text-center font-mono">
                     <span
-                      className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-semibold ${
+                      className={`inline-flex items-center justify-center w-6 h-6 rounded-md text-xs font-medium ${
                         project.rank === 1
-                          ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                          ? 'bg-[#ffc53d]/15 text-[#ffc53d] border border-[#ffc53d]/30'
                           : project.rank === 2
-                          ? 'bg-zinc-500/15 text-zinc-600 dark:text-zinc-300 border border-zinc-500/30'
+                          ? 'bg-zinc-400/15 text-zinc-300 border border-zinc-400/30'
                           : project.rank === 3
-                          ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30'
-                          : 'text-muted-foreground'
+                          ? 'bg-[#ff801f]/15 text-[#ff801f] border border-[#ff801f]/30'
+                          : 'text-[#888e90]'
                       }`}
                     >
                       #{project.rank}
@@ -284,15 +284,15 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                   {/* Contender & Project Column */}
                   <TableCell>
                     <div className="flex items-start gap-2.5">
-                      <FolderGit2 className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
+                      <FolderGit2 className="w-4 h-4 text-[#888e90] shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-semibold text-sm text-foreground flex items-center gap-2">
+                        <div className="font-medium text-sm text-[#fcfdff] flex items-center gap-2">
                           <span>{project.name}</span>
-                          <span className="font-mono text-[11px] font-normal text-muted-foreground">
+                          <span className="font-mono text-[11px] font-normal text-[#888e90]">
                             @{project.author}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5 max-w-[280px]">
+                        <p className="text-[11px] text-[#888e90] line-clamp-1 mt-0.5 max-w-[280px]">
                           {project.description}
                         </p>
                       </div>
@@ -305,11 +305,11 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                       {project.rubrics.map((r) => (
                         <div
                           key={r.id}
-                          className="px-1.5 py-0.5 rounded bg-muted/60 border border-border/60 text-muted-foreground flex items-center gap-1"
+                          className="px-1.5 py-0.5 rounded bg-[#101012] border border-white/[0.06] text-[#888e90] flex items-center gap-1"
                           title={`${r.name}: ${r.awardedPoints}/${r.maxPoints}`}
                         >
-                          <span className="text-[9px] uppercase tracking-wider">{r.name.split(' ')[0]}:</span>
-                          <span className="font-bold text-foreground">{r.awardedPoints}</span>
+                          <span className="text-[9px] uppercase tracking-wider text-[#888e90]/80">{r.name.split(' ')[0]}:</span>
+                          <span className="font-medium text-[#fcfdff]">{r.awardedPoints}</span>
                         </div>
                       ))}
                     </div>
@@ -332,12 +332,16 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
 
                   {/* Score Column */}
                   <TableCell className="text-right font-mono">
-                    <div className="text-sm font-bold text-foreground">
+                    <div className="text-sm font-bold text-[#fcfdff]">
                       {project.totalScore}
-                      <span className="text-[10px] font-normal text-muted-foreground">/60</span>
+                      <span className="text-[10px] font-normal text-[#888e90]">/60</span>
                     </div>
                     <div className="w-16 ml-auto mt-1">
-                      <Progress value={(project.totalScore / 60) * 100} className="h-1" />
+                      <Progress
+                        value={(project.totalScore / 60) * 100}
+                        className="h-1 bg-[#101012]"
+                        indicatorClassName={project.status === 'verified' ? 'bg-[#11ff99]' : 'bg-[#fcfdff]'}
+                      />
                     </div>
                   </TableCell>
 
@@ -347,7 +351,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2.5 text-xs font-medium gap-1 text-muted-foreground hover:text-foreground enabled:active:scale-[0.96] transition-transform duration-150 ease-out"
+                        className="h-7 px-2.5 text-xs font-medium gap-1 text-[#888e90] hover:text-[#fcfdff] hover:bg-white/[0.05]"
                       >
                         Scorecard
                         <ArrowRight className="w-3 h-3" />
