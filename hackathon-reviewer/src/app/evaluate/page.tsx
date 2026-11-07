@@ -16,6 +16,9 @@ import {
   ShieldCheck,
   FolderGit2,
   Key,
+  FileText,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -114,7 +117,7 @@ export default function BatchIngestPage() {
   const pendingItems = queue.filter((q) => q.status === 'pending');
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8">
+    <div className="max-w-5xl mx-auto space-y-8 font-sans">
       {/* Resend Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
         <div className="space-y-1.5">
@@ -124,21 +127,24 @@ export default function BatchIngestPage() {
               size="sm"
               className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-2 -ml-2"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 stroke-[1.75]" />
               Leaderboard
             </Button>
           </Link>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground leading-[1.15] [text-wrap:balance]">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight [text-wrap:balance]">
             Batch Repository Ingestion
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-prose [text-wrap:pretty]">
-            Sequential rate-limited evaluation (1 repo at a time) with deterministic VFS citation verification.
+            Autonomous evaluation with deterministic Virtual File System (VFS) proof checks. Repositories are processed sequentially to guarantee reproducible scoring.
           </p>
         </div>
 
         <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-          <Badge variant="outline" className="text-[11px] font-normal text-muted-foreground border-border bg-secondary/50">
+          <Badge variant="outline" className="text-[10px] font-normal text-muted-foreground border-border bg-secondary/80">
             Rate limit: 1 repo/sec
+          </Badge>
+          <Badge variant="outline" className="text-[10px] font-normal text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10">
+            Zero Hallucination
           </Badge>
         </div>
       </div>
@@ -148,35 +154,38 @@ export default function BatchIngestPage() {
         <div className="lg:col-span-2 space-y-6">
           <Card className="border-border bg-card shadow-none">
             <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
-                <FolderGit2 className="w-4 h-4 text-muted-foreground" />
-                Repository URLs
+              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                <FolderGit2 className="w-4 h-4 text-muted-foreground stroke-[1.75]" />
+                Target GitHub Repositories
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground [text-wrap:pretty]">
-                Paste candidate GitHub repositories (1 per line). Repos are evaluated sequentially without hallucinations.
+                Enter candidate GitHub URLs (one per line). The engine mounts source trees and runs multi-rubric verification.
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-5 pt-0">
+            <CardContent className="space-y-4 pt-0">
               <div className="space-y-2">
+                {/* Clean Button Toolbar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
-                  <span>Candidate Repositories:</span>
+                  <span>Repository List:</span>
 
-                  <div className="flex items-center gap-2.5">
-                    <button
+                  <div className="flex items-center gap-1.5">
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setUrlsInput(DEFAULT_SAMPLE_URLS)}
-                      className="text-foreground hover:underline flex items-center gap-1 transition-opacity"
+                      className="h-6 px-2 text-[10px] font-mono gap-1 text-foreground"
                     >
-                      <Play className="w-3 h-3 text-muted-foreground" />
-                      Insert Benchmark URLs
-                    </button>
+                      <Play className="w-2.5 h-2.5 fill-current" />
+                      Sample Track Repos
+                    </Button>
 
-                    <span className="text-border">|</span>
-
-                    <label className="cursor-pointer text-foreground hover:underline flex items-center gap-1 transition-opacity">
-                      <UploadCloud className="w-3.5 h-3.5 text-muted-foreground" />
-                      Upload .txt / .csv
+                    <label className="cursor-pointer">
+                      <div className="h-6 px-2 text-[10px] font-mono flex items-center gap-1 rounded-md border border-border bg-secondary/80 hover:bg-secondary text-foreground transition-colors">
+                        <UploadCloud className="w-2.5 h-2.5" />
+                        Import .txt/.csv
+                      </div>
                       <input
                         type="file"
                         accept=".txt,.csv"
@@ -201,16 +210,15 @@ export default function BatchIngestPage() {
                     </label>
 
                     {urlsInput && (
-                      <>
-                        <span className="text-border">|</span>
-                        <button
-                          type="button"
-                          onClick={() => setUrlsInput('')}
-                          className="text-muted-foreground hover:text-destructive transition-colors"
-                        >
-                          Clear
-                        </button>
-                      </>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setUrlsInput('')}
+                        className="h-6 px-1.5 text-[10px] font-mono text-muted-foreground hover:text-destructive"
+                      >
+                        Clear
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -220,7 +228,7 @@ export default function BatchIngestPage() {
                   onChange={(e) => setUrlsInput(e.target.value)}
                   rows={6}
                   placeholder="https://github.com/organization/repo-1&#10;https://github.com/organization/repo-2"
-                  className="font-mono text-xs leading-relaxed bg-muted/20 dark:bg-[#06060a] border-border text-foreground placeholder:text-muted-foreground/60 rounded-xl"
+                  className="font-mono text-xs leading-relaxed bg-muted/20 border-border text-foreground placeholder:text-muted-foreground/60 rounded-xl"
                 />
               </div>
 
@@ -233,11 +241,11 @@ export default function BatchIngestPage() {
                   type="password"
                   value={githubToken}
                   onChange={(e) => setGithubToken(e.target.value)}
-                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (Prevents API rate limiting)"
+                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (recommended for private repos / high rate limits)"
                   className="font-mono text-xs h-9 bg-background border-border text-foreground placeholder:text-muted-foreground/60 rounded-lg"
                 />
                 <p className="text-[10px] text-muted-foreground font-mono">
-                  If omitted, public endpoints and local fallback codebases are used automatically.
+                  If omitted, public GitHub API endpoints and benchmark fallbacks are used automatically.
                 </p>
               </div>
 
@@ -248,7 +256,7 @@ export default function BatchIngestPage() {
               )}
             </CardContent>
 
-            <CardFooter className="border-t border-border py-3.5 flex items-center justify-between">
+            <CardFooter className="border-t border-border py-3 flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground font-mono tabular-nums">
                 {urlsInput.split('\n').filter((u) => u.trim()).length} repos prepared
               </span>
@@ -275,26 +283,47 @@ export default function BatchIngestPage() {
           </Card>
         </div>
 
-        {/* Right Column: Rate Limit & Standards Info */}
+        {/* Right Column: 6 Grand-Final Rubrics Info Card */}
         <div className="space-y-6">
           <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center gap-2 text-foreground">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-                6 Grand-Final Rubrics (60 pts)
+            <CardHeader className="pb-3">
+              <CardTitle className="text-xs font-mono uppercase tracking-wider flex items-center justify-between text-foreground">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  Grand-Final Rubrics
+                </span>
+                <span className="text-muted-foreground tabular-nums">60 pts Max</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2.5 text-xs text-muted-foreground leading-relaxed pt-0">
-              <ul className="space-y-1.5 font-mono text-[11px] list-disc list-inside text-foreground/85">
-                <li>Authentication (10 pts)</li>
-                <li>Protected Routes (10 pts)</li>
-                <li>Booking Logic (10 pts)</li>
-                <li>Code Structure (10 pts)</li>
-                <li>Starter Extension (10 pts)</li>
-                <li>Frontend Bonus (10 pts)</li>
-              </ul>
-              <div className="pt-3 border-t border-border text-[10px] text-muted-foreground font-mono">
-                Evaluations cross-verify actual source line proofs in in-memory VFS before awarding scores.
+            <CardContent className="space-y-2 text-xs text-muted-foreground leading-relaxed pt-0">
+              <div className="space-y-1.5 font-mono text-[11px]">
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">1. Auth Service</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">2. Route Guards</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">3. Booking Logic</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">4. Code Architecture</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">5. Starter Extension</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+                <div className="p-2 rounded-lg bg-secondary/50 border border-border flex items-center justify-between">
+                  <span className="font-semibold text-foreground">6. Frontend UI Bonus</span>
+                  <Badge variant="outline" className="text-[10px] tabular-nums">10 pts</Badge>
+                </div>
+              </div>
+              <div className="pt-2 border-t border-border text-[10px] text-muted-foreground font-mono">
+                Evaluations quote and verify actual source lines directly from the in-memory Virtual File System.
               </div>
             </CardContent>
           </Card>
@@ -306,7 +335,7 @@ export default function BatchIngestPage() {
         <div className="rounded-xl border border-border bg-card shadow-none overflow-hidden">
           <div className="px-5 py-3.5 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
             <div className="space-y-0.5">
-              <div className="text-sm font-medium flex items-center gap-2 text-foreground font-mono tabular-nums">
+              <div className="text-sm font-semibold flex items-center gap-2 text-foreground font-mono tabular-nums">
                 <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
                 Evaluation Queue ({queue.length})
               </div>
@@ -342,8 +371,8 @@ export default function BatchIngestPage() {
                 <div key={item.id} className="p-4 space-y-2 hover:bg-muted/30 transition-colors duration-150 ease-out">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <FolderGit2 className="w-4 h-4 text-muted-foreground shrink-0" />
-                      <span className="font-medium text-foreground">
+                      <FolderGit2 className="w-4 h-4 text-muted-foreground shrink-0 stroke-[1.75]" />
+                      <span className="font-semibold text-foreground">
                         {item.owner} / {item.repo}
                       </span>
                       <span className="text-muted-foreground text-[10px]">({item.repoUrl})</span>
@@ -352,7 +381,7 @@ export default function BatchIngestPage() {
                     <div className="flex items-center gap-2 font-mono tabular-nums">
                       {item.status === 'completed' && (
                         <Badge variant="success" className="gap-1 text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" />
+                          <CheckCircle2 className="w-3 h-3 stroke-[2]" />
                           Done
                         </Badge>
                       )}
@@ -370,7 +399,7 @@ export default function BatchIngestPage() {
                       )}
                       {item.status === 'failed' && (
                         <Badge variant="destructive" className="gap-1 text-[10px]">
-                          <AlertCircle className="w-3 h-3" />
+                          <AlertCircle className="w-3 h-3 stroke-[2]" />
                           Failed
                         </Badge>
                       )}
