@@ -56,9 +56,6 @@ export function HeroSection() {
               className="pl-6 pr-5 group/button"
             >
               <span>Launch Studio</span>
-              <div className="w-5 h-5 rounded-full bg-white/20 text-white flex items-center justify-center text-[10px] font-bold group-hover/button:bg-white/30 transition-colors">
-                AR
-              </div>
               <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 group-hover/button:translate-x-0.5 ml-0.5" />
             </ColoredButton>
           </Link>
