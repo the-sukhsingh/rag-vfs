@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   AlertTriangle,
 } from 'lucide-react';
-import { DottedGuide } from '@/components/ui/dotted-guide';
 import { ProjectEvaluation } from '@/lib/types';
 
 export default function ProjectScorecardPage() {
@@ -98,25 +97,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
   const isVerified = project.status === 'verified';
 
   return (
-    <div className="relative z-10 w-full min-h-screen max-w-6xl mx-auto px-6 sm:px-8 pt-32 pb-24 font-sans space-y-10">
-      {/* Left Vertical SVG Dotted Guide framing matching homepage */}
-      <DottedGuide
-        orientation="vertical"
-        dotSize={2}
-        gap={8}
-        fade="top"
-        className="absolute -left-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
-      />
-
-      {/* Right Vertical SVG Dotted Guide framing matching homepage */}
-      <DottedGuide
-        orientation="vertical"
-        dotSize={2}
-        gap={8}
-        fade="top"
-        className="absolute -right-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
-      />
-
+    <div className="w-full min-h-screen max-w-5xl mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
       {/* Top Navigation & Utility Strip */}
       <div className="flex items-center justify-between gap-3 text-xs">
         <Link
@@ -225,10 +206,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
         )}
       </section>
 
-      {/* Horizontal Dotted Path Divider */}
-      <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-      {/* Technical Rubrics: Clean Grid Matching Homepage Cards */}
+      {/* Technical Rubrics */}
       <section className="space-y-5">
         <div className="space-y-1">
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
