@@ -10,6 +10,8 @@ import {
   Sliders,
   ShieldCheck,
   Code2,
+  HelpCircle,
+  ArrowRight,
 } from "lucide-react";
 
 interface FaqItem {
@@ -86,24 +88,29 @@ export function FaqSection() {
   };
 
   return (
-    <section className="py-12 space-y-8 max-w-3xl mx-auto">
-      {/* Centered, Compact Header */}
+    <section className="py-14 sm:py-16 space-y-10 max-w-3xl mx-auto">
+      {/* Sleek, Centered Header */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-40px" }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-2 text-center"
+        className="space-y-3 text-center"
       >
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
-          Frequently asked questions
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-500/20 bg-blue-500/10 text-xs font-mono font-medium text-[#1E66F5] dark:text-blue-400">
+          <HelpCircle className="w-3.5 h-3.5" />
+          <span>Frequently Asked Questions</span>
+        </div>
+
+        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+          Everything you need to know
         </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
-          Everything you need to know about deterministic AST judging, in-memory isolation, and submission SLAs.
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+          Deep-dive specifications on our in-memory VFS sandboxing, deterministic AST parsing, and cryptographic audit proofs.
         </p>
       </motion.div>
 
-      {/* Compact Interactive Accordion Stack */}
+      {/* Sleek Accordion Cards Stack */}
       <div className="space-y-3">
         {FAQ_ITEMS.map((item, idx) => {
           const Icon = item.icon;
@@ -115,11 +122,15 @@ export function FaqSection() {
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-20px" }}
-              transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
-              className={`rounded-2xl sm:rounded-[22px] border bg-white dark:bg-card transition-colors duration-200 overflow-hidden shadow-xs ${
+              transition={{
+                duration: 0.35,
+                delay: idx * 0.04,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className={`rounded-2xl sm:rounded-[22px] border transition-all duration-300 overflow-hidden ${
                 isOpen
-                  ? "border-[#1E66F5]/40 dark:border-[#1E66F5]/40 ring-1 ring-[#1E66F5]/20 dark:ring-[#1E66F5]/20"
-                  : "border-slate-200/90 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20"
+                  ? "bg-white dark:bg-card border-[#1E66F5]/40 dark:border-[#1E66F5]/40 shadow-[0_4px_24px_-6px_rgba(30,102,245,0.12)] dark:shadow-[0_4px_24px_-6px_rgba(30,102,245,0.22),inset_0_1px_0_0_rgba(255,255,255,0.06)]"
+                  : "bg-white/80 dark:bg-card/70 border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:bg-white dark:hover:bg-card shadow-2xs"
               }`}
             >
               <button
@@ -128,34 +139,37 @@ export function FaqSection() {
                 className="w-full p-5 sm:p-6 flex items-center justify-between text-left gap-4 cursor-pointer select-none group"
                 aria-expanded={isOpen}
               >
-                <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                  {/* Modern index pill */}
                   <span
-                    className={`inline-flex items-center justify-center px-2 py-0.5 rounded-md font-mono text-[11px] font-bold shrink-0 transition-colors duration-200 ${
+                    className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold shrink-0 transition-all duration-200 ${
                       isOpen
-                        ? "bg-[#1E66F5] text-white"
-                        : "bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5] border border-blue-200/60 dark:border-blue-900/40"
+                        ? "bg-[#1E66F5] text-white shadow-[0_0_12px_rgba(30,102,245,0.4)]"
+                        : "bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-white/[0.06] group-hover:border-slate-300 dark:group-hover:border-white/15 group-hover:text-slate-700 dark:group-hover:text-slate-300"
                     }`}
                   >
                     {item.num}
                   </span>
+
                   <h3
-                    className={`font-bold text-sm sm:text-base leading-snug tracking-tight transition-colors duration-200 ${
+                    className={`font-semibold text-sm sm:text-[15.5px] leading-snug tracking-tight transition-colors duration-200 ${
                       isOpen
-                        ? "text-[#1E66F5]"
-                        : "text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5]"
+                        ? "text-[#1E66F5] dark:text-blue-400"
+                        : "text-slate-900 dark:text-slate-100 group-hover:text-slate-950 dark:group-hover:text-white"
                     }`}
                   >
                     {item.question}
                   </h3>
                 </div>
 
+                {/* Sleek circular indicator with rotating chevron */}
                 <motion.div
                   animate={{ rotate: isOpen ? 180 : 0 }}
                   transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200 ${
+                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 border transition-all duration-200 ${
                     isOpen
-                      ? "bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5]"
-                      : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200"
+                      ? "border-blue-200/80 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5] dark:text-blue-400 shadow-2xs"
+                      : "border-slate-200/70 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.03] text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:border-slate-300 dark:group-hover:border-white/20"
                   }`}
                 >
                   <ChevronDown className="w-4 h-4" />
@@ -172,7 +186,7 @@ export function FaqSection() {
                       opacity: 1,
                       transition: {
                         height: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
-                        opacity: { duration: 0.24, delay: 0.06 },
+                        opacity: { duration: 0.24, delay: 0.05 },
                       },
                     }}
                     exit={{
@@ -185,18 +199,23 @@ export function FaqSection() {
                     }}
                     className="overflow-hidden"
                   >
-                    <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-0 space-y-4">
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pl-9">
+                    {/* Fine divider */}
+                    <div className="mx-5 sm:mx-6 border-t border-slate-100 dark:border-white/[0.07]" />
+
+                    <div className="px-5 sm:px-6 pt-4 pb-5 sm:pb-6 space-y-4">
+                      <p className="text-xs sm:text-[13.5px] text-slate-600 dark:text-slate-300/90 leading-relaxed pl-1 sm:pl-10">
                         {item.answer}
                       </p>
 
-                      <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-9">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Icon className="w-3.5 h-3.5 text-[#1E66F5] shrink-0" />
+                      <div className="pt-3 border-t border-slate-100/80 dark:border-white/[0.05] flex flex-wrap items-center justify-between gap-2 pl-1 sm:pl-10 text-[11px] font-mono">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50/70 dark:bg-blue-950/40 text-[#1E66F5] dark:text-blue-400 font-medium border border-blue-200/50 dark:border-blue-900/40">
+                          <Icon className="w-3.5 h-3.5 shrink-0" />
                           <span>{item.badge}</span>
                         </span>
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                          {item.tag}
+
+                        <span className="inline-flex items-center gap-1.5 text-slate-400 dark:text-slate-500">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 dark:bg-emerald-400/80" />
+                          <span>{item.tag}</span>
                         </span>
                       </div>
                     </div>
@@ -207,11 +226,28 @@ export function FaqSection() {
           );
         })}
       </div>
+
+      {/* Sleek bottom support strip */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.4, delay: 0.15 }}
+        className="rounded-2xl border border-dashed border-slate-200/90 dark:border-white/10 p-5 sm:p-6 text-center space-y-2 bg-slate-50/40 dark:bg-card/40"
+      >
+        <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-200">
+          Have questions about custom rubric AST queries or multi-track hackathons?
+        </p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Inspect the{" "}
+          <span className="font-mono text-[#1E66F5] dark:text-blue-400 font-medium">
+            AST Syntax Query Specification
+          </span>{" "}
+          or configure live weights in your Settings studio.
+        </p>
+      </motion.div>
     </section>
   );
 }
 
 export default FaqSection;
-
-
-
