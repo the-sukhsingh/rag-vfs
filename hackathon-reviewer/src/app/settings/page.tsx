@@ -12,17 +12,28 @@ import {
   Loader2,
   Trash2,
   Download,
-  ShieldCheck,
   RefreshCw,
   Zap,
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { AppSettings, DEFAULT_SETTINGS } from '@/lib/settings-types';
 
+type TabKey = 'engine' | 'rubrics' | 'webhooks' | 'data';
+
+interface TabItem {
+  id: TabKey;
+  label: string;
+  icon: React.ElementType;
+}
+
+const TABS: TabItem[] = [
+  { id: 'engine', label: 'Engine & GitHub', icon: Key },
+  { id: 'rubrics', label: 'Rubric Weights', icon: Sliders },
+  { id: 'webhooks', label: 'Webhooks', icon: Webhook },
+  { id: 'data', label: 'Data & Reset', icon: Database },
+];
+
 export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState<TabKey>('engine');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [githubTokenInput, setGithubTokenInput] = useState('');
   const [loading, setLoading] = useState(true);
@@ -142,369 +153,348 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="max-w-4xl mx-auto py-20 text-center text-xs font-mono text-muted-foreground">
+      <div className="max-w-4xl mx-auto pt-32 pb-24 text-center text-xs font-mono text-muted-foreground">
         Loading settings…
       </div>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-sans">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
-        <div className="space-y-1.5">
-          <Link href="/leaderboard">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-2 -ml-2"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Leaderboard
-            </Button>
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-tight [text-wrap:balance]">
-            Settings &amp; Engine Configuration
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-prose [text-wrap:pretty]">
-            Manage your GitHub Personal Access Token, virtual file system parameters, rubric weighting, and notification webhooks.
-          </p>
-        </div>
+    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
+      {/* Top Navigation & Save Action */}
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/leaderboard"
+          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-mono transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Leaderboard</span>
+        </Link>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {savedSuccess && (
-            <span className="text-xs text-[#4cc38a] flex items-center gap-1 font-mono">
-              <Check className="w-3.5 h-3.5" /> Saved
+            <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
+              <Check className="size-3.5" />
+              <span>Saved</span>
             </span>
           )}
-          <Button
+          <button
+            type="button"
             onClick={() => handleSave()}
             disabled={saving}
-            size="sm"
-            className="h-8 px-4 text-xs font-normal shadow-none"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#1E66F5] hover:bg-[#1E66F5]/90 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
           >
-            {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save changes'}
-          </Button>
+            {saving ? <Loader2 className="size-3.5 animate-spin" /> : 'Save changes'}
+          </button>
         </div>
       </div>
 
-      {/* Tabs */}
-      <Tabs defaultValue="engine" className="space-y-6">
-        <TabsList className="bg-secondary/40 p-1 rounded-md border border-border">
-          <TabsTrigger value="engine" className="text-xs px-3 py-1 gap-1.5">
-            <Key className="w-3.5 h-3.5" />
-            GitHub &amp; Engine
-          </TabsTrigger>
-          <TabsTrigger value="rubrics" className="text-xs px-3 py-1 gap-1.5">
-            <Sliders className="w-3.5 h-3.5" />
-            Rubric Weights ({totalRubricPoints} pts)
-          </TabsTrigger>
-          <TabsTrigger value="webhooks" className="text-xs px-3 py-1 gap-1.5">
-            <Webhook className="w-3.5 h-3.5" />
-            Webhooks
-          </TabsTrigger>
-          <TabsTrigger value="data" className="text-xs px-3 py-1 gap-1.5">
-            <Database className="w-3.5 h-3.5" />
-            Data &amp; Reset
-          </TabsTrigger>
-        </TabsList>
+      {/* Header */}
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+          Settings
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-muted-foreground">
+          Configure GitHub PAT, virtual file system parameters, rubric weighting, and export options.
+        </p>
+      </div>
 
-        {/* Tab 1: Engine & GitHub PAT */}
-        <TabsContent value="engine" className="space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-foreground">
+      {/* Tactile Resumely-Style Tabs Strip */}
+      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100/80 dark:bg-neutral-900/80 border border-slate-200/80 dark:border-neutral-800 w-fit">
+        {TABS.map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                isActive
+                  ? 'bg-white dark:bg-card text-slate-900 dark:text-foreground shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground'
+              }`}
+            >
+              <Icon className="size-3.5" />
+              <span>
+                {tab.id === 'rubrics'
+                  ? `${tab.label} (${totalRubricPoints} pts)`
+                  : tab.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Engine & GitHub */}
+      {activeTab === 'engine' && (
+        <div className="space-y-4">
+          {/* GitHub Access Token Card */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
                 GitHub API Access Token
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                A GitHub Personal Access Token (PAT) raises your API rate limit from 60 requests/hr (anonymous) to 5,000 requests/hr, allowing rapid batch repository judging.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-0">
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground font-mono">
-                  Personal Access Token (classic or fine-grained)
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    type="password"
-                    value={githubTokenInput}
-                    onChange={(e) => setGithubTokenInput(e.target.value)}
-                    placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                    className="h-8 text-xs font-mono bg-background"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleTestGitHub}
-                    disabled={testingToken}
-                    className="h-8 px-3 text-xs gap-1 border-border shrink-0"
-                  >
-                    {testingToken ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    )}
-                    Test Connection
-                  </Button>
-                </div>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                A Personal Access Token (PAT) raises your rate limit from 60 req/hr to 5,000 req/hr for batch judging.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="password"
+                  value={githubTokenInput}
+                  onChange={(e) => setGithubTokenInput(e.target.value)}
+                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="flex-1 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                />
+                <button
+                  type="button"
+                  onClick={handleTestGitHub}
+                  disabled={testingToken}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer shrink-0 shadow-xs"
+                >
+                  {testingToken ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="size-3.5" />
+                  )}
+                  <span>Test Connection</span>
+                </button>
               </div>
 
               {testResult && (
-                <div className="p-3 rounded-md bg-secondary/60 border border-border text-xs font-mono text-foreground leading-relaxed">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-neutral-900/80 border border-slate-200/80 dark:border-neutral-800 text-xs font-mono text-slate-700 dark:text-slate-300 leading-relaxed">
                   {testResult}
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-foreground">
-                In-Memory Virtual File System (VFS) Parameters
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                Configure traversal limits and memory allocation for cloned repositories.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-0">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">
-                    Max Files Cloned to VFS per Repository
-                  </label>
-                  <Input
-                    type="number"
-                    min={10}
-                    max={200}
-                    value={settings.maxFilesToMount}
-                    onChange={(e) =>
-                      setSettings({ ...settings, maxFilesToMount: Number(e.target.value) })
-                    }
-                    className="h-8 text-xs font-mono bg-background"
-                  />
-                  <p className="text-[11px] text-muted-foreground">
-                    Default: 60 files. Focuses on critical source files, configurations, and packages.
-                  </p>
-                </div>
+          {/* VFS Parameters Card */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                In-Memory Virtual File System (VFS)
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Configure memory allocation and verification strictness for cloned codebases.
+              </p>
+            </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">
-                    Verification Strictness
-                  </label>
-                  <select
-                    value={settings.verificationStrictness}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        verificationStrictness: e.target.value as any,
-                      })
-                    }
-                    className="h-8 w-full bg-background border border-border rounded-md px-2 text-xs text-foreground"
-                  >
-                    <option value="strict">Strict (Require exact AST line citation proof)</option>
-                    <option value="standard">Standard (AST citation + semantic vector score)</option>
-                    <option value="lenient">Lenient (Permissive proof threshold)</option>
-                  </select>
-                  <p className="text-[11px] text-muted-foreground">
-                    Controls whether full points require verified line citations.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-sm font-medium text-foreground flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-amber-500" />
-                    Inngest Workflow Engine
-                  </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    Durable serverless orchestration for repository evaluation, AST traversal, and webhook dispatching.
-                  </CardDescription>
-                </div>
-                <div className="flex items-center gap-1.5 text-xs font-mono text-[#4cc38a]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
-                  Active (3 Functions)
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-0 text-xs">
-              <div className="space-y-1.5 font-mono text-[11px] divide-y divide-border/50">
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="space-y-0.5">
-                    <span className="font-medium text-foreground">evaluate-repository</span>
-                    <p className="text-muted-foreground font-sans text-[11px]">Step-based VFS mounting, vector indexing &amp; scoring</p>
-                  </div>
-                  <span className="text-muted-foreground">Concurrency: 1 · Retries: 2</span>
-                </div>
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="space-y-0.5">
-                    <span className="font-medium text-foreground">batch-evaluate-repositories</span>
-                    <p className="text-muted-foreground font-sans text-[11px]">Fanned-out batch evaluation queue manager</p>
-                  </div>
-                  <span className="text-muted-foreground">Fan-out event dispatch</span>
-                </div>
-                <div className="flex items-center justify-between py-1.5">
-                  <div className="space-y-0.5">
-                    <span className="font-medium text-foreground">dispatch-evaluation-webhook</span>
-                    <p className="text-muted-foreground font-sans text-[11px]">External Slack/Discord notification sender</p>
-                  </div>
-                  <span className="text-muted-foreground">Retries: 3</span>
-                </div>
-              </div>
-
-              <div className="p-3 rounded-md bg-secondary/40 border border-border space-y-1.5">
-                <div className="text-[11px] font-mono text-foreground font-medium">Local Inngest Dev Server Command:</div>
-                <code className="block p-2 rounded bg-background border border-border text-[11px] font-mono text-foreground select-all">
-                  npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
-                </code>
-                <p className="text-[10px] text-muted-foreground">
-                  Starts the Inngest local dashboard on port 8288 for visual step inspection, event triggers, and function replays.
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Max Files Cloned to VFS
+                </label>
+                <input
+                  type="number"
+                  min={10}
+                  max={200}
+                  value={settings.maxFilesToMount}
+                  onChange={(e) =>
+                    setSettings({ ...settings, maxFilesToMount: Number(e.target.value) })
+                  }
+                  className="w-full h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                />
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Default: 60 files. Focuses on critical source files and configurations.
                 </p>
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
 
-        {/* Tab 2: Rubrics Customizer */}
-        <TabsContent value="rubrics" className="space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle className="text-sm font-medium text-foreground">
-                    Rubric Weighting Scheme
-                  </CardTitle>
-                  <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                    Customize the maximum points awarded per category. Total points scale the final score denominator.
-                  </CardDescription>
-                </div>
-                <div className="font-mono text-sm font-medium text-foreground tabular-nums">
-                  Total: {totalRubricPoints} pts
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3 pt-0">
-              <div className="divide-y divide-border/60">
-                {settings.rubricWeights.map((rubric, idx) => (
-                  <div key={rubric.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="space-y-0.5 max-w-md">
-                      <div className="text-xs font-medium text-foreground">{rubric.name}</div>
-                      <div className="text-[11px] text-muted-foreground">{rubric.description}</div>
-                    </div>
-
-                    <div className="flex items-center gap-2 shrink-0">
-                      <label className="text-xs text-muted-foreground font-mono">Max pts:</label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={50}
-                        value={rubric.maxPoints}
-                        onChange={(e) => updateRubricWeight(idx, Number(e.target.value))}
-                        className="w-16 h-8 text-xs font-mono text-right bg-background"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Tab 3: Webhooks */}
-        <TabsContent value="webhooks" className="space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-foreground">
-                Outgoing Webhook Notification
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
-                POST scorecard summaries to Discord, Slack, or an external webhook runner when batch repository evaluations finish.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-0">
-              <div className="space-y-2">
-                <label className="text-xs text-muted-foreground font-mono">
-                  Webhook Endpoint URL
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Verification Strictness
                 </label>
-                <Input
-                  value={settings.webhookUrl}
-                  onChange={(e) => setSettings({ ...settings, webhookUrl: e.target.value })}
-                  placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/..."
-                  className="h-8 text-xs font-mono bg-background"
-                />
-              </div>
-
-              <div className="flex items-center gap-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="notifyToggle"
-                  checked={settings.notifyOnCompletion}
+                <select
+                  value={settings.verificationStrictness}
                   onChange={(e) =>
-                    setSettings({ ...settings, notifyOnCompletion: e.target.checked })
+                    setSettings({
+                      ...settings,
+                      verificationStrictness: e.target.value as any,
+                    })
                   }
-                  className="rounded border-border"
-                />
-                <label htmlFor="notifyToggle" className="text-xs text-foreground cursor-pointer">
-                  Send webhook payload immediately when a batch job finishes
-                </label>
+                  className="w-full h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                >
+                  <option value="strict">Strict (Require exact AST line citation proof)</option>
+                  <option value="standard">Standard (AST citation + semantic vector score)</option>
+                  <option value="lenient">Lenient (Permissive proof threshold)</option>
+                </select>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Controls whether full points require verified line citations.
+                </p>
               </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
+            </div>
+          </div>
 
-        {/* Tab 4: Data & Reset */}
-        <TabsContent value="data" className="space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-foreground">
+          {/* Inngest Engine Status */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-3.5 shadow-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Zap className="size-4 text-amber-500" />
+                <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                  Inngest Workflow Engine
+                </h2>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-600 dark:text-emerald-400 font-medium">
+                <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Active (3 Functions)
+              </span>
+            </div>
+
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Durable serverless orchestration for repository evaluation, AST traversal, and webhook dispatching.
+            </p>
+
+            <div className="pt-2 border-t border-slate-100 dark:border-border/50 space-y-2">
+              <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                Local Inngest Dev Server Command:
+              </div>
+              <code className="block p-2.5 rounded-lg bg-slate-50 dark:bg-neutral-900 border border-slate-200/80 dark:border-neutral-800 text-[11px] font-mono text-slate-800 dark:text-slate-200 overflow-x-auto select-all">
+                npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+              </code>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: Rubric Weights */}
+      {activeTab === 'rubrics' && (
+        <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+          <div className="flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                Rubric Weighting Scheme
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Customize maximum points awarded per track. Scales the total score ceiling.
+              </p>
+            </div>
+            <div className="font-mono text-xs font-extrabold text-[#1E66F5] tabular-nums shrink-0">
+              Total: {totalRubricPoints} pts
+            </div>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-neutral-800/80 pt-1">
+            {settings.rubricWeights.map((rubric, idx) => (
+              <div
+                key={rubric.id}
+                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-0.5 max-w-md">
+                  <div className="text-xs font-semibold text-slate-900 dark:text-foreground">
+                    {rubric.name}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {rubric.description}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-xs text-slate-400 font-mono">Max pts:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={rubric.maxPoints}
+                    onChange={(e) => updateRubricWeight(idx, Number(e.target.value))}
+                    className="w-16 h-8 px-2 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-right text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Webhooks */}
+      {activeTab === 'webhooks' && (
+        <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+              Outgoing Webhook Notifications
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              POST scorecard summaries to Discord, Slack, or an external webhook runner when batch evaluations finish.
+            </p>
+          </div>
+
+          <div className="space-y-3 pt-1">
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Webhook Endpoint URL
+              </label>
+              <input
+                value={settings.webhookUrl}
+                onChange={(e) => setSettings({ ...settings, webhookUrl: e.target.value })}
+                placeholder="https://discord.com/api/webhooks/... or https://hooks.slack.com/..."
+                className="w-full h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 pt-1 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                id="notifyToggle"
+                checked={settings.notifyOnCompletion}
+                onChange={(e) =>
+                  setSettings({ ...settings, notifyOnCompletion: e.target.checked })
+                }
+                className="rounded border-slate-300 text-[#1E66F5] focus:ring-[#1E66F5]"
+              />
+              <span>Send webhook payload immediately when a batch job finishes</span>
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Data & Reset */}
+      {activeTab === 'data' && (
+        <div className="space-y-4">
+          {/* Data Export Card */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-3.5 shadow-xs">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
                 Data Export &amp; Backup
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground">
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Download all evaluated submissions, verified source line citations, and rubric scores in standard JSON format.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportData}
-                className="h-8 px-3 text-xs gap-1.5 border-border"
-              >
-                <Download className="w-3.5 h-3.5" />
-                Export evaluations.json
-              </Button>
-            </CardContent>
-          </Card>
+              </p>
+            </div>
 
-          <Card className="border-destructive/30 bg-destructive/5 shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-destructive">
+            <button
+              type="button"
+              onClick={handleExportData}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer shadow-xs"
+            >
+              <Download className="size-3.5" />
+              <span>Export evaluations.json</span>
+            </button>
+          </div>
+
+          {/* Danger Zone */}
+          <div className="rounded-2xl border border-rose-200/80 dark:border-rose-950/50 bg-rose-50/20 dark:bg-rose-950/10 p-5 space-y-3.5 shadow-xs">
+            <div className="space-y-1">
+              <h2 className="text-sm font-bold text-rose-700 dark:text-rose-400">
                 Danger Zone: Reset Database
-              </CardTitle>
-              <CardDescription className="text-xs text-destructive/80">
+              </h2>
+              <p className="text-xs text-rose-600/80 dark:text-rose-400/70">
                 Permanently clear all stored repository evaluations and active batch queue items.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleResetDatabase}
-                className="h-8 px-3 text-xs gap-1.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                Reset evaluations &amp; queue
-              </Button>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleResetDatabase}
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+            >
+              <Trash2 className="size-3.5" />
+              <span>Reset evaluations &amp; queue</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
