@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { getAllEvaluations } from "@/lib/db";
 import { DottedGuide } from "@/components/ui/dotted-guide";
 import {
@@ -15,7 +16,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
-  const evaluations = await getAllEvaluations();
+  const cookieStore = await cookies();
+  const hackathonId = cookieStore.get('selected_hackathon_id')?.value || 'kiroween-grand-final';
+  const evaluations = await getAllEvaluations(hackathonId);
   const topEvaluations = evaluations.slice(0, 3);
   const totalSubmissions = evaluations.length;
 

@@ -33,6 +33,7 @@ import {
 import { ColoredButton } from '@/components/ui/colored-button';
 import { cn } from '@/lib/utils';
 import { ProjectEvaluation } from '@/lib/types';
+import { useHackathon } from '@/contexts/hackathon-context';
 
 interface LeaderboardTableProps {
   initialEvaluations: ProjectEvaluation[];
@@ -73,6 +74,7 @@ const SORT_OPTIONS = [
 
 export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) {
   const router = useRouter();
+  const { activeHackathon } = useHackathon();
   const [evaluations, setEvaluations] = useState<ProjectEvaluation[]>(initialEvaluations);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'verified' | 'flagged'>('all');
@@ -81,10 +83,27 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   const [isStartingBenchmark, setIsStartingBenchmark] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
-  // Keep state synchronized with server props
+  // Sync state with server props or hackathon switch
   useEffect(() => {
     setEvaluations(initialEvaluations);
   }, [initialEvaluations]);
+
+  // Fetch evaluations when active hackathon changes
+  useEffect(() => {
+    if (!activeHackathon?.id) return;
+    const fetchForHackathon = async () => {
+      try {
+        const evRes = await fetch(`/api/evaluations?hackathonId=${encodeURIComponent(activeHackathon.id)}`);
+        if (evRes.ok) {
+          const json = await evRes.json();
+          if (json.success && Array.isArray(json.evaluations)) {
+            setEvaluations(json.evaluations);
+          }
+        }
+      } catch {}
+    };
+    fetchForHackathon();
+  }, [activeHackathon?.id]);
 
   const verifiedCount = useMemo(
     () => evaluations.filter((p) => p.status === 'verified').length,
@@ -105,11 +124,12 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             'https://github.com/cinema-starter/c1-express-legacy',
             'https://github.com/c3-drizzle-sqlite/raw-sql-hybrid',
           ],
+          hackathonId: activeHackathon.id,
         }),
       });
 
       if (res.ok) {
-        const evRes = await fetch('/api/evaluations');
+        const evRes = await fetch(`/api/evaluations?hackathonId=${encodeURIComponent(activeHackathon.id)}`);
         if (evRes.ok) {
           const json = await evRes.json();
           if (json.evaluations && json.evaluations.length > 0) {
@@ -266,11 +286,16 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
       {/* Calm, Direct Header with comfortable clearance */}
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-5 border-b border-border/70">
         <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1E66F5] dark:text-blue-400 font-mono text-[11px] font-semibold border border-blue-200/60 dark:border-blue-900/40">
+              {activeHackathon.name}
+            </span>
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Submissions Leaderboard
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Grand-Final track repositories ranked by deterministic AST verification
+            {activeHackathon.description || 'Repositories ranked by deterministic AST verification'}
           </p>
         </div>
         <div className="text-xs font-mono text-muted-foreground tabular-nums">

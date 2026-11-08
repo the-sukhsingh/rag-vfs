@@ -10,6 +10,7 @@ import {
   Key,
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { useHackathon } from '@/contexts/hackathon-context';
 
 interface QueueItem {
   id: string;
@@ -29,6 +30,7 @@ https://github.com/c3-drizzle-sqlite/raw-sql-hybrid
 https://github.com/cinema-starter/c1-express-legacy`;
 
 export default function EvaluatePage() {
+  const { activeHackathon } = useHackathon();
   const [urlsInput, setUrlsInput] = useState<string>('');
   const [githubToken, setGithubToken] = useState<string>('');
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -81,7 +83,11 @@ export default function EvaluatePage() {
       const res = await fetch('/api/queue', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ urls, githubToken: githubToken || undefined }),
+        body: JSON.stringify({
+          urls,
+          githubToken: githubToken || undefined,
+          hackathonId: activeHackathon.id,
+        }),
       });
       const data = await res.json();
       if (!data.success) {
@@ -140,6 +146,10 @@ export default function EvaluatePage() {
           </span>
           <span className="text-muted-foreground/60">·</span>
           <span className="text-muted-foreground">In-Memory VFS</span>
+          <span className="text-muted-foreground/60 hidden sm:inline">·</span>
+          <span className="hidden sm:inline px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1E66F5] dark:text-blue-400 font-mono text-[11px] font-semibold border border-blue-200/60 dark:border-blue-900/40">
+            {activeHackathon.name}
+          </span>
         </div>
       </div>
 

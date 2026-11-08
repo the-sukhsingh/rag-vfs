@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
+import { HackathonSwitcher } from '@/components/hackathon-switcher';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -28,18 +29,25 @@ export function Navbar() {
   return (
     <div className="fixed top-4 inset-x-0 max-w-5xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
       <header className="pointer-events-auto w-full max-w-5xl xl:max-w-6xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-all duration-200">
-        {/* Left Segment: Brand & Emblem */}
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 group select-none pl-0.5 shrink-0"
-        >
-          <div className="w-7 h-7 rounded-lg bg-[#1E66F5] text-white flex items-center justify-center font-bold text-xs shadow-xs group-hover:scale-105 transition-transform">
-            K
-          </div>
-          <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] transition-colors">
-            Kiroween
-          </span>
-        </Link>
+        {/* Left Segment: Brand & Emblem + Hackathon Switcher */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <Link
+            href="/"
+            className="flex items-center gap-2 group select-none pl-0.5 shrink-0"
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#1E66F5] text-white flex items-center justify-center font-bold text-xs shadow-xs group-hover:scale-105 transition-transform">
+              K
+            </div>
+            <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] transition-colors hidden sm:inline">
+              Kiroween
+            </span>
+          </Link>
+
+          <span className="text-slate-300 dark:text-neutral-700 hidden sm:inline text-xs font-mono">/</span>
+
+          {/* Google Cloud Style Project/Hackathon Switcher */}
+          <HackathonSwitcher />
+        </div>
 
         {/* Center Segment: Redesigned Nav Links */}
         <nav className="hidden md:flex items-center gap-1">
