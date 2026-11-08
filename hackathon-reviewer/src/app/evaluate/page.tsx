@@ -4,18 +4,16 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
-  UploadCloud,
-  Terminal,
+  ArrowLeft,
+  ArrowRight,
   Play,
   Loader2,
-  ArrowRight,
-  ArrowLeft,
+  Trash2,
   Key,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 
 interface QueueItem {
@@ -32,10 +30,10 @@ interface QueueItem {
 }
 
 const DEFAULT_SAMPLE_URLS = `https://github.com/preetjain2200/stellar-tickets
-https://github.com/cinema-starter/c1-express-legacy
-https://github.com/c3-drizzle-sqlite/raw-sql-hybrid`;
+https://github.com/c3-drizzle-sqlite/raw-sql-hybrid
+https://github.com/cinema-starter/c1-express-legacy`;
 
-export default function BatchIngestPage() {
+export default function EvaluatePage() {
   const router = useRouter();
   const [urlsInput, setUrlsInput] = useState<string>('');
   const [githubToken, setGithubToken] = useState<string>('');
@@ -103,315 +101,298 @@ export default function BatchIngestPage() {
     }
   };
 
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const text = event.target?.result as string;
+      const matches = text.match(/https?:\/\/github\.com\/[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+/gi);
+      if (matches && matches.length > 0) {
+        const unique = Array.from(new Set(matches)).join('\n');
+        setUrlsInput(unique);
+      } else {
+        setUrlsInput(text);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const enteredCount = urlsInput
+    .split('\n')
+    .map((u) => u.trim())
+    .filter((u) => u.length > 0).length;
+
   const activeProcessing = queue.find((q) => q.status === 'fetching' || q.status === 'evaluating');
   const completedItems = queue.filter((q) => q.status === 'completed');
   const pendingItems = queue.filter((q) => q.status === 'pending');
 
   return (
-    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8 font-sans">
-      {/* Page Header: Quiet, calm */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
-        <div className="space-y-1.5">
-          <Link href="/leaderboard">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 mb-2 -ml-2"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              Leaderboard
-            </Button>
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-medium tracking-tight text-foreground leading-tight [text-wrap:balance]">
-            Batch Repository Ingestion
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-prose [text-wrap:pretty]">
-            Sequential repository evaluation against the Grand-Final rubric criteria using an in-memory Virtual File System (VFS).
-          </p>
-        </div>
+    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-10">
+      {/* Top Navigation & Utility Strip */}
+      <div className="flex items-center justify-between gap-3 text-xs">
+        <Link
+          href="/leaderboard"
+          className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-mono transition-colors"
+        >
+          <ArrowLeft className="size-3.5" />
+          <span>Leaderboard</span>
+        </Link>
 
-        <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
-          <span className="flex items-center gap-1.5 text-[#4cc38a]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
-            Inngest Engine Active
+        <div className="flex items-center gap-2 font-mono text-xs">
+          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
+            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Engine Ready
           </span>
-          <span className="text-muted-foreground">·</span>
-          <span className="text-muted-foreground">Rate limit: 1 repo/sec</span>
+          <span className="text-muted-foreground/60">·</span>
+          <span className="text-muted-foreground">In-Memory VFS</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Input Form */}
-        <div className="lg:col-span-2 space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3.5">
-              <CardTitle className="text-sm font-medium text-foreground">
-                Repository URLs
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground [text-wrap:pretty]">
-                Enter candidate GitHub URLs (one per line). Repositories are cloned in memory and scored deterministically.
-              </CardDescription>
-            </CardHeader>
+      {/* Page Header: Clean & Direct */}
+      <header className="space-y-1.5 pb-6 border-b border-border/70">
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+          Evaluation Studio
+        </h1>
+        <p className="text-sm text-muted-foreground max-w-2xl">
+          Evaluate candidate GitHub repositories against deterministic Grand-Final AST rubrics.
+        </p>
+      </header>
 
-            <CardContent className="space-y-4 pt-0">
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span>Candidate repositories:</span>
+      {/* Repository Input Section */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between text-xs">
+          <label className="font-semibold text-foreground">
+            Candidate Repositories
+          </label>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setUrlsInput(DEFAULT_SAMPLE_URLS)}
-                      className="text-xs text-foreground hover:underline"
-                    >
-                      Sample repos
-                    </button>
+          {/* Quick Action Helpers */}
+          <div className="flex items-center gap-2.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setUrlsInput(DEFAULT_SAMPLE_URLS)}
+              className="text-xs text-[#1E66F5] hover:underline cursor-pointer"
+            >
+              Load samples
+            </button>
 
-                    <span className="text-border">·</span>
+            <span className="text-border/70">·</span>
 
-                    <label className="cursor-pointer text-xs text-foreground hover:underline">
-                      Import .txt/.csv
-                      <input
-                        type="file"
-                        accept=".txt,.csv"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          const reader = new FileReader();
-                          reader.onload = (event) => {
-                            const text = event.target?.result as string;
-                            const matches = text.match(/https?:\/\/github\.com\/[a-zA-Z0-9_\-\.]+\/[a-zA-Z0-9_\-\.]+/gi);
-                            if (matches && matches.length > 0) {
-                              const unique = Array.from(new Set(matches)).join('\n');
-                              setUrlsInput(unique);
-                            } else {
-                              setUrlsInput(text);
-                            }
-                          };
-                          reader.readAsText(file);
-                        }}
-                      />
-                    </label>
+            <label className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors">
+              <span>Import .txt / .csv</span>
+              <input
+                type="file"
+                accept=".txt,.csv"
+                className="hidden"
+                onChange={handleFileUpload}
+              />
+            </label>
 
-                    {urlsInput && (
-                      <>
-                        <span className="text-border">·</span>
-                        <button
-                          type="button"
-                          onClick={() => setUrlsInput('')}
-                          className="text-xs text-muted-foreground hover:text-destructive"
-                        >
-                          Clear
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <Textarea
-                  value={urlsInput}
-                  onChange={(e) => setUrlsInput(e.target.value)}
-                  rows={6}
-                  placeholder="https://github.com/organization/repo-1&#10;https://github.com/organization/repo-2"
-                  className="font-mono text-xs leading-relaxed bg-background border-border text-foreground placeholder:text-muted-foreground/60 rounded-md"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Key className="w-3 h-3 text-muted-foreground" />
-                  GitHub Personal Access Token (Optional)
-                </label>
-                <Input
-                  type="password"
-                  value={githubToken}
-                  onChange={(e) => setGithubToken(e.target.value)}
-                  placeholder="ghp_xxxxxxxxxxxxxxxxxxxx (recommended for high rate limits)"
-                  className="font-mono text-xs h-8 bg-background border-border text-foreground placeholder:text-muted-foreground/60 rounded-md"
-                />
-                <p className="text-[11px] text-muted-foreground">
-                  If omitted, public endpoints and benchmark fixtures are used automatically.
-                </p>
-              </div>
-
-              {errorMsg && (
-                <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono">
-                  {errorMsg}
-                </div>
-              )}
-            </CardContent>
-
-            <CardFooter className="border-t border-border py-3 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground font-mono tabular-nums">
-                {urlsInput.split('\n').filter((u) => u.trim()).length} repos entered
-              </span>
-
-              <Button
-                onClick={handleStartBatch}
-                disabled={isSubmitting}
-                size="sm"
-                className="h-8 px-4 text-xs font-normal gap-1.5 rounded-md"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    Enqueuing…
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    Start evaluation
-                  </>
-                )}
-              </Button>
-            </CardFooter>
-          </Card>
+            {urlsInput && (
+              <>
+                <span className="text-border/70">·</span>
+                <button
+                  type="button"
+                  onClick={() => setUrlsInput('')}
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Right Column: 6 Rubrics List */}
-        <div className="space-y-6">
-          <Card className="border-border bg-card shadow-none">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-xs font-medium text-foreground flex items-center justify-between">
-                <span>Grand-Final rubrics</span>
-                <span className="text-muted-foreground font-mono tabular-nums">60 pts max</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs text-muted-foreground pt-0">
-              <div className="space-y-1.5 font-mono text-xs">
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-foreground">1. Authentication</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-foreground">2. Protected routes</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-foreground">3. Booking logic</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-foreground">4. Code structure</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-border/50">
-                  <span className="text-foreground">5. Starter extension</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-                <div className="flex items-center justify-between py-1">
-                  <span className="text-foreground">6. Frontend integration</span>
-                  <span className="tabular-nums">10 pts</span>
-                </div>
-              </div>
-              <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/60">
-                Points are awarded only when supporting source lines are located and confirmed in the virtual file system.
-              </p>
-            </CardContent>
-          </Card>
+        {/* Clean Textarea */}
+        <textarea
+          value={urlsInput}
+          onChange={(e) => setUrlsInput(e.target.value)}
+          rows={5}
+          placeholder={`https://github.com/organization/candidate-repo-1\nhttps://github.com/organization/candidate-repo-2`}
+          className="w-full text-xs font-mono leading-relaxed p-3.5 rounded-xl border border-border/70 bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors shadow-2xs resize-y"
+        />
+
+        {/* GitHub Token Input */}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Key className="size-3" />
+            <span>GitHub Personal Access Token <span className="text-muted-foreground/70">(optional, for high API rate limits)</span></span>
+          </div>
+          <input
+            type="password"
+            value={githubToken}
+            onChange={(e) => setGithubToken(e.target.value)}
+            placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+            className="w-full sm:max-w-md text-xs font-mono h-8 px-3 rounded-lg border border-border/70 bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors shadow-2xs"
+          />
         </div>
-      </div>
+
+        {/* Error message */}
+        {errorMsg && (
+          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Action Row */}
+        <div className="flex items-center justify-between pt-2">
+          <span className="text-xs font-mono text-muted-foreground tabular-nums">
+            {enteredCount} {enteredCount === 1 ? 'repository' : 'repositories'} entered
+          </span>
+
+          <button
+            type="button"
+            onClick={handleStartBatch}
+            disabled={isSubmitting || enteredCount === 0}
+            className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold shadow-2xs transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-3.5 animate-spin" />
+                <span>Queueing…</span>
+              </>
+            ) : (
+              <>
+                <Play className="size-3 fill-current" />
+                <span>Start evaluation</span>
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+
+      {/* Rubric Criteria Strip */}
+      <section className="pt-6 border-t border-border/60 space-y-3">
+        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+          <span className="uppercase tracking-wider">Evaluation rubrics</span>
+          <span>60 pts max (10 pts each)</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">1. Auth</div>
+            <div className="text-[10px] text-muted-foreground truncate">JWT & security</div>
+          </div>
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">2. Routes</div>
+            <div className="text-[10px] text-muted-foreground truncate">Protected guards</div>
+          </div>
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">3. Logic</div>
+            <div className="text-[10px] text-muted-foreground truncate">Concurrency locks</div>
+          </div>
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">4. Structure</div>
+            <div className="text-[10px] text-muted-foreground truncate">Modular layers</div>
+          </div>
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">5. Starter</div>
+            <div className="text-[10px] text-muted-foreground truncate">Compatibility</div>
+          </div>
+          <div className="p-2.5 rounded-lg border border-border/60 bg-muted/20">
+            <div className="font-semibold text-foreground text-[11px]">6. Frontend</div>
+            <div className="text-[10px] text-muted-foreground truncate">Integration & UX</div>
+          </div>
+        </div>
+      </section>
 
       {/* Live Batch Queue Monitor */}
       {queue.length > 0 && (
-        <div className="rounded-xl border border-border bg-card shadow-none overflow-hidden">
-          <div className="px-4 py-3 border-b border-border bg-secondary/20 flex flex-row items-center justify-between">
+        <section className="pt-6 border-t border-border/60 space-y-4">
+          <div className="flex items-center justify-between gap-3">
             <div className="space-y-0.5">
-              <div className="text-xs font-medium flex items-center gap-1.5 text-foreground">
-                <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-                Evaluation queue ({queue.length})
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                {activeProcessing ? 'Processing sequentially' : 'All tasks completed'}
-              </div>
+              <h2 className="text-sm font-semibold text-foreground">
+                Evaluation Queue ({queue.length})
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {activeProcessing ? 'Processing sequentially…' : 'All queued evaluations complete'}
+              </p>
             </div>
 
-            <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
-              <span className="text-muted-foreground">{pendingItems.length} pending</span>
-              <span className="text-foreground font-medium">{completedItems.length} completed</span>
-              <Button
-                variant="ghost"
-                size="sm"
+            <div className="flex items-center gap-3 text-xs font-mono">
+              <span className="text-muted-foreground tabular-nums">{pendingItems.length} queued</span>
+              <span className="text-foreground font-medium tabular-nums">{completedItems.length} completed</span>
+              <button
+                type="button"
                 onClick={handleClearQueue}
                 disabled={isClearingQueue}
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
+                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-lg border border-border/80 hover:bg-muted/40 text-muted-foreground hover:text-destructive text-xs transition-colors cursor-pointer disabled:opacity-50"
+                title="Clear finished and pending queue items"
               >
-                Clear queue
-              </Button>
+                <Trash2 className="size-3" />
+                <span>Clear</span>
+              </button>
             </div>
           </div>
 
-          <div className="divide-y divide-border/60 text-xs">
+          {/* Queue Items List */}
+          <div className="divide-y divide-border/60 rounded-xl border border-border/70 bg-card/60 overflow-hidden shadow-2xs">
             {queue.map((item) => {
               const isActive = item.status === 'fetching' || item.status === 'evaluating';
               return (
-                <div key={item.id} className="p-3.5 space-y-1.5 hover:bg-secondary/20 transition-colors">
+                <div key={item.id} className="p-4 space-y-2 hover:bg-muted/15 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-foreground">
-                        {item.owner} / {item.repo}
-                      </span>
-                      <span className="text-muted-foreground text-[11px] font-mono">({item.repoUrl})</span>
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-xs sm:text-sm text-foreground">
+                          {item.owner} / {item.repo}
+                        </span>
+                        {item.status === 'completed' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
+                            <CheckCircle2 className="size-3" /> Done
+                          </span>
+                        )}
+                        {isActive && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium text-[#1E66F5] bg-[#1E66F5]/10 border border-[#1E66F5]/20">
+                            <Loader2 className="size-3 animate-spin" /> Evaluating
+                          </span>
+                        )}
+                        {item.status === 'pending' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono text-muted-foreground bg-muted/40 border border-border/60">
+                            <Clock className="size-3" /> Queued
+                          </span>
+                        )}
+                        {item.status === 'failed' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono text-destructive bg-destructive/10 border border-destructive/20">
+                            <AlertCircle className="size-3" /> Failed
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-mono text-muted-foreground truncate max-w-md">
+                        {item.repoUrl}
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
-                      {item.status === 'completed' && (
-                        <span className="inline-flex items-center gap-1.5 text-foreground">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]"></span>
-                          Done
-                        </span>
-                      )}
-                      {isActive && (
-                        <span className="inline-flex items-center gap-1.5 text-foreground">
-                          <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-                          Evaluating
-                        </span>
-                      )}
-                      {item.status === 'pending' && (
-                        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50"></span>
-                          Queued
-                        </span>
-                      )}
-                      {item.status === 'failed' && (
-                        <span className="inline-flex items-center gap-1.5 text-destructive">
-                          <span className="w-1.5 h-1.5 rounded-full bg-destructive"></span>
-                          Failed
-                        </span>
-                      )}
-
-                      {item.evaluationId && (
-                        <Link href={`/project/${item.evaluationId}`}>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
-                          >
-                            Scorecard
-                            <ArrowRight className="w-3 h-3" />
-                          </Button>
-                        </Link>
-                      )}
-                    </div>
+                    {item.evaluationId && (
+                      <Link href={`/project/${item.evaluationId}`}>
+                        <button
+                          type="button"
+                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/80 hover:bg-muted/40 text-xs font-medium text-foreground transition-colors cursor-pointer"
+                        >
+                          <span>Scorecard</span>
+                          <ArrowRight className="size-3 text-muted-foreground" />
+                        </button>
+                      </Link>
+                    )}
                   </div>
 
+                  {/* Progress info if active */}
                   {isActive && (
-                    <div className="space-y-1 pt-0.5">
-                      <div className="flex items-center justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
+                    <div className="space-y-1 pt-1">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground tabular-nums">
                         <span>{item.currentStep}</span>
                         <span>{item.progress}%</span>
                       </div>
                       <Progress
                         value={item.progress}
-                        className="h-1 bg-secondary"
-                        indicatorClassName="bg-foreground"
+                        className="h-1 bg-muted"
+                        indicatorClassName="bg-[#1E66F5]"
                       />
                     </div>
                   )}
 
-                  {!isActive && (
-                    <div className="text-[11px] text-muted-foreground font-mono">
+                  {!isActive && item.currentStep && (
+                    <div className="text-[11px] font-mono text-muted-foreground">
                       {item.currentStep}
                     </div>
                   )}
@@ -419,7 +400,7 @@ export default function BatchIngestPage() {
               );
             })}
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
