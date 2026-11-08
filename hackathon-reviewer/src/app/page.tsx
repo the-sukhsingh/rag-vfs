@@ -110,7 +110,7 @@ export default async function LandingPage() {
 
         {/* 
           ======================================================================
-          7. PRICING TIERS (Community Free vs Grand-Final Enterprise)
+          7. PRICING TIERS (Community Free · Grand-Final Enterprise · Ecosystem)
           ======================================================================
         */}
         <PricingSection />
