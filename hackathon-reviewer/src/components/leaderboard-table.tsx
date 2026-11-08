@@ -8,10 +8,11 @@ import {
   ArrowRight,
   UploadCloud,
   Play,
-  Trash2,
   Loader2,
   X,
   RotateCcw,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
@@ -22,6 +23,12 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 import { ProjectEvaluation } from '@/lib/types';
 
 interface LeaderboardTableProps {
@@ -46,6 +53,21 @@ function getCleanDescription(project: ProjectEvaluation): string {
   return desc;
 }
 
+const SCORE_OPTIONS = [
+  { value: 0, label: 'All scores' },
+  { value: 25, label: 'Score ≥ 25' },
+  { value: 30, label: 'Score ≥ 30' },
+  { value: 35, label: 'Score ≥ 35' },
+  { value: 40, label: 'Score ≥ 40' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'rank-asc' as const, label: 'Sort: Rank' },
+  { value: 'score-desc' as const, label: 'Score: High → Low' },
+  { value: 'score-asc' as const, label: 'Score: Low → High' },
+  { value: 'name-asc' as const, label: 'Name: A → Z' },
+];
+
 export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) {
   const router = useRouter();
   const [evaluations, setEvaluations] = useState<ProjectEvaluation[]>(initialEvaluations);
@@ -54,7 +76,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   const [minScore, setMinScore] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'rank-asc' | 'score-desc' | 'score-asc' | 'name-asc'>('rank-asc');
   const [isStartingBenchmark, setIsStartingBenchmark] = useState(false);
-  const [isClearing, setIsClearing] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   // Keep state synchronized with server props
@@ -105,24 +126,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
     }
   };
 
-  const handleClearAll = async () => {
-    if (!confirm('Are you sure you want to delete all evaluated projects from the database?')) {
-      return;
-    }
-    setIsClearing(true);
-    try {
-      const res = await fetch('/api/evaluations', { method: 'DELETE' });
-      if (res.ok) {
-        setEvaluations([]);
-        router.refresh();
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsClearing(false);
-    }
-  };
-
   const handleResetFilters = () => {
     setSearch('');
     setStatusFilter('all');
@@ -162,6 +165,18 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
       return (a.rank ?? 999) - (b.rank ?? 999);
     });
   }, [evaluations, search, statusFilter, minScore, sortBy]);
+
+  // Current score label
+  const currentScoreLabel = useMemo(() => {
+    const match = SCORE_OPTIONS.find((o) => o.value === minScore);
+    return match ? match.label : 'All scores';
+  }, [minScore]);
+
+  // Current sort label
+  const currentSortLabel = useMemo(() => {
+    const match = SORT_OPTIONS.find((o) => o.value === sortBy);
+    return match ? match.label : 'Sort: Rank';
+  }, [sortBy]);
 
   // Empty state when database has zero submissions
   if (evaluations.length === 0) {
@@ -317,41 +332,80 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           </div>
         </div>
 
-        {/* Right: Score Filter, Sort Selector, Benchmark & Reset Actions */}
+        {/* Right: Custom Score Dropdown, Custom Sort Dropdown, and Benchmark Action */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* Minimum Score Selector */}
-          <select
-            value={minScore}
-            onChange={(e) => setMinScore(Number(e.target.value))}
-            aria-label="Filter by minimum score"
-            className="h-8 bg-background border border-border/80 rounded-lg px-2 text-xs text-foreground focus:outline-none focus:border-[#1E66F5] tabular-nums cursor-pointer shadow-2xs"
-          >
-            <option value="0">All scores</option>
-            <option value="25">Score ≥ 25</option>
-            <option value="30">Score ≥ 30</option>
-            <option value="35">Score ≥ 35</option>
-            <option value="40">Score ≥ 40</option>
-          </select>
+          {/* Custom Score Filter Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex items-center justify-between gap-1.5 h-8 px-2.5 rounded-lg border border-border/80 bg-background hover:bg-muted/30 text-xs font-medium text-foreground transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1E66F5]"
+              >
+                <span>{currentScoreLabel}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-70" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-36 p-1 rounded-lg border border-border/80 bg-popover text-popover-foreground shadow-md"
+            >
+              {SCORE_OPTIONS.map((opt) => {
+                const isSelected = minScore === opt.value;
+                return (
+                  <DropdownMenuItem
+                    key={opt.value}
+                    onClick={() => setMinScore(opt.value)}
+                    className="flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md cursor-pointer hover:bg-muted/60 transition-colors"
+                  >
+                    <span className={isSelected ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+                      {opt.label}
+                    </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#1E66F5]" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          {/* Sort Selector */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
-            aria-label="Sort submissions"
-            className="h-8 bg-background border border-border/80 rounded-lg px-2 text-xs text-foreground focus:outline-none focus:border-[#1E66F5] cursor-pointer shadow-2xs"
-          >
-            <option value="rank-asc">Sort: Rank</option>
-            <option value="score-desc">Score: High → Low</option>
-            <option value="score-asc">Score: Low → High</option>
-            <option value="name-asc">Name: A → Z</option>
-          </select>
+          {/* Custom Sort Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex items-center justify-between gap-1.5 h-8 px-2.5 rounded-lg border border-border/80 bg-background hover:bg-muted/30 text-xs font-medium text-foreground transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1E66F5]"
+              >
+                <span>{currentSortLabel}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-70" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="w-44 p-1 rounded-lg border border-border/80 bg-popover text-popover-foreground shadow-md"
+            >
+              {SORT_OPTIONS.map((opt) => {
+                const isSelected = sortBy === opt.value;
+                return (
+                  <DropdownMenuItem
+                    key={opt.value}
+                    onClick={() => setSortBy(opt.value)}
+                    className="flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md cursor-pointer hover:bg-muted/60 transition-colors"
+                  >
+                    <span className={isSelected ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
+                      {opt.label}
+                    </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-[#1E66F5]" />}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          {/* Reset Filters Shortcut */}
+          {/* Reset Filters Shortcut (Only when filters are active) */}
           {hasActiveFilters && (
             <button
               type="button"
               onClick={handleResetFilters}
-              title="Reset all active filters"
+              title="Reset active filters"
               className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border/80 hover:bg-muted/40 text-muted-foreground hover:text-foreground text-xs transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
@@ -373,17 +427,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <Play className="w-3 h-3 text-[#1E66F5] fill-[#1E66F5]" />
             )}
             <span>{feedbackMsg || 'Benchmark'}</span>
-          </button>
-
-          {/* Reset Database Action */}
-          <button
-            type="button"
-            onClick={handleClearAll}
-            disabled={isClearing}
-            title="Clear stored evaluations from database"
-            className="inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border/80 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20 text-muted-foreground transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
-          >
-            {isClearing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
