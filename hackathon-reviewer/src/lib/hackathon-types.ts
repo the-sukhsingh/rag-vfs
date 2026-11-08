@@ -38,3 +38,4 @@ export const DEFAULT_HACKATHONS: Hackathon[] = [
     totalPoints: 60,
   },
 ];
+
