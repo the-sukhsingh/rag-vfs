@@ -1,16 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import {
-  ChevronDown,
+  Plus,
   Layers,
   FileCode2,
   Cpu,
   Sliders,
   ShieldCheck,
   Code2,
-  HelpCircle,
   ArrowRight,
 } from "lucide-react";
 
@@ -82,170 +81,126 @@ const FAQ_ITEMS: FaqItem[] = [
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const shouldReduceMotion = useReducedMotion();
 
   const toggleItem = (idx: number) => {
     setOpenIndex(openIndex === idx ? null : idx);
   };
 
   return (
-    <section className="py-14 sm:py-16 space-y-10 max-w-3xl mx-auto">
-      {/* Sleek, Centered Header */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="space-y-3 text-center"
-      >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-blue-500/20 bg-blue-500/10 text-xs font-mono font-medium text-[#1E66F5] dark:text-blue-400">
-          <HelpCircle className="w-3.5 h-3.5" />
-          <span>Frequently Asked Questions</span>
+    <section className="py-16 sm:py-24">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+        {/* Left Column: Heading & Subtext */}
+        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+            Frequently asked questions
+          </h2>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
+            Everything you need to know about deterministic AST judging, in-memory isolation, and submission SLAs.
+          </p>
+
+          <div className="pt-2">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Can&apos;t find what you&apos;re looking for?{" "}
+              <a
+                href="mailto:judges@kiroween.dev"
+                className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline inline-flex items-center gap-1 transition-colors duration-150"
+              >
+                Ask the architecture team
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </p>
+          </div>
         </div>
 
-        <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
-          Everything you need to know
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-          Deep-dive specifications on our in-memory VFS sandboxing, deterministic AST parsing, and cryptographic audit proofs.
-        </p>
-      </motion.div>
+        {/* Right Column: Clean, Minimal Hairline Accordion */}
+        <div className="lg:col-span-7">
+          <div className="divide-y divide-slate-200/80 dark:divide-white/10 border-y border-slate-200/80 dark:border-white/10">
+            {FAQ_ITEMS.map((item, idx) => {
+              const Icon = item.icon;
+              const isOpen = openIndex === idx;
 
-      {/* Sleek Accordion Cards Stack */}
-      <div className="space-y-3">
-        {FAQ_ITEMS.map((item, idx) => {
-          const Icon = item.icon;
-          const isOpen = openIndex === idx;
-
-          return (
-            <motion.div
-              key={item.num}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-20px" }}
-              transition={{
-                duration: 0.35,
-                delay: idx * 0.04,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-              className={`rounded-2xl sm:rounded-[22px] border transition-all duration-300 overflow-hidden ${
-                isOpen
-                  ? "bg-white dark:bg-card border-[#1E66F5]/40 dark:border-[#1E66F5]/40 shadow-[0_4px_24px_-6px_rgba(30,102,245,0.12)] dark:shadow-[0_4px_24px_-6px_rgba(30,102,245,0.22),inset_0_1px_0_0_rgba(255,255,255,0.06)]"
-                  : "bg-white/80 dark:bg-card/70 border-slate-200/80 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 hover:bg-white dark:hover:bg-card shadow-2xs"
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => toggleItem(idx)}
-                className="w-full p-5 sm:p-6 flex items-center justify-between text-left gap-4 cursor-pointer select-none group"
-                aria-expanded={isOpen}
-              >
-                <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
-                  {/* Modern index pill */}
-                  <span
-                    className={`inline-flex items-center justify-center px-2.5 py-1 rounded-lg font-mono text-xs font-bold shrink-0 transition-all duration-200 ${
-                      isOpen
-                        ? "bg-[#1E66F5] text-white shadow-[0_0_12px_rgba(30,102,245,0.4)]"
-                        : "bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400 border border-slate-200/60 dark:border-white/[0.06] group-hover:border-slate-300 dark:group-hover:border-white/15 group-hover:text-slate-700 dark:group-hover:text-slate-300"
-                    }`}
+              return (
+                <div key={item.num} className="transition-colors duration-150">
+                  <button
+                    type="button"
+                    onClick={() => toggleItem(idx)}
+                    className="w-full py-5 sm:py-6 flex items-start justify-between text-left gap-4 cursor-pointer select-none group"
+                    aria-expanded={isOpen}
                   >
-                    {item.num}
-                  </span>
+                    <span
+                      className={`font-semibold text-base sm:text-[17px] leading-snug tracking-tight transition-colors duration-150 ${
+                        isOpen
+                          ? "text-[#1E66F5] dark:text-blue-400"
+                          : "text-slate-900 dark:text-slate-100 group-hover:text-slate-950 dark:group-hover:text-white"
+                      }`}
+                    >
+                      {item.question}
+                    </span>
 
-                  <h3
-                    className={`font-semibold text-sm sm:text-[15.5px] leading-snug tracking-tight transition-colors duration-200 ${
-                      isOpen
-                        ? "text-[#1E66F5] dark:text-blue-400"
-                        : "text-slate-900 dark:text-slate-100 group-hover:text-slate-950 dark:group-hover:text-white"
-                    }`}
-                  >
-                    {item.question}
-                  </h3>
+                    <motion.div
+                      animate={{ rotate: isOpen ? 45 : 0 }}
+                      transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 border transition-colors duration-150 mt-0.5 ${
+                        isOpen
+                          ? "border-[#1E66F5] bg-[#1E66F5] text-white"
+                          : "border-slate-200/90 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.03] text-slate-400 dark:text-slate-500 group-hover:border-slate-300 dark:group-hover:border-white/20 group-hover:text-slate-700 dark:group-hover:text-slate-200"
+                      }`}
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </motion.div>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        key={`content-${item.num}`}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{
+                          height: "auto",
+                          opacity: 1,
+                          transition: shouldReduceMotion
+                            ? { duration: 0.15 }
+                            : {
+                                height: { duration: 0.28, ease: [0.2, 0, 0, 1] },
+                                opacity: { duration: 0.2, delay: 0.04 },
+                              },
+                        }}
+                        exit={{
+                          height: shouldReduceMotion ? "auto" : 0,
+                          opacity: 0,
+                          transition: shouldReduceMotion
+                            ? { duration: 0.15 }
+                            : {
+                                height: { duration: 0.22, ease: [0.2, 0, 0, 1] },
+                                opacity: { duration: 0.14 },
+                              },
+                        }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pb-6 pt-0 space-y-3.5 pr-8">
+                          <p className="text-sm sm:text-[14.5px] text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
+                            {item.answer}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono text-slate-400 dark:text-slate-500">
+                            <span className="inline-flex items-center gap-1.5 text-[#1E66F5] dark:text-blue-400 font-medium">
+                              <Icon className="w-3.5 h-3.5 shrink-0" />
+                              <span>{item.badge}</span>
+                            </span>
+                            <span className="text-slate-300 dark:text-slate-700">&middot;</span>
+                            <span className="text-slate-500 dark:text-slate-400">{item.tag}</span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-
-                {/* Sleek circular indicator with rotating chevron */}
-                <motion.div
-                  animate={{ rotate: isOpen ? 180 : 0 }}
-                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 border transition-all duration-200 ${
-                    isOpen
-                      ? "border-blue-200/80 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5] dark:text-blue-400 shadow-2xs"
-                      : "border-slate-200/70 dark:border-white/[0.08] bg-slate-50/60 dark:bg-white/[0.03] text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-200 group-hover:border-slate-300 dark:group-hover:border-white/20"
-                  }`}
-                >
-                  <ChevronDown className="w-4 h-4" />
-                </motion.div>
-              </button>
-
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    key={`content-${item.num}`}
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{
-                      height: "auto",
-                      opacity: 1,
-                      transition: {
-                        height: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
-                        opacity: { duration: 0.24, delay: 0.05 },
-                      },
-                    }}
-                    exit={{
-                      height: 0,
-                      opacity: 0,
-                      transition: {
-                        height: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
-                        opacity: { duration: 0.16 },
-                      },
-                    }}
-                    className="overflow-hidden"
-                  >
-                    {/* Fine divider */}
-                    <div className="mx-5 sm:mx-6 border-t border-slate-100 dark:border-white/[0.07]" />
-
-                    <div className="px-5 sm:px-6 pt-4 pb-5 sm:pb-6 space-y-4">
-                      <p className="text-xs sm:text-[13.5px] text-slate-600 dark:text-slate-300/90 leading-relaxed pl-1 sm:pl-10">
-                        {item.answer}
-                      </p>
-
-                      <div className="pt-3 border-t border-slate-100/80 dark:border-white/[0.05] flex flex-wrap items-center justify-between gap-2 pl-1 sm:pl-10 text-[11px] font-mono">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50/70 dark:bg-blue-950/40 text-[#1E66F5] dark:text-blue-400 font-medium border border-blue-200/50 dark:border-blue-900/40">
-                          <Icon className="w-3.5 h-3.5 shrink-0" />
-                          <span>{item.badge}</span>
-                        </span>
-
-                        <span className="inline-flex items-center gap-1.5 text-slate-400 dark:text-slate-500">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 dark:bg-emerald-400/80" />
-                          <span>{item.tag}</span>
-                        </span>
-                      </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
-
-      {/* Sleek bottom support strip */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.4, delay: 0.15 }}
-        className="rounded-2xl border border-dashed border-slate-200/90 dark:border-white/10 p-5 sm:p-6 text-center space-y-2 bg-slate-50/40 dark:bg-card/40"
-      >
-        <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-200">
-          Have questions about custom rubric AST queries or multi-track hackathons?
-        </p>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Inspect the{" "}
-          <span className="font-mono text-[#1E66F5] dark:text-blue-400 font-medium">
-            AST Syntax Query Specification
-          </span>{" "}
-          or configure live weights in your Settings studio.
-        </p>
-      </motion.div>
     </section>
   );
 }
