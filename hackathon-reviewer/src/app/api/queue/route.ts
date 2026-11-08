@@ -22,7 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { urls, githubToken } = body;
+    const { urls, githubToken, hackathonId } = body;
 
     if (!urls || !Array.isArray(urls) || urls.length === 0) {
       return NextResponse.json(
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
     }
 
     // 1. Enqueue in local persistent queue engine
-    const queued = batchQueue.enqueueUrls(urls, githubToken);
+    const queued = batchQueue.enqueueUrls(urls, githubToken, hackathonId);
 
     // 2. Dispatch durable background evaluation event to Inngest
     let inngestEventDispatched = false;
