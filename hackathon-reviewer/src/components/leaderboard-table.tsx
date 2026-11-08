@@ -10,11 +10,11 @@ import {
   Play,
   Loader2,
   X,
-  RotateCcw,
   ChevronDown,
   Check,
+  SlidersHorizontal,
+  ArrowUpDown,
 } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableHeader,
@@ -28,7 +28,10 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
+import { ColoredButton } from '@/components/ui/colored-button';
+import { cn } from '@/lib/utils';
 import { ProjectEvaluation } from '@/lib/types';
 
 interface LeaderboardTableProps {
@@ -54,18 +57,18 @@ function getCleanDescription(project: ProjectEvaluation): string {
 }
 
 const SCORE_OPTIONS = [
-  { value: 0, label: 'All scores' },
-  { value: 25, label: 'Score ≥ 25' },
-  { value: 30, label: 'Score ≥ 30' },
-  { value: 35, label: 'Score ≥ 35' },
-  { value: 40, label: 'Score ≥ 40' },
+  { value: 0, label: 'All scores', shortLabel: 'All scores' },
+  { value: 25, label: 'Score ≥ 25', shortLabel: '≥ 25 pts' },
+  { value: 30, label: 'Score ≥ 30', shortLabel: '≥ 30 pts' },
+  { value: 35, label: 'Score ≥ 35', shortLabel: '≥ 35 pts' },
+  { value: 40, label: 'Score ≥ 40', shortLabel: '≥ 40 pts' },
 ];
 
 const SORT_OPTIONS = [
-  { value: 'rank-asc' as const, label: 'Sort: Rank' },
-  { value: 'score-desc' as const, label: 'Score: High → Low' },
-  { value: 'score-asc' as const, label: 'Score: Low → High' },
-  { value: 'name-asc' as const, label: 'Name: A → Z' },
+  { value: 'rank-asc' as const, label: 'Rank (Default)', shortLabel: 'Rank' },
+  { value: 'score-desc' as const, label: 'Score: High → Low', shortLabel: 'Score ↓' },
+  { value: 'score-asc' as const, label: 'Score: Low → High', shortLabel: 'Score ↑' },
+  { value: 'name-asc' as const, label: 'Name: A → Z', shortLabel: 'Name A–Z' },
 ];
 
 export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) {
@@ -166,16 +169,24 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
     });
   }, [evaluations, search, statusFilter, minScore, sortBy]);
 
+  // Filter states
+  const isScoreFiltered = minScore > 0;
+  const isSortCustom = sortBy !== 'rank-asc';
+
+  const scoreMatchingCount = useMemo(
+    () => evaluations.filter((p) => p.totalScore >= minScore).length,
+    [evaluations, minScore]
+  );
+
   // Current score label
   const currentScoreLabel = useMemo(() => {
     const match = SCORE_OPTIONS.find((o) => o.value === minScore);
     return match ? match.label : 'All scores';
   }, [minScore]);
 
-  // Current sort label
-  const currentSortLabel = useMemo(() => {
-    const match = SORT_OPTIONS.find((o) => o.value === sortBy);
-    return match ? match.label : 'Sort: Rank';
+  // Current sort labels
+  const currentSortItem = useMemo(() => {
+    return SORT_OPTIONS.find((o) => o.value === sortBy) ?? SORT_OPTIONS[0];
   }, [sortBy]);
 
   // Empty state when database has zero submissions
@@ -267,167 +278,279 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
         </div>
       </div>
 
-      {/* Interactive Developer Toolbar: Clean two-column responsive flex */}
+      {/* Interactive Filter Strip (Resumely Design Pattern) */}
       <div className="relative z-30 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Left: Search input & Status Tabs */}
+        {/* Left: Search pill input & Segmented Status pill */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-          {/* Instant Search */}
+          {/* Search Pill Input */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
+            <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search repositories…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search repositories…"
-              className="pl-8 pr-7 h-8 text-xs bg-background border-border/80 text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-[#1E66F5] rounded-lg shadow-2xs"
+              className="w-full text-xs pl-8 pr-7 py-2 rounded-full bg-card/80 border border-border/70 focus:outline-none focus:ring-1 focus:ring-foreground/25 focus:border-foreground/30 text-foreground placeholder:text-muted-foreground/60 transition-colors shadow-2xs"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full transition-colors cursor-pointer"
                 title="Clear search"
               >
-                <X className="w-3 h-3" />
+                <X className="size-3" />
               </button>
             )}
           </div>
 
-          {/* Status Tabs */}
-          <div className="flex items-center rounded-lg border border-border/80 p-0.5 bg-muted/20">
+          {/* Segmented Status Control */}
+          <div className="inline-flex items-center p-0.5 bg-muted/40 rounded-full border border-border/60 backdrop-blur-sm self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+              className={cn(
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'all'
-                  ? 'bg-[#1E66F5] text-white shadow-2xs font-semibold'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+              )}
             >
-              All <span className="text-[11px] font-mono opacity-80">({evaluations.length})</span>
+              <span>All</span>
+              <span className="font-mono text-[10px] text-muted-foreground px-1.5 py-0.2 rounded-full bg-muted/60">
+                {evaluations.length}
+              </span>
             </button>
+
             <button
               type="button"
               onClick={() => setStatusFilter('verified')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={cn(
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'verified'
-                  ? 'bg-emerald-600 text-white shadow-2xs font-semibold'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+              )}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${statusFilter === 'verified' ? 'bg-white' : 'bg-emerald-500'}`} />
-              Verified <span className="text-[11px] font-mono opacity-80">({verifiedCount})</span>
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              <span>Verified</span>
+              <span className="font-mono text-[10px] text-muted-foreground px-1.5 py-0.2 rounded-full bg-muted/60">
+                {verifiedCount}
+              </span>
             </button>
+
             <button
               type="button"
               onClick={() => setStatusFilter('flagged')}
-              className={`px-3 py-1 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={cn(
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'flagged'
-                  ? 'bg-amber-600 text-white shadow-2xs font-semibold'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
-              }`}
+              )}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${statusFilter === 'flagged' ? 'bg-white' : 'bg-amber-500'}`} />
-              Flagged <span className="text-[11px] font-mono opacity-80">({flaggedCount})</span>
+              <span className="size-1.5 rounded-full bg-amber-500" />
+              <span>Flagged</span>
+              <span className="font-mono text-[10px] text-muted-foreground px-1.5 py-0.2 rounded-full bg-muted/60">
+                {flaggedCount}
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Right: Custom Score Dropdown, Custom Sort Dropdown, and Benchmark Action */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {/* Custom Score Filter Dropdown */}
+        {/* Right: Resumely-style Score filter pill, Sort pill, and Benchmark action */}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Score Filter Dropdown Pill */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center justify-between gap-1.5 h-8 px-2.5 rounded-lg border border-border/80 bg-background hover:bg-muted/30 text-xs font-medium text-foreground transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1E66F5]"
+                className={cn(
+                  'inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  isScoreFiltered
+                    ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
+                    : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
+                )}
+                title="Filter by score threshold"
               >
-                <span>{currentScoreLabel}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-70" />
+                <SlidersHorizontal className={cn('size-3 shrink-0', isScoreFiltered ? 'text-foreground' : 'text-muted-foreground')} />
+                <span>{isScoreFiltered ? `≥ ${minScore} pts` : 'All scores'}</span>
+                {isScoreFiltered ? (
+                  <>
+                    <span className="font-mono text-[10px] text-muted-foreground px-1.5 py-0.2 rounded-full bg-muted/60">
+                      {scoreMatchingCount}
+                    </span>
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMinScore(0);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.stopPropagation();
+                          setMinScore(0);
+                        }
+                      }}
+                      className="size-3.5 rounded-full hover:bg-foreground/10 inline-flex items-center justify-center -mr-0.5 ml-0.5 transition-colors cursor-pointer"
+                      title="Clear score filter"
+                    >
+                      <X className="size-2.5 text-muted-foreground hover:text-foreground" />
+                    </span>
+                  </>
+                ) : (
+                  <ChevronDown className="size-3 text-muted-foreground/70 ml-0.5 shrink-0" />
+                )}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-36 p-1 rounded-lg border border-border/80 bg-popover text-popover-foreground shadow-md"
+              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50"
             >
+              <div className="flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
+                <span>Filter by Score</span>
+                {isScoreFiltered && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setMinScore(0);
+                    }}
+                    className="text-[#1E66F5] hover:underline lowercase text-[10px] cursor-pointer"
+                  >
+                    reset
+                  </button>
+                )}
+              </div>
+
               {SCORE_OPTIONS.map((opt) => {
                 const isSelected = minScore === opt.value;
+                const count = opt.value === 0 ? evaluations.length : evaluations.filter((p) => p.totalScore >= opt.value).length;
                 return (
                   <DropdownMenuItem
                     key={opt.value}
                     onClick={() => setMinScore(opt.value)}
-                    className="flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md cursor-pointer hover:bg-muted/60 transition-colors"
+                    className={cn(
+                      'flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors',
+                      isSelected ? 'bg-muted/70 font-medium text-foreground' : 'hover:bg-muted/40 text-muted-foreground hover:text-foreground'
+                    )}
                   >
-                    <span className={isSelected ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
-                      {opt.label}
-                    </span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#1E66F5]" />}
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={cn(
+                          'size-2 rounded-full shrink-0',
+                          opt.value === 0
+                            ? 'border border-muted-foreground/40 bg-muted/30'
+                            : 'bg-[#1E66F5]'
+                        )}
+                      />
+                      <span>{opt.label}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-muted-foreground">{count}</span>
+                      {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                    </div>
                   </DropdownMenuItem>
                 );
               })}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Custom Sort Dropdown */}
+          {/* Sort Dropdown Pill */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex items-center justify-between gap-1.5 h-8 px-2.5 rounded-lg border border-border/80 bg-background hover:bg-muted/30 text-xs font-medium text-foreground transition-colors shadow-2xs cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#1E66F5]"
+                className={cn(
+                  'inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  isSortCustom
+                    ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
+                    : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
+                )}
+                title="Sort submissions"
               >
-                <span>{currentSortLabel}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-70" />
+                <ArrowUpDown className={cn('size-3 shrink-0', isSortCustom ? 'text-foreground' : 'text-muted-foreground')} />
+                <span>{currentSortItem.shortLabel}</span>
+                {isSortCustom ? (
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSortBy('rank-asc');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.stopPropagation();
+                        setSortBy('rank-asc');
+                      }
+                    }}
+                    className="size-3.5 rounded-full hover:bg-foreground/10 inline-flex items-center justify-center -mr-0.5 ml-0.5 transition-colors cursor-pointer"
+                    title="Reset sort"
+                  >
+                    <X className="size-2.5 text-muted-foreground hover:text-foreground" />
+                  </span>
+                ) : (
+                  <ChevronDown className="size-3 text-muted-foreground/70 ml-0.5 shrink-0" />
+                )}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-44 p-1 rounded-lg border border-border/80 bg-popover text-popover-foreground shadow-md"
+              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50"
             >
+              <div className="flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
+                <span>Sort by</span>
+                {isSortCustom && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSortBy('rank-asc');
+                    }}
+                    className="text-[#1E66F5] hover:underline lowercase text-[10px] cursor-pointer"
+                  >
+                    reset
+                  </button>
+                )}
+              </div>
+
               {SORT_OPTIONS.map((opt) => {
                 const isSelected = sortBy === opt.value;
                 return (
                   <DropdownMenuItem
                     key={opt.value}
                     onClick={() => setSortBy(opt.value)}
-                    className="flex items-center justify-between px-2.5 py-1.5 text-xs rounded-md cursor-pointer hover:bg-muted/60 transition-colors"
+                    className={cn(
+                      'flex items-center justify-between px-2 py-1.5 rounded-lg text-xs cursor-pointer transition-colors',
+                      isSelected ? 'bg-muted/70 font-medium text-foreground' : 'hover:bg-muted/40 text-muted-foreground hover:text-foreground'
+                    )}
                   >
-                    <span className={isSelected ? 'font-semibold text-foreground' : 'text-muted-foreground'}>
-                      {opt.label}
-                    </span>
-                    {isSelected && <Check className="w-3.5 h-3.5 text-[#1E66F5]" />}
+                    <span>{opt.label}</span>
+                    {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
                   </DropdownMenuItem>
                 );
               })}
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Reset Filters Shortcut (Only when filters are active) */}
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              title="Reset active filters"
-              className="inline-flex items-center gap-1 h-8 px-2 rounded-lg border border-border/80 hover:bg-muted/40 text-muted-foreground hover:text-foreground text-xs transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span className="hidden sm:inline">Reset</span>
-            </button>
-          )}
-
-          {/* Quick Benchmark Button */}
-          <button
-            type="button"
+          {/* Benchmark Action Button */}
+          <ColoredButton
+            color="blue"
+            size="sm"
             onClick={handleRunBenchmark}
             disabled={isStartingBenchmark}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/80 hover:bg-muted/30 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 shadow-2xs"
+            className="h-8.5 px-4 rounded-full font-semibold gap-1.5 shadow-2xs active:scale-[0.97]"
             title="Evaluate benchmark repositories"
           >
             {isStartingBenchmark ? (
-              <Loader2 className="w-3 h-3 animate-spin text-[#1E66F5]" />
+              <Loader2 className="size-3 animate-spin" />
             ) : (
-              <Play className="w-3 h-3 text-[#1E66F5] fill-[#1E66F5]" />
+              <Play className="size-3 fill-current" />
             )}
             <span>{feedbackMsg || 'Benchmark'}</span>
-          </button>
+          </ColoredButton>
         </div>
       </div>
 
@@ -469,9 +592,9 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                     <button
                       type="button"
                       onClick={handleResetFilters}
-                      className="mt-2 inline-flex items-center gap-1 text-xs text-[#1E66F5] hover:underline cursor-pointer"
+                      className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#1E66F5] hover:underline cursor-pointer"
                     >
-                      <RotateCcw className="w-3 h-3" /> Clear filters
+                      <X className="size-3" /> Clear active filters
                     </button>
                   )}
                 </TableCell>
