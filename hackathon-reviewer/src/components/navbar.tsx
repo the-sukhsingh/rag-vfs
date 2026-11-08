@@ -19,14 +19,14 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
-    { href: '/evaluate', label: 'Studio', icon: UploadCloud },
-    { href: '/rubrics', label: 'Rubrics', icon: ShieldCheck },
-    { href: '/settings', label: 'Settings', icon: SettingsIcon },
+    { href: '/leaderboard', label: 'Leaderboard' },
+    { href: '/evaluate', label: 'Studio' },
+    { href: '/rubrics', label: 'Rubrics' },
+    { href: '/settings', label: 'Settings' },
   ];
 
   return (
-    <div className="fixed top-4 inset-x-0 z-50 w-full px-4 sm:px-6 md:px-8 pointer-events-none flex flex-col items-center">
+    <div className="fixed top-4 inset-x-0 max-w-5xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
       <header className="pointer-events-auto w-full max-w-5xl xl:max-w-6xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-all duration-200">
         {/* Left Segment: Brand & Emblem */}
         <Link
@@ -39,33 +39,22 @@ export function Navbar() {
           <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] transition-colors">
             Kiroween
           </span>
-          <span className="hidden sm:inline-flex text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-slate-200/80 dark:border-border/80 text-muted-foreground bg-slate-50 dark:bg-secondary/40">
-            2026
-          </span>
         </Link>
 
         {/* Center Segment: Redesigned Nav Links */}
-        <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+        <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
-            const Icon = link.icon;
             return (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`group relative flex items-center gap-2 px-3.5 lg:px-4 py-1.5 rounded-full text-xs lg:text-[13px] font-medium transition-all duration-200 ${
+                className={`group relative flex items-center gap-2 px-3.5 lg:px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
                   isActive
-                    ? 'bg-slate-100 dark:bg-white/10 text-slate-900 dark:text-white font-semibold shadow-2xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/5'
+                    ? 'bg-neutral-100 dark:bg-white/10 text-neutral-900 dark:text-white font-semibold shadow-2xs'
+                    : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-white/5'
                 }`}
               >
-                <Icon
-                  className={`w-3.5 h-3.5 transition-colors duration-200 ${
-                    isActive
-                      ? 'text-[#1E66F5] dark:text-blue-400'
-                      : 'text-slate-400 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300'
-                  }`}
-                />
                 <span>{link.label}</span>
               </Link>
             );
@@ -97,7 +86,6 @@ export function Navbar() {
         <div className="md:hidden w-full max-w-sm mt-2 pointer-events-auto rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-md shadow-lg p-2.5 flex flex-col gap-1 transition-all">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
-            const Icon = link.icon;
             return (
               <Link
                 key={link.href}
@@ -109,7 +97,6 @@ export function Navbar() {
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5'
                 }`}
               >
-                <Icon className="w-4 h-4" />
                 <span>{link.label}</span>
               </Link>
             );

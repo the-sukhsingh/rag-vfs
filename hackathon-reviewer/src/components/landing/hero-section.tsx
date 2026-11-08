@@ -32,7 +32,7 @@ export function HeroSection() {
         HERO CONTENT: Clean, Minimal, High-Impact
         ======================================================================
       */}
-      <section className="h-[74dvh] text-center flex flex-col items-center justify-center relative z-10">
+      <section className="h-[80dvh] text-center flex flex-col items-center justify-center relative z-10">
         {/* Headline */}
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-foreground leading-[1.14] [text-wrap:balance] max-w-3xl">
           Deterministic code reviews that{" "}
