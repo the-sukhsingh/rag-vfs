@@ -1,8 +1,8 @@
 import { getAllEvaluations } from "@/lib/db";
 import { DottedGuide } from "@/components/ui/dotted-guide";
 import {
+  HeroBackground,
   HeroSection,
-  EnginesStrip,
   ProcessSection,
   ProofExplorerSection,
   TestimonialsSection,
@@ -23,15 +23,15 @@ export default async function LandingPage() {
     <div className="relative flex flex-col min-h-screen font-sans selection:bg-[#1E66F5] selection:text-white w-full bg-white dark:bg-background overflow-x-hidden">
       {/* 
         ========================================================================
-        1. ATMOSPHERIC HERO BACKGROUND & HERO SECTION
+        1. ATMOSPHERIC HERO BACKGROUND (Full-width root canvas)
         ========================================================================
       */}
-      <HeroSection />
+      <HeroBackground />
 
       {/* 
         ========================================================================
         FRAMED CONTENT CONTAINER WITH CONFIGURABLE SVG DOTTED GUIDELINES
-        Clean, vector-sharp round dots framing the max-w-7xl column
+        Clean, vector-sharp round dots framing the max-w-7xl column from hero to footer
         ========================================================================
       */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-8">
@@ -55,10 +55,10 @@ export default async function LandingPage() {
 
         {/* 
           ======================================================================
-          2. ENGINES & STACKS STRIP (Hero-Integrated Architectural Proof)
+          1. HERO SECTION & ENGINES STRIP (Framed by vertical dotted guides)
           ======================================================================
         */}
-        <EnginesStrip />
+        <HeroSection />
 
         {/* Configurable SVG Dotted Path Divider */}
         <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />

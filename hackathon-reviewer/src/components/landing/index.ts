@@ -1,4 +1,4 @@
-export { HeroSection } from "./hero-section";
+export { HeroSection, HeroBackground } from "./hero-section";
 export { EnginesStrip } from "./engines-strip";
 export { ProcessSection } from "./process-section";
 export { ProofExplorerSection } from "./proof-explorer-section";

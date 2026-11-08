@@ -31,21 +31,29 @@ export function DottedGuide({
   if (fade === 'both') {
     maskStyle = {
       WebkitMaskImage: orientation === 'vertical'
-        ? 'linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%)'
-        : 'linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%)',
+        ? 'linear-gradient(to bottom, transparent 0px, black 64px, black calc(100% - 64px), transparent 100%)'
+        : 'linear-gradient(to right, transparent 0px, black 64px, black calc(100% - 64px), transparent 100%)',
       maskImage: orientation === 'vertical'
-        ? 'linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%)'
-        : 'linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%)',
+        ? 'linear-gradient(to bottom, transparent 0px, black 64px, black calc(100% - 64px), transparent 100%)'
+        : 'linear-gradient(to right, transparent 0px, black 64px, black calc(100% - 64px), transparent 100%)',
     };
   } else if (fade === 'top') {
     maskStyle = {
-      WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 20%, black 100%)',
-      maskImage: 'linear-gradient(to bottom, transparent 0%, black 20%, black 100%)',
+      WebkitMaskImage: orientation === 'vertical'
+        ? 'linear-gradient(to bottom, transparent 0px, black 64px, black 100%)'
+        : 'linear-gradient(to right, transparent 0px, black 64px, black 100%)',
+      maskImage: orientation === 'vertical'
+        ? 'linear-gradient(to bottom, transparent 0px, black 64px, black 100%)'
+        : 'linear-gradient(to right, transparent 0px, black 64px, black 100%)',
     };
   } else if (fade === 'bottom') {
     maskStyle = {
-      WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 80%, transparent 100%)',
-      maskImage: 'linear-gradient(to bottom, black 0%, black 80%, transparent 100%)',
+      WebkitMaskImage: orientation === 'vertical'
+        ? 'linear-gradient(to bottom, black 0%, black calc(100% - 64px), transparent 100%)'
+        : 'linear-gradient(to right, black 0%, black calc(100% - 64px), transparent 100%)',
+      maskImage: orientation === 'vertical'
+        ? 'linear-gradient(to bottom, black 0%, black calc(100% - 64px), transparent 100%)'
+        : 'linear-gradient(to right, black 0%, black calc(100% - 64px), transparent 100%)',
     };
   }
 

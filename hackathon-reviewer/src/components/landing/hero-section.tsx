@@ -4,37 +4,35 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import BoxCanvas from "@/components/box-canvas";
 import { ColoredButton } from "@/components/ui/colored-button";
+import EnginesStrip from "./engines-strip";
+
+export function HeroBackground() {
+  return (
+    <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] z-0 overflow-hidden pointer-events-none select-none">
+      <BoxCanvas
+        imageSrc="/image.png"
+        fallbackSrc="/image.png"
+        cellSize={46}
+        maxScale={2.1}
+        proximityRadius={190}
+        containerClassName="w-full h-full"
+        ambientMotion={true}
+      />
+      {/* Soft luminous gradient fade to pure white */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
+    </div>
+  );
+}
 
 export function HeroSection() {
   return (
     <>
       {/* 
-        ========================================================================
-        ATMOSPHERIC MOUNTAIN HERO BACKGROUND (Underlays Navbar and Hero Area)
-        Seamlessly fades down from scenic mountain peaks into pure white
-        Rendered at z-0 so it is 100% visible above root page background
-        ========================================================================
-      */}
-      <div className="absolute inset-x-0 top-0 h-[480px] sm:h-[540px] z-0 overflow-hidden pointer-events-none select-none">
-        <BoxCanvas
-          imageSrc="/image.png"
-          fallbackSrc="/image.png"
-          cellSize={46}
-          maxScale={2.1}
-          proximityRadius={190}
-          containerClassName="w-full h-full"
-          ambientMotion={true}
-        />
-        {/* Soft luminous gradient fade to pure white */}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
-      </div>
-
-      {/* 
         ======================================================================
         HERO CONTENT: Clean, Minimal, High-Impact
         ======================================================================
       */}
-      <section className="pt-28 sm:pt-36 pb-10 sm:pb-14 text-center flex flex-col items-center relative z-10">
+      <section className="h-[74dvh] text-center flex flex-col items-center justify-center relative z-10">
         {/* Headline */}
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-foreground leading-[1.14] [text-wrap:balance] max-w-3xl">
           Deterministic code reviews that{" "}
@@ -77,6 +75,7 @@ export function HeroSection() {
           </Link>
         </div>
       </section>
+        <EnginesStrip />
     </>
   );
 }
