@@ -146,10 +146,6 @@ export default function EvaluatePage() {
           </span>
           <span className="text-muted-foreground/60">·</span>
           <span className="text-muted-foreground">In-Memory VFS</span>
-          <span className="text-muted-foreground/60 hidden sm:inline">·</span>
-          <span className="hidden sm:inline px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1E66F5] dark:text-blue-400 font-mono text-[11px] font-semibold border border-blue-200/60 dark:border-blue-900/40">
-            {activeHackathon.name}
-          </span>
         </div>
       </div>
 

@@ -98,9 +98,7 @@ export function HackathonSwitcher() {
         aria-haspopup="true"
         title={`Active Hackathon: ${activeHackathon.name}`}
       >
-        <div className="size-4 rounded-md bg-[#1E66F5]/10 text-[#1E66F5] flex items-center justify-center shrink-0">
-          <Trophy className="size-2.5 text-[#1E66F5]" />
-        </div>
+        <Trophy className="size-3.5 text-[#1E66F5] shrink-0" />
         <span className="truncate text-slate-900 dark:text-foreground">
           {activeHackathon.name}
         </span>
@@ -161,43 +159,26 @@ export function HackathonSwitcher() {
                         onClick={() => handleSelect(h.id)}
                         className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
                           isSelected
-                            ? 'bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/60 dark:border-blue-900/40 text-slate-900 dark:text-foreground'
-                            : 'hover:bg-slate-100/80 dark:hover:bg-neutral-900 border border-transparent text-slate-700 dark:text-slate-300'
+                            ? 'bg-slate-100 dark:bg-neutral-900 text-slate-900 dark:text-foreground font-semibold'
+                            : 'hover:bg-slate-50 dark:hover:bg-neutral-900/60 text-slate-600 dark:text-slate-400'
                         }`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`size-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
-                              isSelected
-                                ? 'bg-[#1E66F5] text-white'
-                                : 'bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-400'
-                            }`}
-                          >
-                            {h.name.charAt(0).toUpperCase()}
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-xs truncate leading-tight">
+                            {h.name}
                           </div>
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate leading-tight">
-                              {h.name}
-                            </div>
-                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
-                              <span>
-                                {h.contendersCount !== undefined
-                                  ? `${h.contendersCount} contender${
-                                      h.contendersCount === 1 ? '' : 's'
-                                    }`
-                                  : '60 pts max'}
-                              </span>
-                              <span>·</span>
-                              <span
-                                className={
-                                  h.status === 'active'
-                                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                                    : 'text-slate-400'
-                                }
-                              >
-                                {h.status.charAt(0).toUpperCase() + h.status.slice(1)}
-                              </span>
-                            </div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                            <span>
+                              {h.contendersCount !== undefined
+                                ? `${h.contendersCount} contender${
+                                    h.contendersCount === 1 ? '' : 's'
+                                  }`
+                                : '60 pts max'}
+                            </span>
+                            <span>·</span>
+                            <span>
+                              {h.status.charAt(0).toUpperCase() + h.status.slice(1)}
+                            </span>
                           </div>
                         </div>
 

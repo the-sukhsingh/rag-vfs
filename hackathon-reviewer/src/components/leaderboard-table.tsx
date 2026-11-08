@@ -286,16 +286,11 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
       {/* Calm, Direct Header with comfortable clearance */}
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-5 border-b border-border/70">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/50 text-[#1E66F5] dark:text-blue-400 font-mono text-[11px] font-semibold border border-blue-200/60 dark:border-blue-900/40">
-              {activeHackathon.name}
-            </span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Submissions Leaderboard
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            {activeHackathon.description || 'Repositories ranked by deterministic AST verification'}
+            {activeHackathon.description || 'Grand-Final track repositories ranked by deterministic AST verification'}
           </p>
         </div>
         <div className="text-xs font-mono text-muted-foreground tabular-nums">
