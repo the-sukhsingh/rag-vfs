@@ -569,11 +569,8 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <TableHead className="min-w-[280px] text-xs font-medium text-muted-foreground">
                 Repository
               </TableHead>
-              <TableHead className="min-w-[220px] text-xs font-medium text-muted-foreground">
+              <TableHead className="min-w-[240px] text-xs font-medium text-muted-foreground">
                 Rubric breakdown
-              </TableHead>
-              <TableHead className="w-32 text-xs font-medium text-muted-foreground">
-                Verification
               </TableHead>
               <TableHead className="w-24 text-right text-xs font-medium text-muted-foreground pr-4">
                 Score
@@ -587,7 +584,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             {filteredAndSorted.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={5}
                   className="text-center py-12 text-muted-foreground text-xs space-y-2"
                 >
                   <p className="font-medium text-foreground">No submissions match the current filter.</p>
@@ -664,21 +661,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                           </span>
                         ))}
                       </div>
-                    </TableCell>
-
-                    {/* AST Verification: Clean dot + text */}
-                    <TableCell className="py-3.5">
-                      {project.status === 'verified' ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground tabular-nums">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          {project.verificationRate}% VFS
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                          Flagged
-                        </span>
-                      )}
                     </TableCell>
 
                     {/* Total Score: Clean tabular figure */}
