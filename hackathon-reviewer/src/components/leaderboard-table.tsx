@@ -366,14 +366,14 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
                   isScoreFiltered
                     ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
                     : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
                 )}
                 title="Filter by score threshold"
               >
-                <SlidersHorizontal className={cn('size-3 shrink-0', isScoreFiltered ? 'text-foreground' : 'text-muted-foreground')} />
+                <SlidersHorizontal className={cn('size-3 shrink-0 ', isScoreFiltered ? 'text-foreground' : 'text-muted-foreground')} />
                 <span>{isScoreFiltered ? `≥ ${minScore} pts` : 'All scores'}</span>
                 {isScoreFiltered ? (
                   <>
@@ -406,7 +406,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50"
+              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50 overflow-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               <div className="flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
                 <span>Filter by Score</span>
@@ -448,8 +448,10 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                       <span>{opt.label}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-muted-foreground">{count}</span>
-                      {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                      <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{count}</span>
+                      <span className="size-3.5 flex items-center justify-center shrink-0">
+                        {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                      </span>
                     </div>
                   </DropdownMenuItem>
                 );
@@ -463,7 +465,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-8.5 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
                   isSortCustom
                     ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
                     : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
@@ -498,7 +500,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50"
+              className="w-52 p-1.5 rounded-xl border-border/60 bg-popover/95 backdrop-blur-xl shadow-lg z-50 overflow-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               <div className="flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground border-b border-border/40 mb-1">
                 <span>Sort by</span>
@@ -528,7 +530,9 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                     )}
                   >
                     <span>{opt.label}</span>
-                    {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                    <span className="size-3.5 flex items-center justify-center shrink-0">
+                      {isSelected && <Check className="size-3.5 text-foreground shrink-0" />}
+                    </span>
                   </DropdownMenuItem>
                 );
               })}
@@ -541,7 +545,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             size="sm"
             onClick={handleRunBenchmark}
             disabled={isStartingBenchmark}
-            className="h-8.5 px-4 rounded-full font-semibold gap-1.5 shadow-2xs active:scale-[0.97]"
+            className="h-8 px-4 rounded-full font-semibold gap-1.5 shadow-2xs active:scale-[0.97]"
             title="Evaluate benchmark repositories"
           >
             {isStartingBenchmark ? (
