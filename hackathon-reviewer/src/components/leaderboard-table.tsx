@@ -11,14 +11,7 @@ import {
   Trash2,
   Loader2,
   X,
-  BookOpen,
-  GitBranch,
-  ShieldCheck,
-  Sparkles,
-  ChevronRight,
-  AlertTriangle,
 } from 'lucide-react';
-import { ColoredButton } from '@/components/ui/colored-button';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -89,142 +82,71 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   );
   const flaggedCount = initialEvaluations.length - verifiedCount;
 
-  // Empty state aligned with Hero Section UI direction
+  // Quiet, informative empty state
   if (initialEvaluations.length === 0) {
     return (
-      <div className="w-full">
-        {/* Compact Integrated Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:px-6 border-b border-slate-200/90 dark:border-border/80 bg-white dark:bg-card">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full border border-slate-200/90 dark:border-border/80 bg-slate-50 dark:bg-secondary/40 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Kiroween 2026</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="text-[#1E66F5] font-semibold">Grand-Final Standings</span>
-            </div>
-            <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
-              Submissions Leaderboard
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Link href="/rubrics">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-slate-200/90 dark:border-border/80 bg-white dark:bg-background hover:bg-slate-50 dark:hover:bg-secondary/60 text-slate-700 dark:text-slate-200 shadow-2xs transition-colors"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                <span>Rubrics (60 pts)</span>
-              </button>
-            </Link>
-            <Link href="/evaluate">
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold bg-[#1E66F5] hover:bg-[#1556E8] text-white shadow-2xs transition-colors"
-              >
-                <UploadCloud className="w-3.5 h-3.5" />
-                <span>Evaluate Repos</span>
-              </button>
-            </Link>
-          </div>
+      <div className="space-y-6">
+        <div className="pb-4 border-b border-border/60">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Submissions Leaderboard
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Grand-Final track repositories ranked by deterministic AST verification
+          </p>
         </div>
 
-        {/* Empty Content */}
-        <div className="p-8 sm:p-14 text-center space-y-8">
-          <div className="max-w-xl mx-auto space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-slate-200/90 dark:border-border/80 bg-slate-50 dark:bg-card text-xs font-mono text-slate-600 dark:text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-              <span>Benchmark Standings</span>
-              <span className="text-slate-300 dark:text-slate-600">·</span>
-              <span className="text-[#1E66F5] font-semibold">Queue Initializer</span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-foreground [text-wrap:balance]">
+        <div className="rounded-xl border border-border/70 bg-card/40 p-8 sm:p-12 text-center space-y-5">
+          <div className="max-w-md mx-auto space-y-1.5">
+            <h2 className="text-base font-semibold text-foreground">
               No repositories evaluated yet
             </h2>
-
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed [text-wrap:pretty]">
-              Run the canonical 3-repo Grand-Final benchmark track or submit external candidate GitHub repositories to begin automated judging against the 6 Grand-Final rubrics (60 points maximum).
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Submit candidate repositories or evaluate the canonical benchmark track to generate verifiable AST scorecards.
             </p>
           </div>
 
-          {/* Tactile Resumely-style CTAs */}
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <ColoredButton
-              color="blue"
-              size="lg"
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
               onClick={handleRunBenchmark}
               disabled={isStartingBenchmark}
-              className="pl-5 pr-4"
+              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
               {isStartingBenchmark ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
-                  <span>Queueing Benchmark Track…</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Queueing benchmark…</span>
                 </>
               ) : (
                 <>
-                  <Play className="w-4 h-4 fill-current mr-1.5" />
-                  <span>Evaluate Benchmark Track (3 Repos)</span>
-                  <ChevronRight className="w-4 h-4 stroke-[2.2] ml-0.5" />
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Evaluate benchmark track</span>
                 </>
               )}
-            </ColoredButton>
+            </button>
 
             <Link href="/evaluate">
-              <ColoredButton
-                color="neutral"
-                size="lg"
-                className="pl-5 pr-4"
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border/70 hover:bg-muted/40 text-xs font-medium text-foreground transition-colors"
               >
-                <UploadCloud className="w-4 h-4 mr-1.5 text-slate-500" />
-                <span>Submit Custom Repos</span>
-                <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 ml-0.5" />
-              </ColoredButton>
+                <UploadCloud className="w-3.5 h-3.5 text-muted-foreground" />
+                <span>Upload repositories</span>
+              </button>
             </Link>
           </div>
 
-          {/* Grand-Final Rubrics Mini-Cards Preview */}
-          <div className="pt-8 border-t border-slate-200/80 dark:border-border/60 max-w-3xl mx-auto text-left space-y-3">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-900 dark:text-foreground">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#1E66F5]" />
-                Grand-Final Evaluation Rubrics (10 pts each · 60 pts max)
-              </span>
-              <Link
-                href="/rubrics"
-                className="text-[#1E66F5] hover:underline font-mono text-[11px]"
-              >
-                View rubric formulas →
-              </Link>
+          <div className="pt-6 border-t border-border/50 max-w-xl mx-auto text-left">
+            <div className="text-xs font-medium text-foreground mb-2">
+              Grand-Final rubrics (10 pts each · 60 pts max)
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              {[
-                { id: '1', title: 'Authentication', desc: 'Dual JWT / Session cookies with bcrypt' },
-                { id: '2', title: 'Route Protection', desc: 'Secure middleware & authorization gates' },
-                { id: '3', title: 'Booking Logic', desc: 'Seat reservation, pricing & concurrency' },
-                { id: '4', title: 'Code Structure', desc: 'Separation of concerns & type safety' },
-                { id: '5', title: 'Starter Extension', desc: 'Clean evolution from baseline track' },
-                { id: '6', title: 'Frontend Integration', desc: 'API contracts, reactive UI & error handling' },
-              ].map((r) => (
-                <div
-                  key={r.id}
-                  className="rounded-xl border border-slate-200/80 dark:border-border/70 bg-slate-50/70 dark:bg-card/50 p-3 space-y-1 hover:border-[#1E66F5]/40 transition-colors"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      {r.id}. {r.title}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#1E66F5] font-semibold">
-                      10 pts
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-                    {r.desc}
-                  </p>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
+              <div>1. Authentication</div>
+              <div>2. Route protection</div>
+              <div>3. Booking logic</div>
+              <div>4. Code structure</div>
+              <div>5. Starter extension</div>
+              <div>6. Frontend integration</div>
             </div>
           </div>
         </div>
@@ -249,186 +171,148 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   });
 
   return (
-    <div className="w-full">
-      {/* Compact Integrated Header matching Hero Section UI direction */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:px-6 border-b border-slate-200/90 dark:border-border/80 bg-white dark:bg-card">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full border border-slate-200/90 dark:border-border/80 bg-slate-50 dark:bg-secondary/40 text-[11px] font-mono text-slate-600 dark:text-slate-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Kiroween 2026</span>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <span className="text-[#1E66F5] font-semibold">Grand-Final Standings</span>
-          </div>
-          <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+    <div className="space-y-4">
+      {/* Calm, Direct Header */}
+      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4 border-b border-border/60">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             Submissions Leaderboard
           </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Grand-Final track repositories ranked by deterministic AST verification
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <Link href="/rubrics">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border border-slate-200/90 dark:border-border/80 bg-white dark:bg-background hover:bg-slate-50 dark:hover:bg-secondary/60 text-slate-700 dark:text-slate-200 shadow-2xs transition-colors cursor-pointer"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-              <span>Rubrics (60 pts)</span>
-            </button>
-          </Link>
-          <Link href="/evaluate">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-xs font-semibold bg-[#1E66F5] hover:bg-[#1556E8] text-white shadow-2xs transition-colors cursor-pointer"
-            >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span>Evaluate Repos</span>
-            </button>
-          </Link>
+        <div className="text-xs font-mono text-muted-foreground tabular-nums">
+          {initialEvaluations.length} evaluated · 60 pts max
         </div>
       </div>
 
-      {/* Sleek Tactile Filter & Control Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 p-4 sm:p-5 border-b border-slate-200/90 dark:border-border/80 bg-slate-50/60 dark:bg-secondary/20">
-        {/* Left: Search input with optical icon and clear button */}
-        <div className="relative w-full lg:w-72">
-          <Search className="w-4 h-4 text-slate-400 dark:text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+      {/* Quiet Developer Toolbar: Search, plain status tabs, score selector, actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+        {/* Left: Search input */}
+        <div className="relative w-full sm:w-64">
+          <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search repository, author, or track…"
-            className="pl-9 pr-8 h-9 text-xs bg-white dark:bg-background border-slate-200/90 dark:border-border text-foreground placeholder:text-muted-foreground focus-visible:ring-1 focus-visible:ring-[#1E66F5] rounded-full shadow-2xs"
+            placeholder="Search repositories…"
+            className="pl-8 pr-7 h-8 text-xs bg-background border-border/70 text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-1 rounded-md"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
               title="Clear search"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3 h-3" />
             </button>
           )}
         </div>
 
-        {/* Right: Tactile Filter Pills, Score Select & Reset Action */}
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs">
-          {/* Status Tabs: Rounded tactile pills matching hero button aesthetic */}
-          <div className="inline-flex items-center p-1 rounded-full bg-slate-200/60 dark:bg-card border border-slate-200/80 dark:border-border/80 shadow-2xs">
+        {/* Right: Status tabs, score filter, actions */}
+        <div className="flex items-center gap-2 sm:gap-3 text-xs">
+          {/* Status Tabs: Quiet segmented pill */}
+          <div className="flex items-center rounded-lg border border-border/70 p-0.5 bg-muted/20">
             <button
               type="button"
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                 statusFilter === 'all'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-foreground shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-slate-900 dark:hover:text-foreground'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              All{' '}
-              <span className="tabular-nums font-mono text-[11px] opacity-75">
-                ({initialEvaluations.length})
-              </span>
+              All <span className="text-[11px] font-mono opacity-70">({initialEvaluations.length})</span>
             </button>
-
             <button
               type="button"
               onClick={() => setStatusFilter('verified')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === 'verified'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-foreground shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-slate-900 dark:hover:text-foreground'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Verified{' '}
-              <span className="tabular-nums font-mono text-[11px] opacity-75">
-                ({verifiedCount})
-              </span>
+              Verified <span className="text-[11px] font-mono opacity-70">({verifiedCount})</span>
             </button>
-
             <button
               type="button"
               onClick={() => setStatusFilter('flagged')}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                 statusFilter === 'flagged'
-                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-foreground shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-muted-foreground hover:text-slate-900 dark:hover:text-foreground'
+                  ? 'bg-background text-foreground shadow-2xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Flagged{' '}
-              <span className="tabular-nums font-mono text-[11px] opacity-75">
-                ({flaggedCount})
-              </span>
+              Flagged <span className="text-[11px] font-mono opacity-70">({flaggedCount})</span>
             </button>
           </div>
 
-          {/* Minimum Score Filter */}
+          {/* Score Selector */}
           <select
             value={minScore}
             onChange={(e) => setMinScore(Number(e.target.value))}
-            aria-label="Filter submissions by minimum score"
-            className="h-9 bg-white dark:bg-background border border-slate-200/90 dark:border-border rounded-full px-3 text-xs text-foreground focus:outline-none focus:border-[#1E66F5] tabular-nums font-medium shadow-2xs cursor-pointer"
+            aria-label="Filter by minimum score"
+            className="h-8 bg-background border border-border/70 rounded-md px-2 text-xs text-foreground focus:outline-none focus:border-border tabular-nums cursor-pointer"
           >
-            <option value="0">All Scores (0–60)</option>
-            <option value="35">Score ≥ 35 pts</option>
-            <option value="40">Score ≥ 40 (Top Tier)</option>
-            <option value="50">Score ≥ 50 (Mastery)</option>
+            <option value="0">All scores</option>
+            <option value="35">Score ≥ 35</option>
+            <option value="40">Score ≥ 40</option>
           </select>
 
-          {/* Quick Benchmark Run Trigger */}
+          {/* Quick Benchmark Button */}
           <button
             type="button"
             onClick={handleRunBenchmark}
             disabled={isStartingBenchmark}
-            className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-slate-200/90 dark:border-border/80 bg-white dark:bg-background hover:border-[#1E66F5] text-slate-800 dark:text-foreground text-xs font-semibold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
-            title="Enqueue canonical benchmark repositories for automated scoring"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border/70 hover:bg-muted/30 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+            title="Evaluate benchmark repositories"
           >
             {isStartingBenchmark ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E66F5]" />
+              <Loader2 className="w-3 h-3 animate-spin text-[#1E66F5]" />
             ) : (
-              <Play className="w-3.5 h-3.5 text-[#1E66F5] fill-[#1E66F5]" />
+              <Play className="w-3 h-3 text-[#1E66F5] fill-[#1E66F5]" />
             )}
-            <span className="hidden sm:inline">Run Benchmark</span>
+            <span className="hidden sm:inline">Benchmark</span>
           </button>
 
-          {/* Clear / Reset Action */}
+          {/* Reset Action */}
           <button
             type="button"
             onClick={handleClearAll}
             disabled={isClearing}
-            title="Clear all stored evaluations from database"
-            className="inline-flex items-center gap-1 h-9 px-2.5 rounded-full border border-transparent hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400 text-xs transition-colors cursor-pointer disabled:opacity-50"
+            title="Clear stored evaluations"
+            className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-border/70 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20 text-muted-foreground transition-colors cursor-pointer disabled:opacity-50"
           >
-            {isClearing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="w-3.5 h-3.5" />
-            )}
-            <span className="sr-only sm:not-sr-only text-[11px]">Reset</span>
+            {isClearing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
 
-      {/* Clean, High-Contrast Table */}
-      <div className="overflow-x-auto">
+      {/* Clean, Refined Table */}
+      <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="hover:bg-transparent border-slate-200/80 dark:border-border bg-slate-50/50 dark:bg-secondary/15">
-              <TableHead className="w-16 text-center text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">
-                Rank
+            <TableRow className="border-b border-border/70 bg-muted/25 hover:bg-transparent">
+              <TableHead className="w-12 text-center text-xs font-normal text-muted-foreground">
+                #
               </TableHead>
-              <TableHead className="min-w-[280px] text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">
-                Repository &amp; Author
+              <TableHead className="min-w-[260px] text-xs font-normal text-muted-foreground">
+                Repository
               </TableHead>
-              <TableHead className="min-w-[240px] text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">
-                Rubrics (60 pts)
+              <TableHead className="min-w-[220px] text-xs font-normal text-muted-foreground">
+                Rubric breakdown
               </TableHead>
-              <TableHead className="w-36 text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider">
-                AST Verification
+              <TableHead className="w-28 text-xs font-normal text-muted-foreground">
+                Verification
               </TableHead>
-              <TableHead className="w-28 text-right text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider pr-4">
-                Total Score
+              <TableHead className="w-20 text-right text-xs font-normal text-muted-foreground pr-3">
+                Score
               </TableHead>
-              <TableHead className="w-28 text-right text-xs font-semibold text-slate-500 dark:text-muted-foreground uppercase tracking-wider pr-6">
+              <TableHead className="w-24 text-right text-xs font-normal text-muted-foreground pr-4">
                 Action
               </TableHead>
             </TableRow>
@@ -438,152 +322,104 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <TableRow>
                 <TableCell
                   colSpan={6}
-                  className="text-center py-12 text-slate-500 dark:text-muted-foreground text-xs"
+                  className="text-center py-10 text-muted-foreground text-xs"
                 >
-                  <div className="space-y-1.5">
-                    <p className="font-semibold text-slate-700 dark:text-slate-300">
-                      No submissions match your current filter
-                    </p>
-                    <p className="text-[11px]">
-                      Try clearing search terms or lowering the minimum score threshold.
-                    </p>
-                  </div>
+                  No submissions match the current filter.
                 </TableCell>
               </TableRow>
             ) : (
               filtered.map((project, index) => {
                 const rankNum = project.rank ?? index + 1;
-                const isTop1 = rankNum === 1;
-                const isTop2 = rankNum === 2;
-                const isTop3 = rankNum === 3;
+                const isLeader = rankNum === 1;
 
                 return (
                   <TableRow
                     key={project.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-secondary/30 transition-colors duration-150 border-slate-100 dark:border-border/60 group"
+                    className="border-b border-border/40 hover:bg-muted/15 transition-colors duration-100 group"
                   >
-                    {/* Rank: Distinct badges for podium positions */}
-                    <TableCell className="text-center">
-                      {isTop1 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#1E66F5] text-white font-mono font-extrabold text-xs shadow-xs">
-                          #1
-                        </span>
-                      ) : isTop2 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-mono font-bold text-xs">
-                          #2
-                        </span>
-                      ) : isTop3 ? (
-                        <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 font-mono font-bold text-xs border border-amber-500/20">
-                          #3
-                        </span>
+                    {/* Rank: Quiet tabular monospace number */}
+                    <TableCell className="text-center font-mono text-xs tabular-nums">
+                      {isLeader ? (
+                        <span className="font-bold text-[#1E66F5]">#01</span>
                       ) : (
-                        <span className="font-mono text-xs text-slate-500 dark:text-muted-foreground tabular-nums font-medium">
-                          #{rankNum}
+                        <span className="text-muted-foreground">
+                          #{rankNum < 10 ? `0${rankNum}` : rankNum}
                         </span>
                       )}
                     </TableCell>
 
-                    {/* Repository & Author */}
-                    <TableCell>
-                      <div className="py-1 space-y-1">
+                    {/* Repository & Author: Pure typography */}
+                    <TableCell className="py-3">
+                      <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/project/${project.id}`}
-                            className="font-bold text-sm text-slate-900 dark:text-foreground group-hover:text-[#1E66F5] transition-colors hover:underline"
+                            className="font-medium text-sm text-foreground hover:text-[#1E66F5] transition-colors"
                           >
                             {project.name}
                           </Link>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-secondary text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                            <GitBranch className="w-3 h-3 text-slate-400" />
+                          <span className="text-xs text-muted-foreground font-mono">
                             @{project.author}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 max-w-[380px] leading-relaxed">
+                        <p className="text-xs text-muted-foreground line-clamp-1 max-w-[340px]">
                           {project.description}
                         </p>
                       </div>
                     </TableCell>
 
-                    {/* Rubric Breakdown: 6-part scores */}
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                          {project.rubrics.map((r, i) => (
-                            <span
-                              key={r.id}
-                              title={`${r.name}: ${r.awardedPoints}/${r.maxPoints} pts`}
-                              className={`px-1 py-0.5 rounded text-[11px] ${
-                                r.awardedPoints === 10
-                                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 font-bold'
-                                  : r.awardedPoints >= 7
-                                  ? 'bg-slate-100 dark:bg-card text-slate-800 dark:text-slate-200 font-medium'
-                                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
-                              }`}
-                            >
-                              {r.awardedPoints}
-                              {i < project.rubrics.length - 1 && (
-                                <span className="text-slate-300 dark:text-slate-600 ml-1">·</span>
-                              )}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="text-[10px] text-slate-400 dark:text-muted-foreground font-mono">
-                          Auth · Routes · Logic · Structure · Starter · Front
-                        </div>
+                    {/* Rubric Breakdown: Clean mono points with separator */}
+                    <TableCell className="py-3">
+                      <div
+                        className="flex items-center gap-1 font-mono text-xs tabular-nums text-muted-foreground"
+                        title="Rubric scores: Auth · Routes · Logic · Structure · Starter · Frontend (10 pts each)"
+                      >
+                        {project.rubrics.map((r, i) => (
+                          <span
+                            key={r.id}
+                            title={`${r.name}: ${r.awardedPoints}/${r.maxPoints} pts`}
+                            className={r.awardedPoints === 10 ? 'font-bold text-foreground' : ''}
+                          >
+                            {r.awardedPoints}
+                            {i < project.rubrics.length - 1 && (
+                              <span className="text-border ml-1">/</span>
+                            )}
+                          </span>
+                        ))}
                       </div>
                     </TableCell>
 
-                    {/* AST Verification Badge */}
-                    <TableCell>
+                    {/* AST Verification: Clean dot + text */}
+                    <TableCell className="py-3">
                       {project.status === 'verified' ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40 shadow-2xs">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-foreground tabular-nums">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           {project.verificationRate}% VFS
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40 shadow-2xs">
-                          <AlertTriangle className="w-3 h-3 text-amber-500" />
+                        <span className="inline-flex items-center gap-1.5 text-xs font-mono text-amber-600 dark:text-amber-400">
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                           Flagged
                         </span>
                       )}
                     </TableCell>
 
-                    {/* Total Score with mini progress gauge */}
-                    <TableCell className="text-right pr-4 font-mono tabular-nums">
-                      <div className="space-y-1">
-                        <div className="text-base font-extrabold text-slate-900 dark:text-foreground">
-                          {project.totalScore}{' '}
-                          <span className="text-xs font-normal text-slate-500 dark:text-muted-foreground font-sans">
-                            / 60
-                          </span>
-                        </div>
-                        <div className="w-16 h-1.5 rounded-full bg-slate-100 dark:bg-card ml-auto overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              project.totalScore >= 50
-                                ? 'bg-[#1E66F5]'
-                                : project.totalScore >= 35
-                                ? 'bg-sky-500'
-                                : 'bg-amber-500'
-                            }`}
-                            style={{
-                              width: `${Math.min(100, Math.round((project.totalScore / 60) * 100))}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
+                    {/* Total Score: Clean tabular figure */}
+                    <TableCell className="text-right pr-3 py-3 font-mono tabular-nums">
+                      <span className="text-sm font-semibold text-foreground">
+                        {project.totalScore}
+                      </span>
+                      <span className="text-xs text-muted-foreground font-sans"> / 60</span>
                     </TableCell>
 
-                    {/* Action: Scorecard Button */}
-                    <TableCell className="text-right pr-6">
-                      <Link href={`/project/${project.id}`}>
-                        <button
-                          type="button"
-                          className="inline-flex items-center gap-1 h-8 px-3 rounded-full text-xs font-semibold border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card hover:border-[#1E66F5] hover:text-[#1E66F5] dark:hover:border-[#1E66F5] dark:hover:text-[#1E66F5] text-slate-800 dark:text-slate-200 shadow-2xs transition-all cursor-pointer group-hover:shadow-xs"
-                        >
-                          <span>Scorecard</span>
-                          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                        </button>
+                    {/* Action: Quiet text link */}
+                    <TableCell className="text-right pr-4 py-3">
+                      <Link
+                        href={`/project/${project.id}`}
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors"
+                      >
+                        Scorecard
+                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                       </Link>
                     </TableCell>
                   </TableRow>
