@@ -41,25 +41,27 @@ function loadFromDisk(): ProjectEvaluation[] {
 function writeToDisk(data: ProjectEvaluation[]): void {
   try {
     ensureDataDirectory();
-    const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf-8');
-    fs.renameSync(tempFile, DB_FILE);
+    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
   } catch (err) {
     console.error('[DB] Failed to write evaluations to disk:', err);
   }
 }
 
 function getStore(): ProjectEvaluation[] {
-  if (!globalForEvaluations.__isLoaded || !globalForEvaluations.__evaluationsStore) {
+  if (process.env.NODE_ENV !== 'production' || !globalForEvaluations.__isLoaded || !globalForEvaluations.__evaluationsStore) {
     globalForEvaluations.__evaluationsStore = loadFromDisk();
     globalForEvaluations.__isLoaded = true;
   }
   return globalForEvaluations.__evaluationsStore;
 }
 
-export async function getAllEvaluations(): Promise<ProjectEvaluation[]> {
+export async function getAllEvaluations(hackathonId?: string): Promise<ProjectEvaluation[]> {
   const store = getStore();
-  return [...store].sort((a, b) => b.totalScore - a.totalScore);
+  let list = [...store];
+  if (hackathonId) {
+    list = list.filter((e) => (e.hackathonId || 'kiroween-grand-final') === hackathonId);
+  }
+  return list.sort((a, b) => b.totalScore - a.totalScore);
 }
 
 export async function getEvaluationById(id: string): Promise<ProjectEvaluation | undefined> {
@@ -69,6 +71,10 @@ export async function getEvaluationById(id: string): Promise<ProjectEvaluation |
 
 export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<ProjectEvaluation> {
   const store = getStore();
+  if (!evaluation.hackathonId) {
+    evaluation.hackathonId = 'kiroween-grand-final';
+  }
+
   const existingIdx = store.findIndex(
     (e) => e.id.toLowerCase() === evaluation.id.toLowerCase()
   );
@@ -79,11 +85,15 @@ export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<Pro
     store.push(evaluation);
   }
 
-  // Recalculate ranks dynamically
-  store.sort((a, b) => b.totalScore - a.totalScore);
-  store.forEach((p, idx) => {
-    p.rank = idx + 1;
-  });
+  // Recalculate ranks per hackathon
+  const hackathonIds = Array.from(new Set(store.map((e) => e.hackathonId || 'kiroween-grand-final')));
+  for (const hId of hackathonIds) {
+    const subset = store.filter((e) => (e.hackathonId || 'kiroween-grand-final') === hId);
+    subset.sort((a, b) => b.totalScore - a.totalScore);
+    subset.forEach((p, idx) => {
+      p.rank = idx + 1;
+    });
+  }
 
   writeToDisk(store);
   return evaluation;

@@ -36,5 +36,6 @@ export interface ProjectEvaluation {
   rubrics: RubricCriterion[];
   toolCalls: ToolCallLog[];
   executiveSummary: string;
+  hackathonId?: string;
 }
 

@@ -25,6 +25,7 @@ export interface QueueItem {
   queuedAt: string;
   startedAt?: string;
   completedAt?: string;
+  hackathonId?: string;
 }
 
 const DATA_DIR = path.join(process.cwd(), '.data');
@@ -97,7 +98,7 @@ class BatchQueueManager {
     return this.queue.find((q) => q.id === id);
   }
 
-  public enqueueUrls(urls: string[], githubToken?: string): QueueItem[] {
+  public enqueueUrls(urls: string[], githubToken?: string, hackathonId?: string): QueueItem[] {
     if (githubToken) {
       this.githubToken = githubToken;
     }
@@ -128,6 +129,7 @@ class BatchQueueManager {
         progress: 0,
         currentStep: 'Queued for evaluation',
         queuedAt: new Date().toISOString(),
+        hackathonId: hackathonId || 'kiroween-grand-final',
       };
 
       this.queue.push(item);
@@ -194,7 +196,8 @@ class BatchQueueManager {
         repoUrl: nextItem.repoUrl,
       });
 
-      // Persist real evaluation to DB
+      // Persist real evaluation to DB with hackathon affiliation
+      result.evaluation.hackathonId = nextItem.hackathonId || 'kiroween-grand-final';
       await saveEvaluation(result.evaluation);
 
       nextItem.status = 'completed';
