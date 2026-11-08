@@ -34,7 +34,7 @@ export default async function LandingPage() {
         Clean, vector-sharp round dots framing the max-w-7xl column from hero to footer
         ========================================================================
       */}
-      <div className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-8">
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8">
         {/* Left Vertical Configurable SVG Dotted Guide */}
         <DottedGuide
           orientation="vertical"

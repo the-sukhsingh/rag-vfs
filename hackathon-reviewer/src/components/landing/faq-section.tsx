@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   ChevronDown,
   Layers,
@@ -87,14 +88,20 @@ export function FaqSection() {
   return (
     <section className="py-12 space-y-8 max-w-3xl mx-auto">
       {/* Centered, Compact Header */}
-      <div className="space-y-2 text-center">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+        className="space-y-2 text-center"
+      >
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
           Frequently asked questions
         </h2>
         <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-lg mx-auto">
           Everything you need to know about deterministic AST judging, in-memory isolation, and submission SLAs.
         </p>
-      </div>
+      </motion.div>
 
       {/* Compact Interactive Accordion Stack */}
       <div className="space-y-3">
@@ -103,9 +110,13 @@ export function FaqSection() {
           const isOpen = openIndex === idx;
 
           return (
-            <div
+            <motion.div
               key={item.num}
-              className={`rounded-2xl sm:rounded-[22px] border bg-white dark:bg-card transition-all duration-200 overflow-hidden shadow-xs ${
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-20px" }}
+              transition={{ duration: 0.35, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
+              className={`rounded-2xl sm:rounded-[22px] border bg-white dark:bg-card transition-colors duration-200 overflow-hidden shadow-xs ${
                 isOpen
                   ? "border-[#1E66F5]/40 dark:border-[#1E66F5]/40 ring-1 ring-[#1E66F5]/20 dark:ring-[#1E66F5]/20"
                   : "border-slate-200/90 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20"
@@ -119,7 +130,7 @@ export function FaqSection() {
               >
                 <div className="flex items-center gap-3.5 min-w-0">
                   <span
-                    className={`inline-flex items-center justify-center px-2 py-0.5 rounded-md font-mono text-[11px] font-bold shrink-0 transition-colors ${
+                    className={`inline-flex items-center justify-center px-2 py-0.5 rounded-md font-mono text-[11px] font-bold shrink-0 transition-colors duration-200 ${
                       isOpen
                         ? "bg-[#1E66F5] text-white"
                         : "bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5] border border-blue-200/60 dark:border-blue-900/40"
@@ -128,7 +139,7 @@ export function FaqSection() {
                     {item.num}
                   </span>
                   <h3
-                    className={`font-bold text-sm sm:text-base leading-snug tracking-tight transition-colors ${
+                    className={`font-bold text-sm sm:text-base leading-snug tracking-tight transition-colors duration-200 ${
                       isOpen
                         ? "text-[#1E66F5]"
                         : "text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5]"
@@ -138,35 +149,61 @@ export function FaqSection() {
                   </h3>
                 </div>
 
-                <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                <motion.div
+                  animate={{ rotate: isOpen ? 180 : 0 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-colors duration-200 ${
                     isOpen
-                      ? "bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5] rotate-180"
+                      ? "bg-blue-50 dark:bg-blue-950/60 text-[#1E66F5]"
                       : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-200"
                   }`}
                 >
-                  <ChevronDown className="w-4 h-4 transition-transform duration-200" />
-                </div>
+                  <ChevronDown className="w-4 h-4" />
+                </motion.div>
               </button>
 
-              {isOpen && (
-                <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-0 space-y-4 animate-in fade-in-50 duration-200">
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pl-9">
-                    {item.answer}
-                  </p>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div
+                    key={`content-${item.num}`}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{
+                      height: "auto",
+                      opacity: 1,
+                      transition: {
+                        height: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
+                        opacity: { duration: 0.24, delay: 0.06 },
+                      },
+                    }}
+                    exit={{
+                      height: 0,
+                      opacity: 0,
+                      transition: {
+                        height: { duration: 0.25, ease: [0.16, 1, 0.3, 1] },
+                        opacity: { duration: 0.16 },
+                      },
+                    }}
+                    className="overflow-hidden"
+                  >
+                    <div className="px-5 sm:px-6 pb-5 sm:pb-6 pt-0 space-y-4">
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed pl-9">
+                        {item.answer}
+                      </p>
 
-                  <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-9">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon className="w-3.5 h-3.5 text-[#1E66F5] shrink-0" />
-                      <span>{item.badge}</span>
-                    </span>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500">
-                      {item.tag}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+                      <div className="pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-500 dark:text-slate-400 pl-9">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Icon className="w-3.5 h-3.5 text-[#1E66F5] shrink-0" />
+                          <span>{item.badge}</span>
+                        </span>
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                          {item.tag}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
           );
         })}
       </div>

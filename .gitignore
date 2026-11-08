@@ -42,3 +42,8 @@ Thumbs.db
 *.data
 
 .agents/
+
+# Subproject package locks (root package-lock.json is tracked)
+hackathon-reviewer/package-lock.json
+embeddable-chatbot/package-lock.json
+rag-vfs-core/package-lock.json
