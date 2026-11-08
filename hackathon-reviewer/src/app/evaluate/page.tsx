@@ -251,7 +251,7 @@ export default function BatchIngestPage() {
                 onClick={handleStartBatch}
                 disabled={isSubmitting}
                 size="sm"
-                className="h-8 px-4 text-xs font-normal gap-1.5 shadow-none rounded-md"
+                className="h-8 px-4 text-xs font-normal gap-1.5 rounded-md"
               >
                 {isSubmitting ? (
                   <>

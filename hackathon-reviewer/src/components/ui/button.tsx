@@ -9,9 +9,9 @@ const buttonVariants = cva(
       variant: {
         // Resend Primary: In light mode solid black with white text; in dark mode solid white with black text
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-none",
+          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]",
         primary:
-          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-none",
+          "bg-primary text-primary-foreground hover:bg-primary/90 border border-transparent shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]",
         // Resend Outline: Hairline border with transparent background
         outline:
           "border border-border bg-transparent text-foreground hover:bg-secondary shadow-none",
