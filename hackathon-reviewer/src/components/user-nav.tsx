@@ -31,11 +31,13 @@ export function UserNav() {
 
   if (!user) {
     return (
-      <Link href="/login">
-        <Button variant="outline" size="sm" className="h-8 px-3 text-xs gap-1.5 border-border">
-          <LogIn className="w-3.5 h-3.5" />
-          Sign in
-        </Button>
+      <Link href="/login" title="Sign in">
+        <button
+          className="w-8 h-8 rounded-full border border-slate-200/90 dark:border-border/80 bg-white/60 dark:bg-card/60 hover:bg-slate-100 dark:hover:bg-accent flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
+          aria-label="Sign in"
+        >
+          <User className="w-4 h-4" />
+        </button>
       </Link>
     );
   }
@@ -72,20 +74,12 @@ export function UserNav() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="flex items-center gap-2 p-1 rounded-md hover:bg-secondary transition-colors focus:outline-none"
+          className="relative w-8 h-8 rounded-full bg-slate-100 dark:bg-card border border-slate-200/90 dark:border-border/80 flex items-center justify-center font-mono text-[11px] font-semibold text-foreground hover:bg-slate-200/70 dark:hover:bg-accent hover:border-slate-300 dark:hover:border-border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
           title={`${user.name} (${user.title})`}
+          aria-label={`User profile for ${user.name}`}
         >
-          <div className="w-7 h-7 rounded-md bg-secondary border border-border flex items-center justify-center font-mono text-[11px] font-medium text-foreground">
-            {initials}
-          </div>
-          <div className="hidden lg:flex flex-col text-left">
-            <span className="text-xs font-medium text-foreground leading-tight truncate max-w-[110px]">
-              {user.name}
-            </span>
-            <span className="text-[10px] text-muted-foreground leading-none">
-              {getRoleBadge(user.role)}
-            </span>
-          </div>
+          {initials}
+          <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#4cc38a] ring-2 ring-white dark:ring-card" />
         </button>
       </DropdownMenuTrigger>
 

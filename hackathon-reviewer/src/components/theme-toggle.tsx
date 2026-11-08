@@ -37,7 +37,7 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-all"
+      className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-accent transition-all"
       title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       aria-label="Toggle theme"
     >
