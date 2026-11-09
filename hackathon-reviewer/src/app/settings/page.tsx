@@ -16,21 +16,10 @@ import {
   Zap,
 } from 'lucide-react';
 import { AppSettings, DEFAULT_SETTINGS } from '@/lib/settings-types';
+import AnimatedSwitcher, { SwitcherItem } from '@/components/custom/animated-switcher';
+import { motion, AnimatePresence } from 'motion/react';
 
 type TabKey = 'engine' | 'rubrics' | 'webhooks' | 'data';
-
-interface TabItem {
-  id: TabKey;
-  label: string;
-  icon: React.ElementType;
-}
-
-const TABS: TabItem[] = [
-  { id: 'engine', label: 'Engine & GitHub', icon: Key },
-  { id: 'rubrics', label: 'Rubric Weights', icon: Sliders },
-  { id: 'webhooks', label: 'Webhooks', icon: Webhook },
-  { id: 'data', label: 'Data & Reset', icon: Database },
-];
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('engine');
@@ -151,6 +140,13 @@ export default function SettingsPage() {
     alert('Database and queue have been reset.');
   };
 
+  const switcherItems: SwitcherItem<TabKey>[] = [
+    { value: 'engine', label: 'Engine & GitHub', icon: Key },
+    { value: 'rubrics', label: `Rubric Weights (${totalRubricPoints} pts)`, icon: Sliders },
+    { value: 'webhooks', label: 'Webhooks', icon: Webhook },
+    { value: 'data', label: 'Data & Reset', icon: Database },
+  ];
+
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto pt-32 pb-24 text-center text-xs font-mono text-muted-foreground">
@@ -160,18 +156,26 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
-      {/* Top Navigation & Save Action */}
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          href="/leaderboard"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-mono transition-colors"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>Leaderboard</span>
-        </Link>
+    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
+      {/* Header */}
+      <div className="space-y-1">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+          Settings
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 dark:text-muted-foreground">
+          Configure GitHub PAT, virtual file system parameters, rubric weighting, and export options.
+        </p>
+      </div>
 
-        <div className="flex items-center gap-2.5">
+      {/* Animated Switcher from Resumely + Save Changes Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <AnimatedSwitcher<TabKey>
+          items={switcherItems}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
+
+        <div className="flex items-center gap-2.5 shrink-0">
           {savedSuccess && (
             <span className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-mono">
               <Check className="size-3.5" />
@@ -189,45 +193,16 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
-          Settings
-        </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-muted-foreground">
-          Configure GitHub PAT, virtual file system parameters, rubric weighting, and export options.
-        </p>
-      </div>
-
-      {/* Tactile Resumely-Style Tabs Strip */}
-      <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100/80 dark:bg-neutral-900/80 border border-slate-200/80 dark:border-neutral-800 w-fit">
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`h-8 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                isActive
-                  ? 'bg-white dark:bg-card text-slate-900 dark:text-foreground shadow-xs font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground'
-              }`}
-            >
-              <Icon className="size-3.5" />
-              <span>
-                {tab.id === 'rubrics'
-                  ? `${tab.label} (${totalRubricPoints} pts)`
-                  : tab.label}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab 1: Engine & GitHub */}
-      {activeTab === 'engine' && (
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.15, ease: 'easeOut' }}
+        >
+          {/* Tab 1: Engine & GitHub */}
+          {activeTab === 'engine' && (
         <div className="space-y-4">
           {/* GitHub Access Token Card */}
           <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
@@ -495,6 +470,8 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 }
