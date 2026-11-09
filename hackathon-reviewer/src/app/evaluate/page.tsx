@@ -25,10 +25,6 @@ interface QueueItem {
   queuedAt: string;
 }
 
-const DEFAULT_SAMPLE_URLS = `https://github.com/preetjain2200/stellar-tickets
-https://github.com/c3-drizzle-sqlite/raw-sql-hybrid
-https://github.com/cinema-starter/c1-express-legacy`;
-
 export default function EvaluatePage() {
   const { activeHackathon } = useHackathon();
   const [urlsInput, setUrlsInput] = useState<string>('');
@@ -146,16 +142,6 @@ export default function EvaluatePage() {
 
           {/* Quick shortcuts */}
           <div className="flex items-center gap-2.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setUrlsInput(DEFAULT_SAMPLE_URLS)}
-              className="text-xs text-[#1E66F5] hover:underline cursor-pointer"
-            >
-              Load samples
-            </button>
-
-            <span className="text-border/70">·</span>
-
             <label className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors">
               <span>Import file</span>
               <input

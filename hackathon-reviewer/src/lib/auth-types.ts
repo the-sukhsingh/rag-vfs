@@ -39,11 +39,11 @@ export const DEMO_USERS: User[] = [
   },
   {
     id: 'usr_contender_03',
-    name: 'Preet Jain',
-    email: 'preetjain2200@github.com',
+    name: 'Jordan Lee',
+    email: 'jordan.lee@dev.io',
     role: 'contender',
-    title: 'Track Contender',
-    organization: 'Stellar Tickets Team',
+    title: 'Hackathon Contender',
+    organization: 'Independent Builder',
     createdAt: '2026-10-10T00:00:00Z',
   },
 ];

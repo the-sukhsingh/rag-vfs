@@ -7,7 +7,6 @@ import {
   Search,
   ArrowRight,
   UploadCloud,
-  Play,
   Loader2,
   X,
   ChevronDown,
@@ -80,8 +79,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   const [statusFilter, setStatusFilter] = useState<'all' | 'verified' | 'flagged'>('all');
   const [minScore, setMinScore] = useState<number>(0);
   const [sortBy, setSortBy] = useState<'rank-asc' | 'score-desc' | 'score-asc' | 'name-asc'>('rank-asc');
-  const [isStartingBenchmark, setIsStartingBenchmark] = useState(false);
-  const [feedbackMsg, setFeedbackMsg] = useState<string | null>(null);
 
   // Sync state with server props or hackathon switch
   useEffect(() => {
@@ -110,44 +107,6 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
     [evaluations]
   );
   const flaggedCount = evaluations.length - verifiedCount;
-
-  const handleRunBenchmark = async () => {
-    setIsStartingBenchmark(true);
-    setFeedbackMsg('Queueing…');
-    try {
-      const res = await fetch('/api/queue', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          urls: [
-            'https://github.com/preetjain2200/stellar-tickets',
-            'https://github.com/cinema-starter/c1-express-legacy',
-            'https://github.com/c3-drizzle-sqlite/raw-sql-hybrid',
-          ],
-          hackathonId: activeHackathon.id,
-        }),
-      });
-
-      if (res.ok) {
-        const evRes = await fetch(`/api/evaluations?hackathonId=${encodeURIComponent(activeHackathon.id)}`);
-        if (evRes.ok) {
-          const json = await evRes.json();
-          if (json.evaluations && json.evaluations.length > 0) {
-            setEvaluations(json.evaluations);
-          }
-        }
-        router.refresh();
-        setFeedbackMsg('Queued!');
-        setTimeout(() => setFeedbackMsg(null), 2500);
-      }
-    } catch (err) {
-      console.error(err);
-      setFeedbackMsg('Failed');
-      setTimeout(() => setFeedbackMsg(null), 2500);
-    } finally {
-      setIsStartingBenchmark(false);
-    }
-  };
 
   const handleResetFilters = () => {
     setSearch('');
@@ -228,37 +187,18 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               No repositories evaluated yet
             </h2>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Submit candidate repositories or evaluate the canonical benchmark track to generate verifiable AST scorecards.
+              Submit candidate repositories to generate verifiable AST scorecards.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={handleRunBenchmark}
-              disabled={isStartingBenchmark}
-              className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {isStartingBenchmark ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Queueing benchmark…</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Evaluate benchmark track</span>
-                </>
-              )}
-            </button>
-
             <Link href="/evaluate">
               <button
                 type="button"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/80 hover:bg-muted/40 text-xs font-medium text-foreground transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
               >
-                <UploadCloud className="w-3.5 h-3.5 text-muted-foreground" />
-                <span>Upload repositories</span>
+                <UploadCloud className="w-3.5 h-3.5" />
+                <span>Evaluate repositories</span>
               </button>
             </Link>
           </div>
@@ -559,22 +499,18 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* Benchmark Action Button */}
-          <ColoredButton
-            color="blue"
-            size="sm"
-            onClick={handleRunBenchmark}
-            disabled={isStartingBenchmark}
-            className="h-8 px-4 rounded-full font-semibold gap-1.5 shadow-2xs active:scale-[0.97]"
-            title="Evaluate benchmark repositories"
-          >
-            {isStartingBenchmark ? (
-              <Loader2 className="size-3 animate-spin" />
-            ) : (
-              <Play className="size-3 fill-current" />
-            )}
-            <span>{feedbackMsg || 'Benchmark'}</span>
-          </ColoredButton>
+          {/* New Evaluation Action Button */}
+          <Link href="/evaluate">
+            <ColoredButton
+              color="blue"
+              size="sm"
+              className="h-8 px-4 rounded-full font-semibold gap-1.5 shadow-2xs active:scale-[0.97]"
+              title="Evaluate repositories"
+            >
+              <UploadCloud className="size-3" />
+              <span>Evaluate</span>
+            </ColoredButton>
+          </Link>
         </div>
       </div>
 
