@@ -20,6 +20,20 @@ function mapRowToEvaluation(row: typeof schema.evaluations.$inferSelect): Projec
     }
   } catch {}
 
+  let thinkingTrace = undefined;
+  try {
+    if (row.thinkingTraceJson) {
+      thinkingTrace = JSON.parse(row.thinkingTraceJson);
+    }
+  } catch {}
+
+  let filesManifest = undefined;
+  try {
+    if (row.filesManifestJson) {
+      filesManifest = JSON.parse(row.filesManifestJson);
+    }
+  } catch {}
+
   return {
     id: row.id,
     name: row.name,
@@ -35,6 +49,8 @@ function mapRowToEvaluation(row: typeof schema.evaluations.$inferSelect): Projec
     toolCalls,
     executiveSummary: row.executiveSummary || '',
     hackathonId: row.hackathonId,
+    thinkingTrace,
+    filesManifest,
   };
 }
 
@@ -97,6 +113,8 @@ export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<Pro
       executiveSummary: evaluation.executiveSummary || '',
       rubricsJson: JSON.stringify(evaluation.rubrics || []),
       toolCallsJson: JSON.stringify(evaluation.toolCalls || []),
+      thinkingTraceJson: evaluation.thinkingTrace ? JSON.stringify(evaluation.thinkingTrace) : null,
+      filesManifestJson: evaluation.filesManifest ? JSON.stringify(evaluation.filesManifest) : null,
     })
     .onConflictDoUpdate({
       target: schema.evaluations.id,
@@ -114,6 +132,8 @@ export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<Pro
         executiveSummary: evaluation.executiveSummary || '',
         rubricsJson: JSON.stringify(evaluation.rubrics || []),
         toolCallsJson: JSON.stringify(evaluation.toolCalls || []),
+        thinkingTraceJson: evaluation.thinkingTrace ? JSON.stringify(evaluation.thinkingTrace) : null,
+        filesManifestJson: evaluation.filesManifest ? JSON.stringify(evaluation.filesManifest) : null,
       },
     });
 

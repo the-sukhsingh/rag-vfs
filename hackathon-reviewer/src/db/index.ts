@@ -119,6 +119,14 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     CREATE INDEX IF NOT EXISTS queue_status_idx ON queue_items (status);
   `);
 
+  // Migrate schema for new trace & manifest columns safely
+  try {
+    await client.execute('ALTER TABLE evaluations ADD COLUMN thinking_trace_json TEXT;');
+  } catch {}
+  try {
+    await client.execute('ALTER TABLE evaluations ADD COLUMN files_manifest_json TEXT;');
+  } catch {}
+
   // Initial Seed for Hackathons if table is empty
   const existingHackathons = await db.select().from(schema.hackathons).limit(1);
   if (existingHackathons.length === 0) {
