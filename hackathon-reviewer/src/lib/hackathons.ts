@@ -1,74 +1,48 @@
-import fs from 'fs';
-import path from 'path';
+import { eq, or } from 'drizzle-orm';
+import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { Hackathon, DEFAULT_HACKATHONS } from './hackathon-types';
 
 export type { Hackathon };
 export { DEFAULT_HACKATHONS };
 
-const DATA_DIR = path.join(process.cwd(), '.data');
-const HACKATHONS_FILE = path.join(DATA_DIR, 'hackathons.json');
-
-const globalForHackathons = globalThis as unknown as {
-  __hackathonsStore?: Hackathon[];
-  __isLoaded?: boolean;
-};
-
-function ensureDataDirectory() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
-
-function loadFromDisk(): Hackathon[] {
-  try {
-    ensureDataDirectory();
-    if (fs.existsSync(HACKATHONS_FILE)) {
-      const raw = fs.readFileSync(HACKATHONS_FILE, 'utf-8');
-      const data = JSON.parse(raw);
-      if (Array.isArray(data) && data.length > 0) {
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn('[Hackathons] Failed to read from disk:', err);
-  }
-  return [...DEFAULT_HACKATHONS];
-}
-
-function writeToDisk(data: Hackathon[]): void {
-  try {
-    ensureDataDirectory();
-    fs.writeFileSync(HACKATHONS_FILE, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[Hackathons] Failed to write to disk:', err);
-  }
-}
-
-function getStore(): Hackathon[] {
-  if (!globalForHackathons.__isLoaded || !globalForHackathons.__hackathonsStore) {
-    globalForHackathons.__hackathonsStore = loadFromDisk();
-    globalForHackathons.__isLoaded = true;
-  }
-  return globalForHackathons.__hackathonsStore;
+function mapRowToHackathon(row: typeof schema.hackathons.$inferSelect): Hackathon {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    status: row.status as 'active' | 'upcoming' | 'completed',
+    startDate: row.startDate,
+    totalPoints: row.totalPoints,
+  };
 }
 
 export async function getAllHackathons(): Promise<Hackathon[]> {
-  const store = getStore();
-  return [...store];
+  await ensureDatabaseInitialized();
+  const db = getDb();
+  const rows = await db.select().from(schema.hackathons);
+  return rows.map(mapRowToHackathon);
 }
 
 export async function getHackathonById(id: string): Promise<Hackathon | undefined> {
-  const store = getStore();
-  return store.find(
-    (h) => h.id.toLowerCase() === id.toLowerCase() || h.slug.toLowerCase() === id.toLowerCase()
-  );
+  await ensureDatabaseInitialized();
+  const db = getDb();
+  const [row] = await db
+    .select()
+    .from(schema.hackathons)
+    .where(or(eq(schema.hackathons.id, id.toLowerCase()), eq(schema.hackathons.slug, id.toLowerCase())))
+    .limit(1);
+
+  return row ? mapRowToHackathon(row) : undefined;
 }
 
 export async function createHackathon(params: {
   name: string;
   description?: string;
 }): Promise<Hackathon> {
-  const store = getStore();
+  await ensureDatabaseInitialized();
+  const db = getDb();
+
   const slug =
     params.name
       .toLowerCase()
@@ -86,7 +60,16 @@ export async function createHackathon(params: {
     totalPoints: 60,
   };
 
-  store.push(newHackathon);
-  writeToDisk(store);
+  await db.insert(schema.hackathons).values({
+    id: newHackathon.id,
+    slug: newHackathon.slug,
+    name: newHackathon.name,
+    description: newHackathon.description,
+    status: newHackathon.status,
+    startDate: newHackathon.startDate,
+    totalPoints: newHackathon.totalPoints,
+    createdAt: new Date().toISOString(),
+  });
+
   return newHackathon;
 }

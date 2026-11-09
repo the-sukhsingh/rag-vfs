@@ -1,11 +1,11 @@
 /**
  * Production Batch Evaluation Queue Engine
- * Handles queued evaluation of GitHub repositories with rate-limit concurrency (rate limit: 1)
- * State persisted to .data/queue.json
+ * Handles queued evaluation of GitHub repositories with rate-limit concurrency
+ * State persisted directly in SQLite 'queue_items' table via Drizzle ORM
  */
 
-import fs from 'fs';
-import path from 'path';
+import { eq, desc } from 'drizzle-orm';
+import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { parseGitHubUrl, fetchGitHubRepository } from './github';
 import { runGrandFinalEvaluation } from './grand-final-evaluator';
 import { VirtualFileSystem, VectorStore } from '@core/rag-vfs-engine';
@@ -28,77 +28,88 @@ export interface QueueItem {
   hackathonId?: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), '.data');
-const QUEUE_FILE = path.join(DATA_DIR, 'queue.json');
-
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
-
-function loadQueueFromDisk(): QueueItem[] {
-  try {
-    ensureDataDir();
-    if (fs.existsSync(QUEUE_FILE)) {
-      const raw = fs.readFileSync(QUEUE_FILE, 'utf-8');
-      const data = JSON.parse(raw);
-      if (Array.isArray(data)) {
-        return data;
-      }
-    }
-  } catch (err) {
-    console.warn('[Queue] Failed to read queue from disk:', err);
-  }
-  return [];
-}
-
-function writeQueueToDisk(queue: QueueItem[]): void {
-  try {
-    ensureDataDir();
-    const tempFile = `${QUEUE_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(queue, null, 2), 'utf-8');
-    fs.renameSync(tempFile, QUEUE_FILE);
-  } catch (err) {
-    console.error('[Queue] Failed to write queue to disk:', err);
-  }
+function mapRowToQueueItem(row: typeof schema.queueItems.$inferSelect): QueueItem {
+  return {
+    id: row.id,
+    repoUrl: row.repoUrl,
+    owner: row.owner,
+    repo: row.repo,
+    status: row.status as QueueItem['status'],
+    progress: row.progress,
+    currentStep: row.currentStep,
+    evaluationId: row.evaluationId || undefined,
+    error: row.error || undefined,
+    queuedAt: row.queuedAt,
+    startedAt: row.startedAt || undefined,
+    completedAt: row.completedAt || undefined,
+    hackathonId: row.hackathonId,
+  };
 }
 
 class BatchQueueManager {
-  private queue: QueueItem[] = [];
   private isProcessing: boolean = false;
   private githubToken?: string;
+  private isInitialized: boolean = false;
 
-  constructor() {
-    this.queue = loadQueueFromDisk();
-    // Resume any pending tasks
-    if (this.queue.some((q) => q.status === 'pending' || q.status === 'fetching' || q.status === 'evaluating')) {
-      // Reset interrupted active tasks to pending on restart
-      this.queue.forEach((q) => {
-        if (q.status === 'fetching' || q.status === 'evaluating') {
-          q.status = 'pending';
-          q.progress = 0;
-          q.currentStep = 'Resumed pending evaluation';
-        }
-      });
-      writeQueueToDisk(this.queue);
-      setTimeout(() => this.processNext(), 1000);
-    }
+  private async ensureInit() {
+    if (this.isInitialized) return;
+    await ensureDatabaseInitialized();
+    const db = getDb();
+
+    // Reset interrupted active tasks to pending on restart
+    await db
+      .update(schema.queueItems)
+      .set({
+        status: 'pending',
+        progress: 0,
+        currentStep: 'Resumed pending evaluation',
+      })
+      .where(eq(schema.queueItems.status, 'fetching'));
+
+    await db
+      .update(schema.queueItems)
+      .set({
+        status: 'pending',
+        progress: 0,
+        currentStep: 'Resumed pending evaluation',
+      })
+      .where(eq(schema.queueItems.status, 'evaluating'));
+
+    this.isInitialized = true;
+    setTimeout(() => this.processNext(), 1000);
   }
 
   public setGitHubToken(token?: string) {
     this.githubToken = token;
   }
 
-  public getQueue(): QueueItem[] {
-    return [...this.queue];
+  public async getQueue(): Promise<QueueItem[]> {
+    await this.ensureInit();
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(schema.queueItems)
+      .orderBy(desc(schema.queueItems.queuedAt));
+
+    return rows.map(mapRowToQueueItem);
   }
 
-  public getQueueItem(id: string): QueueItem | undefined {
-    return this.queue.find((q) => q.id === id);
+  public async getQueueItem(id: string): Promise<QueueItem | undefined> {
+    await this.ensureInit();
+    const db = getDb();
+    const [row] = await db
+      .select()
+      .from(schema.queueItems)
+      .where(eq(schema.queueItems.id, id))
+      .limit(1);
+
+    return row ? mapRowToQueueItem(row) : undefined;
   }
 
-  public enqueueUrls(urls: string[], githubToken?: string, hackathonId?: string): QueueItem[] {
+  public async enqueueUrls(urls: string[], githubToken?: string, hackathonId?: string): Promise<QueueItem[]> {
+    await this.ensureInit();
+    const db = getDb();
+
     if (githubToken) {
       this.githubToken = githubToken;
     }
@@ -112,11 +123,13 @@ class BatchQueueManager {
       const parsed = parseGitHubUrl(clean);
       if (!parsed) continue;
 
-      const existing = this.queue.find(
-        (q) => q.owner.toLowerCase() === parsed.owner.toLowerCase() && q.repo.toLowerCase() === parsed.repo.toLowerCase()
-      );
+      const existing = await db
+        .select()
+        .from(schema.queueItems)
+        .where(eq(schema.queueItems.repoUrl, parsed.fullUrl))
+        .limit(1);
 
-      if (existing && existing.status !== 'failed') {
+      if (existing.length > 0 && existing[0].status !== 'failed') {
         continue;
       }
 
@@ -132,31 +145,54 @@ class BatchQueueManager {
         hackathonId: hackathonId || 'kiroween-grand-final',
       };
 
-      this.queue.push(item);
+      await db.insert(schema.queueItems).values({
+        id: item.id,
+        repoUrl: item.repoUrl,
+        owner: item.owner,
+        repo: item.repo,
+        hackathonId: item.hackathonId || 'kiroween-grand-final',
+        status: item.status,
+        progress: item.progress,
+        currentStep: item.currentStep,
+        queuedAt: item.queuedAt,
+      });
+
       added.push(item);
     }
 
-    writeQueueToDisk(this.queue);
     this.processNext();
     return added;
   }
 
   private async processNext() {
     if (this.isProcessing) return;
+    await this.ensureInit();
+    const db = getDb();
 
-    const nextItem = this.queue.find((q) => q.status === 'pending');
-    if (!nextItem) return;
+    const [nextRow] = await db
+      .select()
+      .from(schema.queueItems)
+      .where(eq(schema.queueItems.status, 'pending'))
+      .limit(1);
 
+    if (!nextRow) return;
+
+    const nextItem = mapRowToQueueItem(nextRow);
     this.isProcessing = true;
-    nextItem.status = 'fetching';
-    nextItem.startedAt = new Date().toISOString();
-    nextItem.progress = 15;
-    nextItem.currentStep = 'Connecting to GitHub & fetching repository tree...';
-    writeQueueToDisk(this.queue);
-
-    const parsed = parseGitHubUrl(nextItem.repoUrl)!;
 
     try {
+      await db
+        .update(schema.queueItems)
+        .set({
+          status: 'fetching',
+          startedAt: new Date().toISOString(),
+          progress: 15,
+          currentStep: 'Connecting to GitHub & fetching repository tree...',
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
+
+      const parsed = parseGitHubUrl(nextItem.repoUrl)!;
+
       // Fetch repository files from GitHub
       const fetched = await fetchGitHubRepository(parsed, {
         githubToken: this.githubToken,
@@ -170,25 +206,37 @@ class BatchQueueManager {
         throw new Error('Repository is empty or no readable code files could be retrieved.');
       }
 
-      nextItem.status = 'evaluating';
-      nextItem.progress = 40;
-      nextItem.currentStep = `Mounted ${fileCount} files into in-memory VFS...`;
-      writeQueueToDisk(this.queue);
+      await db
+        .update(schema.queueItems)
+        .set({
+          status: 'evaluating',
+          progress: 40,
+          currentStep: `Mounted ${fileCount} files into in-memory VFS...`,
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
 
       // Mount into isolated in-memory VFS
       const vfs = new VirtualFileSystem();
       vfs.mount('/', files);
 
-      nextItem.progress = 65;
-      nextItem.currentStep = 'Indexing code blocks into VectorStore for macro routing...';
-      writeQueueToDisk(this.queue);
+      await db
+        .update(schema.queueItems)
+        .set({
+          progress: 65,
+          currentStep: 'Indexing code blocks into VectorStore for macro routing...',
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
 
       const vectorStore = new VectorStore();
       await vectorStore.indexVFS(vfs);
 
-      nextItem.progress = 85;
-      nextItem.currentStep = 'Running Grand-Final rubric checks (Auth, Routes, Logic, Starter Extension, Frontend)...';
-      writeQueueToDisk(this.queue);
+      await db
+        .update(schema.queueItems)
+        .set({
+          progress: 85,
+          currentStep: 'Running deterministic rubric verification across AST & VFS...',
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
 
       const result = await runGrandFinalEvaluation(vfs, vectorStore, {
         owner: parsed.owner,
@@ -196,31 +244,40 @@ class BatchQueueManager {
         repoUrl: nextItem.repoUrl,
       });
 
-      // Persist real evaluation to DB with hackathon affiliation
+      // Persist real evaluation to SQLite database with hackathon affiliation
       result.evaluation.hackathonId = nextItem.hackathonId || 'kiroween-grand-final';
       await saveEvaluation(result.evaluation);
 
-      nextItem.status = 'completed';
-      nextItem.progress = 100;
-      nextItem.currentStep = `Completed. Score: ${result.evaluation.totalScore}/60 (${result.evaluation.verificationRate}% Verified)`;
-      nextItem.evaluationId = result.evaluation.id;
-      nextItem.completedAt = new Date().toISOString();
-      writeQueueToDisk(this.queue);
+      await db
+        .update(schema.queueItems)
+        .set({
+          status: 'completed',
+          progress: 100,
+          currentStep: `Completed. Score: ${result.evaluation.totalScore}/60 (${result.evaluation.verificationRate}% Verified)`,
+          evaluationId: result.evaluation.id,
+          completedAt: new Date().toISOString(),
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
     } catch (err: any) {
-      nextItem.status = 'failed';
-      nextItem.error = err.message || 'Unknown evaluation failure';
-      nextItem.currentStep = `Failed: ${err.message}`;
-      writeQueueToDisk(this.queue);
+      await db
+        .update(schema.queueItems)
+        .set({
+          status: 'failed',
+          error: err.message || 'Unknown evaluation failure',
+          currentStep: `Failed: ${err.message}`,
+        })
+        .where(eq(schema.queueItems.id, nextItem.id));
     } finally {
       this.isProcessing = false;
-      // Continue next in queue (rate limit: 1 at a time)
+      // Continue next in queue
       setTimeout(() => this.processNext(), 200);
     }
   }
 
-  public clearQueue() {
-    this.queue = [];
-    writeQueueToDisk([]);
+  public async clearQueue(): Promise<void> {
+    await this.ensureInit();
+    const db = getDb();
+    await db.delete(schema.queueItems);
   }
 }
 

@@ -1,120 +1,153 @@
 /**
- * Production Persistent Database for Hackathon Reviewer
- * Stores verified evaluations persistently on disk in .data/evaluations.json
+ * Real SQLite Database Engine via Drizzle ORM
+ * High-performance, ACID-compliant persistence for verified hackathon evaluations
  */
 
-import fs from 'fs';
-import path from 'path';
+import { eq, desc } from 'drizzle-orm';
+import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { ProjectEvaluation } from './types';
 
-const DATA_DIR = path.join(process.cwd(), '.data');
-const DB_FILE = path.join(DATA_DIR, 'evaluations.json');
-
-// Global in-memory cache to guarantee fast access and singleton consistency across Next.js API routes
-const globalForEvaluations = globalThis as unknown as {
-  __evaluationsStore?: ProjectEvaluation[];
-  __isLoaded?: boolean;
-};
-
-function ensureDataDirectory() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
-
-function loadFromDisk(): ProjectEvaluation[] {
+function mapRowToEvaluation(row: typeof schema.evaluations.$inferSelect): ProjectEvaluation {
+  let rubrics = [];
   try {
-    ensureDataDirectory();
-    if (fs.existsSync(DB_FILE)) {
-      const raw = fs.readFileSync(DB_FILE, 'utf-8');
-      const data = JSON.parse(raw);
-      if (Array.isArray(data)) {
-        return data;
-      }
+    rubrics = JSON.parse(row.rubricsJson);
+  } catch {}
+
+  let toolCalls = [];
+  try {
+    if (row.toolCallsJson) {
+      toolCalls = JSON.parse(row.toolCallsJson);
     }
-  } catch (err) {
-    console.warn('[DB] Failed to load evaluations from disk:', err);
-  }
-  return [];
-}
+  } catch {}
 
-function writeToDisk(data: ProjectEvaluation[]): void {
-  try {
-    ensureDataDirectory();
-    fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[DB] Failed to write evaluations to disk:', err);
-  }
-}
-
-function getStore(): ProjectEvaluation[] {
-  if (process.env.NODE_ENV !== 'production' || !globalForEvaluations.__isLoaded || !globalForEvaluations.__evaluationsStore) {
-    globalForEvaluations.__evaluationsStore = loadFromDisk();
-    globalForEvaluations.__isLoaded = true;
-  }
-  return globalForEvaluations.__evaluationsStore;
+  return {
+    id: row.id,
+    name: row.name,
+    repoUrl: row.repoUrl,
+    author: row.author,
+    description: row.description,
+    totalScore: row.totalScore,
+    verificationRate: row.verificationRate,
+    status: row.status as 'verified' | 'flagged' | 'evaluating',
+    rank: row.rank ?? undefined,
+    evaluatedAt: row.evaluatedAt,
+    rubrics,
+    toolCalls,
+    executiveSummary: row.executiveSummary || '',
+    hackathonId: row.hackathonId,
+  };
 }
 
 export async function getAllEvaluations(hackathonId?: string): Promise<ProjectEvaluation[]> {
-  const store = getStore();
-  let list = [...store];
+  await ensureDatabaseInitialized();
+  const db = getDb();
+
+  let rows;
   if (hackathonId) {
-    list = list.filter((e) => (e.hackathonId || 'kiroween-grand-final') === hackathonId);
+    rows = await db
+      .select()
+      .from(schema.evaluations)
+      .where(eq(schema.evaluations.hackathonId, hackathonId))
+      .orderBy(desc(schema.evaluations.totalScore));
+  } else {
+    rows = await db
+      .select()
+      .from(schema.evaluations)
+      .orderBy(desc(schema.evaluations.totalScore));
   }
-  return list.sort((a, b) => b.totalScore - a.totalScore);
+
+  return rows.map(mapRowToEvaluation);
 }
 
 export async function getEvaluationById(id: string): Promise<ProjectEvaluation | undefined> {
-  const store = getStore();
-  return store.find((e) => e.id.toLowerCase() === id.toLowerCase());
+  await ensureDatabaseInitialized();
+  const db = getDb();
+
+  const [row] = await db
+    .select()
+    .from(schema.evaluations)
+    .where(eq(schema.evaluations.id, id.toLowerCase()))
+    .limit(1);
+
+  return row ? mapRowToEvaluation(row) : undefined;
 }
 
 export async function saveEvaluation(evaluation: ProjectEvaluation): Promise<ProjectEvaluation> {
-  const store = getStore();
-  if (!evaluation.hackathonId) {
-    evaluation.hackathonId = 'kiroween-grand-final';
-  }
+  await ensureDatabaseInitialized();
+  const db = getDb();
 
-  const existingIdx = store.findIndex(
-    (e) => e.id.toLowerCase() === evaluation.id.toLowerCase()
-  );
+  const hId = evaluation.hackathonId || 'kiroween-grand-final';
+  evaluation.hackathonId = hId;
+  const evalId = evaluation.id.toLowerCase();
 
-  if (existingIdx >= 0) {
-    store[existingIdx] = evaluation;
-  } else {
-    store.push(evaluation);
-  }
-
-  // Recalculate ranks per hackathon
-  const hackathonIds = Array.from(new Set(store.map((e) => e.hackathonId || 'kiroween-grand-final')));
-  for (const hId of hackathonIds) {
-    const subset = store.filter((e) => (e.hackathonId || 'kiroween-grand-final') === hId);
-    subset.sort((a, b) => b.totalScore - a.totalScore);
-    subset.forEach((p, idx) => {
-      p.rank = idx + 1;
+  await db
+    .insert(schema.evaluations)
+    .values({
+      id: evalId,
+      hackathonId: hId,
+      name: evaluation.name,
+      repoUrl: evaluation.repoUrl,
+      author: evaluation.author,
+      description: evaluation.description,
+      totalScore: evaluation.totalScore,
+      verificationRate: evaluation.verificationRate,
+      status: evaluation.status,
+      rank: evaluation.rank,
+      evaluatedAt: evaluation.evaluatedAt || new Date().toISOString(),
+      executiveSummary: evaluation.executiveSummary || '',
+      rubricsJson: JSON.stringify(evaluation.rubrics || []),
+      toolCallsJson: JSON.stringify(evaluation.toolCalls || []),
+    })
+    .onConflictDoUpdate({
+      target: schema.evaluations.id,
+      set: {
+        hackathonId: hId,
+        name: evaluation.name,
+        repoUrl: evaluation.repoUrl,
+        author: evaluation.author,
+        description: evaluation.description,
+        totalScore: evaluation.totalScore,
+        verificationRate: evaluation.verificationRate,
+        status: evaluation.status,
+        rank: evaluation.rank,
+        evaluatedAt: evaluation.evaluatedAt || new Date().toISOString(),
+        executiveSummary: evaluation.executiveSummary || '',
+        rubricsJson: JSON.stringify(evaluation.rubrics || []),
+        toolCallsJson: JSON.stringify(evaluation.toolCalls || []),
+      },
     });
+
+  // Automatically recalculate and persist ranks in SQLite for this hackathon
+  const ordered = await db
+    .select({ id: schema.evaluations.id })
+    .from(schema.evaluations)
+    .where(eq(schema.evaluations.hackathonId, hId))
+    .orderBy(desc(schema.evaluations.totalScore));
+
+  for (let i = 0; i < ordered.length; i++) {
+    await db
+      .update(schema.evaluations)
+      .set({ rank: i + 1 })
+      .where(eq(schema.evaluations.id, ordered[i].id));
   }
 
-  writeToDisk(store);
-  return evaluation;
+  const updated = await getEvaluationById(evalId);
+  return updated || evaluation;
 }
 
 export async function deleteEvaluation(id: string): Promise<boolean> {
-  const store = getStore();
-  const idx = store.findIndex((e) => e.id.toLowerCase() === id.toLowerCase());
-  if (idx === -1) return false;
+  await ensureDatabaseInitialized();
+  const db = getDb();
 
-  store.splice(idx, 1);
-  store.sort((a, b) => b.totalScore - a.totalScore);
-  store.forEach((p, i) => {
-    p.rank = i + 1;
-  });
+  const res = await db
+    .delete(schema.evaluations)
+    .where(eq(schema.evaluations.id, id.toLowerCase()));
 
-  writeToDisk(store);
   return true;
 }
 
 export async function clearAllEvaluations(): Promise<void> {
-  globalForEvaluations.__evaluationsStore = [];
-  writeToDisk([]);
+  await ensureDatabaseInitialized();
+  const db = getDb();
+  await db.delete(schema.evaluations);
 }

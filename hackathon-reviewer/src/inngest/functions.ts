@@ -22,7 +22,7 @@ export const evaluateRepositoryFunction = inngest.createFunction(
   },
   async ({ event, step }: { event: any; step: any }) => {
     const { repoUrl, queueId, branch } = event.data || {};
-    const settings = getSettings();
+    const settings = await getSettings();
 
     // Step 1: Parse repository identifier
     const parsed = await step.run('parse-repo-url', async () => {

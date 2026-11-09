@@ -4,7 +4,7 @@ import { inngest } from '@/inngest/client';
 
 export async function GET() {
   try {
-    const queue = batchQueue.getQueue();
+    const queue = await batchQueue.getQueue();
     return NextResponse.json({
       success: true,
       queue,
@@ -31,8 +31,8 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Enqueue in local persistent queue engine
-    const queued = batchQueue.enqueueUrls(urls, githubToken, hackathonId);
+    // 1. Enqueue in SQLite queue table
+    const queued = await batchQueue.enqueueUrls(urls, githubToken, hackathonId);
 
     // 2. Dispatch durable background evaluation event to Inngest
     let inngestEventDispatched = false;
@@ -47,18 +47,17 @@ export async function POST(req: Request) {
       });
       inngestEventDispatched = true;
     } catch (inngestErr: any) {
-      // In local dev without inngest-cli daemon running on 8288,
-      // the built-in batchQueue seamlessly handles immediate local processing
       console.info('[Inngest] Local event bus note: inngest daemon not actively listening, falling back to built-in runner:', inngestErr.message);
     }
+
+    const allQueue = await batchQueue.getQueue();
 
     return NextResponse.json({
       success: true,
       enqueuedCount: queued.length,
       queued,
-      allQueue: batchQueue.getQueue(),
+      allQueue,
       inngestEventDispatched,
-      inngestFunctions: ['evaluate-repository', 'batch-evaluate-repositories', 'dispatch-evaluation-webhook'],
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
@@ -67,7 +66,7 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   try {
-    batchQueue.clearQueue();
+    await batchQueue.clearQueue();
     return NextResponse.json({ success: true, message: 'Batch queue cleared' });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

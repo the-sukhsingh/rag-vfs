@@ -7,7 +7,7 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const item = batchQueue.getQueueItem(id);
+    const item = await batchQueue.getQueueItem(id);
     if (!item) {
       return NextResponse.json({ success: false, error: 'Queue item not found' }, { status: 404 });
     }
@@ -16,4 +16,3 @@ export async function GET(
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

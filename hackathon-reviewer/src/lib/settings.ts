@@ -1,53 +1,61 @@
 /**
  * Engine and Application Settings Storage (Server-Side)
- * Persisted in .data/settings.json
+ * Backed by real SQLite database table 'settings' via Drizzle ORM
  */
 
-import fs from 'fs';
-import path from 'path';
+import { eq } from 'drizzle-orm';
+import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { AppSettings, DEFAULT_SETTINGS } from './settings-types';
 
 export * from './settings-types';
 
-const DATA_DIR = path.join(process.cwd(), '.data');
-const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
+export async function getSettings(): Promise<AppSettings> {
+  await ensureDatabaseInitialized();
+  const db = getDb();
 
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-}
-
-export function getSettings(): AppSettings {
   try {
-    ensureDataDir();
-    if (fs.existsSync(SETTINGS_FILE)) {
-      const raw = fs.readFileSync(SETTINGS_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
+    const [row] = await db
+      .select()
+      .from(schema.settingsTable)
+      .where(eq(schema.settingsTable.id, 'global'))
+      .limit(1);
+
+    if (row && row.settingsJson) {
+      const parsed = JSON.parse(row.settingsJson);
       return { ...DEFAULT_SETTINGS, ...parsed };
     }
   } catch (err) {
-    console.warn('[Settings] Failed to read settings from disk:', err);
+    console.warn('[Settings] Failed to read settings from database:', err);
   }
+
   return { ...DEFAULT_SETTINGS };
 }
 
-export function saveSettings(settings: Partial<AppSettings>): AppSettings {
-  ensureDataDir();
-  const current = getSettings();
+export async function saveSettings(settings: Partial<AppSettings>): Promise<AppSettings> {
+  await ensureDatabaseInitialized();
+  const db = getDb();
+  const current = await getSettings();
+
   const updated: AppSettings = {
     ...current,
     ...settings,
     updatedAt: new Date().toISOString(),
   };
 
-  try {
-    const tempFile = `${SETTINGS_FILE}.tmp.${Date.now()}`;
-    fs.writeFileSync(tempFile, JSON.stringify(updated, null, 2), 'utf-8');
-    fs.renameSync(tempFile, SETTINGS_FILE);
-  } catch (err) {
-    console.error('[Settings] Failed to write settings to disk:', err);
-  }
+  await db
+    .insert(schema.settingsTable)
+    .values({
+      id: 'global',
+      settingsJson: JSON.stringify(updated),
+      updatedAt: updated.updatedAt,
+    })
+    .onConflictDoUpdate({
+      target: schema.settingsTable.id,
+      set: {
+        settingsJson: JSON.stringify(updated),
+        updatedAt: updated.updatedAt,
+      },
+    });
 
   return updated;
 }

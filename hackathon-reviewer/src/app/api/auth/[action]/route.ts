@@ -19,7 +19,7 @@ export async function GET(
   if (action === 'me') {
     const sessionCookie = cookieStore.get(AUTH_COOKIE_NAME);
     const userId = sessionCookie?.value;
-    const user = userId ? findUserById(userId) : DEMO_USERS[0];
+    const user = userId ? await findUserById(userId) : DEMO_USERS[0];
     return NextResponse.json({
       success: true,
       user: user || DEMO_USERS[0],
@@ -28,9 +28,10 @@ export async function GET(
   }
 
   if (action === 'users') {
+    const usersList = await getAllUsers();
     return NextResponse.json({
       success: true,
-      users: getAllUsers(),
+      users: usersList,
       demoUsers: DEMO_USERS,
     });
   }
@@ -70,10 +71,10 @@ export async function POST(
         return NextResponse.json({ success: false, error: 'Email is required' }, { status: 400 });
       }
 
-      let user = findUserByEmail(email);
+      let user = await findUserByEmail(email);
       if (!user) {
         // Auto-provision user if new email
-        user = createUser({
+        user = await createUser({
           email,
           name: email.split('@')[0],
           role: 'contender',
@@ -102,7 +103,7 @@ export async function POST(
         );
       }
 
-      const user = createUser({
+      const user = await createUser({
         name,
         email,
         role: role || 'contender',
@@ -131,4 +132,3 @@ export async function POST(
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

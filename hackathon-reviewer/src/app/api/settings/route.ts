@@ -3,7 +3,7 @@ import { getSettings, saveSettings } from '@/lib/settings';
 
 export async function GET() {
   try {
-    const settings = getSettings();
+    const settings = await getSettings();
     // Mask sensitive token partially for display
     const masked = {
       ...settings,
@@ -21,10 +21,9 @@ export async function GET() {
 export async function PUT(req: Request) {
   try {
     const body = await req.json();
-    const updated = saveSettings(body);
+    const updated = await saveSettings(body);
     return NextResponse.json({ success: true, settings: updated });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-
