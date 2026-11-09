@@ -83,3 +83,4 @@ export const settingsTable = sqliteTable(
     updatedAt: text('updated_at').notNull(),
   }
 );
+

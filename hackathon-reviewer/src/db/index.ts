@@ -167,3 +167,4 @@ export async function ensureDatabaseInitialized(): Promise<void> {
 }
 
 export { schema };
+
