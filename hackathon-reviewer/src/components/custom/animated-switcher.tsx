@@ -1,11 +1,9 @@
 'use client';
 
-import React, { useLayoutEffect, useEffect, useRef, useState } from 'react';
+import React, { useId } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface SwitcherItem<T extends string = string> {
   value: T;
@@ -36,41 +34,10 @@ export default function AnimatedSwitcher<T extends string = string>({
   itemClassName,
   size = 'default',
   fullWidth = false,
+  layoutId,
 }: AnimatedSwitcherProps<T>) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<Map<string, HTMLElement>>(new Map());
-  const [pillStyle, setPillStyle] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>(null);
-
-  useIsomorphicLayoutEffect(() => {
-    const activeEl = itemRefs.current.get(value);
-    const containerEl = containerRef.current;
-    if (!activeEl || !containerEl) {
-      setPillStyle(null);
-      return;
-    }
-
-    const updatePill = () => {
-      const containerRect = containerEl.getBoundingClientRect();
-      const activeRect = activeEl.getBoundingClientRect();
-
-      setPillStyle({
-        left: activeRect.left - containerRect.left,
-        top: activeRect.top - containerRect.top,
-        width: activeRect.width,
-        height: activeRect.height,
-      });
-    };
-
-    updatePill();
-
-    window.addEventListener('resize', updatePill);
-    return () => window.removeEventListener('resize', updatePill);
-  }, [value]);
+  const generatedId = useId();
+  const activeLayoutId = layoutId || `switcher-pill-${generatedId.replace(/:/g, '')}`;
 
   const sizeClasses = {
     sm: 'px-2.5 py-1 text-[11px] gap-1',
@@ -86,42 +53,19 @@ export default function AnimatedSwitcher<T extends string = string>({
 
   return (
     <div
-      ref={containerRef}
       className={cn(
-        'inline-flex items-center p-0.5 bg-slate-100/80 dark:bg-neutral-900/80 rounded-full border border-slate-200/80 dark:border-neutral-800 backdrop-blur-md relative',
+        'inline-flex items-center p-1 bg-slate-100/90 dark:bg-neutral-900/90 rounded-full border border-slate-200/90 dark:border-neutral-800 backdrop-blur-md relative',
         fullWidth && 'w-full flex',
         className
       )}
       role="tablist"
     >
-      <AnimatePresence>
-        {pillStyle && (
-          <motion.span
-            className="absolute bg-white dark:bg-card rounded-full shadow-2xs pointer-events-none"
-            initial={{ opacity: 0 }}
-            animate={{
-              opacity: 1,
-              left: pillStyle.left,
-              top: pillStyle.top,
-              width: pillStyle.width,
-              height: pillStyle.height,
-            }}
-            exit={{ opacity: 0 }}
-            transition={{
-              type: 'spring',
-              stiffness: 450,
-              damping: 35,
-            }}
-          />
-        )}
-      </AnimatePresence>
-
       {items.map((item) => {
         const isActive = value === item.value;
         const Icon = item.icon;
 
         const sharedClassName = cn(
-          'flex items-center rounded-full font-medium transition-colors relative cursor-pointer select-none z-10',
+          'flex items-center rounded-full font-medium transition-colors relative cursor-pointer select-none',
           sizeClasses,
           fullWidth ? 'flex-1 justify-center' : 'justify-center',
           isActive
@@ -132,23 +76,30 @@ export default function AnimatedSwitcher<T extends string = string>({
         );
 
         const content = (
-          <span className="flex items-center justify-center gap-1.5 min-w-0">
-            {Icon && <Icon size={iconSizes} className="shrink-0" />}
-            <span className="truncate">{item.label}</span>
-            {item.badge}
-          </span>
+          <>
+            {isActive && (
+              <motion.span
+                layoutId={activeLayoutId}
+                className="absolute inset-0 bg-white dark:bg-card rounded-full shadow-sm border border-slate-200/80 dark:border-neutral-700/80 pointer-events-none"
+                transition={{
+                  type: 'spring',
+                  stiffness: 450,
+                  damping: 35,
+                }}
+              />
+            )}
+            <span className="relative z-10 flex items-center justify-center gap-1.5 min-w-0">
+              {Icon && <Icon size={iconSizes} className="shrink-0" />}
+              <span className="truncate">{item.label}</span>
+              {item.badge}
+            </span>
+          </>
         );
-
-        const setRef = (el: HTMLElement | null) => {
-          if (el) itemRefs.current.set(item.value, el);
-          else itemRefs.current.delete(item.value);
-        };
 
         if (item.href) {
           return (
             <Link
               key={item.value}
-              ref={setRef as React.Ref<HTMLAnchorElement>}
               href={item.href}
               prefetch={true}
               title={item.title}
@@ -164,7 +115,6 @@ export default function AnimatedSwitcher<T extends string = string>({
         return (
           <button
             key={item.value}
-            ref={setRef as React.Ref<HTMLButtonElement>}
             type="button"
             title={item.title}
             role="tab"
@@ -182,4 +132,3 @@ export default function AnimatedSwitcher<T extends string = string>({
 }
 
 export { AnimatedSwitcher };
-
