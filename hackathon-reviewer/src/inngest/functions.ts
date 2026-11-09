@@ -1,6 +1,8 @@
 import { inngest } from './client';
 import { getSettings } from '@/lib/settings';
-import { evaluateRepository, SAMPLE_REPOSITORIES } from '@/lib/reviewer-engine';
+import { fetchGitHubRepository, parseGitHubUrl } from '@/lib/github';
+import { runGrandFinalEvaluation } from '@/lib/grand-final-evaluator';
+import { VirtualFileSystem, VectorStore } from '@core/rag-vfs-engine';
 import { saveEvaluation } from '@/lib/db';
 import type { ProjectEvaluation } from '@/lib/types';
 
@@ -31,20 +33,33 @@ export const evaluateRepositoryFunction = inngest.createFunction(
       return { owner, repo, fullName: `${owner}/${repo}` };
     });
 
-    // Step 2: Mount into VFS and run deterministic AST evaluation
+    // Step 2: Fetch from GitHub, mount into VFS, and run deterministic evaluation
     const evaluationResult: ProjectEvaluation = await step.run(
       'mount-vfs-and-evaluate',
       async () => {
-        // Find matching sample or standard mock tree
-        const repoKey = parsed.repo.toLowerCase();
-        const sample = SAMPLE_REPOSITORIES[repoKey] || SAMPLE_REPOSITORIES['defi-safe-vault'];
+        const parsedUrl = parseGitHubUrl(repoUrl);
+        if (!parsedUrl) {
+          throw new Error(`Invalid GitHub repository URL: ${repoUrl}`);
+        }
 
-        return await evaluateRepository(repoKey, sample.files, {
-          name: sample.name || parsed.repo,
-          author: parsed.owner,
-          repoUrl: repoUrl || `https://github.com/${parsed.fullName}`,
-          description: sample.description || `Autonomous review for ${parsed.fullName}`,
+        const fetched = await fetchGitHubRepository(parsedUrl, {
+          githubToken: settings.githubToken,
+          maxFiles: 60,
         });
+
+        const vfs = new VirtualFileSystem();
+        vfs.mount('/', fetched.files);
+
+        const vectorStore = new VectorStore();
+        await vectorStore.indexVFS(vfs);
+
+        const result = await runGrandFinalEvaluation(vfs, vectorStore, {
+          owner: parsedUrl.owner,
+          repo: parsedUrl.repo,
+          repoUrl: parsedUrl.fullUrl,
+        });
+
+        return result.evaluation;
       }
     );
 
