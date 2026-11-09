@@ -75,8 +75,93 @@ export function createAgentToolHandlers(ctx: VFSToolContext) {
     },
 
     async vfs_stat(params: { path: string }) {
-      const result = ctx.vfs.stat(params.path);
-      return { success: true, ...result };
+      try {
+        const result = ctx.vfs.stat(params.path);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_head(params: { path: string; lines?: number }) {
+      try {
+        const result = ctx.vfs.head(params.path, params.lines || 10);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_tail(params: { path: string; lines?: number }) {
+      try {
+        const result = ctx.vfs.tail(params.path, params.lines || 10);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_wc(params: { path: string }) {
+      try {
+        const result = ctx.vfs.wc(params.path);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_find(params: { path?: string; name?: string; extension?: string; maxDepth?: number; type?: 'file' | 'dir' | 'all' }) {
+      try {
+        const result = ctx.vfs.find(params);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_tree(params: { path?: string; maxDepth?: number; showSize?: boolean }) {
+      try {
+        const result = ctx.vfs.tree(params.path || '/', params);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_file(params: { path: string }) {
+      try {
+        const result = ctx.vfs.file(params.path);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_diff(params: { fileA: string; fileB: string }) {
+      try {
+        const result = ctx.vfs.diff(params.fileA, params.fileB);
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_du(params: { path?: string }) {
+      try {
+        const result = ctx.vfs.du(params.path || '/');
+        return { success: true, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message };
+      }
+    },
+
+    async vfs_exec(params: { command: string }) {
+      try {
+        const result = ctx.vfs.exec(params.command);
+        return { success: result.exitCode === 0, ...result };
+      } catch (err: any) {
+        return { success: false, error: err.message, exitCode: 1 };
+      }
     },
 
     async rag_search(params: { query: string; topK?: number; pathPrefix?: string }) {
