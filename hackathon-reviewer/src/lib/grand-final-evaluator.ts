@@ -13,6 +13,7 @@ import {
 import { ProjectEvaluation, RubricCriterion, ToolCallLog } from './types';
 import { evaluateCodebaseWithGroq } from './groq';
 import { getSettings } from './settings';
+import { DEFAULT_RUBRIC_WEIGHTS, RubricWeightConfig } from './settings-types';
 
 export interface EvaluationResult {
   evaluation: ProjectEvaluation;
@@ -421,12 +422,13 @@ export async function runGrandFinalEvaluation(
         meta,
         codeContext,
         fileTree: fileNames,
+        rubricConfigs: settings?.rubricWeights,
       });
 
       logCall(
         'rag_search',
         { engine: 'groq', model: effectiveGroqModel, filesInspected: priorityFiles.length },
-        `Evaluated codebase with Groq AI (${effectiveGroqModel}).`
+        `Evaluated codebase with Groq AI (${effectiveGroqModel}) across ${settings?.rubricWeights?.length || 6} custom rubric tracks.`
       );
     } catch (groqErr: any) {
       logCall(
@@ -455,65 +457,73 @@ export async function runGrandFinalEvaluation(
     executiveSummary = groqResult.executiveSummary;
     totalScore = rubrics.reduce((acc, r) => acc + (r.awardedPoints || 0), 0);
   } else {
-    totalScore = authScore + routeScore + logicScore + structScore + hygieneScore + frontendScore;
-    executiveSummary = `Dynamic evaluation of ${projectName} (@${author}). Codebase analyzed across ${allFiles.length} files. Scored ${totalScore}/60 pts: Authentication (${authScore}/10), Route Protection (${routeScore}/10), Core Domain Logic (${logicScore}/10), Architectural Structure (${structScore}/10), Specification & Hygiene (${hygieneScore}/10), and Client Surface (${frontendScore}/10).`;
+    const configuredRubrics: RubricWeightConfig[] =
+      settings?.rubricWeights && settings.rubricWeights.length > 0
+        ? settings.rubricWeights
+        : DEFAULT_RUBRIC_WEIGHTS;
 
-    rubrics = [
-      {
-        id: 'auth',
-        name: 'Authentication Implementation',
-        maxPoints: 10,
-        awardedPoints: authScore,
-        description: 'Password complexity, token management, refresh rotation, anti-enumeration, and secure cookie hygiene.',
-        findings: authFindings,
-        citations: authCitations,
-      },
-      {
-        id: 'routes',
-        name: 'Protected Route Handling',
-        maxPoints: 10,
-        awardedPoints: routeScore,
-        description: 'Guarded endpoints with authentication middleware, bearer token validation, and public route separation.',
-        findings: routeFindings,
-        citations: routeCitations,
-      },
-      {
-        id: 'logic',
-        name: 'Core Domain & Business Logic',
-        maxPoints: 10,
-        awardedPoints: logicScore,
-        description: 'Atomic concurrency locks, transaction guarantees, duplicate prevention, and data model consistency.',
-        findings: logicFindings,
-        citations: logicCitations,
-      },
-      {
-        id: 'structure',
-        name: 'Code Structure & Modularity',
-        maxPoints: 10,
-        awardedPoints: structScore,
-        description: 'Multi-layer modular pattern, strict typing, centralized error handling, and clean JSON response envelopes.',
-        findings: structFindings,
-        citations: structCitations,
-      },
-      {
-        id: 'starter',
-        name: 'Specification & Repository Hygiene',
-        maxPoints: 10,
-        awardedPoints: hygieneScore,
-        description: 'Repository documentation, testing coverage, automated assertions, and environment configuration.',
-        findings: hygieneFindings,
-        citations: hygieneCitations,
-      },
-      {
-        id: 'frontend',
-        name: 'Frontend & Client Integration',
-        maxPoints: 10,
-        awardedPoints: frontendScore,
-        description: 'Interactive UI, state synchronization, responsive layout, modal workflows, and client-side UX.',
-        findings: frontendFindings,
-        citations: frontendCitations,
-      },
-    ];
+    const baseScoreTotal = authScore + routeScore + logicScore + structScore + hygieneScore + frontendScore;
+    const baseScoreRatio = baseScoreTotal / 60;
+
+    rubrics = configuredRubrics.map((cfg) => {
+      const id = cfg.id.toLowerCase();
+      const name = cfg.name.toLowerCase();
+      const maxPts = Number(cfg.maxPoints) || 10;
+
+      let awardedPoints = Math.round(baseScoreRatio * maxPts);
+      let findings = `Evaluated repository implementation against "${cfg.name}".`;
+      let citations: RubricCriterion['citations'] = [];
+
+      if (id === 'auth' || name.includes('auth') || name.includes('secur')) {
+        awardedPoints = Math.round((authScore / 10) * maxPts);
+        findings = authFindings;
+        citations = authCitations;
+      } else if (id === 'routes' || name.includes('route') || name.includes('endpoint') || name.includes('api')) {
+        awardedPoints = Math.round((routeScore / 10) * maxPts);
+        findings = routeFindings;
+        citations = routeCitations;
+      } else if (id === 'logic' || name.includes('logic') || name.includes('business') || name.includes('domain')) {
+        awardedPoints = Math.round((logicScore / 10) * maxPts);
+        findings = logicFindings;
+        citations = logicCitations;
+      } else if (id === 'structure' || name.includes('structure') || name.includes('arch') || name.includes('code')) {
+        awardedPoints = Math.round((structScore / 10) * maxPts);
+        findings = structFindings;
+        citations = structCitations;
+      } else if (
+        id === 'starter' ||
+        id === 'hygiene' ||
+        name.includes('starter') ||
+        name.includes('hygiene') ||
+        name.includes('test') ||
+        name.includes('spec') ||
+        name.includes('doc')
+      ) {
+        awardedPoints = Math.round((hygieneScore / 10) * maxPts);
+        findings = hygieneFindings;
+        citations = hygieneCitations;
+      } else if (id === 'frontend' || name.includes('front') || name.includes('ui') || name.includes('client')) {
+        awardedPoints = Math.round((frontendScore / 10) * maxPts);
+        findings = frontendFindings;
+        citations = frontendCitations;
+      } else {
+        citations = hygieneCitations.length > 0 ? hygieneCitations : structCitations;
+      }
+
+      return {
+        id: cfg.id,
+        name: cfg.name,
+        maxPoints: maxPts,
+        awardedPoints: Math.min(maxPts, Math.max(0, awardedPoints)),
+        description: cfg.description,
+        findings,
+        citations,
+      };
+    });
+
+    totalScore = rubrics.reduce((acc, r) => acc + (r.awardedPoints || 0), 0);
+    const maxPossible = rubrics.reduce((acc, r) => acc + (r.maxPoints || 10), 0);
+    executiveSummary = `Dynamic evaluation of ${projectName} (@${author}). Codebase analyzed across ${allFiles.length} files. Scored ${totalScore}/${maxPossible} pts across ${rubrics.length} hackathon rubrics: ${rubrics.map((r) => `${r.name} (${r.awardedPoints}/${r.maxPoints})`).join(', ')}.`;
   }
 
   // Verification Harness: verify all citation line ranges against VFS

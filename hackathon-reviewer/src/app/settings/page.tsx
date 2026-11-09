@@ -18,8 +18,11 @@ import {
   ExternalLink,
   AlertCircle,
   CheckCircle2,
+  Plus,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
-import { AppSettings, DEFAULT_SETTINGS, GROQ_MODELS } from '@/lib/settings-types';
+import { AppSettings, DEFAULT_SETTINGS, GROQ_MODELS, RubricWeightConfig } from '@/lib/settings-types';
 import AnimatedSwitcher, { SwitcherItem } from '@/components/custom/animated-switcher';
 import { motion } from 'motion/react';
 
@@ -171,10 +174,130 @@ export default function SettingsPage() {
     }
   };
 
-  const updateRubricWeight = (index: number, points: number) => {
+  const updateRubricField = (
+    index: number,
+    field: keyof RubricWeightConfig,
+    value: string | number
+  ) => {
     const list = [...settings.rubricWeights];
-    list[index] = { ...list[index], maxPoints: points };
+    list[index] = { ...list[index], [field]: value };
     setSettings({ ...settings, rubricWeights: list });
+  };
+
+  const handleAddRubric = () => {
+    const newId = `track_${Date.now().toString(36)}`;
+    const newRubric: RubricWeightConfig = {
+      id: newId,
+      name: `Custom Track ${settings.rubricWeights.length + 1}`,
+      maxPoints: 10,
+      description: 'Requirements, evaluation criteria, and expected code patterns for this track.',
+    };
+    setSettings({
+      ...settings,
+      rubricWeights: [...settings.rubricWeights, newRubric],
+    });
+  };
+
+  const handleRemoveRubric = (index: number) => {
+    if (settings.rubricWeights.length <= 1) {
+      alert('You must retain at least one rubric track.');
+      return;
+    }
+    const list = settings.rubricWeights.filter((_, i) => i !== index);
+    setSettings({ ...settings, rubricWeights: list });
+  };
+
+  const handleResetRubrics = () => {
+    if (confirm('Reset rubric tracks back to default Kiroween hackathon criteria?')) {
+      setSettings({
+        ...settings,
+        rubricWeights: DEFAULT_SETTINGS.rubricWeights,
+      });
+    }
+  };
+
+  const handleApplyPreset = (presetName: 'kiroween' | 'standard100' | 'aiAgentic') => {
+    if (presetName === 'kiroween') {
+      setSettings({ ...settings, rubricWeights: DEFAULT_SETTINGS.rubricWeights });
+    } else if (presetName === 'standard100') {
+      setSettings({
+        ...settings,
+        rubricWeights: [
+          {
+            id: 'auth',
+            name: 'Authentication & Security',
+            maxPoints: 15,
+            description: 'Dual JWT, bcrypt/argon2 hashing, refresh rotation, secure cookies, anti-enumeration',
+          },
+          {
+            id: 'routes',
+            name: 'API Design & Protected Routes',
+            maxPoints: 20,
+            description: 'Route guards, Bearer tokens, RESTful conventions, validation schemas (Zod/Joi)',
+          },
+          {
+            id: 'logic',
+            name: 'Core Business & Domain Logic',
+            maxPoints: 25,
+            description: 'Concurrency control, ACID database transactions, atomicity, state machine consistency',
+          },
+          {
+            id: 'structure',
+            name: 'Code Architecture & Quality',
+            maxPoints: 15,
+            description: 'Clean layered architecture (routes, services, models), strict TypeScript, error wrappers',
+          },
+          {
+            id: 'hygiene',
+            name: 'Testing & Repository Hygiene',
+            maxPoints: 10,
+            description: 'Automated test suite (unit/integration), comprehensive README, CI/CD, lint clean',
+          },
+          {
+            id: 'frontend',
+            name: 'Frontend UX & Polish',
+            maxPoints: 15,
+            description: 'Responsive SPA, client state synchronization, loading & error states, UI accessibility',
+          },
+        ],
+      });
+    } else if (presetName === 'aiAgentic') {
+      setSettings({
+        ...settings,
+        rubricWeights: [
+          {
+            id: 'agent_core',
+            name: 'Agent Architecture & Loops',
+            maxPoints: 25,
+            description: 'Autonomous agent loops, state machine, multi-step tool reasoning, execution graphs',
+          },
+          {
+            id: 'rag_vfs',
+            name: 'RAG & Context Management',
+            maxPoints: 20,
+            description: 'Vector embeddings, chunking strategy, in-memory virtual file systems, citation verification',
+          },
+          {
+            id: 'tool_calling',
+            name: 'Function & Tool Calling Quality',
+            maxPoints: 20,
+            description: 'Structured schema definition, error recovery, hallucination guards, deterministic fallback',
+          },
+          {
+            id: 'code_quality',
+            name: 'Production Code & System Design',
+            maxPoints: 15,
+            description: 'TypeScript strict mode, concurrency handling, background queues, rate limit management',
+          },
+          {
+            id: 'ui_experience',
+            name: 'Interactive UI & Generative Surface',
+            maxPoints: 20,
+            description: 'Real-time streaming, generative UI widgets, inspectable audit logs, responsive design',
+          },
+        ],
+      });
+    }
   };
 
   const totalRubricPoints = settings.rubricWeights.reduce(
@@ -209,7 +332,7 @@ export default function SettingsPage() {
 
   const switcherItems: SwitcherItem<TabKey>[] = [
     { value: 'engine', label: 'AI Engine & GitHub', icon: Cpu },
-    { value: 'rubrics', label: `Rubric Weights (${totalRubricPoints} pts)`, icon: Sliders },
+    { value: 'rubrics', label: `Rubrics (${totalRubricPoints} pts)`, icon: Sliders },
     { value: 'webhooks', label: 'Webhooks', icon: Webhook },
     { value: 'data', label: 'Data & Reset', icon: Database },
   ];
@@ -512,45 +635,143 @@ export default function SettingsPage() {
 
       {/* Tab 2: Rubric Weights */}
       {activeTab === 'rubrics' && (
-        <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
-          <div className="flex items-center justify-between gap-3">
-            <div className="space-y-0.5">
-              <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
-                Rubric Weighting Scheme
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Customize maximum points awarded per track. Scales the total score ceiling.
-              </p>
+        <div className="space-y-4">
+          {/* Header Card with Actions & Presets */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-blue-500/10 text-[#1E66F5]">
+                    <Sliders className="size-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                    Hackathon Rubric Criteria &amp; Weighting Scheme
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Fully customize criteria titles, judging descriptions, and point distribution. The Groq AI judge scores submitted repositories against these exact tracks.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60 font-mono text-xs font-bold text-[#1E66F5] tabular-nums">
+                  Total: {totalRubricPoints} pts
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddRubric}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[#1E66F5] hover:bg-[#1E66F5]/90 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Add Track</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResetRubrics}
+                  title="Reset to default Kiroween tracks"
+                  className="inline-flex items-center justify-center size-8 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 transition-colors cursor-pointer shadow-xs"
+                >
+                  <RotateCcw className="size-3.5" />
+                </button>
+              </div>
             </div>
-            <div className="font-mono text-xs font-extrabold text-[#1E66F5] tabular-nums shrink-0">
-              Total: {totalRubricPoints} pts
+
+            {/* Quick Preset Buttons */}
+            <div className="pt-2 border-t border-slate-100 dark:border-border/50 flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-slate-400 dark:text-slate-500 text-[11px] font-medium mr-1 flex items-center gap-1">
+                <Sparkles className="size-3 text-amber-500" />
+                <span>Presets:</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => handleApplyPreset('kiroween')}
+                className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                Kiroween (60 pts)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyPreset('standard100')}
+                className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                100-Pt Full-Stack
+              </button>
+              <button
+                type="button"
+                onClick={() => handleApplyPreset('aiAgentic')}
+                className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+              >
+                AI &amp; Agentic (100 pts)
+              </button>
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-neutral-800/80 pt-1">
+          {/* Rubric Cards List */}
+          <div className="space-y-3">
             {settings.rubricWeights.map((rubric, idx) => (
               <div
-                key={rubric.id}
-                className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                key={rubric.id || idx}
+                className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-4 space-y-3 shadow-xs hover:border-slate-300 dark:hover:border-neutral-700 transition-colors"
               >
-                <div className="space-y-0.5 max-w-md">
-                  <div className="text-xs font-semibold text-slate-900 dark:text-foreground">
-                    {rubric.name}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    <span className="size-6 rounded-md bg-slate-100 dark:bg-neutral-800 border border-slate-200/80 dark:border-neutral-700 text-slate-600 dark:text-slate-300 text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                      #{idx + 1}
+                    </span>
+                    <input
+                      type="text"
+                      value={rubric.name}
+                      onChange={(e) => updateRubricField(idx, 'name', e.target.value)}
+                      placeholder="Track Title (e.g. Authentication & Security)"
+                      className="flex-1 h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-semibold text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                    />
                   </div>
-                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {rubric.description}
+
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                    <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-neutral-900 px-2 py-1 rounded-lg border border-slate-200/80 dark:border-neutral-800">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                        Weight:
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={rubric.maxPoints}
+                        onChange={(e) =>
+                          updateRubricField(idx, 'maxPoints', Math.max(1, Number(e.target.value) || 1))
+                        }
+                        className="w-14 h-6 px-1.5 rounded border border-slate-200/80 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-mono font-bold text-right text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                      />
+                      <span className="text-[11px] text-slate-400 font-mono">pts</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveRubric(idx)}
+                      disabled={settings.rubricWeights.length <= 1}
+                      title="Delete track"
+                      className="inline-flex items-center justify-center size-8 rounded-lg border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-card hover:bg-rose-50 dark:hover:bg-rose-950/30 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-xs text-slate-400 font-mono">Max pts:</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={rubric.maxPoints}
-                    onChange={(e) => updateRubricWeight(idx, Number(e.target.value))}
-                    className="w-16 h-8 px-2 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-right text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                    <span>Evaluation Prompt &amp; Criteria Description</span>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      ID: {rubric.id}
+                    </span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={rubric.description}
+                    onChange={(e) => updateRubricField(idx, 'description', e.target.value)}
+                    placeholder="Describe specific criteria, security standards, key patterns, libraries to look for, or implementation requirements..."
+                    className="w-full p-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs text-slate-800 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5] resize-y leading-relaxed"
                   />
                 </div>
               </div>

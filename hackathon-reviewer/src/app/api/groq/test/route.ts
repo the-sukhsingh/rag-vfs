@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     const settings = await getSettings();
 
     const apiKey = body.apiKey || settings.groqApiKey || process.env.GROQ_API_KEY || '';
-    const model = body.model || settings.groqModel || 'llama-3.3-70b-versatile';
+    const model = body.model || settings.groqModel || 'openai/gpt-oss-120b';
 
     if (!apiKey || apiKey.trim().length === 0) {
       return NextResponse.json(
@@ -26,3 +26,4 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
+

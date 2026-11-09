@@ -33,17 +33,13 @@ export const DEFAULT_RUBRIC_WEIGHTS: RubricWeightConfig[] = [
 ];
 
 export const GROQ_MODELS = [
-  { id: 'llama-3.3-70b-versatile', name: 'Llama 3.3 70B Versatile (Recommended · Deepest Code Analysis)' },
-  { id: 'llama-3.1-8b-instant', name: 'Llama 3.1 8B Instant (Blazing Fast · ~800 tokens/sec)' },
-  { id: 'llama3-70b-8192', name: 'Llama 3 70B (8k Context)' },
-  { id: 'llama3-8b-8192', name: 'Llama 3 8B (8k Context)' },
-  { id: 'mixtral-8x7b-32768', name: 'Mixtral 8x7B (32k Context Window)' },
+  { id: 'openai/gpt-oss-120b', name: 'Open AI ' },
 ];
 
 export const DEFAULT_SETTINGS: AppSettings = {
   githubToken: '',
   groqApiKey: '',
-  groqModel: 'llama-3.3-70b-versatile',
+  groqModel: 'openai/gpt-oss-120b',
   concurrencyRateLimit: 1,
   maxFilesToMount: 60,
   verificationStrictness: 'strict',

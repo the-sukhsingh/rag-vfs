@@ -5,7 +5,7 @@
 
 import { VirtualFileSystem } from '@core/rag-vfs-engine';
 import { RubricCriterion } from './types';
-import { GROQ_MODELS } from './settings-types';
+import { GROQ_MODELS, RubricWeightConfig, DEFAULT_RUBRIC_WEIGHTS } from './settings-types';
 
 export { GROQ_MODELS };
 
@@ -63,6 +63,7 @@ export interface GroqEvaluationParams {
   };
   codeContext: Array<{ file: string; content: string }>;
   fileTree: string[];
+  rubricConfigs?: RubricWeightConfig[];
 }
 
 export interface GroqEvaluationOutput {
@@ -75,7 +76,19 @@ export async function evaluateCodebaseWithGroq(
 ): Promise<GroqEvaluationOutput> {
   const { apiKey, model = 'llama-3.3-70b-versatile', meta, codeContext, fileTree, vfs } = params;
 
-  const prompt = `You are a Lead Technical Judge in a top-tier hackathon evaluating the repository "${meta.owner}/${meta.repo}".
+  const activeRubrics: RubricWeightConfig[] =
+    params.rubricConfigs && params.rubricConfigs.length > 0
+      ? params.rubricConfigs
+      : DEFAULT_RUBRIC_WEIGHTS;
+
+  const rubricsDescription = activeRubrics
+    .map(
+      (r, i) =>
+        `${i + 1}. "${r.id}": ${r.name} (Max ${r.maxPoints} pts) — ${r.description}`
+    )
+    .join('\n');
+
+  const prompt = `You are a Lead Technical Judge evaluating the repository "${meta.owner}/${meta.repo}" against the official hackathon rubrics.
 Repository URL: ${meta.repoUrl}
 
 PROJECT FILE STRUCTURE (sample):
@@ -90,25 +103,20 @@ ${c.content.slice(0, 2500)}`
   )
   .join('\n\n')}
 
-RUBRICS TO EVALUATE (Score each out of 10 points):
-1. "auth": Authentication Implementation (0-10 pts) — Password hashing (bcrypt/argon2), JWT token handling, refresh rotation, secure cookies (httpOnly/sameSite), anti-enumeration.
-2. "routes": Protected Route Handling (0-10 pts) — Endpoint guards, Bearer validation middleware, public vs protected route separation, user context isolation.
-3. "logic": Core Domain & Business Logic (0-10 pts) — Concurrency control, database transactions/locks, state machine consistency, duplicate prevention.
-4. "structure": Code Structure & Modularity (0-10 pts) — Architecture pattern (routes/controllers/services/repos), TypeScript strict mode, centralized error handling.
-5. "starter": Specification & Repository Hygiene (0-10 pts) — README clarity, test suite coverage (assertions), linting, git cleanliness.
-6. "frontend": Frontend & Client Integration (0-10 pts) — Interactive UI/SPA, state binding, UX polish, error states (or API documentation/client if headless).
+HACKATHON RUBRICS TO EVALUATE:
+${rubricsDescription}
 
 Respond with ONLY valid JSON adhering strictly to this schema:
 {
-  "executiveSummary": "Concise 2-3 sentence technical judge verdict summarizing key strengths and gaps.",
+  "executiveSummary": "Concise 2-3 sentence technical judge verdict summarizing key architectural strengths and implementation gaps.",
   "rubrics": [
     {
-      "id": "auth",
-      "name": "Authentication Implementation",
+      "id": "rubric_id",
+      "name": "Rubric Name",
       "maxPoints": 10,
       "awardedPoints": 8,
-      "description": "Password complexity, token management, refresh rotation, anti-enumeration, and secure cookie hygiene.",
-      "findings": "Detailed technical findings referencing observed code patterns.",
+      "description": "Short description of what was evaluated",
+      "findings": "Detailed technical findings referencing observed code patterns, security hygiene, and error handling.",
       "citations": [
         {
           "file": "path/to/file.ts",
@@ -122,7 +130,10 @@ Respond with ONLY valid JSON adhering strictly to this schema:
   ]
 }
 
-Ensure all 6 rubrics (auth, routes, logic, structure, starter, frontend) are evaluated. Citations must reference actual files and reasonable line numbers from the provided context.`;
+Instructions:
+1. Ensure all ${activeRubrics.length} rubrics are evaluated. Use exact IDs (${activeRubrics.map((r) => `"${r.id}"`).join(', ')}).
+2. For each rubric, awardedPoints must be between 0 and its configured maxPoints (${activeRubrics.map((r) => `${r.id}: max ${r.maxPoints}`).join(', ')}).
+3. Citations must reference actual files and line numbers present in the provided source code context.`;
 
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
@@ -156,9 +167,16 @@ Ensure all 6 rubrics (auth, routes, logic, structure, starter, frontend) are eva
   const parsed = JSON.parse(cleanJson);
   const allVfsFiles = vfs.getAllFiles();
 
-  // Validate and post-process citations against VFS
-  const processedRubrics: RubricCriterion[] = (parsed.rubrics || []).map((r: any) => {
-    const verifiedCitations = (r.citations || []).map((c: any) => {
+  // Validate and post-process citations against VFS and match configured rubrics
+  const processedRubrics: RubricCriterion[] = activeRubrics.map((config) => {
+    const evaluated = (parsed.rubrics || []).find(
+      (r: any) =>
+        r.id === config.id ||
+        (r.name && r.name.toLowerCase().includes(config.name.toLowerCase())) ||
+        (config.name && config.name.toLowerCase().includes((r.name || '').toLowerCase()))
+    );
+
+    const verifiedCitations = (evaluated?.citations || []).map((c: any) => {
       const filePath = (c.file || '').replace(/^\//, '');
       const vfsFile = allVfsFiles.find(
         (f) => f.path === `/${filePath}` || f.path === filePath || f.path.endsWith(filePath)
@@ -172,13 +190,22 @@ Ensure all 6 rubrics (auth, routes, logic, structure, starter, frontend) are eva
       };
     });
 
+    const maxPts = Number(config.maxPoints) || 10;
+    const rawAwarded = evaluated ? Number(evaluated.awardedPoints) : Math.round(maxPts * 0.6);
+    const awardedPoints = Math.min(
+      maxPts,
+      Math.max(0, isNaN(rawAwarded) ? Math.round(maxPts * 0.5) : rawAwarded)
+    );
+
     return {
-      id: r.id,
-      name: r.name,
-      maxPoints: 10,
-      awardedPoints: Math.min(10, Math.max(0, Number(r.awardedPoints) || 5)),
-      description: r.description || '',
-      findings: r.findings || '',
+      id: config.id,
+      name: config.name,
+      maxPoints: maxPts,
+      awardedPoints,
+      description: config.description,
+      findings:
+        evaluated?.findings ||
+        `Evaluated based on codebase structure and project implementation.`,
       citations: verifiedCitations,
     };
   });
