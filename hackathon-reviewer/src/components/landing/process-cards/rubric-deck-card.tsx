@@ -50,7 +50,7 @@ export function RubricDeckCard() {
             {/* Status Header */}
             <div className="flex items-center justify-between text-[9px] font-mono text-neutral-400 px-1 border-b border-neutral-800/80 pb-1">
               <span className="text-[#F59E0B] font-semibold">// rubric-deck</span>
-              <span className="text-emerald-400 font-bold">54/60 pts</span>
+              <span className="text-emerald-400 font-bold">54/100 pts</span>
             </div>
 
             {/* Embedded Hairline Figure with explicit dimensions */}

@@ -134,8 +134,8 @@ export async function runGrandFinalEvaluation(
     authFindingParts.length > 0
       ? `Implemented security controls: ${authFindingParts.join(', ')}.`
       : (authGrep.totalMatches ?? 0) > 0
-      ? `Detected basic token or session management patterns across ${authGrep.filesMatched ?? 0} files.`
-      : 'No dedicated authentication or password hashing mechanisms detected in repository code.';
+        ? `Detected basic token or session management patterns across ${authGrep.filesMatched ?? 0} files.`
+        : 'No dedicated authentication or password hashing mechanisms detected in repository code.';
 
   // ---------------------------------------------------------------------------
   // 3. Protected Route Handling Analysis (Max: 10 pts)
@@ -187,8 +187,8 @@ export async function runGrandFinalEvaluation(
   const routeFindings = hasRequireAuth
     ? `Endpoints structured with dedicated authentication guards/middleware extracting Bearer tokens and attaching caller identity. Public vs protected routes partitioned cleanly.`
     : (routeGrep.totalMatches ?? 0) > 0
-    ? `REST/HTTP endpoints defined. Route protection relies on manual or downstream handler checks rather than unified middleware guards.`
-    : 'Minimal or headless API route structures discovered.';
+      ? `REST/HTTP endpoints defined. Route protection relies on manual or downstream handler checks rather than unified middleware guards.`
+      : 'Minimal or headless API route structures discovered.';
 
   // ---------------------------------------------------------------------------
   // 4. Core Domain & Business Logic Analysis (Max: 10 pts)
@@ -241,8 +241,8 @@ export async function runGrandFinalEvaluation(
   const logicFindings = hasTransactions
     ? 'Domain logic encapsulates atomic state transitions and database transaction boundaries to prevent concurrent race conditions.'
     : hasOrm
-    ? 'Typed database models/schemas defined with structured persistence operations.'
-    : 'State operations executed with standard sequential updates.';
+      ? 'Typed database models/schemas defined with structured persistence operations.'
+      : 'State operations executed with standard sequential updates.';
 
   // ---------------------------------------------------------------------------
   // 5. Code Structure & Architectural Modularity (Max: 10 pts)
@@ -279,11 +279,9 @@ export async function runGrandFinalEvaluation(
     }
   }
 
-  const structFindings = `${
-    isTypeScript ? 'TypeScript with strict compiler validation.' : isPython ? 'Python application architecture.' : isRust ? 'Rust systems-level typing.' : isGo ? 'Go typed packages.' : 'JavaScript ES6 modular architecture.'
-  } ${hasModules ? 'Organized into structured layers (routes, services, shared utilities).' : 'Flat or minimal directory separation.'} ${
-    hasErrorHandler ? 'Centralized error handling with typed HTTP/domain error wrappers.' : 'Inline error handling.'
-  }`;
+  const structFindings = `${isTypeScript ? 'TypeScript with strict compiler validation.' : isPython ? 'Python application architecture.' : isRust ? 'Rust systems-level typing.' : isGo ? 'Go typed packages.' : 'JavaScript ES6 modular architecture.'
+    } ${hasModules ? 'Organized into structured layers (routes, services, shared utilities).' : 'Flat or minimal directory separation.'} ${hasErrorHandler ? 'Centralized error handling with typed HTTP/domain error wrappers.' : 'Inline error handling.'
+    }`;
 
   // ---------------------------------------------------------------------------
   // 6. Specification Compliance & Repository Hygiene (Max: 10 pts)
@@ -322,9 +320,8 @@ export async function runGrandFinalEvaluation(
     }
   }
 
-  const hygieneFindings = `${hasReadme ? 'Documentation present with setup or project specifications.' : 'Missing root README documentation.'} ${
-    hasTests ? `Automated test suite identified with ${testGrep.totalMatches} assertions across test files.` : 'No automated unit or integration tests detected.'
-  }`;
+  const hygieneFindings = `${hasReadme ? 'Documentation present with setup or project specifications.' : 'Missing root README documentation.'} ${hasTests ? `Automated test suite identified with ${testGrep.totalMatches} assertions across test files.` : 'No automated unit or integration tests detected.'
+    }`;
 
   // ---------------------------------------------------------------------------
   // 7. Frontend Integration & Client Surface (Max: 10 pts)
@@ -556,7 +553,7 @@ export async function runGrandFinalEvaluation(
     executiveSummary,
   };
 
-  const rawScorecard = `Scorecard: ${author}/${projectName} — ${totalScore}/60 pts
+  const rawScorecard = `Scorecard: ${author}/${projectName} — ${totalScore}/100 pts
 Auth: ${authScore}, Routes: ${routeScore}, Logic: ${logicScore}, Structure: ${structScore}, Hygiene: ${hygieneScore}, Frontend: ${frontendScore}
 
 ${executiveSummary}

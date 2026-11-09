@@ -156,11 +156,10 @@ export function HackathonSwitcher() {
                         key={h.id}
                         type="button"
                         onClick={() => handleSelect(h.id)}
-                        className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${
-                          isSelected
+                        className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${isSelected
                             ? 'bg-slate-100 dark:bg-neutral-900 text-slate-900 dark:text-foreground font-semibold'
                             : 'hover:bg-slate-50 dark:hover:bg-neutral-900/60 text-slate-600 dark:text-slate-400'
-                        }`}
+                          }`}
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="text-xs truncate leading-tight">
@@ -169,10 +168,9 @@ export function HackathonSwitcher() {
                           <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                             <span>
                               {h.contendersCount !== undefined
-                                ? `${h.contendersCount} contender${
-                                    h.contendersCount === 1 ? '' : 's'
-                                  }`
-                                : '60 pts max'}
+                                ? `${h.contendersCount} contender${h.contendersCount === 1 ? '' : 's'
+                                }`
+                                : '100 pts max'}
                             </span>
                             <span>·</span>
                             <span>
