@@ -1,9 +1,11 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/lib/utils';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export interface SwitcherItem<T extends string = string> {
   value: T;
@@ -44,7 +46,7 @@ export default function AnimatedSwitcher<T extends string = string>({
     height: number;
   } | null>(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const activeEl = itemRefs.current.get(value);
     const containerEl = containerRef.current;
     if (!activeEl || !containerEl) {
@@ -123,7 +125,7 @@ export default function AnimatedSwitcher<T extends string = string>({
           sizeClasses,
           fullWidth ? 'flex-1 justify-center' : 'justify-center',
           isActive
-            ? 'text-slate-900 dark:text-foreground font-semibold'
+            ? 'text-slate-900 dark:text-foreground'
             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground',
           item.disabled && 'opacity-50 cursor-not-allowed pointer-events-none',
           itemClassName

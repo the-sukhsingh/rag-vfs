@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { AppSettings, DEFAULT_SETTINGS } from '@/lib/settings-types';
 import AnimatedSwitcher, { SwitcherItem } from '@/components/custom/animated-switcher';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 
 type TabKey = 'engine' | 'rubrics' | 'webhooks' | 'data';
 
@@ -193,12 +193,12 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
+      {/* Tab Panels: Solid min-height & pure opacity fade to prevent vertical/horizontal layout shift */}
+      <div className="min-h-[480px]">
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
         >
           {/* Tab 1: Engine & GitHub */}
@@ -471,7 +471,7 @@ export default function SettingsPage() {
         </div>
       )}
         </motion.div>
-      </AnimatePresence>
+      </div>
     </div>
   );
 }

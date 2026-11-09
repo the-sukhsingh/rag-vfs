@@ -75,6 +75,8 @@
     @apply border-border;
   }
   html {
+    scrollbar-gutter: stable;
+    overflow-y: scroll;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
