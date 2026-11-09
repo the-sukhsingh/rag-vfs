@@ -966,8 +966,17 @@ export class VirtualFileSystem {
       }
 
       if (cmd === 'tree') {
-        const target = tokens.find((t) => !t.startsWith('-') && t !== 'tree') || '.';
-        const res = this.tree(target);
+        let maxDepth: number | undefined;
+        let target = '.';
+        for (let i = 1; i < tokens.length; i++) {
+          if ((tokens[i] === '-L' || tokens[i] === '-d' || tokens[i] === '--level') && tokens[i + 1]) {
+            maxDepth = parseInt(tokens[i + 1], 10);
+            i++;
+          } else if (!tokens[i].startsWith('-')) {
+            target = tokens[i];
+          }
+        }
+        const res = this.tree(target, { maxDepth });
         return {
           command: raw,
           stdout: res.treeString,
