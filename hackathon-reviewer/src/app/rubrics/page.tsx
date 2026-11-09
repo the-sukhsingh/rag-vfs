@@ -48,35 +48,18 @@ export default function RubricsPage() {
   ];
 
   return (
-    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
-      {/* Top Navigation */}
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          href="/leaderboard"
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-mono transition-colors"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>Leaderboard</span>
-        </Link>
-
-        <Link
-          href="/evaluate"
-          className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#1E66F5] hover:bg-[#1E66F5]/90 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-        >
-          <UploadCloud className="size-3.5" />
-          <span>Evaluate repos</span>
-        </Link>
-      </div>
+    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
 
       {/* Header */}
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+      <div className="pb-4">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
           Evaluation Rubrics
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
           6 deterministic evaluation tracks · 60 points max (10 points each)
         </p>
       </div>
+
 
       {/* Rubrics Grid (Matches Project Scorecard Architecture) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

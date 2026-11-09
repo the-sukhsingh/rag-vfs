@@ -180,3 +180,4 @@ export default function AnimatedSwitcher<T extends string = string>({
 }
 
 export { AnimatedSwitcher };
+

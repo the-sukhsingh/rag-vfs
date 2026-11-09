@@ -98,7 +98,6 @@ export function HackathonSwitcher() {
         aria-haspopup="true"
         title={`Active Hackathon: ${activeHackathon.name}`}
       >
-        <Trophy className="size-3.5 text-[#1E66F5] shrink-0" />
         <span className="truncate text-slate-900 dark:text-foreground">
           {activeHackathon.name}
         </span>

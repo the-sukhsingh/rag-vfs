@@ -128,27 +128,15 @@ export default function EvaluatePage() {
   const pendingItems = queue.filter((q) => q.status === 'pending');
 
   return (
-    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
-      {/* Top Navigation & Status */}
-      <div className="flex items-center justify-between gap-3 text-xs">
-        <Link
-          href="/leaderboard"
-          className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground font-mono transition-colors"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span>Leaderboard</span>
-        </Link>
-
-        <div className="flex items-center gap-2 font-mono text-xs">
-          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
-            <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Engine Ready
-          </span>
-          <span className="text-muted-foreground/60">·</span>
-          <span className="text-muted-foreground">In-Memory VFS</span>
-        </div>
+    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
+      <div className="pb-4 ">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          Evaluate Engine
+        </h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Submit Github repos to be evaluated by the engine
+        </p>
       </div>
-
       {/* Main Input Area: Quiet, Clean, and Direct */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between text-xs">

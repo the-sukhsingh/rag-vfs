@@ -213,7 +213,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   if (evaluations.length === 0) {
     return (
       <div className="space-y-6">
-        <div className="pb-4 border-b border-border/70">
+        <div className="pb-4">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Submissions Leaderboard
           </h1>
@@ -284,7 +284,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
   return (
     <div className="space-y-6">
       {/* Calm, Direct Header with comfortable clearance */}
-      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-5 border-b border-border/70">
+      <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 pb-5">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
             Submissions Leaderboard
