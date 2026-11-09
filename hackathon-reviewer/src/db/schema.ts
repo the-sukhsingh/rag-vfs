@@ -31,8 +31,6 @@ export const evaluations = sqliteTable(
     executiveSummary: text('executive_summary'),
     rubricsJson: text('rubrics_json').notNull(),
     toolCallsJson: text('tool_calls_json'),
-    thinkingTraceJson: text('thinking_trace_json'),
-    filesManifestJson: text('files_manifest_json'),
   },
   (table) => ({
     hackathonIdx: index('evaluations_hackathon_idx').on(table.hackathonId),
