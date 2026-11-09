@@ -16,9 +16,12 @@ export interface RepoSubmittedEvent {
 export interface BatchSubmittedEvent {
   name: 'evaluation/batch.submitted';
   data: {
-    urls: string[];
+    urls?: string[];
+    repoUrls?: string[];
     githubToken?: string;
     requestedBy?: string;
+    submittedBy?: string;
+    batchId?: string;
   };
 }
 

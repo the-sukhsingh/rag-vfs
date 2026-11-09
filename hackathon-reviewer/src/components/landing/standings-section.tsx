@@ -44,7 +44,9 @@ export function StandingsSection({
                 <span className="text-[#1E66F5] font-bold">#{project.rank ?? idx + 1} Contender</span>
                 <span className="text-base font-extrabold text-slate-900 dark:text-foreground tabular-nums">
                   {project.totalScore}{" "}
-                  <span className="text-xs text-slate-500 font-normal">/ 60 pts</span>
+                  <span className="text-xs text-slate-500 font-normal">
+                    / {project.rubrics?.reduce((s, r) => s + (Number(r.maxPoints) || 0), 0) || 60} pts
+                  </span>
                 </span>
               </div>
 

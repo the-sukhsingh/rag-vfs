@@ -9,12 +9,18 @@ export async function GET() {
     const isEnvGroqKey = Boolean((!settings.groqApiKey || settings.groqApiKey.trim().length === 0) && envGroqKey.trim().length > 0);
     const effectiveGroqKey = settings.groqApiKey || envGroqKey;
 
+    const envGithubToken = process.env.GITHUB_TOKEN || '';
+    const effectiveGithubToken = settings.githubToken || envGithubToken;
+    const hasGithubToken = Boolean(effectiveGithubToken && effectiveGithubToken.trim().length > 0 && !effectiveGithubToken.includes('your_github_token_here'));
+    const isEnvGithubToken = Boolean((!settings.githubToken || settings.githubToken.trim().length === 0) && envGithubToken.trim().length > 0);
+
     // Mask sensitive tokens partially for display
     const masked = {
       ...settings,
-      hasGithubToken: Boolean(settings.githubToken && settings.githubToken.trim().length > 0),
-      githubTokenMasked: settings.githubToken
-        ? `${settings.githubToken.substring(0, 4)}••••••••${settings.githubToken.slice(-4)}`
+      hasGithubToken,
+      isEnvGithubToken,
+      githubTokenMasked: effectiveGithubToken
+        ? `${effectiveGithubToken.substring(0, 4)}••••••••${effectiveGithubToken.slice(-4)}`
         : '',
       hasGroqApiKey,
       isEnvGroqKey,

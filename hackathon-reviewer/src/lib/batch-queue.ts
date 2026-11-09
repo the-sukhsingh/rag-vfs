@@ -248,12 +248,13 @@ class BatchQueueManager {
       result.evaluation.hackathonId = nextItem.hackathonId || 'kiroween-grand-final';
       await saveEvaluation(result.evaluation);
 
+      const maxScore = result.evaluation.rubrics?.reduce((s, r) => s + (Number(r.maxPoints) || 0), 0) || 60;
       await db
         .update(schema.queueItems)
         .set({
           status: 'completed',
           progress: 100,
-          currentStep: `Completed. Score: ${result.evaluation.totalScore}/60 (${result.evaluation.verificationRate}% Verified)`,
+          currentStep: `Completed. Score: ${result.evaluation.totalScore}/${maxScore} (${result.evaluation.verificationRate}% Verified)`,
           evaluationId: result.evaluation.id,
           completedAt: new Date().toISOString(),
         })

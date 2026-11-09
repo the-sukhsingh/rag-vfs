@@ -4,6 +4,8 @@ import { fetchGitHubRepository, parseGitHubUrl } from '@/lib/github';
 import { runGrandFinalEvaluation } from '@/lib/grand-final-evaluator';
 import { VirtualFileSystem, VectorStore } from '@core/rag-vfs-engine';
 import { saveEvaluation } from '@/lib/db';
+import { getDb, schema } from '@/db';
+import { eq } from 'drizzle-orm';
 import type { ProjectEvaluation } from '@/lib/types';
 
 /**
@@ -21,7 +23,7 @@ export const evaluateRepositoryFunction = inngest.createFunction(
     retries: 2,
   },
   async ({ event, step }: { event: any; step: any }) => {
-    const { repoUrl, queueId, branch } = event.data || {};
+    const { repoUrl, queueId, branch, githubToken } = event.data || {};
     const settings = await getSettings();
 
     // Step 1: Parse repository identifier
@@ -42,9 +44,10 @@ export const evaluateRepositoryFunction = inngest.createFunction(
           throw new Error(`Invalid GitHub repository URL: ${repoUrl}`);
         }
 
+        const effectiveToken = githubToken || event.data?.githubToken || settings.githubToken;
         const fetched = await fetchGitHubRepository(parsedUrl, {
-          githubToken: settings.githubToken,
-          maxFiles: 60,
+          githubToken: effectiveToken,
+          maxFiles: settings.maxFilesToMount || 60,
         });
 
         const vfs = new VirtualFileSystem();
@@ -63,9 +66,29 @@ export const evaluateRepositoryFunction = inngest.createFunction(
       }
     );
 
-    // Step 3: Persist Evaluation Scorecard to Database
+    // Step 3: Persist Evaluation Scorecard to Database & Update Queue status
     const saved = await step.run('persist-scorecard-db', async () => {
       await saveEvaluation(evaluationResult);
+
+      try {
+        const db = getDb();
+        const parsedUrl = parseGitHubUrl(repoUrl);
+        if (parsedUrl) {
+          await db
+            .update(schema.queueItems)
+            .set({
+              status: 'completed',
+              progress: 100,
+              currentStep: 'Evaluation completed successfully',
+              evaluationId: evaluationResult.id,
+              completedAt: new Date().toISOString(),
+            })
+            .where(eq(schema.queueItems.repoUrl, parsedUrl.fullUrl));
+        }
+      } catch (qErr) {
+        console.warn('[Inngest] Failed to update queue item status:', qErr);
+      }
+
       return {
         id: evaluationResult.id,
         name: evaluationResult.name,
@@ -113,16 +136,28 @@ export const batchEvaluateRepositoriesFunction = inngest.createFunction(
     retries: 1,
   },
   async ({ event, step }: { event: any; step: any }) => {
-    const { repoUrls, submittedBy, batchId } = event.data || {};
-    const urls = repoUrls || [];
+    const {
+      repoUrls,
+      urls: incomingUrls,
+      submittedBy,
+      requestedBy,
+      batchId,
+      githubToken,
+    } = event.data || {};
 
-    if (!Array.isArray(urls) || urls.length === 0) {
+    const rawUrls = incomingUrls || repoUrls || [];
+
+    if (!Array.isArray(rawUrls) || rawUrls.length === 0) {
       return { status: 'SKIPPED', reason: 'No URLs provided in batch' };
     }
 
-    const validUrls = (urls as string[])
-      .map((u: string) => u.trim())
+    const validUrls = (rawUrls as string[])
+      .map((u: string) => (typeof u === 'string' ? u.trim() : ''))
       .filter((u: string) => u.length > 0);
+
+    if (validUrls.length === 0) {
+      return { status: 'SKIPPED', reason: 'No valid URLs provided in batch' };
+    }
 
     // Step: Fan out individual events for each repository
     await step.run('fan-out-repo-events', async () => {
@@ -133,7 +168,8 @@ export const batchEvaluateRepositoriesFunction = inngest.createFunction(
           batchId,
           batchIndex: idx,
           totalInBatch: validUrls.length,
-          submittedBy: submittedBy || 'anonymous',
+          githubToken,
+          requestedBy: requestedBy || submittedBy || 'api-queue',
         },
       }));
 

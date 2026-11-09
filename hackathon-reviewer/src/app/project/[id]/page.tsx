@@ -31,7 +31,7 @@ export default function ProjectScorecardPage() {
           setProject(data.evaluation);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -66,8 +66,14 @@ export default function ProjectScorecardPage() {
     );
   }
 
+  const maxScore =
+    project.rubrics?.reduce((sum, r) => sum + (Number(r.maxPoints) || 0), 0) || 60;
+  const calculatedTotal =
+    project.rubrics?.reduce((sum, r) => sum + (Number(r.awardedPoints) || 0), 0) ??
+    project.totalScore;
+
   const rawScorecardText = `# ${project.name} (@${project.author})
-Rank: #${project.rank ?? '—'} | Score: ${project.totalScore}/60
+Rank: #${project.rank ?? '—'} | Score: ${calculatedTotal}/${maxScore}
 Repository: ${project.repoUrl}
 Evaluated: ${new Date(project.evaluatedAt).toLocaleDateString()}
 
@@ -192,8 +198,8 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
               Total Score
             </div>
             <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-foreground tabular-nums">
-              {project.totalScore}
-              <span className="text-sm font-normal text-slate-500"> / 60 pts</span>
+              {calculatedTotal}
+              <span className="text-sm font-normal text-slate-500"> / {maxScore} pts</span>
             </div>
           </div>
         </div>
@@ -213,7 +219,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
             Rubric Evaluations
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            6 deterministic evaluation tracks · 10 points max per track
+            {project.rubrics.length} evaluation tracks · {maxScore} points total
           </p>
         </div>
 

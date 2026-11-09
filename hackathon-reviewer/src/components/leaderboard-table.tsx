@@ -97,7 +97,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
             setEvaluations(json.evaluations);
           }
         }
-      } catch {}
+      } catch { }
     };
     fetchForHackathon();
   }, [activeHackathon?.id]);
@@ -205,7 +205,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
 
           <div className="pt-6 border-t border-border/60 max-w-xl mx-auto text-left">
             <div className="text-xs font-medium text-foreground mb-2">
-              Grand-Final rubrics (10 pts each · 60 pts max)
+              Grand-Final rubrics (10 pts each · 100 pts max)
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-muted-foreground">
               <div>1. Authentication</div>
@@ -234,7 +234,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
           </p>
         </div>
         <div className="text-xs font-mono text-muted-foreground tabular-nums">
-          {filteredAndSorted.length} of {evaluations.length} {evaluations.length === 1 ? 'submission' : 'submissions'} · 60 pts max
+          {filteredAndSorted.length} of {evaluations.length} {evaluations.length === 1 ? 'submission' : 'submissions'} · 100 pts max
         </div>
       </div>
 
@@ -624,7 +624,9 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                       <span className="text-sm font-bold text-foreground">
                         {project.totalScore}
                       </span>
-                      <span className="text-xs text-muted-foreground font-sans"> / 60</span>
+                      <span className="text-xs text-muted-foreground font-sans">
+                        {' '}/ {project.rubrics?.reduce((s, r) => s + (Number(r.maxPoints) || 0), 0) || 60}
+                      </span>
                     </TableCell>
 
                     {/* Action: Quiet text link */}

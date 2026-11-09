@@ -41,6 +41,7 @@ export async function POST(req: Request) {
         name: 'evaluation/batch.submitted',
         data: {
           urls,
+          repoUrls: urls,
           githubToken,
           requestedBy: 'api-queue',
         },

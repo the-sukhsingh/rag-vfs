@@ -42,16 +42,28 @@ export async function fetchGitHubRepository(
     Accept: 'application/vnd.github.v3+json',
   };
 
-  const token = options.githubToken || process.env.GITHUB_TOKEN;
+  const rawToken = options.githubToken || process.env.GITHUB_TOKEN;
+  const token =
+    rawToken &&
+    !rawToken.includes('your_github_token_here') &&
+    rawToken.trim().length > 10
+      ? rawToken.trim()
+      : undefined;
+
   if (token) {
-    headers['Authorization'] = `token ${token}`;
+    headers['Authorization'] = `Bearer ${token}`;
   }
 
   // 1. Determine branch
   let branch = parsed.branch;
   if (!branch) {
     try {
-      const repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+      let repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+      if (repoRes.status === 401 && headers['Authorization']) {
+        // Fallback to unauthenticated fetch for public repositories if token is invalid
+        delete headers['Authorization'];
+        repoRes = await fetch(`https://api.github.com/repos/${parsed.owner}/${parsed.repo}`, { headers });
+      }
       if (repoRes.ok) {
         const repoData = await repoRes.json();
         branch = repoData.default_branch || 'main';
@@ -70,6 +82,14 @@ export async function fetchGitHubRepository(
       `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${branch}?recursive=1`,
       { headers }
     );
+
+    if (treeRes.status === 401 && headers['Authorization']) {
+      delete headers['Authorization'];
+      treeRes = await fetch(
+        `https://api.github.com/repos/${parsed.owner}/${parsed.repo}/git/trees/${branch}?recursive=1`,
+        { headers }
+      );
+    }
 
     if (!treeRes.ok && branch === 'main') {
       // Retry master
