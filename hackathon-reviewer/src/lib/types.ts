@@ -19,7 +19,7 @@ export interface ToolCallLog {
   tool: 'vfs_ls' | 'vfs_grep' | 'vfs_cat' | 'rag_search' | 'verification_harness';
   params: Record<string, any>;
   resultSummary: string;
-  status: 'success' | 'warn' | 'error';
+  status: 'success' | 'warn' | 'error' | 'failure';
 }
 
 export interface ProjectEvaluation {
@@ -35,7 +35,7 @@ export interface ProjectEvaluation {
   evaluatedAt: string;
   rubrics: RubricCriterion[];
   toolCalls: ToolCallLog[];
-  executiveSummary: string;
+  executiveSummary?: string;
   hackathonId?: string;
 }
 

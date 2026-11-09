@@ -210,6 +210,8 @@ export async function evaluateRepository(
     vfs
   );
 
+  const executiveSummary = `Evaluation for ${metadata?.name || repoKey} (@${metadata?.author || 'anonymous'}). Scored ${totalScore}/100 pts across architecture (${archScore}/25), core features (${featureScore}/30), testing (${testScore}/25), and documentation (${docScore}/20) with a ${verificationResult.score}% citation verification rate.`;
+
   return {
     id: repoKey,
     name: metadata?.name || repoKey,
@@ -222,5 +224,6 @@ export async function evaluateRepository(
     evaluatedAt: new Date().toISOString(),
     rubrics,
     toolCalls: toolLogs,
+    executiveSummary,
   };
 }

@@ -299,7 +299,7 @@ export async function runGrandFinalEvaluation(
   hygieneScore = Math.min(10, Math.max(1, hygieneScore));
 
   const hygieneCitations: RubricCriterion['citations'] = [];
-  const readmeFile = allFiles.find((f) => f.toLowerCase().includes('readme') || f.includes('test'));
+  const readmeFile = allFiles.find((f) => f.path.toLowerCase().includes('readme') || f.path.includes('test'));
   if (readmeFile) {
     const cat = await tools.vfs_cat({
       path: readmeFile.path,
