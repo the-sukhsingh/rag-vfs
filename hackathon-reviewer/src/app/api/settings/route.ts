@@ -4,12 +4,22 @@ import { getSettings, saveSettings } from '@/lib/settings';
 export async function GET() {
   try {
     const settings = await getSettings();
-    // Mask sensitive token partially for display
+    const envGroqKey = process.env.GROQ_API_KEY || '';
+    const hasGroqApiKey = Boolean((settings.groqApiKey && settings.groqApiKey.trim().length > 0) || envGroqKey.trim().length > 0);
+    const isEnvGroqKey = Boolean((!settings.groqApiKey || settings.groqApiKey.trim().length === 0) && envGroqKey.trim().length > 0);
+    const effectiveGroqKey = settings.groqApiKey || envGroqKey;
+
+    // Mask sensitive tokens partially for display
     const masked = {
       ...settings,
       hasGithubToken: Boolean(settings.githubToken && settings.githubToken.trim().length > 0),
       githubTokenMasked: settings.githubToken
         ? `${settings.githubToken.substring(0, 4)}••••••••${settings.githubToken.slice(-4)}`
+        : '',
+      hasGroqApiKey,
+      isEnvGroqKey,
+      groqApiKeyMasked: effectiveGroqKey
+        ? `${effectiveGroqKey.substring(0, 4)}••••••••${effectiveGroqKey.slice(-4)}`
         : '',
     };
     return NextResponse.json({ success: true, settings: masked });

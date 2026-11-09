@@ -14,8 +14,12 @@ import {
   Download,
   RefreshCw,
   Zap,
+  Cpu,
+  ExternalLink,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
-import { AppSettings, DEFAULT_SETTINGS } from '@/lib/settings-types';
+import { AppSettings, DEFAULT_SETTINGS, GROQ_MODELS } from '@/lib/settings-types';
 import AnimatedSwitcher, { SwitcherItem } from '@/components/custom/animated-switcher';
 import { motion } from 'motion/react';
 
@@ -25,11 +29,21 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('engine');
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [githubTokenInput, setGithubTokenInput] = useState('');
+  const [groqApiKeyInput, setGroqApiKeyInput] = useState('');
+  const [groqModelInput, setGroqModelInput] = useState('llama-3.3-70b-versatile');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [testResult, setTestResult] = useState<string | null>(null);
   const [testingToken, setTestingToken] = useState(false);
+  const [testingGroq, setTestingGroq] = useState(false);
+  const [groqTestResult, setGroqTestResult] = useState<{
+    success: boolean;
+    message: string;
+    error?: string;
+  } | null>(null);
+  const [hasServerGroqKey, setHasServerGroqKey] = useState(false);
+  const [isEnvGroqKey, setIsEnvGroqKey] = useState(false);
 
   useEffect(() => {
     fetch('/api/settings')
@@ -39,6 +53,18 @@ export default function SettingsPage() {
           setSettings(data.settings);
           if (data.settings.githubToken) {
             setGithubTokenInput(data.settings.githubToken);
+          }
+          if (data.settings.groqApiKey) {
+            setGroqApiKeyInput(data.settings.groqApiKey);
+          }
+          if (data.settings.groqModel) {
+            setGroqModelInput(data.settings.groqModel);
+          }
+          if (data.settings.hasGroqApiKey) {
+            setHasServerGroqKey(true);
+          }
+          if (data.settings.isEnvGroqKey) {
+            setIsEnvGroqKey(true);
           }
         }
       })
@@ -54,6 +80,8 @@ export default function SettingsPage() {
       ...settings,
       ...updatedValues,
       githubToken: githubTokenInput.trim(),
+      groqApiKey: groqApiKeyInput.trim(),
+      groqModel: groqModelInput,
     };
 
     try {
@@ -65,6 +93,9 @@ export default function SettingsPage() {
       const data = await res.json();
       if (data.success && data.settings) {
         setSettings(data.settings);
+        if (data.settings.groqApiKey || data.settings.hasGroqApiKey) {
+          setHasServerGroqKey(true);
+        }
         setSavedSuccess(true);
         setTimeout(() => setSavedSuccess(false), 3000);
       }
@@ -72,6 +103,42 @@ export default function SettingsPage() {
       alert('Failed to save settings.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestGroq = async () => {
+    setTestingGroq(true);
+    setGroqTestResult(null);
+    try {
+      const res = await fetch('/api/groq/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          apiKey: groqApiKeyInput.trim(),
+          model: groqModelInput,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setGroqTestResult({
+          success: true,
+          message: data.message || `Connected in ${data.latencyMs}ms!`,
+        });
+      } else {
+        setGroqTestResult({
+          success: false,
+          message: data.error || 'Connection failed to Groq API.',
+          error: data.error,
+        });
+      }
+    } catch (err: any) {
+      setGroqTestResult({
+        success: false,
+        message: 'Network error connecting to Groq test endpoint.',
+        error: err.message,
+      });
+    } finally {
+      setTestingGroq(false);
     }
   };
 
@@ -141,7 +208,7 @@ export default function SettingsPage() {
   };
 
   const switcherItems: SwitcherItem<TabKey>[] = [
-    { value: 'engine', label: 'Engine & GitHub', icon: Key },
+    { value: 'engine', label: 'AI Engine & GitHub', icon: Cpu },
     { value: 'rubrics', label: `Rubric Weights (${totalRubricPoints} pts)`, icon: Sliders },
     { value: 'webhooks', label: 'Webhooks', icon: Webhook },
     { value: 'data', label: 'Data & Reset', icon: Database },
@@ -163,7 +230,7 @@ export default function SettingsPage() {
           Settings
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-muted-foreground">
-          Configure GitHub PAT, virtual file system parameters, rubric weighting, and export options.
+          Configure Groq AI evaluation engine, GitHub PAT, virtual file system parameters, and rubric weighting.
         </p>
       </div>
 
@@ -201,9 +268,118 @@ export default function SettingsPage() {
           animate={{ opacity: 1 }}
           transition={{ duration: 0.15, ease: 'easeOut' }}
         >
-          {/* Tab 1: Engine & GitHub */}
+          {/* Tab 1: AI Engine & GitHub */}
           {activeTab === 'engine' && (
         <div className="space-y-4">
+          {/* Groq LPU AI Evaluation Engine Card */}
+          <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
+                    <Cpu className="size-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900 dark:text-foreground">
+                    Groq LPU™ AI Evaluation Engine
+                  </h2>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-orange-100 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/60 dark:border-orange-800/50 font-mono">
+                    Active LLM Judge
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Ultra-low-latency LPU inference parses your cloned code, grades the 6 rubric tracks, and cites verified lines.
+                </p>
+              </div>
+
+              <a
+                href="https://console.groq.com/keys"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-[#1E66F5] hover:underline font-medium shrink-0"
+              >
+                <span>Get free Groq key</span>
+                <ExternalLink className="size-3" />
+              </a>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Groq API Key
+                  </label>
+                  {hasServerGroqKey && (
+                    <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono flex items-center gap-1">
+                      <CheckCircle2 className="size-3" />
+                      {isEnvGroqKey ? 'Configured in .env.local' : 'Saved in Database'}
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={groqApiKeyInput}
+                    onChange={(e) => setGroqApiKeyInput(e.target.value)}
+                    placeholder={hasServerGroqKey ? '•••••••••••••••••••••••• (Key Active)' : 'gsk_xxxxxxxxxxxxxxxxxxxxxxxx'}
+                    className="flex-1 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs font-mono text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleTestGroq}
+                    disabled={testingGroq || (!groqApiKeyInput.trim() && !hasServerGroqKey)}
+                    className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer shrink-0 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {testingGroq ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="size-3.5 text-orange-500" />
+                    )}
+                    <span>Test Groq</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Model Architecture
+                </label>
+                <select
+                  value={groqModelInput}
+                  onChange={(e) => setGroqModelInput(e.target.value)}
+                  className="w-full h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
+                >
+                  {GROQ_MODELS.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {groqTestResult && (
+              <div
+                className={`p-3 rounded-xl border text-xs font-mono leading-relaxed flex items-start gap-2 ${
+                  groqTestResult.success
+                    ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
+                }`}
+              >
+                {groqTestResult.success ? (
+                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
+                ) : (
+                  <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+                )}
+                <div className="flex-1">
+                  <div>{groqTestResult.message}</div>
+                  {groqTestResult.error && (
+                    <div className="mt-1 text-[11px] opacity-80">{groqTestResult.error}</div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* GitHub Access Token Card */}
           <div className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-4 shadow-xs">
             <div className="space-y-1">

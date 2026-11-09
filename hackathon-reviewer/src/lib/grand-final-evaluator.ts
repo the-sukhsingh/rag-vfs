@@ -11,6 +11,8 @@ import {
   createAgentToolHandlers,
 } from '@core/rag-vfs-engine';
 import { ProjectEvaluation, RubricCriterion, ToolCallLog } from './types';
+import { evaluateCodebaseWithGroq } from './groq';
+import { getSettings } from './settings';
 
 export interface EvaluationResult {
   evaluation: ProjectEvaluation;
@@ -28,6 +30,8 @@ export async function runGrandFinalEvaluation(
     repo: string;
     repoUrl: string;
     projectName?: string;
+    groqApiKey?: string;
+    groqModel?: string;
   }
 ): Promise<EvaluationResult> {
   const tools = createAgentToolHandlers({ vfs, vectorStore });
@@ -373,73 +377,144 @@ export async function runGrandFinalEvaluation(
     : 'Headless or backend-focused service without bundled graphical client interface.';
 
   // ---------------------------------------------------------------------------
+  // Check for Groq AI Evaluation Engine
+  // ---------------------------------------------------------------------------
+  const settings = await getSettings().catch(() => null);
+  const effectiveGroqKey = meta.groqApiKey || settings?.groqApiKey || process.env.GROQ_API_KEY || '';
+  const effectiveGroqModel = meta.groqModel || settings?.groqModel || 'llama-3.3-70b-versatile';
+
+  let groqResult: { executiveSummary: string; rubrics: RubricCriterion[] } | null = null;
+
+  if (effectiveGroqKey && effectiveGroqKey.trim().length > 0) {
+    try {
+      const priorityFiles = allFiles
+        .filter((f) => {
+          const p = f.path.toLowerCase();
+          return (
+            p.includes('package.json') ||
+            p.includes('cargo.toml') ||
+            p.includes('go.mod') ||
+            p.includes('readme') ||
+            p.includes('auth') ||
+            p.includes('route') ||
+            p.includes('controller') ||
+            p.includes('service') ||
+            p.includes('model') ||
+            p.includes('schema') ||
+            p.includes('error') ||
+            p.includes('test') ||
+            p.includes('app.') ||
+            p.includes('page.')
+          );
+        })
+        .slice(0, 12);
+
+      const codeContext = priorityFiles.map((f) => ({
+        file: f.path.replace(/^\//, ''),
+        content: f.content,
+      }));
+
+      groqResult = await evaluateCodebaseWithGroq({
+        apiKey: effectiveGroqKey,
+        model: effectiveGroqModel,
+        vfs,
+        meta,
+        codeContext,
+        fileTree: fileNames,
+      });
+
+      logCall(
+        'rag_search',
+        { engine: 'groq', model: effectiveGroqModel, filesInspected: priorityFiles.length },
+        `Evaluated codebase with Groq AI (${effectiveGroqModel}).`
+      );
+    } catch (groqErr: any) {
+      logCall(
+        'rag_search',
+        { engine: 'groq', error: groqErr.message },
+        `Groq evaluation failed (${groqErr.message}); falling back to deterministic AST inspection.`,
+        'warn'
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Total Score & Scorecard Assembly
   // ---------------------------------------------------------------------------
-  const totalScore = authScore + routeScore + logicScore + structScore + hygieneScore + frontendScore;
-
   const projectName =
     meta.projectName ||
     meta.repo.replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   const author = meta.owner;
 
-  const executiveSummary = `Dynamic evaluation of ${projectName} (@${author}). Codebase analyzed across ${allFiles.length} files. Scored ${totalScore}/60 pts: Authentication (${authScore}/10), Route Protection (${routeScore}/10), Core Domain Logic (${logicScore}/10), Architectural Structure (${structScore}/10), Specification & Hygiene (${hygieneScore}/10), and Client Surface (${frontendScore}/10).`;
+  let rubrics: RubricCriterion[];
+  let executiveSummary: string;
+  let totalScore: number;
 
-  const rubrics: RubricCriterion[] = [
-    {
-      id: 'auth',
-      name: 'Authentication Implementation',
-      maxPoints: 10,
-      awardedPoints: authScore,
-      description: 'Password complexity, token management, refresh rotation, anti-enumeration, and secure cookie hygiene.',
-      findings: authFindings,
-      citations: authCitations,
-    },
-    {
-      id: 'routes',
-      name: 'Protected Route Handling',
-      maxPoints: 10,
-      awardedPoints: routeScore,
-      description: 'Guarded endpoints with authentication middleware, bearer token validation, and public route separation.',
-      findings: routeFindings,
-      citations: routeCitations,
-    },
-    {
-      id: 'logic',
-      name: 'Core Domain & Business Logic',
-      maxPoints: 10,
-      awardedPoints: logicScore,
-      description: 'Atomic concurrency locks, transaction guarantees, duplicate prevention, and data model consistency.',
-      findings: logicFindings,
-      citations: logicCitations,
-    },
-    {
-      id: 'structure',
-      name: 'Code Structure & Modularity',
-      maxPoints: 10,
-      awardedPoints: structScore,
-      description: 'Multi-layer modular pattern, strict typing, centralized error handling, and clean JSON response envelopes.',
-      findings: structFindings,
-      citations: structCitations,
-    },
-    {
-      id: 'starter',
-      name: 'Specification & Repository Hygiene',
-      maxPoints: 10,
-      awardedPoints: hygieneScore,
-      description: 'Repository documentation, testing coverage, automated assertions, and environment configuration.',
-      findings: hygieneFindings,
-      citations: hygieneCitations,
-    },
-    {
-      id: 'frontend',
-      name: 'Frontend & Client Integration',
-      maxPoints: 10,
-      awardedPoints: frontendScore,
-      description: 'Interactive UI, state synchronization, responsive layout, modal workflows, and client-side UX.',
-      findings: frontendFindings,
-      citations: frontendCitations,
-    },
-  ];
+  if (groqResult && groqResult.rubrics && groqResult.rubrics.length > 0) {
+    rubrics = groqResult.rubrics;
+    executiveSummary = groqResult.executiveSummary;
+    totalScore = rubrics.reduce((acc, r) => acc + (r.awardedPoints || 0), 0);
+  } else {
+    totalScore = authScore + routeScore + logicScore + structScore + hygieneScore + frontendScore;
+    executiveSummary = `Dynamic evaluation of ${projectName} (@${author}). Codebase analyzed across ${allFiles.length} files. Scored ${totalScore}/60 pts: Authentication (${authScore}/10), Route Protection (${routeScore}/10), Core Domain Logic (${logicScore}/10), Architectural Structure (${structScore}/10), Specification & Hygiene (${hygieneScore}/10), and Client Surface (${frontendScore}/10).`;
+
+    rubrics = [
+      {
+        id: 'auth',
+        name: 'Authentication Implementation',
+        maxPoints: 10,
+        awardedPoints: authScore,
+        description: 'Password complexity, token management, refresh rotation, anti-enumeration, and secure cookie hygiene.',
+        findings: authFindings,
+        citations: authCitations,
+      },
+      {
+        id: 'routes',
+        name: 'Protected Route Handling',
+        maxPoints: 10,
+        awardedPoints: routeScore,
+        description: 'Guarded endpoints with authentication middleware, bearer token validation, and public route separation.',
+        findings: routeFindings,
+        citations: routeCitations,
+      },
+      {
+        id: 'logic',
+        name: 'Core Domain & Business Logic',
+        maxPoints: 10,
+        awardedPoints: logicScore,
+        description: 'Atomic concurrency locks, transaction guarantees, duplicate prevention, and data model consistency.',
+        findings: logicFindings,
+        citations: logicCitations,
+      },
+      {
+        id: 'structure',
+        name: 'Code Structure & Modularity',
+        maxPoints: 10,
+        awardedPoints: structScore,
+        description: 'Multi-layer modular pattern, strict typing, centralized error handling, and clean JSON response envelopes.',
+        findings: structFindings,
+        citations: structCitations,
+      },
+      {
+        id: 'starter',
+        name: 'Specification & Repository Hygiene',
+        maxPoints: 10,
+        awardedPoints: hygieneScore,
+        description: 'Repository documentation, testing coverage, automated assertions, and environment configuration.',
+        findings: hygieneFindings,
+        citations: hygieneCitations,
+      },
+      {
+        id: 'frontend',
+        name: 'Frontend & Client Integration',
+        maxPoints: 10,
+        awardedPoints: frontendScore,
+        description: 'Interactive UI, state synchronization, responsive layout, modal workflows, and client-side UX.',
+        findings: frontendFindings,
+        citations: frontendCitations,
+      },
+    ];
+  }
 
   // Verification Harness: verify all citation line ranges against VFS
   const allCitations = [
