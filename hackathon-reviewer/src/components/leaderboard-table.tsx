@@ -256,7 +256,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded-full transition-colors cursor-pointer animate-in fade-in-0 zoom-in-90 duration-100 ease-out-emil active:scale-90"
                 title="Clear search"
               >
                 <X className="size-3" />
@@ -270,7 +270,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               type="button"
               onClick={() => setStatusFilter('all')}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-150 ease-out-emil active:scale-[0.96] cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'all'
                   ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -286,7 +286,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               type="button"
               onClick={() => setStatusFilter('verified')}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-150 ease-out-emil active:scale-[0.96] cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'verified'
                   ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -303,7 +303,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               type="button"
               onClick={() => setStatusFilter('flagged')}
               className={cn(
-                'px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none inline-flex items-center gap-1.5',
+                'px-3 py-1.5 rounded-full text-xs font-medium transition-[color,background-color,box-shadow,transform] duration-150 ease-out-emil active:scale-[0.96] cursor-pointer select-none inline-flex items-center gap-1.5',
                 statusFilter === 'flagged'
                   ? 'bg-background text-foreground shadow-2xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -326,7 +326,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-emil cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.97] active:translate-y-px',
                   isScoreFiltered
                     ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
                     : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
@@ -425,7 +425,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.98]',
+                  'inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-emil cursor-pointer select-none border outline-none focus-visible:ring-1 focus-visible:ring-foreground/20 active:scale-[0.97] active:translate-y-px',
                   isSortCustom
                     ? 'border-foreground/30 bg-muted/70 text-foreground ring-1 ring-foreground/10 shadow-2xs'
                     : 'border-border/70 bg-card/80 text-muted-foreground hover:text-foreground hover:bg-muted/40 shadow-2xs'
@@ -565,7 +565,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                 return (
                   <TableRow
                     key={project.id}
-                    className="border-b border-border/50 hover:bg-muted/15 transition-colors duration-100 group"
+                    className="border-b border-border/50 hover:bg-muted/15 transition-colors duration-150 ease-out-emil group"
                   >
                     {/* Rank: Quiet tabular monospace number */}
                     <TableCell className="text-center font-mono text-xs tabular-nums">
@@ -584,7 +584,7 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/project/${project.id}`}
-                            className="font-semibold text-sm text-foreground hover:text-[#1E66F5] transition-colors"
+                            className="font-semibold text-sm text-foreground hover:text-[#1E66F5] transition-colors duration-150 ease-out-emil"
                           >
                             {project.name}
                           </Link>
@@ -633,10 +633,10 @@ export function LeaderboardTable({ initialEvaluations }: LeaderboardTableProps) 
                     <TableCell className="text-right pr-6 py-3.5">
                       <Link
                         href={`/project/${project.id}`}
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#1E66F5] font-medium transition-colors"
+                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#1E66F5] font-medium transition-colors duration-150 ease-out-emil"
                       >
-                        Scorecard
-                        <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                        <span>Scorecard</span>
+                        <ArrowRight className="w-3 h-3 transition-transform duration-150 ease-out-emil group-hover:translate-x-1" />
                       </Link>
                     </TableCell>
                   </TableRow>

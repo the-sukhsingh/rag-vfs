@@ -118,12 +118,12 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
           <button
             type="button"
             onClick={copyToClipboard}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out-emil active:scale-[0.97] active:translate-y-px cursor-pointer shadow-xs"
             title="Copy summary to clipboard"
           >
             {copied ? (
               <>
-                <Check className="size-3 text-emerald-500" />
+                <Check className="size-3 text-emerald-500 animate-in zoom-in-75 duration-150" />
                 <span className="text-emerald-500 font-medium">Copied</span>
               </>
             ) : (
@@ -137,7 +137,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
           <button
             type="button"
             onClick={downloadMarkdown}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-colors cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out-emil active:scale-[0.97] active:translate-y-px cursor-pointer shadow-xs"
             title="Export as Markdown"
           >
             <Download className="size-3 text-slate-400" />
@@ -148,7 +148,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
             href={project.repoUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-card hover:bg-slate-100 dark:hover:bg-neutral-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out-emil active:scale-[0.97] active:translate-y-px shadow-xs"
             title="Open repository in GitHub"
           >
             <span>GitHub</span>
@@ -227,7 +227,7 @@ ${project.rubrics.map((r) => `### ${r.name} (${r.awardedPoints}/${r.maxPoints} p
           {project.rubrics.map((rubric) => (
             <article
               key={rubric.id}
-              className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-2.5 shadow-xs hover:border-[#1E66F5] transition-all duration-150"
+              className="rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card p-5 space-y-2.5 shadow-xs hover:border-[#1E66F5] transition-[border-color,transform] duration-150 ease-out-emil hover:-translate-y-0.5"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-foreground">

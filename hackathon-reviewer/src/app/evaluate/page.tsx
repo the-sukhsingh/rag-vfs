@@ -8,8 +8,10 @@ import {
   Play,
   Loader2,
   Key,
+  UploadCloud,
 } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { ColoredButton } from '@/components/ui/colored-button';
 import { useHackathon } from '@/contexts/hackathon-context';
 
 interface QueueItem {
@@ -142,7 +144,8 @@ export default function EvaluatePage() {
 
           {/* Quick shortcuts */}
           <div className="flex items-center gap-2.5 text-xs">
-            <label className="cursor-pointer text-xs text-muted-foreground hover:text-foreground transition-colors">
+            <label className="cursor-pointer text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 px-2.5 py-1 rounded-full hover:bg-muted/60 transition-[color,background-color,transform] duration-150 ease-out-emil active:scale-95">
+              <UploadCloud className="size-3" />
               <span>Import file</span>
               <input
                 type="file"
@@ -158,7 +161,7 @@ export default function EvaluatePage() {
                 <button
                   type="button"
                   onClick={() => setUrlsInput('')}
-                  className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                  className="text-xs text-muted-foreground hover:text-destructive transition-colors duration-150 ease-out-emil cursor-pointer active:scale-95"
                 >
                   Clear
                 </button>
@@ -193,7 +196,7 @@ export default function EvaluatePage() {
 
         {/* Error message */}
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono">
+          <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-mono animate-in fade-in-0 duration-150">
             {errorMsg}
           </div>
         )}
@@ -204,11 +207,12 @@ export default function EvaluatePage() {
             {enteredCount} {enteredCount === 1 ? 'repository' : 'repositories'} entered
           </span>
 
-          <button
-            type="button"
+          <ColoredButton
+            color="blue"
+            size="sm"
             onClick={handleStartBatch}
             disabled={isSubmitting || enteredCount === 0}
-            className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold shadow-2xs transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+            className="h-8 px-4 font-semibold gap-1.5 shadow-2xs"
           >
             {isSubmitting ? (
               <>
@@ -221,7 +225,7 @@ export default function EvaluatePage() {
                 <span>Start evaluation</span>
               </>
             )}
-          </button>
+          </ColoredButton>
         </div>
       </section>
 
@@ -258,7 +262,7 @@ export default function EvaluatePage() {
             {queue.map((item) => {
               const isActive = item.status === 'fetching' || item.status === 'evaluating';
               return (
-                <div key={item.id} className="p-3.5 space-y-1.5 hover:bg-muted/15 transition-colors">
+                <div key={item.id} className="p-3.5 space-y-1.5 hover:bg-muted/15 transition-colors duration-150 ease-out-emil animate-in fade-in-0 duration-200">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span className="font-medium text-xs sm:text-sm text-foreground">
@@ -294,10 +298,10 @@ export default function EvaluatePage() {
                     {item.evaluationId && (
                       <Link
                         href={`/project/${item.evaluationId}`}
-                        className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#1E66F5] font-medium transition-colors"
+                        className="group inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#1E66F5] font-medium transition-colors duration-150 ease-out-emil"
                       >
-                        Scorecard
-                        <ArrowRight className="size-3" />
+                        <span>Scorecard</span>
+                        <ArrowRight className="size-3 transition-transform duration-150 ease-out-emil group-hover:translate-x-0.5" />
                       </Link>
                     )}
                   </div>
