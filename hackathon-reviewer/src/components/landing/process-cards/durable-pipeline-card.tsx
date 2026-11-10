@@ -1,118 +1,145 @@
 "use client";
 
-import React from "react";
-import { ExternalLink, Send } from "lucide-react";
+import React, { useState } from "react";
+import { Zap, CheckCircle2, ArrowRight, Webhook, Activity, BellRing } from "lucide-react";
+
+interface PipelineStep {
+  id: string;
+  label: string;
+  action: string;
+  latency: string;
+  status: "done" | "running";
+}
 
 export function DurablePipelineCard() {
+  const [activeStepId, setActiveStepId] = useState<string>("webhook");
+
+  const steps: PipelineStep[] = [
+    {
+      id: "clone",
+      label: "Step 1",
+      action: "repo.clone",
+      latency: "410ms",
+      status: "done",
+    },
+    {
+      id: "vfs",
+      label: "Step 2",
+      action: "vfs.ast_parse",
+      latency: "320ms",
+      status: "done",
+    },
+    {
+      id: "groq",
+      label: "Step 3",
+      action: "groq.grade",
+      latency: "680ms",
+      status: "done",
+    },
+    {
+      id: "webhook",
+      label: "Step 4",
+      action: "webhook.post",
+      latency: "190ms",
+      status: "done",
+    },
+  ];
+
   return (
-    <div className="relative w-full max-w-md mx-auto h-[340px] sm:h-[350px] bg-white dark:bg-neutral-900 rounded-2xl shadow-xl shadow-neutral-200/50 dark:shadow-neutral-950/60 border border-neutral-200/90 dark:border-neutral-800 overflow-hidden flex flex-col justify-between select-none">
-      {/* Chat Window Header */}
-      <div className="h-9 px-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-900/90 text-xs shrink-0">
+    <div className="relative w-full max-w-md mx-auto select-none font-sans">
+      {/* Floating Inngest Pipeline Pill */}
+      <div className="flex items-center justify-between mb-3 px-1">
         <div className="flex items-center gap-2">
-          <span className="font-bold text-neutral-800 dark:text-neutral-100 text-[11px] sm:text-xs">
-            #daily-audit
-          </span>
-          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-neutral-200/70 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            Mainline
+          <div className="size-6 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <Zap className="size-3.5" />
+          </div>
+          <span className="text-xs font-mono font-bold text-neutral-800 dark:text-neutral-200">
+            inngest/eval.repo.v2
           </span>
         </div>
-
-        <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 font-medium font-mono">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          <span>Live</span>
-        </div>
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
+          <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          Durable DAG Running
+        </span>
       </div>
 
-      {/* Messages Scroll Area */}
-      <div className="flex-1 p-3 space-y-2.5 overflow-hidden text-xs flex flex-col justify-between">
-        {/* Date Stamp Pill */}
-        <div className="text-center">
-          <span className="text-[9px] font-medium px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
-            Today
-          </span>
-        </div>
-
-        {/* Message 1: Alex */}
-        <div className="flex items-start gap-2 max-w-[88%]">
-          <div className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-[9px] font-bold text-neutral-700 dark:text-neutral-200 shrink-0">
-            A
-          </div>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
-                Alex
-              </span>
-              <span className="text-[8px] text-neutral-400">9:41 AM</span>
-            </div>
-            <div className="bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-2xl rounded-tl-sm px-3 py-1.5 leading-relaxed text-[10px]">
-              Can we verify the dual refresh token rotation in booking-api?
-            </div>
-          </div>
-        </div>
-
-        {/* Message 2: Ava (Royal Blue bubble with Inngest Link Card) */}
-        <div className="flex items-start justify-end gap-2 max-w-[94%] ml-auto">
-          <div className="space-y-0.5 text-right">
-            <div className="flex items-center justify-end gap-1.5">
-              <span className="text-[8px] text-neutral-400">9:42 AM</span>
-              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
-                Ava
-              </span>
-            </div>
-            <div className="bg-[#1E66F5] text-white rounded-2xl rounded-tr-sm p-2.5 text-left text-[10px] leading-relaxed shadow-xs">
-              <p>
-                Verified in AST. Line proof extracted at src/auth/auth.service.ts:54–82 with atomic database lock.
-              </p>
-
-              {/* Inngest/Vercel Preview Link Card */}
-              <div className="mt-2 bg-black/20 hover:bg-black/30 border border-white/20 rounded-xl p-2 transition-[background-color,transform] duration-150 ease-out-emil active:scale-[0.98] cursor-pointer">
-                <div className="text-[8px] uppercase tracking-wider text-white/70 font-mono">
-                  INNGEST.COM
+      {/* Main Glass Pipeline Surface */}
+      <div className="rounded-2xl bg-white/90 dark:bg-neutral-900/90 backdrop-blur-md border border-neutral-200/90 dark:border-neutral-800/80 p-4 shadow-xl shadow-neutral-200/40 dark:shadow-neutral-950/50 space-y-3.5">
+        {/* Step Flow Nodes (Horizontal Flow) */}
+        <div className="grid grid-cols-4 gap-1.5">
+          {steps.map((step) => {
+            const isSelected = step.id === activeStepId;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => setActiveStepId(step.id)}
+                className={`p-2 rounded-xl text-left transition-[background-color,border-color,transform] duration-150 ease-out-emil active:scale-[0.97] cursor-pointer border ${
+                  isSelected
+                    ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-800 shadow-2xs"
+                    : "bg-neutral-50 dark:bg-neutral-950/50 border-neutral-200/70 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[9px] font-mono font-bold text-neutral-400 uppercase">
+                    {step.label}
+                  </span>
+                  <CheckCircle2 className="size-3 text-emerald-500" />
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-medium text-white mt-0.5">
-                  <span>Preview - audit-run-8f91</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-white/80" />
+                <div className="text-[10px] font-mono font-semibold text-neutral-800 dark:text-neutral-200 truncate">
+                  {step.action}
                 </div>
-              </div>
-            </div>
-          </div>
-          <div className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/60 flex items-center justify-center text-[9px] font-bold text-[#1E66F5] shrink-0">
-            Av
-          </div>
+                <div className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400">
+                  {step.latency}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Message 3: Alex follow up */}
-        <div className="flex items-start gap-2 max-w-[88%]">
-          <div className="w-5 h-5 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-[9px] font-bold text-neutral-700 dark:text-neutral-200 shrink-0">
-            A
+        {/* Live Webhook / Leaderboard Dispatch Card */}
+        <div className="rounded-xl bg-neutral-50 dark:bg-neutral-950/70 border border-neutral-200/70 dark:border-neutral-800 p-3 space-y-2 font-mono text-[11px]">
+          <div className="flex items-center justify-between">
+            <span className="text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">
+              <Webhook className="size-3.5 text-[#1E66F5]" />
+              <span>Outbound Dispatch</span>
+            </span>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">
+              200 OK
+            </span>
           </div>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-neutral-800 dark:text-neutral-200 text-[10px]">
-                Alex
+
+          <div className="p-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 space-y-1">
+            <div className="text-[10px] text-neutral-700 dark:text-neutral-300 flex items-center justify-between">
+              <span className="flex items-center gap-1 text-[#1E66F5]">
+                <BellRing className="size-3" />
+                <span>Discord Webhook</span>
               </span>
-              <span className="text-[8px] text-neutral-400">9:46 AM</span>
+              <span className="text-[9px] text-neutral-400">#hackathon-live</span>
             </div>
-            <div className="bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 rounded-2xl rounded-tl-sm px-3 py-1.5 leading-relaxed text-[10px]">
-              10/10 points verified. Pushing final score to leaderboard.
+            <div className="text-[9px] text-neutral-500 dark:text-neutral-400 truncate">
+              {`{ event: "evaluation.completed", repo: "booking-api", score: 94, rank: 1 }`}
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Chat Input Bar */}
-      <div className="h-9 px-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-400 bg-neutral-50/50 dark:bg-neutral-900/50 shrink-0">
-        <div className="flex items-center gap-1.5">
-          <span className="text-neutral-300 dark:text-neutral-600 text-xs">◆</span>
-          <span className="text-[10px]">Message #daily-audit</span>
+          <div className="flex items-center justify-between text-[10px] text-neutral-500 dark:text-neutral-400 pt-0.5">
+            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+              <Activity className="size-3" />
+              <span>Leaderboard Updated</span>
+            </span>
+            <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+              Rank #1 Assigned
+            </span>
+          </div>
         </div>
-        <button
-          type="button"
-          aria-label="Send message"
-          className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors p-1"
-        >
-          <Send className="w-3 h-3" />
-        </button>
+
+        {/* Telemetry Footer */}
+        <div className="flex items-center justify-between text-[10px] font-mono text-neutral-500 dark:text-neutral-400 pt-1 border-t border-neutral-100 dark:border-neutral-800/60">
+          <div className="flex items-center gap-1 text-neutral-600 dark:text-neutral-300">
+            <span>Durable Inngest Functions</span>
+          </div>
+          <span className="text-emerald-600 dark:text-emerald-400 font-medium">0 Retries · Auto-Recover</span>
+        </div>
       </div>
     </div>
   );
