@@ -547,3 +547,252 @@ export const proofLoupeFigure: HairlineFigureDef = {
     };
   },
 };
+
+// -------------------------------------------------------------
+// Figure 5: VFS File Tree (In-Memory AST Directory Hierarchy)
+// -------------------------------------------------------------
+const TREE_FILES = [
+  { dir: 'auth', file: 'auth.service.ts', count: '42 AST nodes', x: 8, y: 78 },
+  { dir: 'auth', file: 'jwt.ts', count: '36 AST nodes', x: 42, y: 104 },
+  { dir: 'routes', file: 'route.guard.ts', count: '28 AST nodes', x: 74, y: 76 },
+  { dir: 'db', file: 'booking.tx.ts', count: '64 AST nodes', x: 108, y: 64 },
+  { dir: 'prisma', file: 'schema.prisma', count: '19 AST nodes', x: 138, y: 88 },
+];
+
+const TREE_FOLDERS = [
+  { name: 'auth/', x: 22, y: 48 },
+  { name: 'routes/', x: 74, y: 42 },
+  { name: 'db/', x: 118, y: 34 },
+];
+
+const TREE_FW = 32, TREE_FH = 44, TREE_LIFT = 16;
+
+function treeFileShape() {
+  return fillet(
+    [
+      [0, 0],
+      [TREE_FW, 0],
+      [TREE_FW, TREE_FH - 6],
+      [TREE_FW - 6, TREE_FH],
+      [0, TREE_FH],
+    ],
+    [1.2, 1.2, 2, 1.5, 1.2]
+  );
+}
+
+function treeFolderShape(w: number, h: number) {
+  return fillet(
+    [
+      [0, 0],
+      [w, 0],
+      [w, h],
+      [w / 2 + 8, h],
+      [w / 2 + 8, h + 5],
+      [w / 2 - 8, h + 5],
+      [w / 2 - 8, h],
+      [0, h],
+    ],
+    [1.2, 1.2, 2, 1.2, 1.5, 1.5, 1.2, 2]
+  );
+}
+
+export const vfsFileTreeFigure: HairlineFigureDef = {
+  name: 'vfs-tree',
+  means: 'In-memory Virtual File System (VFS) file tree. Directory branches and AST leaf files spring under the pointer.',
+  rules: [1, 2, 4, 8, 9, 10],
+  range: [20, 35, 60],
+  tour: [[165, 120], [215, 155], [265, 195]],
+  mount({ stage, svg, read }, value) {
+    const bag = disposer();
+    let stag = value;
+
+    const C = Cam(45, 0.5, 1.62);
+    fit(
+      C,
+      [
+        [-15, 0, 0],
+        [185, 125, 0],
+        [0, 0, TREE_FH + TREE_LIFT + 6],
+        [175, 115, TREE_FH + TREE_LIFT + 6],
+      ],
+      200,
+      160
+    );
+    const P = proj(C);
+
+    const g = mk('g', {}, svg);
+
+    // Root Repository Node at the top
+    const rootShape = treeFolderShape(46, 26);
+    const rootG = mk('g', {}, g);
+    const rootPath = mk('path', { class: 'sil lo' }, rootG);
+    rootPath.setAttribute('d', poly(rootShape.map((p: any) => P(p[0] + 50, p[1] + 8, 0))));
+    const rootDot = mk('circle', { r: 1.2, class: 'dot m' }, rootG);
+    place(rootDot, P(73, 37, 0.2));
+
+    // Hierarchical Tree Guides (orthogonal branch lines on the ground plane)
+    const treeG = mk('g', {}, g);
+    const trunkBranches = [
+      // Trunk from root to auth/
+      seg(P(73, 22, 0), P(38, 22, 0)) + seg(P(38, 22, 0), P(38, 48, 0)),
+      // Trunk from root to routes/
+      seg(P(73, 22, 0), P(90, 22, 0)) + seg(P(90, 22, 0), P(90, 42, 0)),
+      // Trunk from root to db/
+      seg(P(73, 22, 0), P(134, 22, 0)) + seg(P(134, 22, 0), P(134, 34, 0)),
+      // Branch from auth/ to auth.service.ts
+      seg(P(38, 58, 0), P(24, 58, 0)) + seg(P(24, 58, 0), P(24, 78, 0)),
+      // Branch from auth/ to jwt.ts
+      seg(P(38, 58, 0), P(58, 58, 0)) + seg(P(58, 58, 0), P(58, 104, 0)),
+      // Branch from routes/ to route.guard.ts
+      seg(P(90, 52, 0), P(90, 76, 0)),
+      // Branch from db/ to booking.tx.ts
+      seg(P(134, 44, 0), P(124, 44, 0)) + seg(P(124, 44, 0), P(124, 64, 0)),
+      // Branch from db/ to schema.prisma
+      seg(P(134, 44, 0), P(154, 44, 0)) + seg(P(154, 44, 0), P(154, 88, 0)),
+    ];
+    trunkBranches.forEach((d) => {
+      mk('path', { d, class: 'nf dash lo' }, treeG);
+    });
+
+    // 3 Directory Folder Hubs
+    const folderShape = treeFolderShape(32, 20);
+    TREE_FOLDERS.forEach((fld) => {
+      const fG = mk('g', {}, g);
+      const fPath = mk('path', { class: 'sil' }, fG);
+      fPath.setAttribute('d', poly(folderShape.map((p: any) => P(p[0] + fld.x, p[1] + fld.y, 0))));
+      const fDot = mk('circle', { r: 1.05, class: 'dot off' }, fG);
+      place(fDot, P(fld.x + 16, fld.y + 22, 0.2));
+    });
+
+    // 5 File Leaf Nodes (standing document sheets)
+    const fShape = treeFileShape();
+    const files: any[] = [];
+
+    TREE_FILES.forEach((item, idx) => {
+      const fileG = mk('g', {}, g);
+      const face = mk('path', { class: 'sil' }, fileG);
+      const ear = mk('path', { class: 'nf lo' }, fileG);
+      const lines = mk('path', { class: 'nf lo' }, fileG);
+      const dot = mk('circle', { r: 1.05, class: 'dot ' + (idx === 0 ? 'm' : 'off') }, fileG);
+
+      files.push({
+        idx,
+        item,
+        face,
+        ear,
+        lines,
+        dot,
+        z: tween(idx === 0 ? 5 : 0),
+        drawnZ: NaN,
+      });
+    });
+
+    let activeIdx: number | null = 0;
+
+    function drawFile(f: any) {
+      const zVal = f.z.v;
+      if (Math.abs(zVal - f.drawnZ) < 0.05) return;
+      f.drawnZ = zVal;
+
+      const { x, y } = f.item;
+
+      // File document plate
+      f.face.setAttribute('d', poly(fShape.map((p: any) => P(x + p[0], y, zVal + p[1]))));
+
+      // Folded dog-ear corner
+      f.ear.setAttribute(
+        'd',
+        seg(P(x + TREE_FW - 6, y, zVal + TREE_FH - 6), P(x + TREE_FW, y, zVal + TREE_FH - 6))
+      );
+
+      // Code line creases
+      const codeLines = [TREE_FH - 12, TREE_FH - 20, TREE_FH - 28, TREE_FH - 36]
+        .map((lv) => seg(P(x + 5, y, zVal + lv), P(x + TREE_FW - 6, y, zVal + lv)))
+        .join('');
+      f.lines.setAttribute('d', codeLines);
+
+      // Micro dot on file corner
+      place(f.dot, P(x + 5, y, zVal + TREE_FH - 5));
+    }
+
+    function tick(_dt: number, now: number) {
+      let moving = false;
+      files.forEach((f) => {
+        if (!tdone(f.z, now)) moving = true;
+        tval(f.z, now);
+        drawFile(f);
+      });
+      return moving;
+    }
+
+    const loop = register(stage, tick);
+    bag.add(loop.unregister);
+
+    function pick(pos: [number, number] | null) {
+      const now = performance.now();
+      if (!pos) {
+        if (activeIdx !== null) {
+          activeIdx = null;
+          read.textContent = 'rest';
+          files.forEach((f, k) => {
+            tset(f.z, k === 0 ? 5 : 0, now, k * 25);
+            f.face.classList.toggle('hi', k === 0);
+            f.dot.setAttribute('class', 'dot ' + (k === 0 ? 'm' : 'off'));
+          });
+          loop.wake();
+        }
+        return;
+      }
+
+      // Hit testing against static file centers
+      let best = 0, bestDist = Infinity;
+      files.forEach((f) => {
+        const center = P(f.item.x + TREE_FW / 2, f.item.y, TREE_FH / 2);
+        const d = Math.hypot(pos[0] - center[0], pos[1] - center[1]);
+        if (d < bestDist) {
+          bestDist = d;
+          best = f.idx;
+        }
+      });
+
+      if (activeIdx !== best) {
+        activeIdx = best;
+        const target = TREE_FILES[best];
+        read.textContent = `📁 ${target.dir}/ ── 📄 ${target.file} · ${target.count}`;
+
+        files.forEach((f, k) => {
+          const isChosen = k === best;
+          const targetZ = isChosen ? TREE_LIFT : 0;
+          const delay = Math.abs(k - best) * stag;
+          tset(f.z, targetZ, now, delay);
+          f.face.classList.toggle('hi', isChosen);
+          f.dot.setAttribute('class', 'dot ' + (isChosen ? 'm' : 'off'));
+        });
+        loop.wake();
+      }
+    }
+
+    bag.add(
+      pointer(stage, {
+        move: pick,
+        down: pick,
+        leave: () => pick(null),
+      })
+    );
+
+    read.textContent = 'rest';
+    // Highlight first file on rest
+    files[0].face.classList.add('hi');
+
+    return {
+      set(val: number) {
+        stag = val;
+        loop.wake();
+      },
+      destroy: bag.dispose,
+    };
+  },
+};
+
+
+

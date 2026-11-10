@@ -4,6 +4,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { HL } from './hairline-kernel';
 import {
   vfsTerrainFigure,
+  vfsFileTreeFigure,
   rubricDeckFigure,
   inngestLocksFigure,
   proofLoupeFigure,
@@ -12,13 +13,14 @@ import {
 
 const FIGURE_REGISTRY: Record<string, HairlineFigureDef> = {
   'vfs-radar': vfsTerrainFigure,
+  'vfs-tree': vfsFileTreeFigure,
   'rubric-deck': rubricDeckFigure,
   'inngest-pipeline': inngestLocksFigure,
   'proof-loupe': proofLoupeFigure,
 };
 
 interface HairlineFigureProps {
-  figureName: 'vfs-radar' | 'rubric-deck' | 'inngest-pipeline' | 'proof-loupe';
+  figureName: 'vfs-radar' | 'vfs-tree' | 'rubric-deck' | 'inngest-pipeline' | 'proof-loupe';
   className?: string;
   theme?: 'light' | 'dark' | 'auto';
   autoPlayTour?: boolean;
