@@ -39,7 +39,7 @@ export function StandingsSection({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {topEvaluations.map((project, idx) => (
           <Link key={project.id} href={`/project/${project.id}`}>
-            <div className="group rounded-3xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card hover:border-[#1E66F5] dark:hover:border-[#1E66F5] p-6 space-y-4 transition-all duration-200 cursor-pointer shadow-xs hover:shadow-md">
+            <div className="group rounded-3xl border border-slate-200/90 dark:border-border/80 bg-white dark:bg-card hover:border-[#1E66F5] dark:hover:border-[#1E66F5] p-6 space-y-4 transition-[transform,border-color,box-shadow] duration-200 ease-out-emil hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer shadow-xs hover:shadow-md">
               <div className="flex items-center justify-between font-mono text-xs">
                 <span className="text-[#1E66F5] font-bold">#{project.rank ?? idx + 1} Contender</span>
                 <span className="text-base font-extrabold text-slate-900 dark:text-foreground tabular-nums">
@@ -66,8 +66,9 @@ export function StandingsSection({
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   {project.verificationRate}% VFS Match
                 </span>
-                <span className="text-slate-900 dark:text-slate-200 font-medium group-hover:translate-x-0.5 transition-transform">
-                  Scorecard →
+                <span className="inline-flex items-center gap-1 text-slate-900 dark:text-slate-200 font-medium">
+                  <span>Scorecard</span>
+                  <span className="transition-transform duration-150 ease-out-emil group-hover:translate-x-1">→</span>
                 </span>
               </div>
             </div>

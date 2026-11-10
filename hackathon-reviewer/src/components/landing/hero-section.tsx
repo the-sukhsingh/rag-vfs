@@ -56,7 +56,7 @@ export function HeroSection() {
               className="pl-6 pr-5 group/button"
             >
               <span>Launch Studio</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 group-hover/button:translate-x-0.5 ml-0.5" />
+              <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 ease-out-emil group-hover/button:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
 
@@ -67,7 +67,7 @@ export function HeroSection() {
               className="pl-6 pr-5 group/button"
             >
               <span>Explore our work</span>
-              <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/button:text-slate-600 dark:group-hover/button:text-slate-200 transition-all duration-150 group-hover/button:translate-x-0.5 ml-0.5" />
+              <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/button:text-slate-600 dark:group-hover/button:text-slate-200 transition-[transform,color] duration-150 ease-out-emil group-hover/button:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
         </div>

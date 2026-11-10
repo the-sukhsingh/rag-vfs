@@ -74,7 +74,7 @@ export function UserNav() {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
-          className="relative w-8 h-8 rounded-full bg-slate-100 dark:bg-card border border-slate-200/90 dark:border-border/80 flex items-center justify-center font-mono text-[11px] font-semibold text-foreground hover:bg-slate-200/70 dark:hover:bg-accent hover:border-slate-300 dark:hover:border-border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
+          className="relative w-8 h-8 rounded-full bg-slate-100 dark:bg-card border border-slate-200/90 dark:border-border/80 flex items-center justify-center font-mono text-[11px] font-semibold text-foreground hover:bg-slate-200/70 dark:hover:bg-accent hover:border-slate-300 dark:hover:border-border transition-[background-color,border-color,transform] duration-150 ease-out-emil active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
           title={`${user.name} (${user.title})`}
           aria-label={`User profile for ${user.name}`}
         >

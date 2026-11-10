@@ -37,14 +37,14 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={toggleTheme}
-      className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-accent transition-all"
+      className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-accent transition-[color,background-color,transform] duration-150 ease-out-emil active:scale-90 group"
       title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       aria-label="Toggle theme"
     >
       {isDark ? (
-        <Sun className="h-3.5 w-3.5 text-zinc-400 hover:text-zinc-100 transition-colors" />
+        <Sun className="h-3.5 w-3.5 text-zinc-400 hover:text-zinc-100 transition-transform duration-200 ease-out-emil group-active:rotate-45" />
       ) : (
-        <Moon className="h-3.5 w-3.5 text-zinc-600 hover:text-zinc-900 transition-colors" />
+        <Moon className="h-3.5 w-3.5 text-zinc-600 hover:text-zinc-900 transition-transform duration-200 ease-out-emil group-active:-rotate-45" />
       )}
     </Button>
   );

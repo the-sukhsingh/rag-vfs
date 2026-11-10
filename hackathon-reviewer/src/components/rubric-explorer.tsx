@@ -453,7 +453,7 @@ export function RubricExplorer() {
   };
 
   return (
-    <div className="w-full rounded-2xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-[#0c0d12] shadow-2xs overflow-hidden transition-all">
+    <div className="w-full rounded-2xl border border-neutral-200/90 dark:border-neutral-800 bg-white dark:bg-[#0c0d12] shadow-2xs overflow-hidden transition-[border-color,background-color] duration-150 ease-out-emil">
       {/* Sleek Segmented Tab Strip */}
       <div
         role="tablist"
@@ -476,14 +476,14 @@ export function RubricExplorer() {
                 onKeyDown={(e) => handleKeyDown(e, idx)}
                 type="button"
                 onClick={() => setActiveTabId(tab.id)}
-                className={`group flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-all duration-150 whitespace-nowrap cursor-pointer select-none ${
+                className={`group flex items-center gap-2 px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-lg transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out-emil active:scale-[0.97] whitespace-nowrap cursor-pointer select-none ${
                   isActive
                     ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs border border-neutral-200/80 dark:border-neutral-700/70 font-semibold'
                     : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-neutral-200/40 dark:hover:bg-neutral-800/40 border border-transparent'
                 }`}
               >
                 <Icon
-                  className={`w-3.5 h-3.5 transition-colors ${
+                  className={`w-3.5 h-3.5 transition-colors duration-150 ${
                     isActive
                       ? 'text-[#1E66F5] dark:text-[#60a5fa]'
                       : 'text-neutral-400 dark:text-neutral-500 group-hover:text-neutral-600 dark:group-hover:text-neutral-300'
@@ -491,7 +491,7 @@ export function RubricExplorer() {
                 />
                 <span>{tab.name}</span>
                 <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded transition-colors ${
+                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded transition-colors duration-150 ${
                     isActive
                       ? 'bg-neutral-100 dark:bg-neutral-700/60 text-neutral-800 dark:text-neutral-200'
                       : 'text-neutral-400 dark:text-neutral-500'
@@ -539,7 +539,7 @@ export function RubricExplorer() {
                 <button
                   type="button"
                   onClick={() => setViewMode('code')}
-                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.96] cursor-pointer ${
                     viewMode === 'code'
                       ? 'bg-neutral-800 text-white font-medium shadow-2xs'
                       : 'text-neutral-400 hover:text-neutral-200'
@@ -551,7 +551,7 @@ export function RubricExplorer() {
                 <button
                   type="button"
                   onClick={() => setViewMode('ast')}
-                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2 py-0.5 rounded transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.96] cursor-pointer ${
                     viewMode === 'ast'
                       ? 'bg-neutral-800 text-white font-medium shadow-2xs'
                       : 'text-neutral-400 hover:text-neutral-200'
@@ -566,10 +566,10 @@ export function RubricExplorer() {
                 type="button"
                 onClick={handleCopyCode}
                 title="Copy snippet"
-                className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 transition-colors cursor-pointer"
+                className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-90 cursor-pointer"
               >
                 {codeCopied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-emerald-400 animate-in zoom-in-75 duration-150" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}

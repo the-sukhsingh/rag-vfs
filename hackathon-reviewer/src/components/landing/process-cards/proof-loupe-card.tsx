@@ -86,13 +86,13 @@ export function ProofLoupeCard() {
           >
             {/* Active Fill Track */}
             <div
-              className="absolute left-0 top-0 bottom-0 bg-neutral-800/90 transition-all duration-75 ease-out rounded-full pointer-events-none"
+              className={`absolute left-0 top-0 bottom-0 bg-neutral-800/90 ${isDragging ? 'transition-none' : 'transition-all duration-75 ease-out-emil'} rounded-full pointer-events-none`}
               style={{ width: `${sliderVal}%` }}
             />
 
             {/* Glowing Active Thumb Edge */}
             <div
-              className="absolute top-1 bottom-1 w-1 rounded-full bg-white/90 shadow-sm transition-all duration-75 ease-out pointer-events-none"
+              className={`absolute top-1 bottom-1 w-1 rounded-full bg-white/90 shadow-sm ${isDragging ? 'transition-none' : 'transition-all duration-75 ease-out-emil'} pointer-events-none`}
               style={{ left: `calc(${sliderVal}% - 2px)` }}
             />
 

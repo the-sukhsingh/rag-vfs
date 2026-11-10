@@ -75,7 +75,7 @@ export function VfsIngestCard() {
                     setActiveFile(file);
                     setLiveReadout(`${file}:54–82`);
                   }}
-                  className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] transition-colors flex items-center justify-between cursor-pointer ${
+                  className={`w-full text-left px-1.5 py-0.5 rounded text-[10px] transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.98] flex items-center justify-between cursor-pointer ${
                     isActive
                       ? "bg-blue-50 dark:bg-blue-950/50 text-[#1E66F5] font-semibold"
                       : "text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100/60 dark:hover:bg-neutral-800/60"
@@ -94,7 +94,7 @@ export function VfsIngestCard() {
           <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:12px_12px] opacity-40 pointer-events-none" />
 
           {/* Wireframe Artboard 1 (Mobile Wireframe Mockup) */}
-          <div className="w-24 sm:w-28 h-56 bg-white dark:bg-neutral-900 rounded-xl shadow-md border border-neutral-200/70 dark:border-neutral-800 p-2.5 flex flex-col justify-between shrink-0 relative z-10 transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="w-24 sm:w-28 h-56 bg-white dark:bg-neutral-900 rounded-xl shadow-md border border-neutral-200/70 dark:border-neutral-800 p-2.5 flex flex-col justify-between shrink-0 relative z-10 transition-transform duration-200 ease-out-emil hover:-translate-y-0.5">
             <div className="space-y-1.5">
               {/* Header skeleton */}
               <div className="flex items-center justify-between pb-1 border-b border-neutral-100 dark:border-neutral-800">
@@ -120,7 +120,7 @@ export function VfsIngestCard() {
           </div>
 
           {/* Artboard 2 (Interactive Hairline Isometric 3D VFS Radar) */}
-          <div className="w-40 sm:w-48 h-56 bg-white dark:bg-neutral-900 rounded-xl shadow-md border border-neutral-200/70 dark:border-neutral-800 p-2.5 flex flex-col justify-between relative z-10 transition-transform duration-200 hover:-translate-y-0.5">
+          <div className="w-40 sm:w-48 h-56 bg-white dark:bg-neutral-900 rounded-xl shadow-md border border-neutral-200/70 dark:border-neutral-800 p-2.5 flex flex-col justify-between relative z-10 transition-transform duration-200 ease-out-emil hover:-translate-y-0.5">
             <div className="flex items-center justify-between text-[9px] font-mono text-neutral-400 pb-1 border-b border-neutral-100 dark:border-neutral-800">
               <span className="truncate text-[#1E66F5] font-semibold">// {liveReadout}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />

@@ -65,7 +65,7 @@ export function DurablePipelineCard() {
               </p>
 
               {/* Inngest/Vercel Preview Link Card */}
-              <div className="mt-2 bg-black/20 hover:bg-black/30 border border-white/20 rounded-xl p-2 transition-colors cursor-pointer">
+              <div className="mt-2 bg-black/20 hover:bg-black/30 border border-white/20 rounded-xl p-2 transition-[background-color,transform] duration-150 ease-out-emil active:scale-[0.98] cursor-pointer">
                 <div className="text-[8px] uppercase tracking-wider text-white/70 font-mono">
                   INNGEST.COM
                 </div>

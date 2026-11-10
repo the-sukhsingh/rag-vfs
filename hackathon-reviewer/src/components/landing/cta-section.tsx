@@ -25,7 +25,7 @@ export function CtaSection() {
             >
               <UploadCloud className="w-4 h-4" />
               <span>Launch Reviewer Studio</span>
-              <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 group-hover/cta:translate-x-0.5 ml-0.5" />
+              <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 ease-out-emil group-hover/cta:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
 
@@ -36,7 +36,7 @@ export function CtaSection() {
               className="pl-6 pr-5 group/cta"
             >
               <span>Browse Full Leaderboard</span>
-              <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/cta:text-slate-600 dark:group-hover/cta:text-slate-200 transition-all duration-150 group-hover/cta:translate-x-0.5 ml-0.5" />
+              <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/cta:text-slate-600 dark:group-hover/cta:text-slate-200 transition-[transform,color] duration-150 ease-out-emil group-hover/cta:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
         </div>
