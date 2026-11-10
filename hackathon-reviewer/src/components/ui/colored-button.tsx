@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 export const coloredButtonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center font-sans font-medium whitespace-nowrap transition-all duration-150 outline-none select-none cursor-pointer focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex shrink-0 items-center justify-center font-sans font-medium whitespace-nowrap transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-out-emil outline-none select-none cursor-pointer focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       color: {

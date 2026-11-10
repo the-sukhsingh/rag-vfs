@@ -79,6 +79,11 @@ export default {
         xl: "16px",
         full: "9999px",
       },
+      transitionTimingFunction: {
+        "out-emil": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "in-out-emil": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "spring": "cubic-bezier(0.175, 0.885, 0.32, 1.1)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

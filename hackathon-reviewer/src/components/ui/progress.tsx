@@ -15,7 +15,7 @@ const Progress = React.forwardRef<
   >
     <div
       className={cn(
-        "h-full w-full flex-1 bg-foreground transition-all duration-300 ease-out",
+        "h-full w-full flex-1 bg-foreground transition-transform duration-300 ease-out-emil will-change-transform",
         indicatorClassName
       )}
       style={{ transform: `translateX(-${100 - Math.min(100, Math.max(0, value))}%)` }}

@@ -93,7 +93,7 @@ export function HackathonSwitcher() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50/80 dark:bg-neutral-900/80 hover:bg-slate-100 dark:hover:bg-neutral-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer max-w-[170px] sm:max-w-[220px]"
+        className="h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50/80 dark:bg-neutral-900/80 hover:bg-slate-100 dark:hover:bg-neutral-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition-[background-color,border-color,transform] duration-150 ease-out-emil active:scale-[0.97] active:translate-y-px shadow-2xs cursor-pointer max-w-[170px] sm:max-w-[220px]"
         aria-expanded={isOpen}
         aria-haspopup="true"
         title={`Active Hackathon: ${activeHackathon.name}`}
@@ -106,7 +106,7 @@ export function HackathonSwitcher() {
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 backdrop-blur-md shadow-2xl p-3 space-y-2.5 z-50 animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 backdrop-blur-md shadow-2xl p-3 space-y-2.5 z-50 origin-top-left animate-in fade-in-0 zoom-in-95 duration-150 ease-out-emil">
           {/* Header */}
           <div className="flex items-center justify-between pb-1 px-1 border-b border-slate-100 dark:border-neutral-900">
             <div>
@@ -156,7 +156,7 @@ export function HackathonSwitcher() {
                         key={h.id}
                         type="button"
                         onClick={() => handleSelect(h.id)}
-                        className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between gap-2.5 cursor-pointer ${isSelected
+                        className={`w-full text-left p-2.5 rounded-xl transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.99] flex items-center justify-between gap-2.5 cursor-pointer ${isSelected
                             ? 'bg-slate-100 dark:bg-neutral-900 text-slate-900 dark:text-foreground font-semibold'
                             : 'hover:bg-slate-50 dark:hover:bg-neutral-900/60 text-slate-600 dark:text-slate-400'
                           }`}
