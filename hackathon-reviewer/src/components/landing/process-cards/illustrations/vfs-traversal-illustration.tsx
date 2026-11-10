@@ -10,370 +10,304 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
       aria-label="In-Memory VFS Traversal Illustration"
     >
       {/* ==================================================================== */}
-      {/* 1. Ephemeral Memory Boundary (RAM Container)                        */}
+      {/* 1. Ephemeral VFS Memory Boundary (Minimal Dashed Perimeter)         */}
       {/* ==================================================================== */}
       <rect
-        x="130"
-        y="24"
-        width="246"
-        height="192"
-        rx="10"
-        className="stroke-neutral-300 dark:stroke-neutral-800"
-        strokeWidth="1.25"
-        strokeDasharray="4 4"
+        x="124"
+        y="26"
+        width="252"
+        height="188"
+        rx="8"
+        className="stroke-neutral-300/80 dark:stroke-neutral-800/90"
+        strokeWidth="1"
+        strokeDasharray="3 3"
       />
 
-      {/* RAM Container Header Tag */}
-      <rect
-        x="130"
-        y="24"
-        width="104"
-        height="18"
-        rx="4"
-        className="fill-neutral-100 dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800"
-        strokeWidth="1"
-      />
+      {/* RAM Boundary Label */}
       <text
-        x="138"
-        y="36"
-        className="fill-neutral-500 dark:fill-neutral-400 font-mono text-[9px] font-bold tracking-wider"
+        x="136"
+        y="42"
+        className="fill-neutral-400 dark:fill-neutral-600 font-mono text-[8px] font-semibold tracking-widest"
       >
-        RAM / VFS SPACE
+        EPHEMERAL RAM · VFS
       </text>
 
-      {/* Ephemeral Memory Pins (Right Bus Edge) */}
-      {[50, 72, 94, 116, 138, 160, 182].map((py, idx) => (
+      {/* Memory Bus Edge Markers */}
+      {[60, 95, 130, 165].map((py, idx) => (
         <line
           key={idx}
           x1="376"
           y1={py}
-          x2="384"
+          x2="382"
           y2={py}
           className="stroke-neutral-300 dark:stroke-neutral-700"
-          strokeWidth="1.5"
-          strokeLinecap="round"
+          strokeWidth="1"
         />
       ))}
 
       {/* ==================================================================== */}
-      {/* 2. Repository Ingestion (Left Side Trunk)                            */}
+      {/* 2. Repository Ingest Source (Left Side)                             */}
       {/* ==================================================================== */}
-      {/* Root Repo Folder */}
-      <path
-        d="M 28 84 L 50 84 L 56 90 L 84 90 C 86.2 90 88 91.8 88 94 L 88 122 C 88 124.2 86.2 126 84 126 L 28 126 C 25.8 126 24 124.2 24 122 L 24 88 C 24 85.8 25.8 84 28 84 Z"
-        className="fill-neutral-50 dark:fill-neutral-900 stroke-neutral-700 dark:stroke-neutral-300"
-        strokeWidth="1.25"
-      />
-      <text
-        x="34"
-        y="111"
-        className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[10px] font-semibold"
-      >
-        repo/
-      </text>
-
-      {/* Ingestion Stream Connector Lines into RAM */}
-      <path
-        d="M 88 105 L 112 105 C 118 105 124 102 124 96 L 124 64 C 124 58 130 54 136 54 L 152 54"
-        className="stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M 88 105 L 152 105"
-        className="stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M 88 105 L 112 105 C 118 105 124 108 124 114 L 124 156 C 124 162 130 166 136 166 L 152 166"
-        className="stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-
-      {/* Junction Dots at Branch Points */}
-      <circle cx="112" cy="105" r="2" className="fill-neutral-600 dark:fill-neutral-400" />
-      <circle cx="124" cy="64" r="1.75" className="fill-neutral-500 dark:fill-neutral-500" />
-      <circle cx="124" cy="156" r="1.75" className="fill-neutral-500 dark:fill-neutral-500" />
-
-      {/* ==================================================================== */}
-      {/* 3. VFS Directory Nodes inside RAM                                    */}
-      {/* ==================================================================== */}
-      {/* Folder 1: auth/ */}
-      <rect
-        x="152"
-        y="42"
-        width="60"
-        height="24"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-700 dark:stroke-neutral-300"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M 152 46 L 164 46 L 168 50 L 152 50 Z"
-        className="fill-neutral-200 dark:fill-neutral-800"
-      />
-      <text
-        x="162"
-        y="58"
-        className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[9px] font-semibold"
-      >
-        src/auth/
-      </text>
-
-      {/* Folder 2: routes/ */}
-      <rect
-        x="152"
-        y="93"
-        width="60"
-        height="24"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-700 dark:stroke-neutral-300"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M 152 97 L 164 97 L 168 101 L 152 101 Z"
-        className="fill-neutral-200 dark:fill-neutral-800"
-      />
-      <text
-        x="160"
-        y="109"
-        className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[9px] font-semibold"
-      >
-        src/routes/
-      </text>
-
-      {/* Folder 3: db/ */}
-      <rect
-        x="152"
-        y="154"
-        width="60"
-        height="24"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-700 dark:stroke-neutral-300"
-        strokeWidth="1.25"
-      />
-      <path
-        d="M 152 158 L 164 158 L 168 162 L 152 162 Z"
-        className="fill-neutral-200 dark:fill-neutral-800"
-      />
-      <text
-        x="164"
-        y="170"
-        className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[9px] font-semibold"
-      >
-        src/db/
-      </text>
-
-      {/* Tree Connectors to File Nodes */}
-      <line
-        x1="212"
-        y1="54"
-        x2="238"
-        y2="54"
-        className="stroke-[#E5484D]"
-        strokeWidth="1.5"
-      />
-      <line
-        x1="212"
-        y1="105"
-        x2="238"
-        y2="105"
-        className="stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-      <line
-        x1="212"
-        y1="166"
-        x2="238"
-        y2="166"
-        className="stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-
-      {/* ==================================================================== */}
-      {/* 4. Small File Nodes Branching out                                   */}
-      {/* ==================================================================== */}
-      {/* Active File Node: auth.service.ts (Highlighted with Restrained Red Accent) */}
-      <rect
-        x="238"
-        y="38"
-        width="76"
-        height="32"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
-        strokeWidth="1.5"
-      />
-      {/* Dog-ear corner */}
-      <path
-        d="M 306 38 L 314 46 L 306 46 Z"
-        fill="#E5484D"
-        opacity="0.15"
-      />
-      <path
-        d="M 306 38 L 306 46 L 314 46"
-        stroke="#E5484D"
-        strokeWidth="1"
-        fill="none"
-      />
-      <text
-        x="245"
-        y="58"
-        className="fill-neutral-900 dark:fill-neutral-100 font-mono text-[9px] font-bold"
-      >
-        auth.service.ts
-      </text>
-
-      {/* Inactive File Node 2: route.guard.ts */}
-      <rect
-        x="238"
-        y="91"
-        width="76"
-        height="28"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-      <text
-        x="245"
-        y="108"
-        className="fill-neutral-600 dark:fill-neutral-400 font-mono text-[9px]"
-      >
-        route.guard.ts
-      </text>
-
-      {/* Inactive File Node 3: booking.tx.ts */}
-      <rect
-        x="238"
-        y="152"
-        width="76"
-        height="28"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-      <text
-        x="246"
-        y="169"
-        className="fill-neutral-600 dark:fill-neutral-400 font-mono text-[9px]"
-      >
-        booking.tx.ts
-      </text>
-
-      {/* ==================================================================== */}
-      {/* 5. AST Syntax Symbols Emerging from Active File                      */}
-      {/* ==================================================================== */}
-      {/* Branch line from auth.service.ts to AST cloud */}
-      <path
-        d="M 314 54 L 328 54"
-        className="stroke-[#E5484D]"
-        strokeWidth="1.25"
-        strokeDasharray="2 2"
-      />
-
-      {/* AST Symbol 1: {} */}
-      <g transform="translate(332, 42)">
+      {/* Minimal Repo Source Pill */}
+      <g transform="translate(24, 106)">
         <rect
           x="0"
           y="0"
-          width="20"
-          height="16"
-          rx="3"
+          width="62"
+          height="28"
+          rx="5"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="10"
+          y="18"
+          className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[10px] font-semibold"
+        >
+          repo/
+        </text>
+      </g>
+
+      {/* Ingestion Stream Hairlines into RAM */}
+      <path
+        d="M 86 120 L 110 120 C 118 120 124 116 124 108 L 124 76 C 124 68 130 64 138 64 L 160 64"
+        className="stroke-neutral-300 dark:stroke-neutral-700"
+        strokeWidth="1"
+      />
+      <path
+        d="M 86 120 L 160 120"
+        className="stroke-neutral-300 dark:stroke-neutral-700"
+        strokeWidth="1"
+      />
+      <path
+        d="M 86 120 L 110 120 C 118 120 124 124 124 132 L 124 164 C 124 172 130 176 138 176 L 160 176"
+        className="stroke-neutral-300 dark:stroke-neutral-700"
+        strokeWidth="1"
+      />
+
+      {/* Stream Junction Dots */}
+      <circle cx="110" cy="120" r="1.5" className="fill-neutral-400 dark:fill-neutral-500" />
+      <circle cx="124" cy="76" r="1.5" className="fill-neutral-400 dark:fill-neutral-500" />
+      <circle cx="124" cy="164" r="1.5" className="fill-neutral-400 dark:fill-neutral-500" />
+
+      {/* ==================================================================== */}
+      {/* 3. In-Memory Directory Nodes                                        */}
+      {/* ==================================================================== */}
+      {/* Folder 1: src/auth/ */}
+      <g transform="translate(160, 52)">
+        <rect
+          x="0"
+          y="0"
+          width="64"
+          height="24"
+          rx="4"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="8"
+          y="16"
+          className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-medium"
+        >
+          src/auth/
+        </text>
+      </g>
+
+      {/* Folder 2: src/routes/ */}
+      <g transform="translate(160, 108)">
+        <rect
+          x="0"
+          y="0"
+          width="64"
+          height="24"
+          rx="4"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="8"
+          y="16"
+          className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-medium"
+        >
+          src/routes/
+        </text>
+      </g>
+
+      {/* Folder 3: src/db/ */}
+      <g transform="translate(160, 164)">
+        <rect
+          x="0"
+          y="0"
+          width="64"
+          height="24"
+          rx="4"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="8"
+          y="16"
+          className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-medium"
+        >
+          src/db/
+        </text>
+      </g>
+
+      {/* Connecting Hairlines to File Leaves */}
+      <line x1="224" y1="64" x2="252" y2="64" stroke="#E5484D" strokeWidth="1" />
+      <line x1="224" y1="120" x2="252" y2="120" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1" />
+      <line x1="224" y1="176" x2="252" y2="176" className="stroke-neutral-300 dark:stroke-neutral-700" strokeWidth="1" />
+
+      {/* ==================================================================== */}
+      {/* 4. Minimal File Nodes                                               */}
+      {/* ==================================================================== */}
+      {/* Active File Node: auth.service.ts with Restrained Red Accent */}
+      <g transform="translate(252, 50)">
+        <rect
+          x="0"
+          y="0"
+          width="74"
+          height="28"
+          rx="4"
           className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
           strokeWidth="1.25"
         />
         <text
-          x="4.5"
-          y="11.5"
-          className="fill-[#E5484D] font-mono text-[10px] font-bold"
+          x="8"
+          y="18"
+          className="fill-neutral-900 dark:fill-neutral-100 font-mono text-[8.5px] font-semibold"
+        >
+          auth.service
+        </text>
+      </g>
+
+      {/* Inactive File Node 2: route.guard */}
+      <g transform="translate(252, 108)">
+        <rect
+          x="0"
+          y="0"
+          width="74"
+          height="24"
+          rx="4"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="8"
+          y="16"
+          className="fill-neutral-500 dark:fill-neutral-400 font-mono text-[8.5px]"
+        >
+          route.guard
+        </text>
+      </g>
+
+      {/* Inactive File Node 3: booking.tx */}
+      <g transform="translate(252, 164)">
+        <rect
+          x="0"
+          y="0"
+          width="74"
+          height="24"
+          rx="4"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
+        />
+        <text
+          x="8"
+          y="16"
+          className="fill-neutral-500 dark:fill-neutral-400 font-mono text-[8.5px]"
+        >
+          booking.tx
+        </text>
+      </g>
+
+      {/* ==================================================================== */}
+      {/* 5. Minimal Emerging AST Glyphs                                      */}
+      {/* ==================================================================== */}
+      <line
+        x1="326"
+        y1="64"
+        x2="344"
+        y2="64"
+        stroke="#E5484D"
+        strokeWidth="1"
+        strokeDasharray="2 2"
+      />
+
+      {/* AST Symbol 1: {} */}
+      <g transform="translate(346, 55)">
+        <rect
+          x="0"
+          y="0"
+          width="18"
+          height="18"
+          rx="3"
+          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
+          strokeWidth="1"
+        />
+        <text
+          x="4"
+          y="13"
+          className="fill-[#E5484D] font-mono text-[9px] font-bold"
         >
           {"{}"}
         </text>
       </g>
 
-      {/* AST Symbol 2: ƒ (Function node) */}
-      <g transform="translate(332, 64)">
+      {/* AST Symbol 2: ƒ */}
+      <g transform="translate(346, 80)">
         <rect
           x="0"
           y="0"
-          width="20"
-          height="16"
+          width="18"
+          height="18"
           rx="3"
-          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
-          strokeWidth="1.25"
+          className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
+          strokeWidth="1"
         />
         <text
-          x="6.5"
-          y="12"
-          className="fill-[#E5484D] font-mono text-[10px] font-bold"
+          x="6"
+          y="13"
+          className="fill-neutral-600 dark:fill-neutral-400 font-mono text-[9px] font-bold"
         >
           ƒ
         </text>
       </g>
 
-      {/* AST Symbol 3: <> */}
-      <g transform="translate(332, 86)">
-        <rect
-          x="0"
-          y="0"
-          width="20"
-          height="16"
-          rx="3"
-          className="fill-white dark:fill-neutral-900 stroke-neutral-400 dark:stroke-neutral-600"
+      {/* ==================================================================== */}
+      {/* 6. Minimal Physical Disk Bypass Glyph (Bottom Left)                 */}
+      {/* ==================================================================== */}
+      <g transform="translate(24, 180)">
+        <circle
+          cx="10"
+          cy="10"
+          r="8"
+          className="stroke-neutral-300 dark:stroke-neutral-700 fill-none"
           strokeWidth="1"
         />
-        <text
-          x="3.5"
-          y="11.5"
-          className="fill-neutral-600 dark:fill-neutral-400 font-mono text-[9px]"
-        >
-          {"<>"}
-        </text>
-      </g>
-
-      {/* ==================================================================== */}
-      {/* 6. Disk Bypass Indicator (No Physical Disk Touched)                 */}
-      {/* ==================================================================== */}
-      <g transform="translate(24, 168)">
-        {/* Disc Platter Icon */}
         <circle
-          cx="14"
-          cy="14"
-          r="12"
-          className="stroke-neutral-300 dark:stroke-neutral-700 fill-white dark:fill-neutral-900"
-          strokeWidth="1.25"
-        />
-        <circle
-          cx="14"
-          cy="14"
-          r="4"
-          className="stroke-neutral-300 dark:stroke-neutral-700"
+          cx="10"
+          cy="10"
+          r="2.5"
+          className="stroke-neutral-300 dark:stroke-neutral-700 fill-none"
           strokeWidth="1"
         />
-        {/* Subtle Prohibition / Bypass Slash */}
         <line
-          x1="5"
-          y1="5"
-          x2="23"
-          y2="23"
+          x1="3"
+          y1="3"
+          x2="17"
+          y2="17"
           stroke="#E5484D"
-          strokeWidth="1.25"
-          opacity="0.85"
+          strokeWidth="1"
         />
         <text
-          x="32"
-          y="12"
-          className="fill-neutral-500 dark:fill-neutral-400 font-mono text-[8px] font-bold tracking-wider"
+          x="24"
+          y="13"
+          className="fill-neutral-400 dark:fill-neutral-500 font-mono text-[8px] font-medium"
         >
-          PHYSICAL DISK
-        </text>
-        <text
-          x="32"
-          y="22"
-          className="fill-[#E5484D] font-mono text-[8px] font-semibold"
-        >
-          0ms I/O (BYPASSED)
+          0ms I/O BYPASS
         </text>
       </g>
     </svg>
   );
 }
-

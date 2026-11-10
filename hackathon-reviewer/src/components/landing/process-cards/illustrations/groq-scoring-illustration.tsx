@@ -10,89 +10,79 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       aria-label="Groq LPU Rubric Scoring Illustration"
     >
       {/* ==================================================================== */}
-      {/* 1. Six Evaluation Criteria Nodes (Left Input Column)                */}
+      {/* 1. Six Evaluation Input Nodes (Left Side)                           */}
       {/* ==================================================================== */}
+      <text
+        x="24"
+        y="30"
+        className="fill-neutral-400 dark:fill-neutral-600 font-mono text-[8px] font-semibold tracking-widest"
+      >
+        6 CRITERIA VECTORS
+      </text>
+
       {[
-        { id: "ARCH", label: "ARCH", y: 34, full: "Architecture" },
-        { id: "SEC", label: "SEC", y: 68, full: "Security" },
-        { id: "PERF", label: "PERF", y: 102, full: "Performance" },
-        { id: "TEST", label: "TEST", y: 136, full: "Test Coverage" },
-        { id: "SPEC", label: "SPEC", y: 170, full: "Spec Alignment" },
-        { id: "HYGIENE", label: "HYG", y: 204, full: "Code Hygiene" },
+        { label: "ARCH", y: 52 },
+        { label: "SEC", y: 80, active: true },
+        { label: "PERF", y: 108 },
+        { label: "TEST", y: 136 },
+        { label: "SPEC", y: 164 },
+        { label: "HYG", y: 192 },
       ].map((node, i) => (
-        <g key={node.id}>
-          {/* Node Pill */}
-          <rect
-            x="20"
-            y={node.y - 10}
-            width="58"
-            height="20"
-            rx="4"
-            className="fill-white dark:fill-neutral-900 stroke-neutral-300 dark:stroke-neutral-700"
-            strokeWidth="1.25"
-          />
-          {/* Node Category Indicator Dot */}
+        <g key={node.label}>
+          {/* Minimal Label + Dot Terminal */}
           <circle
-            cx="28"
+            cx="32"
             cy={node.y}
             r="2"
-            className={i === 1 ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-500"}
+            className={node.active ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
           />
           <text
-            x="36"
-            y={node.y + 3.5}
-            className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-semibold tracking-wider"
+            x="40"
+            y={node.y + 3}
+            className={`font-mono text-[8.5px] font-medium ${
+              node.active ? "fill-[#E5484D] font-bold" : "fill-neutral-600 dark:fill-neutral-400"
+            }`}
           >
             {node.label}
           </text>
 
-          {/* Simultaneous Input Conductor Trace to LPU Pin */}
+          {/* Thin Conductor Hairline to LPU Pin */}
           <path
-            d={`M 78 ${node.y} L 120 ${node.y} C 128 ${node.y} 134 ${100 + i * 8} 142 ${100 + i * 8}`}
-            className={i === 1 ? "stroke-[#E5484D]" : "stroke-neutral-300 dark:stroke-neutral-700"}
-            strokeWidth="1.25"
-            strokeDasharray={i === 1 ? "none" : "none"}
+            d={`M 66 ${node.y} L 110 ${node.y} C 120 ${node.y} 128 ${95 + i * 10} 142 ${95 + i * 10}`}
+            className={node.active ? "stroke-[#E5484D]" : "stroke-neutral-300 dark:stroke-neutral-800"}
+            strokeWidth="1"
           />
-          {/* Input Bus Terminal Pin Dot */}
+          {/* Terminal Pin Dot on LPU */}
           <circle
             cx="142"
-            cy={100 + i * 8}
-            r="1.75"
-            className={i === 1 ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
+            cy={95 + i * 10}
+            r="1.5"
+            className={node.active ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
           />
         </g>
       ))}
 
-      {/* Input Bus Bracket Label */}
-      <text
-        x="20"
-        y="16"
-        className="fill-neutral-400 dark:fill-neutral-500 font-mono text-[8px] font-bold tracking-widest"
-      >
-        6 CRITERIA NODES
-      </text>
-
       {/* ==================================================================== */}
-      {/* 2. Central Groq LPU™ Processor Package                               */}
+      {/* 2. Central Groq LPU™ Silicon Die                                    */}
       {/* ==================================================================== */}
-      {/* Micro-pins: Top & Bottom Bus */}
-      {[162, 174, 186, 198].map((px) => (
+      {/* Top and Bottom Micro-Pins */}
+      {[162, 175, 188].map((px) => (
         <g key={px}>
           <line
             x1={px}
-            y1="76"
+            y1="82"
             x2={px}
-            y2="84"
+            y2="90"
             className="stroke-neutral-300 dark:stroke-neutral-700"
-            strokeWidth="1.25"
+            strokeWidth="1"
           />
           <line
             x1={px}
-            y1="156"
+            y1="150"
             x2={px}
-            y2="164"
+            y2="158"
             className="stroke-neutral-300 dark:stroke-neutral-700"
-            strokeWidth="1.25"
+            strokeWidth="1"
           />
         </g>
       ))}
@@ -100,199 +90,127 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       {/* Outer Ceramic Carrier */}
       <rect
         x="146"
-        y="84"
-        width="68"
-        height="72"
-        rx="8"
-        className="fill-neutral-50 dark:fill-neutral-950 stroke-neutral-700 dark:stroke-neutral-300"
-        strokeWidth="1.5"
+        y="90"
+        width="60"
+        height="60"
+        rx="6"
+        className="fill-white dark:fill-neutral-900 stroke-neutral-700 dark:stroke-neutral-300"
+        strokeWidth="1.25"
       />
-      {/* Corner Orientation Chamfer (Pin 1 Indicator) */}
+      {/* Corner Pin-1 Notch */}
       <polygon
-        points="146,94 156,84 146,84"
+        points="146,98 154,90 146,90"
         className="fill-neutral-300 dark:fill-neutral-700"
       />
 
-      {/* Inner Silicon Die */}
+      {/* Inner Silicon Core */}
       <rect
         x="156"
-        y="94"
-        width="48"
-        height="52"
-        rx="4"
-        className="fill-white dark:fill-neutral-900 stroke-neutral-400 dark:stroke-neutral-600"
-        strokeWidth="1.25"
-      />
-
-      {/* Tensor Core Matrix Traces (Micro Circuit Lines) */}
-      <line
-        x1="156"
-        y1="110"
-        x2="204"
-        y2="110"
-        className="stroke-neutral-200 dark:stroke-neutral-800"
-        strokeWidth="1"
-      />
-      <line
-        x1="156"
-        y1="130"
-        x2="204"
-        y2="130"
-        className="stroke-neutral-200 dark:stroke-neutral-800"
-        strokeWidth="1"
-      />
-      <line
-        x1="172"
-        y1="94"
-        x2="172"
-        y2="146"
-        className="stroke-neutral-200 dark:stroke-neutral-800"
-        strokeWidth="1"
-      />
-      <line
-        x1="188"
-        y1="94"
-        x2="188"
-        y2="146"
-        className="stroke-neutral-200 dark:stroke-neutral-800"
+        y="100"
+        width="40"
+        height="40"
+        rx="3"
+        className="fill-neutral-50 dark:fill-neutral-950 stroke-neutral-300 dark:stroke-neutral-700"
         strokeWidth="1"
       />
 
-      {/* LPU Core Typography */}
+      {/* LPU Typography */}
       <text
-        x="180"
-        y="116"
+        x="176"
+        y="120"
         textAnchor="middle"
-        className="fill-neutral-900 dark:fill-neutral-100 font-mono text-[9px] font-black tracking-wider"
+        className="fill-neutral-900 dark:fill-neutral-100 font-mono text-[9px] font-black tracking-widest"
       >
-        GROQ
-      </text>
-      <text
-        x="180"
-        y="126"
-        textAnchor="middle"
-        className="fill-[#E5484D] font-mono text-[8px] font-bold tracking-widest"
-      >
-        LPU™
+        LPU
       </text>
 
-      {/* Low-Latency Pulse Status Dot */}
+      {/* Red Low-Latency Status Indicator */}
       <circle
-        cx="180"
-        cy="138"
+        cx="176"
+        cy="130"
         r="2"
         fill="#E5484D"
       />
 
-      {/* Latency Tag Below Chip */}
-      <rect
-        x="151"
-        y="172"
-        width="58"
-        height="16"
-        rx="3"
-        className="fill-neutral-100 dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800"
-        strokeWidth="1"
-      />
+      {/* Latency Telemetry Below Chip */}
       <text
-        x="180"
-        y="183.5"
+        x="176"
+        y="172"
         textAnchor="middle"
         className="fill-[#E5484D] font-mono text-[8px] font-bold tracking-tight"
       >
-        &lt; 8ms PARALLEL
+        &lt; 8ms INFERENCE
       </text>
 
       {/* ==================================================================== */}
-      {/* 3. Output Conductor Traces to Score Readouts                         */}
+      {/* 3. Output Traces to Minimal Score Bars (Right Side)                 */}
       {/* ==================================================================== */}
+      <text
+        x="248"
+        y="30"
+        className="fill-neutral-400 dark:fill-neutral-600 font-mono text-[8px] font-semibold tracking-widest"
+      >
+        OBJECTIVE SCORES
+      </text>
+
       {[
-        { y: 34, score: "98", pct: 98, active: false },
-        { y: 68, score: "96", pct: 96, active: true },
-        { y: 102, score: "94", pct: 94, active: false },
-        { y: 136, score: "90", pct: 90, active: false },
-        { y: 170, score: "95", pct: 95, active: false },
-        { y: 204, score: "92", pct: 92, active: false },
+        { score: "98", w: 76, y: 52 },
+        { score: "96", w: 72, y: 80, active: true },
+        { score: "94", w: 68, y: 108 },
+        { score: "90", w: 62, y: 136 },
+        { score: "95", w: 70, y: 164 },
+        { score: "92", w: 65, y: 192 },
       ].map((bar, i) => {
-        const pinY = 100 + i * 8;
+        const pinY = 95 + i * 10;
         return (
           <g key={i}>
-            {/* Output Trace from LPU to Score Meter */}
+            {/* Output Hairline from LPU Pin to Meter */}
             <path
-              d={`M 214 ${pinY} L 222 ${pinY} C 230 ${pinY} 236 ${bar.y} 244 ${bar.y} L 260 ${bar.y}`}
-              className={bar.active ? "stroke-[#E5484D]" : "stroke-neutral-300 dark:stroke-neutral-700"}
-              strokeWidth="1.25"
+              d={`M 206 ${pinY} L 220 ${pinY} C 228 ${pinY} 234 ${bar.y} 248 ${bar.y} L 256 ${bar.y}`}
+              className={bar.active ? "stroke-[#E5484D]" : "stroke-neutral-300 dark:stroke-neutral-800"}
+              strokeWidth="1"
             />
-            {/* Output Pin Dot */}
+            {/* Output Pin Terminal Dot */}
             <circle
-              cx="214"
+              cx="206"
               cy={pinY}
-              r="1.75"
+              r="1.5"
               className={bar.active ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
             />
 
-            {/* Score Row Container */}
-            <g transform={`translate(260, ${bar.y - 10})`}>
-              {/* Row Background Track */}
-              <rect
-                x="0"
-                y="0"
-                width="120"
-                height="20"
-                rx="4"
-                className={
-                  bar.active
-                    ? "fill-red-50/50 dark:fill-red-950/20 stroke-[#E5484D]"
-                    : "fill-white dark:fill-neutral-900 stroke-neutral-200 dark:stroke-neutral-800"
-                }
-                strokeWidth={bar.active ? "1.25" : "1"}
-              />
-
-              {/* Meter Calibrated Track */}
-              <line
-                x1="8"
-                y1="10"
-                x2="80"
-                y2="10"
-                className="stroke-neutral-200 dark:stroke-neutral-800"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-              {/* Meter Filled Progress */}
-              <line
-                x1="8"
-                y1="10"
-                x2={8 + (72 * bar.pct) / 100}
-                y2="10"
-                className={bar.active ? "stroke-[#E5484D]" : "stroke-neutral-700 dark:stroke-neutral-300"}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-
-              {/* Metric Score Text */}
-              <text
-                x="92"
-                y="13.5"
-                className={`font-mono text-[9px] font-bold ${
-                  bar.active ? "fill-[#E5484D]" : "fill-neutral-700 dark:fill-neutral-300"
-                }`}
-              >
-                {bar.score}
-              </text>
-            </g>
+            {/* Minimal Meter Bar Track */}
+            <line
+              x1="256"
+              y1={bar.y}
+              x2="340"
+              y2={bar.y}
+              className="stroke-neutral-200 dark:stroke-neutral-800"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            {/* Filled Progress */}
+            <line
+              x1="256"
+              y1={bar.y}
+              x2={256 + bar.w}
+              y2={bar.y}
+              className={bar.active ? "stroke-[#E5484D]" : "stroke-neutral-700 dark:stroke-neutral-300"}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            {/* Score Number */}
+            <text
+              x="352"
+              y={bar.y + 3}
+              className={`font-mono text-[9px] font-semibold ${
+                bar.active ? "fill-[#E5484D] font-bold" : "fill-neutral-600 dark:fill-neutral-400"
+              }`}
+            >
+              {bar.score}
+            </text>
           </g>
         );
       })}
-
-      {/* Output Header Label */}
-      <text
-        x="260"
-        y="16"
-        className="fill-neutral-400 dark:fill-neutral-500 font-mono text-[8px] font-bold tracking-widest"
-      >
-        EVALUATION SCORES
-      </text>
     </svg>
   );
 }
-
