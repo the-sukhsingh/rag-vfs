@@ -107,3 +107,4 @@ export function DataSettings({ onExportData, onResetDatabase }: DataSettingsProp
     </div>
   );
 }
+
