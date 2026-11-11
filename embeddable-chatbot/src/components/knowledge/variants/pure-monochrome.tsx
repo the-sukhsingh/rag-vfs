@@ -18,7 +18,6 @@ import {
   ArrowLeft,
   Settings,
   Bell,
-  Sliders,
   Check,
   Tag,
   UploadCloud,
@@ -38,7 +37,7 @@ import { VariantProps } from './pure-monochrome';
 import { toast } from 'sonner';
 
 // ============================================================================
-// ELEGANT ICONS MATCHING IMAGE 2
+// ELEGANT ICONS MATCHING IMAGE 2 (LIGHT & MONOCHROME FRIENDLY)
 // ============================================================================
 
 /** Rounded folder icon with soft colored outline and gentle fill (matching Image 2) */
@@ -51,24 +50,24 @@ function ElegantFolderIcon({
 }) {
   const colorMap = {
     blue: {
-      stroke: '#38bdf8', // sky-400
-      fill: 'rgba(56, 189, 248, 0.12)',
+      stroke: '#0284c7', // sky-600
+      fill: 'rgba(56, 189, 248, 0.16)',
     },
     green: {
-      stroke: '#4ade80', // emerald-400
-      fill: 'rgba(74, 222, 128, 0.12)',
+      stroke: '#16a34a', // emerald-600
+      fill: 'rgba(74, 222, 128, 0.16)',
     },
     pink: {
-      stroke: '#f472b6', // pink-400
-      fill: 'rgba(244, 114, 182, 0.12)',
+      stroke: '#db2777', // pink-600
+      fill: 'rgba(244, 114, 182, 0.16)',
     },
     orange: {
-      stroke: '#fb923c', // orange-400
-      fill: 'rgba(251, 146, 60, 0.12)',
+      stroke: '#ea580c', // orange-600
+      fill: 'rgba(251, 146, 60, 0.16)',
     },
     neutral: {
-      stroke: '#a3a3a3', // neutral-400
-      fill: 'rgba(255, 255, 255, 0.08)',
+      stroke: '#525252', // neutral-600
+      fill: 'rgba(0, 0, 0, 0.05)',
     },
   };
 
@@ -103,20 +102,30 @@ function ElegantFolderIcon({
 }
 
 /** Elegant Code / TSX document icon (matching app.tsx in Image 2) */
-function CodeDocIcon() {
+function CodeDocIcon({ isSelected }: { isSelected?: boolean }) {
   return (
-    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
-      <span className="font-mono text-[9px] font-semibold tracking-tighter">
-        &lt;/&gt;
-      </span>
+    <div
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[9px] font-semibold tracking-tighter ${
+        isSelected
+          ? 'bg-neutral-800 text-neutral-200'
+          : 'bg-neutral-200/80 text-neutral-700'
+      }`}
+    >
+      &lt;/&gt;
     </div>
   );
 }
 
 /** Elegant Markdown / Doc icon with star/lines (matching Summary.md in Image 2) */
-function MarkdownDocIcon() {
+function MarkdownDocIcon({ isSelected }: { isSelected?: boolean }) {
   return (
-    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+    <div
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${
+        isSelected
+          ? 'bg-neutral-800 text-neutral-200'
+          : 'bg-neutral-200/80 text-neutral-700'
+      }`}
+    >
       <svg
         width="11"
         height="11"
@@ -131,41 +140,73 @@ function MarkdownDocIcon() {
 }
 
 /** Elegant Audio / Waveform icon (matching Voice memo.m4a in Image 2) */
-function AudioDocIcon() {
+function AudioDocIcon({ isSelected }: { isSelected?: boolean }) {
   return (
-    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+    <div
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${
+        isSelected
+          ? 'bg-neutral-800 text-neutral-200'
+          : 'bg-neutral-200/80 text-neutral-700'
+      }`}
+    >
       <div className="flex items-center gap-[1.5px] h-2.5">
-        <span className="w-[1.5px] h-1.5 bg-neutral-300 rounded-full" />
-        <span className="w-[1.5px] h-2.5 bg-neutral-300 rounded-full" />
-        <span className="w-[1.5px] h-2 bg-neutral-300 rounded-full" />
-        <span className="w-[1.5px] h-1 bg-neutral-300 rounded-full" />
+        <span
+          className={`w-[1.5px] h-1.5 rounded-full ${
+            isSelected ? 'bg-neutral-200' : 'bg-neutral-700'
+          }`}
+        />
+        <span
+          className={`w-[1.5px] h-2.5 rounded-full ${
+            isSelected ? 'bg-neutral-200' : 'bg-neutral-700'
+          }`}
+        />
+        <span
+          className={`w-[1.5px] h-2 rounded-full ${
+            isSelected ? 'bg-neutral-200' : 'bg-neutral-700'
+          }`}
+        />
+        <span
+          className={`w-[1.5px] h-1 rounded-full ${
+            isSelected ? 'bg-neutral-200' : 'bg-neutral-700'
+          }`}
+        />
       </div>
     </div>
   );
 }
 
 /** Elegant PDF / Text Document Icon */
-function GenericDocIcon({ format }: { format: string }) {
+function GenericDocIcon({
+  format,
+  isSelected,
+}: {
+  format: string;
+  isSelected?: boolean;
+}) {
   if (format === 'json' || format === 'tsx' || format === 'ts' || format === 'js') {
-    return <CodeDocIcon />;
+    return <CodeDocIcon isSelected={isSelected} />;
   }
   if (format === 'md') {
-    return <MarkdownDocIcon />;
+    return <MarkdownDocIcon isSelected={isSelected} />;
   }
   if (format === 'm4a' || format === 'mp3') {
-    return <AudioDocIcon />;
+    return <AudioDocIcon isSelected={isSelected} />;
   }
   return (
-    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
-      <span className="font-mono text-[8px] font-bold uppercase tracking-tight">
-        {format.slice(0, 3)}
-      </span>
+    <div
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md font-mono text-[8px] font-bold uppercase tracking-tight ${
+        isSelected
+          ? 'bg-neutral-800 text-neutral-200'
+          : 'bg-neutral-200/80 text-neutral-700'
+      }`}
+    >
+      {format.slice(0, 3)}
     </div>
   );
 }
 
 // ============================================================================
-// MAIN COMPONENT: PURE MONOCHROME WITH ELEVATED ELEGANT SIDEBAR
+// MAIN COMPONENT: PURE MONOCHROME WITH PREVIOUS LIGHT NEUTRAL SIDEBAR SCHEME
 // ============================================================================
 
 export function PureMonochrome({
@@ -362,14 +403,14 @@ export function PureMonochrome({
       />
 
       {/* ================================================================== */}
-      {/* SIDEBAR: ELEGANT DARK SIDEBAR (MATCHING IMAGE 1 & IMAGE 2)          */}
-      {/* NO SCROLLBAR AT ANY COST + SMOOTH EMIL KOWALSKI CUBIC-BEZIER MOTION */}
+      {/* SIDEBAR: PREVIOUS LIGHT NEUTRAL SCHEME + ELEGANT IMAGE 2 ICONS      */}
+      {/* NO SCROLLBAR AT ALL + SMOOTH EMIL KOWALSKI CUBIC-BEZIER MOTION     */}
       {/* ================================================================== */}
       <aside
         style={{
           transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
         }}
-        className={`relative flex flex-col justify-between bg-[#0e0e0e] text-[#ededed] shrink-0 z-30 transition-[width] duration-250 ${
+        className={`relative flex flex-col justify-between bg-neutral-100 text-neutral-900 shrink-0 z-30 transition-[width] duration-250 ${
           sidebarOpen ? 'w-[260px]' : 'w-[64px]'
         }`}
       >
@@ -385,22 +426,15 @@ export function PureMonochrome({
                 }}
                 className="flex items-center gap-2.5 cursor-pointer group"
               >
-                {/* Brand icon matching Image 1 green Shopify style */}
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#10b981] text-[#0e0e0e] font-black text-sm shadow-[0_0_12px_rgba(16,185,129,0.35)]">
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                  >
-                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-                  </svg>
+                {/* Previous brand icon: clean monochrome K badge */}
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm">
+                  K
                 </div>
                 <div className="flex flex-col whitespace-nowrap overflow-hidden transition-opacity duration-150">
-                  <span className="text-sm font-semibold tracking-tight text-white leading-none">
+                  <span className="text-sm font-semibold tracking-tight text-neutral-900 leading-none">
                     Knowledge
                   </span>
-                  <span className="text-[10px] text-neutral-400 mt-1 font-mono">
+                  <span className="text-[10px] text-neutral-500 mt-1 font-mono">
                     RAG-VFS Studio
                   </span>
                 </div>
@@ -411,7 +445,7 @@ export function PureMonochrome({
                 onClick={() => setSidebarOpen(false)}
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-[#1f1f1f] hover:text-white transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-500"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -424,41 +458,34 @@ export function PureMonochrome({
                   onSelectDoc(null);
                   onSelectGroup(null);
                 }}
-                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#10b981] text-[#0e0e0e] font-black text-sm shadow-[0_0_12px_rgba(16,185,129,0.35)] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm cursor-pointer"
                 title="Knowledge Studio"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                >
-                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
-                </svg>
+                K
               </div>
               <button
                 onClick={() => setSidebarOpen(true)}
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-[#1f1f1f] hover:text-white transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-500"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           )}
 
-          {/* Search bar matching Image 1 */}
+          {/* Search bar matching Image 1 in previous light scheme */}
           {sidebarOpen ? (
-            <div className="relative flex items-center rounded-xl bg-[#181818] px-2.5 py-1.5 text-xs text-neutral-400 transition-colors hover:bg-[#202020]">
+            <div className="relative flex items-center rounded-xl bg-neutral-200/60 px-2.5 py-1.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-200/90">
               <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
               <input
                 type="text"
                 placeholder="Search"
                 value={sidebarSearch}
                 onChange={(e) => setSidebarSearch(e.target.value)}
-                className="ml-2 w-full bg-transparent text-xs text-neutral-200 placeholder:text-neutral-500 focus:outline-none"
+                className="ml-2 w-full bg-transparent text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none"
               />
-              <span className="shrink-0 rounded bg-[#262626] px-1.5 py-0.5 text-[10px] font-mono text-neutral-400">
+              <span className="shrink-0 rounded bg-neutral-300/70 px-1.5 py-0.5 text-[10px] font-mono text-neutral-600">
                 Ctrl K
               </span>
             </div>
@@ -466,7 +493,7 @@ export function PureMonochrome({
             <button
               onClick={() => setSidebarOpen(true)}
               title="Search (Ctrl+K)"
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-[#1a1a1a] hover:text-white mx-auto"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 mx-auto"
             >
               <Search className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -476,7 +503,7 @@ export function PureMonochrome({
           <div className="flex flex-col mt-1">
             {sidebarOpen ? (
               <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
                   Documents
                 </span>
                 <span className="text-[10px] font-mono text-neutral-400">
@@ -502,11 +529,11 @@ export function PureMonochrome({
                       aria-label={doc.name}
                       className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
                         isSelected
-                          ? 'bg-[#242424] text-white'
-                          : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                          ? 'bg-neutral-900 text-white'
+                          : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
                       }`}
                     >
-                      <GenericDocIcon format={doc.format} />
+                      <GenericDocIcon format={doc.format} isSelected={isSelected} />
                     </button>
                   );
                 }
@@ -517,15 +544,19 @@ export function PureMonochrome({
                     onClick={() => onSelectDoc(doc.id)}
                     className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 ${
                       isSelected
-                        ? 'bg-[#242424] text-white font-medium'
-                        : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                        ? 'bg-neutral-900 text-white font-medium'
+                        : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate pr-2 min-w-0">
-                      <GenericDocIcon format={doc.format} />
+                      <GenericDocIcon format={doc.format} isSelected={isSelected} />
                       <span className="truncate whitespace-nowrap">{doc.name}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-neutral-400 shrink-0">
+                    <span
+                      className={`text-[10px] font-mono shrink-0 ${
+                        isSelected ? 'text-neutral-300' : 'text-neutral-400 group-hover:text-neutral-600'
+                      }`}
+                    >
                       {doc.sizeFormatted}
                     </span>
                   </button>
@@ -536,10 +567,10 @@ export function PureMonochrome({
             {sidebarOpen && (
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200 transition-colors"
+                className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors"
               >
                 <Plus className="h-3 w-3" strokeWidth={1.5} />
-                <span>Add document</span>
+                <span>Upload document</span>
               </button>
             )}
           </div>
@@ -548,7 +579,7 @@ export function PureMonochrome({
           <div className="flex flex-col mt-2">
             {sidebarOpen ? (
               <div className="flex items-center justify-between px-2 mb-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
                   Groups
                 </span>
                 <span className="text-[10px] font-mono text-neutral-400">
@@ -585,8 +616,8 @@ export function PureMonochrome({
                       aria-label={group.name}
                       className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
                         isGroupActive
-                          ? 'bg-[#242424] text-white'
-                          : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                          ? 'bg-neutral-900 text-white'
+                          : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
                       }`}
                     >
                       <ElegantFolderIcon color={folderColor} isOpen={isGroupActive} />
@@ -601,15 +632,17 @@ export function PureMonochrome({
                       onClick={() => onSelectGroup(group.id, 'knowledge-base')}
                       className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
                         isGroupActive
-                          ? 'bg-[#242424] text-white font-medium'
-                          : 'text-neutral-300 hover:bg-[#1a1a1a] hover:text-white'
+                          ? 'bg-neutral-900 text-white font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
                       }`}
                     >
                       <div className="flex items-center gap-2 truncate min-w-0">
                         {/* Chevron disclosure caret */}
                         <button
                           onClick={(e) => toggleGroupExpand(group.id, e)}
-                          className="text-neutral-400 hover:text-neutral-200"
+                          className={`p-0.5 rounded ${
+                            isGroupActive ? 'text-neutral-300 hover:text-white' : 'text-neutral-400 hover:text-neutral-700'
+                          }`}
                         >
                           <ChevronRight
                             className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
@@ -629,20 +662,24 @@ export function PureMonochrome({
                       </div>
 
                       {/* Document count badge matching Image 2 */}
-                      <span className="text-[11px] font-mono text-neutral-400 shrink-0">
+                      <span
+                        className={`text-[11px] font-mono shrink-0 ${
+                          isGroupActive ? 'text-neutral-300' : 'text-neutral-400 group-hover:text-neutral-600'
+                        }`}
+                      >
                         {group.documentCount}
                       </span>
                     </div>
 
                     {/* 5 Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
                     {isExpanded && (
-                      <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-800/80">
+                      <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
                         <button
                           onClick={() => onSelectGroup(group.id, 'knowledge-base')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'knowledge-base'
-                              ? 'bg-[#292929] text-white font-medium'
-                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <FileText className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
@@ -653,8 +690,8 @@ export function PureMonochrome({
                           onClick={() => onSelectGroup(group.id, 'api-keys')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'api-keys'
-                              ? 'bg-[#292929] text-white font-medium'
-                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <Key className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
@@ -665,8 +702,8 @@ export function PureMonochrome({
                           onClick={() => onSelectGroup(group.id, 'analytics')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'analytics'
-                              ? 'bg-[#292929] text-white font-medium'
-                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <BarChart3 className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
@@ -677,8 +714,8 @@ export function PureMonochrome({
                           onClick={() => onSelectGroup(group.id, 'chat-history')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'chat-history'
-                              ? 'bg-[#292929] text-white font-medium'
-                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <MessageSquare className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
@@ -689,8 +726,8 @@ export function PureMonochrome({
                           onClick={() => onSelectGroup(group.id, 'usage')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'usage'
-                              ? 'bg-[#292929] text-white font-medium'
-                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <Coins className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
@@ -705,28 +742,28 @@ export function PureMonochrome({
           </div>
         </div>
 
-        {/* Sidebar Bottom Toolbar matching Image 1 Settings & Profile */}
-        <div className="p-3 border-t border-neutral-800/80">
+        {/* Sidebar Bottom Toolbar matching previous neutral scheme */}
+        <div className="p-3 border-t border-neutral-200/80">
           {sidebarOpen ? (
             <div className="space-y-2">
               <button
                 onClick={() => toast.info('Settings panel')}
-                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-400 hover:bg-[#1a1a1a] hover:text-white transition-colors"
+                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900 transition-colors"
               >
-                <Settings className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                <Settings className="h-4 w-4 text-neutral-500" strokeWidth={1.5} />
                 <span className="whitespace-nowrap">Settings</span>
               </button>
 
-              <div className="flex items-center justify-between rounded-xl bg-[#161616] px-2.5 py-1.5">
+              <div className="flex items-center justify-between rounded-xl bg-neutral-200/60 px-2.5 py-1.5">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-[10px] font-bold text-[#0e0e0e]">
+                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-[10px] font-bold text-white">
                     P
                   </div>
-                  <span className="text-xs text-neutral-200 font-medium truncate">
+                  <span className="text-xs text-neutral-800 font-medium truncate">
                     Production Cluster
                   </span>
                 </div>
-                <Bell className="h-3.5 w-3.5 text-neutral-400 hover:text-white cursor-pointer shrink-0" />
+                <Bell className="h-3.5 w-3.5 text-neutral-500 hover:text-neutral-900 cursor-pointer shrink-0" />
               </div>
             </div>
           ) : (
@@ -734,12 +771,12 @@ export function PureMonochrome({
               <button
                 onClick={() => toast.info('Settings panel')}
                 title="Settings"
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-[#1a1a1a] hover:text-white"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
               >
                 <Settings className="h-4 w-4" strokeWidth={1.5} />
               </button>
               <div
-                className="flex h-6 w-6 items-center justify-center rounded-md bg-[#10b981] text-[10px] font-bold text-[#0e0e0e]"
+                className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-[10px] font-bold text-white"
                 title="Production Cluster"
               >
                 P
