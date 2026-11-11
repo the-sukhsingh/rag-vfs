@@ -145,6 +145,12 @@
       "skillPath": "skills/interface-review/SKILL.md",
       "computedHash": "a9c11cb2615f3f04a000c39fa355bfdcfebad3b381ee6bfa932ed19e06db2740"
     },
+    "prototype": {
+      "source": "emilkowalski/skill",
+      "sourceType": "github",
+      "skillPath": "skills/prototype/SKILL.md",
+      "computedHash": "165c803775adbe0df600b961167747b6ba6577e6e1dc9ae1b87fcf5dee800645"
+    },
     "remove-animations": {
       "source": "emilkowalski/skill",
       "sourceType": "github",

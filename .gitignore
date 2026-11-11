@@ -42,6 +42,7 @@ Thumbs.db
 *.data
 
 .agents/
+scratch/
 
 # Subproject package locks (root package-lock.json is tracked)
 hackathon-reviewer/package-lock.json
