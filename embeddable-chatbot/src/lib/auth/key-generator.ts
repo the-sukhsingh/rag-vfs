@@ -38,3 +38,4 @@ export async function generateApiKey(type: 'publishable' | 'secret'): Promise<{
     hashedSecret,
   };
 }
+

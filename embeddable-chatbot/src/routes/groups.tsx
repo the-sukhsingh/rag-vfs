@@ -5,29 +5,41 @@ import {
   Plus,
   ShieldAlert,
   Bot,
-  Sliders,
-  Sparkles,
   Key,
   Check,
-  Copy,
   ExternalLink,
   Trash2,
   FileText,
-  Palette,
-  Globe,
   ArrowLeft,
   Settings,
 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Separator } from '@/components/ui/separator';
+import { Slider } from '@/components/ui/slider';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -73,17 +85,19 @@ function GroupsPage() {
   const [slug, setSlug] = useState('');
   const [botName, setBotName] = useState('Acme Verified Bot');
   const [welcomeMessage, setWelcomeMessage] = useState('Hi there! How can I help you today?');
-  const [systemPrompt, setSystemPrompt] = useState('You are a verified customer support assistant. Answer accurately using cited source documents.');
+  const [systemPrompt, setSystemPrompt] = useState(
+    'You are a verified customer support assistant. Answer accurately using cited source documents.'
+  );
   const [tone, setTone] = useState<'professional' | 'friendly' | 'concise' | 'technical'>('friendly');
   const [ruleInput, setRuleInput] = useState('');
   const [rules, setRules] = useState<string[]>([
     'Always cite exact file names and line numbers for pricing.',
     'Never promise discounts beyond official tiers.',
   ]);
-  const [bannedInput, setBannedInput] = useState('');
-  const [bannedKeywords, setBannedKeywords] = useState<string[]>(['bypass', 'jailbreak']);
   const [threshold, setThreshold] = useState<number>(80);
-  const [fallbackMessage, setFallbackMessage] = useState('I could not find official policy on that specific topic.');
+  const [fallbackMessage, setFallbackMessage] = useState(
+    'I could not find official policy on that specific topic.'
+  );
   const [accentColor, setAccentColor] = useState<string>('#10b981');
   const [allowedOrigins, setAllowedOrigins] = useState<string>('*');
 
@@ -174,12 +188,6 @@ function GroupsPage() {
     setRules((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleAddBanned = () => {
-    if (!bannedInput.trim()) return;
-    setBannedKeywords((prev) => [...prev, bannedInput.trim()]);
-    setBannedInput('');
-  };
-
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !slug.trim()) {
@@ -199,7 +207,7 @@ function GroupsPage() {
           systemPrompt,
           tone,
           rules,
-          bannedKeywords,
+          bannedKeywords: ['bypass', 'jailbreak'],
           verificationThreshold: threshold,
           fallbackMessage,
           accentColor,
@@ -268,11 +276,14 @@ function GroupsPage() {
                 <Bot className="w-5 h-5 text-indigo-400" />
                 Configure New Bot Group
               </DialogTitle>
+              <DialogDescription className="text-xs">
+                Set up a custom bot persona, tone, zero-hallucination guardrail rules, and domain origin restrictions.
+              </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleCreateGroup} className="space-y-4 pt-2 text-xs">
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">Group Name</label>
                   <Input
                     placeholder="CryptoDex Exchange"
@@ -285,7 +296,7 @@ function GroupsPage() {
                     required
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">Slug / ID</label>
                   <Input
                     placeholder="cryptodex"
@@ -298,7 +309,7 @@ function GroupsPage() {
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">Bot Display Name</label>
                   <Input
                     placeholder="CryptoDex Verified Bot"
@@ -307,22 +318,23 @@ function GroupsPage() {
                     className="text-xs"
                   />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">Tone</label>
-                  <select
-                    value={tone}
-                    onChange={(e: any) => setTone(e.target.value)}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-xs"
-                  >
-                    <option value="friendly">Friendly & Helpful</option>
-                    <option value="professional">Professional & Formal</option>
-                    <option value="concise">Concise & Direct</option>
-                    <option value="technical">Technical & Detailed</option>
-                  </select>
+                  <Select value={tone} onValueChange={(val: any) => setTone(val)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue placeholder="Select tone" />
+                    </SelectTrigger>
+                    <SelectContent className="font-sans text-xs">
+                      <SelectItem value="friendly">Friendly & Helpful</SelectItem>
+                      <SelectItem value="professional">Professional & Formal</SelectItem>
+                      <SelectItem value="concise">Concise & Direct</SelectItem>
+                      <SelectItem value="technical">Technical & Detailed</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="font-semibold text-foreground">Welcome Greeting</label>
                 <Input
                   placeholder="Hello! How can I assist you with trading rules?"
@@ -332,7 +344,7 @@ function GroupsPage() {
                 />
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="font-semibold text-foreground">System Prompt (Base Instructions)</label>
                 <Textarea
                   rows={3}
@@ -342,8 +354,10 @@ function GroupsPage() {
                 />
               </div>
 
+              <Separator />
+
               {/* Custom Behavioral Rules */}
-              <div className="space-y-2 pt-2 border-t border-border">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="font-semibold text-foreground flex items-center gap-1.5">
                     <ShieldAlert className="w-3.5 h-3.5 text-amber-500" />
@@ -359,44 +373,49 @@ function GroupsPage() {
                     className="text-xs"
                   />
                   <Button type="button" size="sm" onClick={handleAddRule} variant="outline" className="text-xs">
-                    Add
+                    Add Rule
                   </Button>
                 </div>
-                <div className="space-y-1 max-h-24 overflow-y-auto">
-                  {rules.map((r, i) => (
-                    <div key={i} className="flex items-center justify-between p-1.5 rounded bg-muted/40 text-xs font-mono">
-                      <span>• {r}</span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleRemoveRule(i)}
-                        className="h-5 w-5 text-muted-foreground hover:text-rose-400"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
+                <ScrollArea className="h-24 rounded-md border border-border p-2">
+                  <div className="space-y-1">
+                    {rules.map((r, i) => (
+                      <div key={i} className="flex items-center justify-between p-1.5 rounded bg-muted/40 text-xs font-mono">
+                        <span>• {r}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveRule(i)}
+                          className="h-5 w-5 text-muted-foreground hover:text-rose-400"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
               </div>
 
-              {/* Banned Keywords & Threshold */}
-              <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
-                <div className="space-y-1">
-                  <label className="font-semibold text-foreground">Verification Threshold</label>
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      min={50}
-                      max={100}
-                      value={threshold}
-                      onChange={(e) => setThreshold(parseInt(e.target.value) || 80)}
-                      className="text-xs font-mono w-20"
-                    />
-                    <span className="text-muted-foreground text-[11px]">% match required</span>
+              <Separator />
+
+              {/* Verification Threshold Slider & Color */}
+              <div className="grid grid-cols-2 gap-4 items-center">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="font-semibold text-foreground">Verification Threshold</label>
+                    <Badge variant="outline" className="font-mono text-[10px]">
+                      {threshold}% match
+                    </Badge>
                   </div>
+                  <Slider
+                    min={50}
+                    max={100}
+                    step={5}
+                    value={[threshold]}
+                    onValueChange={(val) => setThreshold(val[0])}
+                  />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <label className="font-semibold text-foreground">Accent Color</label>
                   <div className="flex items-center gap-2">
                     <input
@@ -410,7 +429,7 @@ function GroupsPage() {
                 </div>
               </div>
 
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <label className="font-semibold text-foreground">Allowed Domain Origins (CORS Whitelist)</label>
                 <Input
                   placeholder="https://example.com, https://app.example.com, *"
@@ -442,31 +461,35 @@ function GroupsPage() {
               <Card
                 key={g.id}
                 onClick={() => handleSelectGroup(g)}
-                className={`p-4 cursor-pointer transition space-y-2 ${
+                className={`cursor-pointer transition ${
                   isSelected
-                    ? 'border-indigo-500 bg-indigo-950/20'
+                    ? 'border-indigo-500 bg-indigo-950/20 shadow-sm'
                     : 'border-border bg-card/60 hover:border-border/80'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <div className="font-bold text-sm text-foreground flex items-center gap-2">
-                    <div
-                      className="w-3 h-3 rounded-full"
-                      style={{ backgroundColor: g.accentColor || '#10b981' }}
-                    />
-                    {g.name}
+                <CardHeader className="p-4 pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm font-bold flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: g.accentColor || '#10b981' }}
+                      />
+                      {g.name}
+                    </CardTitle>
+                    <Badge variant="outline" className="font-mono text-[10px] uppercase">
+                      {g.tone}
+                    </Badge>
                   </div>
-                  <Badge variant="outline" className="font-mono text-[10px] uppercase">
-                    {g.tone}
-                  </Badge>
-                </div>
-
-                <div className="text-xs text-muted-foreground line-clamp-1">{g.description || g.botName}</div>
-
-                <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-2 border-t border-border">
-                  <span>Slug: {g.slug}</span>
-                  <span className="text-emerald-400">{g.rules?.length || 0} Rules</span>
-                </div>
+                  <CardDescription className="text-xs line-clamp-1 mt-1">
+                    {g.description || g.botName}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-4 pt-1">
+                  <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground pt-2 border-t border-border/80">
+                    <span>Slug: {g.slug}</span>
+                    <span className="text-emerald-400">{g.rules?.length || 0} Rules</span>
+                  </div>
+                </CardContent>
               </Card>
             );
           })}
@@ -475,22 +498,24 @@ function GroupsPage() {
         {/* Right Columns: Group Personalization & Doc Mounting Checklist */}
         {selectedGroup && (
           <div className="lg:col-span-2 space-y-6">
-            <Card className="border-border shadow-sm p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-foreground">{selectedGroup.name}</h2>
-                    <Badge variant="secondary" className="font-mono text-xs">
-                      {selectedGroup.slug}
-                    </Badge>
+            <Card className="border-border shadow-sm">
+              <CardHeader className="pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-lg font-bold text-foreground">
+                        {selectedGroup.name}
+                      </CardTitle>
+                      <Badge variant="secondary" className="font-mono text-xs">
+                        {selectedGroup.slug}
+                      </Badge>
+                    </div>
+                    <CardDescription className="text-xs mt-1">
+                      Persona: <strong className="text-foreground">{selectedGroup.botName}</strong> • Tone:{' '}
+                      <strong className="text-foreground capitalize">{selectedGroup.tone}</strong>
+                    </CardDescription>
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    Persona: <strong className="text-foreground">{selectedGroup.botName}</strong> • Tone:{' '}
-                    <strong className="text-foreground capitalize">{selectedGroup.tone}</strong>
-                  </div>
-                </div>
 
-                <div className="flex items-center gap-2">
                   <a
                     href={`/embed?workspaceId=${selectedGroup.slug}`}
                     target="_blank"
@@ -502,124 +527,132 @@ function GroupsPage() {
                     </Button>
                   </a>
                 </div>
-              </div>
+              </CardHeader>
 
-              {/* Document Mounting Checklist */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-emerald-500" />
-                    Mounted Documents in this Group
-                  </span>
-                  <span className="text-xs text-muted-foreground font-mono">
-                    {groupDocIds.size} of {allDocs.length} files mounted
-                  </span>
-                </div>
+              <CardContent className="space-y-6">
+                <Separator />
 
-                <p className="text-xs text-muted-foreground">
-                  Check or uncheck documents below to mount them directly into this bot’s in-memory VFS sandbox:
-                </p>
+                {/* Document Mounting Checklist */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-emerald-500" />
+                      Mounted Documents in this Group
+                    </span>
+                    <Badge variant="outline" className="text-xs font-mono">
+                      {groupDocIds.size} of {allDocs.length} files mounted
+                    </Badge>
+                  </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {allDocs.map((doc) => {
-                    const isLinked = groupDocIds.has(doc.id);
-                    return (
-                      <div
-                        key={doc.id}
-                        onClick={() => handleToggleDocLink(doc.id)}
-                        className={`p-3 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
-                          isLinked
-                            ? 'border-emerald-500 bg-emerald-950/20 text-emerald-300'
-                            : 'border-border bg-muted/30 text-muted-foreground hover:border-border/80 hover:text-foreground'
-                        }`}
-                      >
-                        <div className="font-mono flex items-center gap-2">
-                          <div
-                            className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
-                              isLinked
-                                ? 'bg-emerald-500 border-emerald-500 text-white'
-                                : 'border-muted-foreground'
-                            }`}
-                          >
-                            {isLinked && <Check className="w-3 h-3 stroke-[3]" />}
+                  <p className="text-xs text-muted-foreground">
+                    Check or uncheck documents below to mount them directly into this bot’s in-memory VFS sandbox:
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {allDocs.map((doc) => {
+                      const isLinked = groupDocIds.has(doc.id);
+                      return (
+                        <div
+                          key={doc.id}
+                          onClick={() => handleToggleDocLink(doc.id)}
+                          className={`p-3 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
+                            isLinked
+                              ? 'border-emerald-500 bg-emerald-950/20 text-emerald-300'
+                              : 'border-border bg-muted/30 text-muted-foreground hover:border-border/80 hover:text-foreground'
+                          }`}
+                        >
+                          <div className="font-mono flex items-center gap-2">
+                            <div
+                              className={`w-4 h-4 rounded border flex items-center justify-center text-[10px] ${
+                                isLinked
+                                  ? 'bg-emerald-500 border-emerald-500 text-white'
+                                  : 'border-muted-foreground'
+                              }`}
+                            >
+                              {isLinked && <Check className="w-3 h-3 stroke-[3]" />}
+                            </div>
+                            <span>{doc.name}</span>
                           </div>
-                          <span>{doc.name}</span>
+                          <Badge variant={isLinked ? 'default' : 'outline'} className="text-[10px] font-mono">
+                            {isLinked ? 'Mounted' : 'Available'}
+                          </Badge>
                         </div>
-                        <Badge variant={isLinked ? 'default' : 'outline'} className="text-[10px] font-mono">
-                          {isLinked ? 'Mounted' : 'Available'}
-                        </Badge>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {/* Behavioral Rules Preview */}
-              <div className="space-y-2 pt-4 border-t border-border">
-                <div className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-amber-500" />
-                  Active Behavioral Rules ({selectedGroup.rules?.length || 0})
+                <Separator />
+
+                {/* Behavioral Rules Preview */}
+                <div className="space-y-2">
+                  <div className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-amber-500" />
+                    Active Behavioral Rules ({selectedGroup.rules?.length || 0})
+                  </div>
+                  <div className="space-y-1.5 font-mono text-xs">
+                    {selectedGroup.rules && selectedGroup.rules.length > 0 ? (
+                      selectedGroup.rules.map((rule, idx) => (
+                        <div key={idx} className="p-2.5 rounded bg-muted/40 border border-border text-foreground">
+                          {idx + 1}. {rule}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-muted-foreground italic text-xs">No custom rules added.</div>
+                    )}
+                  </div>
                 </div>
-                <div className="space-y-1.5 font-mono text-xs">
-                  {selectedGroup.rules && selectedGroup.rules.length > 0 ? (
-                    selectedGroup.rules.map((rule, idx) => (
-                      <div key={idx} className="p-2 rounded bg-muted/40 border border-border text-foreground">
-                        {idx + 1}. {rule}
+
+                <Separator />
+
+                {/* API Key Generation Box */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
+                      <Key className="w-4 h-4 text-indigo-400" />
+                      API Credentials
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleGenerateKey('publishable')}
+                        className="h-7 text-xs font-mono"
+                      >
+                        + Publishable Key (pk_...)
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleGenerateKey('secret')}
+                        className="h-7 text-xs font-mono"
+                      >
+                        + Secret Key (sk_...)
+                      </Button>
+                    </div>
+                  </div>
+
+                  {generatedKey && (
+                    <div className="p-3.5 rounded-lg bg-emerald-950/40 border border-emerald-800/60 text-xs font-mono flex items-center justify-between">
+                      <div>
+                        <span className="text-emerald-400">Newly Generated Key: </span>
+                        <code className="text-white font-bold">{generatedKey}</code>
                       </div>
-                    ))
-                  ) : (
-                    <div className="text-muted-foreground italic text-xs">No custom rules added.</div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          navigator.clipboard.writeText(generatedKey);
+                          toast.success('Copied API key to clipboard!');
+                        }}
+                        className="h-7 px-2 text-xs"
+                      >
+                        Copy Key
+                      </Button>
+                    </div>
                   )}
                 </div>
-              </div>
-
-              {/* API Key Generation Box */}
-              <div className="space-y-3 pt-4 border-t border-border">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-xs uppercase tracking-wider text-foreground font-mono flex items-center gap-2">
-                    <Key className="w-4 h-4 text-indigo-400" />
-                    API Credentials
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleGenerateKey('publishable')}
-                      className="h-7 text-xs font-mono"
-                    >
-                      + Publishable Key (pk_...)
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleGenerateKey('secret')}
-                      className="h-7 text-xs font-mono"
-                    >
-                      + Secret Key (sk_...)
-                    </Button>
-                  </div>
-                </div>
-
-                {generatedKey && (
-                  <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-800/60 text-xs font-mono flex items-center justify-between">
-                    <div>
-                      <span className="text-emerald-400">Newly Generated Key: </span>
-                      <code className="text-white font-bold">{generatedKey}</code>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        navigator.clipboard.writeText(generatedKey);
-                        toast.success('Copied API key to clipboard!');
-                      }}
-                      className="h-7 px-2 text-xs"
-                    >
-                      Copy Key
-                    </Button>
-                  </div>
-                )}
-              </div>
+              </CardContent>
             </Card>
           </div>
         )}

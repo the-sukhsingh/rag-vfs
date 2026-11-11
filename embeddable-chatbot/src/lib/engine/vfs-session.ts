@@ -82,3 +82,4 @@ export function getOrCreateGroupVfsSession(
 export function invalidateGroupVfsCache(groupId: string): void {
   vfsCache.delete(groupId);
 }
+

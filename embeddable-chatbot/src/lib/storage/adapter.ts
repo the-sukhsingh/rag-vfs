@@ -100,3 +100,4 @@ export interface IKnowledgeStoreAdapter {
     citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
   }): Promise<void>;
 }
+

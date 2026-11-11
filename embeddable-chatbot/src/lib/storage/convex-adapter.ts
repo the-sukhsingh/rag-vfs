@@ -399,3 +399,4 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
 
 // Global Singleton Store Instance
 export const knowledgeStore = new ConvexKnowledgeStoreAdapter();
+

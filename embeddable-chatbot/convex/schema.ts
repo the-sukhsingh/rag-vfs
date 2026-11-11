@@ -157,3 +157,4 @@ export default defineSchema({
     .index('by_group_timestamp', ['groupId', 'timestamp'])
     .index('by_user_timestamp', ['userId', 'timestamp']),
 });
+

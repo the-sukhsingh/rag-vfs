@@ -73,3 +73,4 @@ export const deleteDocument = mutation({
     return { success: true };
   },
 });
+
