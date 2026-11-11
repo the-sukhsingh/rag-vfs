@@ -6,7 +6,6 @@ import {
   Sliders,
   FileSearch,
   Workflow,
-  Sparkles,
 } from "lucide-react";
 import {
   VfsIngestCard,
@@ -20,10 +19,6 @@ export function ProcessSection() {
     <section id="process" className="py-16 sm:py-24 space-y-10">
       {/* Section Header */}
       <div className="space-y-3 text-left max-w-2xl">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono font-semibold bg-[#1E66F5]/10 text-[#1E66F5] border border-blue-200/50 dark:border-blue-900/50">
-          <Sparkles className="size-3 text-[#1E66F5]" />
-          <span>Autonomous Evaluation Pipeline</span>
-        </div>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100">
           How the Hackathon Reviewer Works
         </h2>
