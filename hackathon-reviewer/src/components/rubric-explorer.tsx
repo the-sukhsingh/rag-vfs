@@ -15,10 +15,8 @@ import {
 } from 'lucide-react';
 import {
   DuoAuthTokenIcon,
-  DuoRouteGuardIcon,
   DuoConcurrencyLockIcon,
   DuoArchitectureLayersIcon,
-  DuoMigrationSchemaIcon,
   DuoFrontendStoreIcon,
 } from './landing/rubric-icons';
 
@@ -87,50 +85,6 @@ const RUBRIC_TABS: RubricTab[] = [
           calls: ["signAsync(accessToken)", "signAsync(refreshToken)", "persistRefreshHash"],
           securityGuarantees: ["HMAC-SHA256", "7d-rotation-ttl"]
         }
-      },
-      null,
-      2
-    ),
-  },
-  {
-    id: 'guards',
-    name: 'Route Protection',
-    points: 10,
-    icon: DuoRouteGuardIcon,
-    badge: 'Bearer Token Extraction & Role Guard',
-    citationFile: 'src/auth/jwt.strategy.ts',
-    lineRange: 'L22–L30',
-    astQuery: 'AST(ClassDeclaration[name="JwtAuthGuard"])',
-    astNodeType: 'ClassDeclaration · CanActivate',
-    shaDigest: 'sha256:7c18a412...03ef',
-    scanTime: '0.19ms',
-    verdict: 'Deterministic pass: Bearer header parsed correctly, invalid signatures trigger 401 Unauthorized.',
-    codeSnippet: {
-      lineStart: 22,
-      lines: [
-        { num: 22, code: '@Injectable()' },
-        { num: 23, code: 'export class JwtAuthGuard extends AuthGuard("jwt") {' },
-        { num: 24, code: '  canActivate(context: ExecutionContext): boolean | Promise<boolean> {' },
-        { num: 25, code: '    const req = context.switchToHttp().getRequest<Request>();' },
-        { num: 26, code: '    const token = this.extractTokenFromHeader(req);', highlighted: true },
-        { num: 27, code: '    if (!token) throw new UnauthorizedException("Missing bearer token");', highlighted: true },
-        { num: 28, code: '    return super.canActivate(context);' },
-        { num: 29, code: '  }' },
-        { num: 30, code: '}' },
-      ],
-    },
-    astTreeSnippet: JSON.stringify(
-      {
-        type: "ClassDeclaration",
-        id: { type: "Identifier", name: "JwtAuthGuard" },
-        superClass: "AuthGuard('jwt')",
-        decorators: ["@Injectable()"],
-        methods: [
-          {
-            name: "canActivate",
-            checks: ["extractTokenFromHeader", "throw UnauthorizedException"]
-          }
-        ]
       },
       null,
       2
@@ -213,50 +167,6 @@ const RUBRIC_TABS: RubricTab[] = [
           exports: ["MovieService"]
         },
         crossLayerViolations: 0
-      },
-      null,
-      2
-    ),
-  },
-  {
-    id: 'starter',
-    name: 'Starter Extension',
-    points: 10,
-    icon: DuoMigrationSchemaIcon,
-    badge: 'Meaningful Schema & Feature Expansion',
-    citationFile: 'src/database/migrations/1709281000-add-loyalty.ts',
-    lineRange: 'L1–L7',
-    astQuery: 'AST(ClassDeclaration[name="AddLoyaltyTiers1709281000"])',
-    astNodeType: 'ClassDeclaration · Migration',
-    shaDigest: 'sha256:11e9f056...bc44',
-    scanTime: '0.28ms',
-    verdict: 'Deterministic pass: 4 custom database columns added, migrations cleanly versioned and idempotent.',
-    codeSnippet: {
-      lineStart: 1,
-      lines: [
-        { num: 1, code: 'export class AddLoyaltyTiers1709281000 implements MigrationInterface {' },
-        { num: 2, code: '  public async up(queryRunner: QueryRunner): Promise<void> {' },
-        { num: 3, code: '    await queryRunner.addColumn("users", new TableColumn({', highlighted: true },
-        { num: 4, code: '      name: "loyaltyPoints", type: "integer", default: 0', highlighted: true },
-        { num: 5, code: '    }));', highlighted: true },
-        { num: 6, code: '  }' },
-        { num: 7, code: '}' },
-      ],
-    },
-    astTreeSnippet: JSON.stringify(
-      {
-        type: "ClassDeclaration",
-        implements: ["MigrationInterface"],
-        migrationTimestamp: 1709281000,
-        operations: [
-          {
-            action: "addColumn",
-            table: "users",
-            column: "loyaltyPoints",
-            type: "integer"
-          }
-        ],
-        isIdempotent: true
       },
       null,
       2
@@ -508,7 +418,7 @@ export function RubricExplorer() {
         {/* Global Grand Final Status Indicator */}
         <div className="hidden xl:flex items-center gap-2 text-[11px] font-mono text-neutral-500 dark:text-neutral-400 shrink-0 pr-1">
           <span className="size-2 rounded-full bg-emerald-500 shrink-0 ring-4 ring-emerald-500/20" />
-          <span>60/60 Grand-Final Verified</span>
+          <span>40/40 Grand-Final Verified</span>
         </div>
       </div>
 

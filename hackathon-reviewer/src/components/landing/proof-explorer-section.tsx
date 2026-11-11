@@ -13,7 +13,7 @@ export function ProofExplorerSection() {
         </h2>
 
         <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed font-normal [text-wrap:pretty]">
-          Inspect real syntax trees, in-memory traversal queries, and line citation rules across all six grand-final disciplines with zero hallucinations.
+          Inspect real syntax trees, in-memory traversal queries, and line citation rules across core grand-final disciplines with zero hallucinations.
         </p>
       </div>
 
