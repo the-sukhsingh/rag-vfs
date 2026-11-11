@@ -51,3 +51,4 @@ export function CodeBlock({ code, language = 'bash', fileName }: CodeBlockProps)
     </div>
   );
 }
+

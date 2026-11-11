@@ -24,3 +24,4 @@ function DocsPage() {
     </div>
   );
 }
+

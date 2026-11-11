@@ -221,3 +221,4 @@ export function GroupPromptSection({ group, onUpdate }: GroupPromptProps) {
     </div>
   );
 }
+

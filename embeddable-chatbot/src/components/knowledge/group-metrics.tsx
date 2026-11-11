@@ -158,3 +158,4 @@ export function GroupMetricsSection({ group }: GroupMetricsProps) {
     </div>
   );
 }
+
