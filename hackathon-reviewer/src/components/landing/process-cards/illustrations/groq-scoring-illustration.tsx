@@ -9,19 +9,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       className={`w-full h-full select-none ${className}`}
       aria-label="Groq LPU Rubric Scoring Illustration"
     >
-      {/* ==================================================================== */}
-      {/* 1. Boundary Grid & Outer Perimeter                                   */}
-      {/* ==================================================================== */}
-      <rect
-        x="36"
-        y="16"
-        width="328"
-        height="208"
-        rx="8"
-        className="stroke-neutral-300/80 dark:stroke-neutral-800/90"
-        strokeWidth="1"
-        strokeDasharray="3 3"
-      />
+     
 
       {/* Top Header Label */}
       <text
