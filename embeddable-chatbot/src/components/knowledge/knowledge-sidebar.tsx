@@ -3,7 +3,6 @@ import {
   Sidebar as SidebarIcon,
   Search,
   ChevronRight,
-  ChevronDown,
   Plus,
   Settings,
   Bell,
@@ -12,6 +11,7 @@ import {
   BarChart3,
   MessageSquare,
   Coins,
+  X,
 } from 'lucide-react';
 import { DocumentItem, GroupItem } from './knowledge-data';
 import { ElegantFolderIcon, GenericDocIcon } from './knowledge-icons';
@@ -52,23 +52,63 @@ export function KnowledgeSidebar({
     setExpandedGroupIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
-  const displayedSidebarDocs = sidebarSearch
-    ? documents.filter((d) =>
-        d.name.toLowerCase().includes(sidebarSearch.toLowerCase())
+  // Search logic
+  const isSearching = sidebarSearch.trim().length > 0;
+  const searchLower = sidebarSearch.trim().toLowerCase();
+
+  // 1. Documents matching search query
+  const displayedSidebarDocs = isSearching
+    ? documents.filter(
+        (d) =>
+          d.name.toLowerCase().includes(searchLower) ||
+          d.tags?.some((t) => t.toLowerCase().includes(searchLower)) ||
+          d.format.toLowerCase().includes(searchLower)
       )
     : documents;
+
+  // 2. Groups search logic:
+  // - Direct group match (name, slug, description)
+  // - OR group contains any document aligning with the search
+  const displayedGroups = isSearching
+    ? groups
+        .map((group) => {
+          const directMatch =
+            group.name.toLowerCase().includes(searchLower) ||
+            group.slug.toLowerCase().includes(searchLower) ||
+            (group.description && group.description.toLowerCase().includes(searchLower));
+
+          // Check if any matching document belongs to this group
+          const matchingDocsInGroup = displayedSidebarDocs.filter((doc) =>
+            doc.groups.includes(group.name)
+          );
+          const containsMatchingDoc = matchingDocsInGroup.length > 0;
+
+          return {
+            group,
+            isMatch: directMatch || containsMatchingDoc,
+            containsMatchingDoc,
+            matchingDocsInGroup,
+          };
+        })
+        .filter((item) => item.isMatch)
+    : groups.map((group) => ({
+        group,
+        isMatch: true,
+        containsMatchingDoc: false,
+        matchingDocsInGroup: [],
+      }));
 
   return (
     <aside
       style={{
         transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
       }}
-      className={`relative flex flex-col justify-between bg-neutral-100 text-neutral-900 shrink-0 z-30 transition-[width] duration-250 ${
+      className={`relative flex flex-col justify-between bg-neutral-100 text-neutral-900 shrink-0 z-30 transition-[width] duration-250 h-full overflow-hidden ${
         sidebarOpen ? 'w-[260px]' : 'w-[64px]'
       }`}
     >
       {/* Top Section */}
-      <div className="flex flex-col gap-4 p-3 overflow-hidden">
+      <div className="flex flex-col flex-1 gap-4 p-3 overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {/* Top Bar: Brand Logo & Collapse Toggle */}
         {sidebarOpen ? (
           <div className="flex items-center justify-between px-1 pt-1">
@@ -138,9 +178,19 @@ export function KnowledgeSidebar({
               onChange={(e) => setSidebarSearch(e.target.value)}
               className="ml-2 w-full bg-transparent text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none"
             />
-            <span className="shrink-0 rounded bg-neutral-300/70 px-1.5 py-0.5 text-[10px] font-mono text-neutral-600">
-              Ctrl K
-            </span>
+            {isSearching ? (
+              <button
+                onClick={() => setSidebarSearch('')}
+                className="shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-colors"
+                title="Clear search"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </button>
+            ) : (
+              <span className="shrink-0 rounded bg-neutral-300/70 px-1.5 py-0.5 text-[10px] font-mono text-neutral-600">
+                Ctrl K
+              </span>
+            )}
           </div>
         ) : (
           <button
@@ -152,7 +202,7 @@ export function KnowledgeSidebar({
           </button>
         )}
 
-        {/* Group 1: Documents (Constrained max 6-7 items, NO SCROLLBAR AT ALL) */}
+        {/* Group 1: Documents (Max height 1/2 of full height, NO SCROLLBAR AT ALL) */}
         <div className="flex flex-col mt-1">
           {sidebarOpen ? (
             <div className="flex items-center justify-between px-2 mb-1.5">
@@ -160,7 +210,7 @@ export function KnowledgeSidebar({
                 Documents
               </span>
               <span className="text-[10px] font-mono text-neutral-400">
-                {documents.length}
+                {displayedSidebarDocs.length}
               </span>
             </div>
           ) : (
@@ -169,8 +219,8 @@ export function KnowledgeSidebar({
             </div>
           )}
 
-          {/* Constrained height with scrollbar COMPLETELY HIDDEN */}
-          <div className="max-h-[210px] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN */}
+          <div className="max-h-[48vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {displayedSidebarDocs.map((doc) => {
               const isSelected = selectedDocId === doc.id;
               if (!sidebarOpen) {
@@ -217,12 +267,19 @@ export function KnowledgeSidebar({
                 </button>
               );
             })}
+
+            {isSearching && displayedSidebarDocs.length === 0 && (
+              <div className="px-2 py-2 text-[11px] text-neutral-400 italic">
+                No matching documents
+              </div>
+            )}
           </div>
 
-          {sidebarOpen && (
+          {/* Hide the upload document button when searching */}
+          {sidebarOpen && !isSearching && (
             <button
               onClick={onTriggerUpload}
-              className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors"
+              className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100"
             >
               <Plus className="h-3 w-3" strokeWidth={1.5} />
               <span>Upload document</span>
@@ -230,15 +287,22 @@ export function KnowledgeSidebar({
           )}
         </div>
 
-        {/* Group 2: Groups (Folders matching Image 2, NO SCROLLBAR AT ALL) */}
-        <div className="flex flex-col mt-2">
+        {/* Group 2: Groups (Folders matching Image 2, Max height 1/2 of full height, with padding below) */}
+        <div className="flex flex-col mt-2 pb-6">
           {sidebarOpen ? (
             <div className="flex items-center justify-between px-2 mb-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-                Groups
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
+                  Groups
+                </span>
+                {isSearching && displayedGroups.some((g) => g.containsMatchingDoc) && (
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    • contains this document
+                  </span>
+                )}
+              </div>
               <span className="text-[10px] font-mono text-neutral-400">
-                {groups.length}
+                {displayedGroups.length}
               </span>
             </div>
           ) : (
@@ -247,156 +311,177 @@ export function KnowledgeSidebar({
             </div>
           )}
 
-          {/* Constrained list for groups with scrollbar COMPLETELY HIDDEN */}
-          <div className="max-h-[260px] overflow-y-auto space-y-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {groups.map((group, idx) => {
-              const isGroupActive = selectedGroupId === group.id && !selectedDocId;
-              const isExpanded = expandedGroupIds[group.id];
+          {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN and bottom padding */}
+          <div className="max-h-[48vh] overflow-y-auto space-y-1 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            {displayedGroups.map(
+              ({ group, containsMatchingDoc, matchingDocsInGroup }, idx) => {
+                const isGroupActive = selectedGroupId === group.id && !selectedDocId;
+                const isExpanded =
+                  expandedGroupIds[group.id] || (isSearching && containsMatchingDoc);
 
-              // Palette matching Image 2 folder colors: blue, green, pink, orange
-              const folderColors: Array<'blue' | 'green' | 'pink' | 'orange'> = [
-                'blue',
-                'green',
-                'pink',
-                'orange',
-              ];
-              const folderColor = folderColors[idx % folderColors.length];
+                // Palette matching Image 2 folder colors: blue, green, pink, orange
+                const folderColors: Array<'blue' | 'green' | 'pink' | 'orange'> = [
+                  'blue',
+                  'green',
+                  'pink',
+                  'orange',
+                ];
+                const folderColor = folderColors[idx % folderColors.length];
 
-              if (!sidebarOpen) {
-                return (
-                  <button
-                    key={group.id}
-                    onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                    title={group.name}
-                    aria-label={group.name}
-                    className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
-                      isGroupActive
-                        ? 'bg-neutral-900 text-white'
-                        : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
-                    }`}
-                  >
-                    <ElegantFolderIcon color={folderColor} isOpen={isGroupActive} />
-                  </button>
-                );
-              }
-
-              return (
-                <div key={group.id} className="flex flex-col">
-                  {/* Folder Header Row matching Image 2 */}
-                  <div
-                    onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                    className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
-                      isGroupActive
-                        ? 'bg-neutral-900 text-white font-medium'
-                        : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 truncate min-w-0">
-                      {/* Chevron disclosure caret */}
-                      <button
-                        onClick={(e) => toggleGroupExpand(group.id, e)}
-                        className={`p-0.5 rounded ${
-                          isGroupActive
-                            ? 'text-neutral-300 hover:text-white'
-                            : 'text-neutral-400 hover:text-neutral-700'
-                        }`}
-                      >
-                        <ChevronRight
-                          className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
-                            isExpanded ? 'rotate-90' : ''
-                          }`}
-                          strokeWidth={2}
-                        />
-                      </button>
-
-                      {/* Elegant Folder Icon with soft color */}
-                      <ElegantFolderIcon
-                        color={folderColor}
-                        isOpen={isExpanded || isGroupActive}
-                      />
-
-                      <span className="truncate whitespace-nowrap">{group.name}</span>
-                    </div>
-
-                    {/* Document count badge matching Image 2 */}
-                    <span
-                      className={`text-[11px] font-mono shrink-0 ${
+                if (!sidebarOpen) {
+                  return (
+                    <button
+                      key={group.id}
+                      onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                      title={
+                        containsMatchingDoc
+                          ? `${group.name} (contains this document)`
+                          : group.name
+                      }
+                      aria-label={group.name}
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
                         isGroupActive
-                          ? 'text-neutral-300'
-                          : 'text-neutral-400 group-hover:text-neutral-600'
+                          ? 'bg-neutral-900 text-white'
+                          : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
                       }`}
                     >
-                      {group.documentCount}
-                    </span>
-                  </div>
+                      <ElegantFolderIcon color={folderColor} isOpen={isGroupActive} />
+                    </button>
+                  );
+                }
 
-                  {/* 5 Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
-                  {isExpanded && (
-                    <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
-                      <button
-                        onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
-                          isGroupActive && activeGroupTab === 'knowledge-base'
-                            ? 'bg-neutral-200 text-neutral-950 font-medium'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                return (
+                  <div key={group.id} className="flex flex-col">
+                    {/* Folder Header Row matching Image 2 */}
+                    <div
+                      onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                      className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
+                        isGroupActive
+                          ? 'bg-neutral-200 text-black font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 truncate min-w-0">
+                        {/* Chevron disclosure caret */}
+                        <button
+                          onClick={(e) => toggleGroupExpand(group.id, e)}
+                          className={`p-0.5 rounded ${
+                            isGroupActive
+                              ? 'text-black hover:text-neutral-700'
+                              : 'text-neutral-400 hover:text-neutral-700'
+                          }`}
+                        >
+                          <ChevronRight
+                            className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                              isExpanded ? 'rotate-90' : ''
+                            }`}
+                            strokeWidth={2}
+                          />
+                        </button>
+
+                        {/* Elegant Folder Icon with soft color */}
+                        <ElegantFolderIcon
+                          color={folderColor}
+                          isOpen={isExpanded || isGroupActive}
+                        />
+
+                        <div className="flex flex-col truncate min-w-0">
+                          <span className="truncate whitespace-nowrap">{group.name}</span>
+                          {/* Title / subtitle saying "contains this document" when matching */}
+                          {isSearching && containsMatchingDoc && (
+                            <span className="text-[10px] text-neutral-500 font-normal truncate leading-tight">
+                              contains this document
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Document count badge matching Image 2 */}
+                      <span
+                        className={`text-[11px] font-mono shrink-0 ${
+                          isGroupActive
+                            ? 'text-neutral-600'
+                            : 'text-neutral-400 group-hover:text-neutral-600'
                         }`}
                       >
-                        <FileText className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                        <span className="whitespace-nowrap">Knowledge Base</span>
-                      </button>
-
-                      <button
-                        onClick={() => onSelectGroup(group.id, 'api-keys')}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
-                          isGroupActive && activeGroupTab === 'api-keys'
-                            ? 'bg-neutral-200 text-neutral-950 font-medium'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
-                        }`}
-                      >
-                        <Key className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                        <span className="whitespace-nowrap">API Keys</span>
-                      </button>
-
-                      <button
-                        onClick={() => onSelectGroup(group.id, 'analytics')}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
-                          isGroupActive && activeGroupTab === 'analytics'
-                            ? 'bg-neutral-200 text-neutral-950 font-medium'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
-                        }`}
-                      >
-                        <BarChart3 className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                        <span className="whitespace-nowrap">Analytics</span>
-                      </button>
-
-                      <button
-                        onClick={() => onSelectGroup(group.id, 'chat-history')}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
-                          isGroupActive && activeGroupTab === 'chat-history'
-                            ? 'bg-neutral-200 text-neutral-950 font-medium'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
-                        }`}
-                      >
-                        <MessageSquare className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                        <span className="whitespace-nowrap">Chat History</span>
-                      </button>
-
-                      <button
-                        onClick={() => onSelectGroup(group.id, 'usage')}
-                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
-                          isGroupActive && activeGroupTab === 'usage'
-                            ? 'bg-neutral-200 text-neutral-950 font-medium'
-                            : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
-                        }`}
-                      >
-                        <Coins className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                        <span className="whitespace-nowrap">Usage</span>
-                      </button>
+                        {group.documentCount}
+                      </span>
                     </div>
-                  )}
-                </div>
-              );
-            })}
+
+                    {/* 5 Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
+                    {isExpanded && (
+                      <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
+                        <button
+                          onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                            isGroupActive && activeGroupTab === 'knowledge-base'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                          }`}
+                        >
+                          <FileText className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <span className="whitespace-nowrap">Knowledge Base</span>
+                        </button>
+
+                        <button
+                          onClick={() => onSelectGroup(group.id, 'api-keys')}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                            isGroupActive && activeGroupTab === 'api-keys'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                          }`}
+                        >
+                          <Key className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <span className="whitespace-nowrap">API Keys</span>
+                        </button>
+
+                        <button
+                          onClick={() => onSelectGroup(group.id, 'analytics')}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                            isGroupActive && activeGroupTab === 'analytics'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                          }`}
+                        >
+                          <BarChart3 className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <span className="whitespace-nowrap">Analytics</span>
+                        </button>
+
+                        <button
+                          onClick={() => onSelectGroup(group.id, 'chat-history')}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                            isGroupActive && activeGroupTab === 'chat-history'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                          }`}
+                        >
+                          <MessageSquare className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <span className="whitespace-nowrap">Chat History</span>
+                        </button>
+
+                        <button
+                          onClick={() => onSelectGroup(group.id, 'usage')}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                            isGroupActive && activeGroupTab === 'usage'
+                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                          }`}
+                        >
+                          <Coins className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <span className="whitespace-nowrap">Usage</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+            )}
+
+            {isSearching && displayedGroups.length === 0 && (
+              <div className="px-2 py-2 text-[11px] text-neutral-400 italic">
+                No matching groups
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -407,7 +492,7 @@ export function KnowledgeSidebar({
           <div className="space-y-2">
             <button
               onClick={() => toast.info('Settings panel')}
-              className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900 transition-colors"
+              className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900 transition-colors duration-100"
             >
               <Settings className="h-4 w-4 text-neutral-500" strokeWidth={1.5} />
               <span className="whitespace-nowrap">Settings</span>
@@ -422,7 +507,7 @@ export function KnowledgeSidebar({
                   Production Cluster
                 </span>
               </div>
-              <Bell className="h-3.5 w-3.5 text-neutral-500 hover:text-neutral-900 cursor-pointer shrink-0" />
+              <Bell className="h-3.5 w-3.5 text-neutral-500 hover:text-neutral-900 cursor-pointer shrink-0 transition-colors duration-100" />
             </div>
           </div>
         ) : (
@@ -430,7 +515,7 @@ export function KnowledgeSidebar({
             <button
               onClick={() => toast.info('Settings panel')}
               title="Settings"
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100"
             >
               <Settings className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -446,4 +531,3 @@ export function KnowledgeSidebar({
     </aside>
   );
 }
-
