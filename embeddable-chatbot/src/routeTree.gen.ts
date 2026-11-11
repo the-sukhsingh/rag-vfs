@@ -10,8 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DocumentsRouteImport } from './routes/documents'
-import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiVfsRouteImport } from './routes/api/vfs'
@@ -20,16 +18,6 @@ import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DocumentsRoute = DocumentsRouteImport.update({
-  id: '/documents',
-  path: '/documents',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EmbedRoute = EmbedRouteImport.update({
-  id: '/embed',
-  path: '/embed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -55,8 +43,6 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/documents': typeof DocumentsRoute
-  '/embed': typeof EmbedRoute
   '/api/chat': typeof ApiChatRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/vfs': typeof ApiVfsRoute
@@ -64,8 +50,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/documents': typeof DocumentsRoute
-  '/embed': typeof EmbedRoute
   '/api/chat': typeof ApiChatRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/vfs': typeof ApiVfsRoute
@@ -74,8 +58,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/documents': typeof DocumentsRoute
-  '/embed': typeof EmbedRoute
   '/api/chat': typeof ApiChatRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/vfs': typeof ApiVfsRoute
@@ -84,27 +66,12 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
-    | '/documents'
-    | '/embed'
-    | '/api/chat'
-    | '/api/documents'
-    | '/api/vfs'
-    | '/api/workspaces'
+    '/' | '/api/chat' | '/api/documents' | '/api/vfs' | '/api/workspaces'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/documents'
-    | '/embed'
-    | '/api/chat'
-    | '/api/documents'
-    | '/api/vfs'
-    | '/api/workspaces'
+  to: '/' | '/api/chat' | '/api/documents' | '/api/vfs' | '/api/workspaces'
   id:
     | '__root__'
     | '/'
-    | '/documents'
-    | '/embed'
     | '/api/chat'
     | '/api/documents'
     | '/api/vfs'
@@ -113,8 +80,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DocumentsRoute: typeof DocumentsRoute
-  EmbedRoute: typeof EmbedRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiVfsRoute: typeof ApiVfsRoute
@@ -128,20 +93,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/documents': {
-      id: '/documents'
-      path: '/documents'
-      fullPath: '/documents'
-      preLoaderRoute: typeof DocumentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/embed': {
-      id: '/embed'
-      path: '/embed'
-      fullPath: '/embed'
-      preLoaderRoute: typeof EmbedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -177,8 +128,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DocumentsRoute: DocumentsRoute,
-  EmbedRoute: EmbedRoute,
   ApiChatRoute: ApiChatRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiVfsRoute: ApiVfsRoute,
