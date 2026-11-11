@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { getTenantWorkspace, uploadDocumentToWorkspace } from '@/lib/chatbot-engine';
+import { knowledgeStore } from '@/lib/storage/convex-adapter';
 
 export const Route = createFileRoute('/api/documents')({
   server: {
@@ -7,17 +7,16 @@ export const Route = createFileRoute('/api/documents')({
       GET: async ({ request }) => {
         try {
           const url = new URL(request.url);
-          const workspaceId = url.searchParams.get('workspaceId') || 'acme-saas';
-          const tenant = await getTenantWorkspace(workspaceId);
+          const userId = url.searchParams.get('userId') || 'default-user';
+          const groupId = url.searchParams.get('groupId');
 
-          const files = tenant.vfs.getAllFiles().map((f) => ({
-            path: f.path,
-            name: f.name,
-            size: f.size,
-            lines: f.lineCount,
-          }));
+          if (groupId) {
+            const groupDocs = await knowledgeStore.getGroupDocuments(groupId);
+            return Response.json({ success: true, documents: groupDocs });
+          }
 
-          return Response.json({ success: true, workspaceId, files });
+          const docs = await knowledgeStore.listDocuments(userId);
+          return Response.json({ success: true, documents: docs });
         } catch (err: any) {
           return Response.json(
             { success: false, error: err.message },
@@ -28,19 +27,53 @@ export const Route = createFileRoute('/api/documents')({
       POST: async ({ request }) => {
         try {
           const body = await request.json();
-          const { workspaceId, fileName, content } = body;
+          const { name, content, fileType = 'text/markdown', userId = 'default-user', groupId } = body;
 
-          if (!fileName || !content) {
+          if (!name || !content) {
             return Response.json(
-              { success: false, error: 'fileName and content required' },
+              { success: false, error: 'Document name and content are required.' },
               { status: 400 }
             );
           }
 
-          const ws = workspaceId || 'acme-saas';
-          const chunkCount = await uploadDocumentToWorkspace(ws, fileName, content);
+          const docId = await knowledgeStore.createDocument({
+            userId,
+            name,
+            content,
+            fileType,
+          });
 
-          return Response.json({ success: true, workspaceId: ws, fileName, chunkCount });
+          // If groupId provided, link immediately
+          if (groupId) {
+            await knowledgeStore.linkDocumentToGroup(groupId, docId);
+          }
+
+          return Response.json({
+            success: true,
+            documentId: docId,
+            name,
+          });
+        } catch (err: any) {
+          return Response.json(
+            { success: false, error: err.message },
+            { status: 500 }
+          );
+        }
+      },
+      DELETE: async ({ request }) => {
+        try {
+          const url = new URL(request.url);
+          const documentId = url.searchParams.get('id');
+
+          if (!documentId) {
+            return Response.json(
+              { success: false, error: 'Document ID is required.' },
+              { status: 400 }
+            );
+          }
+
+          await knowledgeStore.deleteDocument(documentId);
+          return Response.json({ success: true });
         } catch (err: any) {
           return Response.json(
             { success: false, error: err.message },
@@ -51,4 +84,3 @@ export const Route = createFileRoute('/api/documents')({
     },
   },
 });
-
