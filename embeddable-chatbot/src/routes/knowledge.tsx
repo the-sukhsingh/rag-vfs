@@ -12,20 +12,12 @@ import {
   ChatHistoryItem,
   UsageItem,
 } from '@/components/knowledge/knowledge-data';
-import { PrototypePicker } from '@/components/knowledge/prototype-picker';
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
-import { StructuredStudio } from '@/components/knowledge/variants/structured-studio';
-import { IslandCanvas } from '@/components/knowledge/variants/island-canvas';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
 });
 
-const PROTOTYPE_VARIANTS = [
-  { id: 'pure-monochrome', name: 'Quiet Monochrome' },
-  { id: 'structured-studio', name: 'Structured Studio' },
-  { id: 'island-canvas', name: 'Island Canvas' },
-];
 
 function KnowledgeRoute() {
   // State for data
@@ -42,24 +34,7 @@ function KnowledgeRoute() {
     'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage'
   >('knowledge-base');
 
-  // Variant index
-  const [variantIndex, setVariantIndex] = useState<number>(0);
 
-  useEffect(() => {
-    // Read ?v= param if present on mount
-    const params = new URLSearchParams(window.location.search);
-    const v = parseInt(params.get('v') || '1', 10);
-    if (v >= 1 && v <= PROTOTYPE_VARIANTS.length) {
-      setVariantIndex(v - 1);
-    }
-  }, []);
-
-  const handleSelectVariant = (index: number) => {
-    setVariantIndex(index);
-    const url = new URL(window.location.href);
-    url.searchParams.set('v', String(index + 1));
-    window.history.replaceState(null, '', url.toString());
-  };
 
   // Actions
   const handleSelectDoc = (id: string | null) => {
@@ -142,16 +117,9 @@ function KnowledgeRoute() {
   return (
     <div className="relative w-full h-dvh overflow-hidden bg-neutral-100">
       {/* Active Prototype Variant */}
-      {variantIndex === 0 && <PureMonochrome key="variant-0" {...commonProps} />}
-      {variantIndex === 1 && <StructuredStudio key="variant-1" {...commonProps} />}
-      {variantIndex === 2 && <IslandCanvas key="variant-2" {...commonProps} />}
+      <PureMonochrome key="variant-0" {...commonProps} />
 
-      {/* Prototype Picker floating pill chrome from PICKER.md */}
-      <PrototypePicker
-        variants={PROTOTYPE_VARIANTS}
-        currentVariantIndex={variantIndex}
-        onSelectVariant={handleSelectVariant}
-      />
+
     </div>
   );
 }

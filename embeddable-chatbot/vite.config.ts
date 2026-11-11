@@ -15,6 +15,12 @@ export default defineConfig({
       overlay: true,
     },
   },
+  optimizeDeps: {
+    include: [
+      'use-sync-external-store',
+      'use-sync-external-store/shim/with-selector.js',
+    ],
+  },
   plugins: [
     viteTsConfigPaths({
       projects: ['./tsconfig.json'],
