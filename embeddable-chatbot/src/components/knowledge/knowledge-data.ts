@@ -1,3 +1,10 @@
+export interface DocumentChunk {
+  id: string;
+  title: string;
+  content: string;
+  byteRange: string;
+}
+
 export interface DocumentItem {
   id: string;
   name: string;
@@ -11,6 +18,7 @@ export interface DocumentItem {
   groups: string[];
   tags: string[];
   content: string;
+  chunks?: DocumentChunk[];
 }
 
 export interface GroupItem {
@@ -63,10 +71,24 @@ export interface UsageItem {
   date: string;
 }
 
+export interface GroupAnalyticsMetric {
+  id: string;
+  groupId: string;
+  intent: string;
+  endpoint: string;
+  requests: number;
+  avgLatencyMs: number;
+  hitRate: string;
+  confidence: string;
+}
+
 export interface GlobalTrafficItem {
   region: string;
+  code: string;
+  coordinates: [number, number]; // [lat, lng]
   percentage: number;
   requests: string;
+  latency: string;
 }
 
 export const INITIAL_DOCUMENTS: DocumentItem[] = [
@@ -108,7 +130,21 @@ This document specifies the billing models, plan entitlements, compute unit allo
 - Bring-your-own model credentials & hardware encryption
 
 ## Refund Policy
-Subscriptions cancelled within 14 calendar days of initial billing qualify for a full credit refund minus verified compute token usage.`
+Subscriptions cancelled within 14 calendar days of initial billing qualify for a full credit refund minus verified compute token usage.`,
+    chunks: [
+      {
+        id: 'chk-1-1',
+        title: 'Plan Tiers & Entitlements',
+        content: 'Starter ($29/mo, 10k queries), Growth ($149/mo, 100k queries), Enterprise Custom with single-tenant partition.',
+        byteRange: 'bytes 0-480'
+      },
+      {
+        id: 'chk-1-2',
+        title: 'Refund Policy & SLA Window',
+        content: 'Cancellations within 14 calendar days qualify for full credit refund minus compute token consumption.',
+        byteRange: 'bytes 481-890'
+      }
+    ]
   },
   {
     id: 'doc-2',
@@ -135,7 +171,21 @@ The RAG-VFS engine enforces strict memory isolation for all retrieval tasks. Eac
 ### Compliance Standards
 - SOC 2 Type II Certified
 - GDPR & CCPA compliant zero-data-retention pipeline
-- HIPAA-ready BAA agreements for Enterprise clusters.`
+- HIPAA-ready BAA agreements for Enterprise clusters.`,
+    chunks: [
+      {
+        id: 'chk-2-1',
+        title: 'POSIX Sandbox Isolation',
+        content: 'Dedicated in-memory virtual filesystem for customer tenant retrieval tasks with strict byte slicing.',
+        byteRange: 'bytes 0-620'
+      },
+      {
+        id: 'chk-2-2',
+        title: 'SOC2 & HIPAA Compliance',
+        content: 'Cryptographic SHA-256 chunk fingerprinting and zero data retention compliance policies.',
+        byteRange: 'bytes 621-1240'
+      }
+    ]
   },
   {
     id: 'doc-3',
@@ -165,7 +215,21 @@ Send user prompt and retrieve streaming markdown tokens with verified citations.
 Retrieve indexed document catalog and chunk telemetry.
 
 ### POST /api/documents/reindex
-Trigger background semantic re-indexing with differential hashing.`
+Trigger background semantic re-indexing with differential hashing.`,
+    chunks: [
+      {
+        id: 'chk-3-1',
+        title: 'Authorization Header Format',
+        content: 'Bearer authentication with sk_live prefixed scoped API tokens.',
+        byteRange: 'bytes 0-380'
+      },
+      {
+        id: 'chk-3-2',
+        title: 'Streaming Chat & Re-indexing Endpoints',
+        content: 'POST /api/chat streams verifiable citations with POSIX checksums.',
+        byteRange: 'bytes 381-810'
+      }
+    ]
   },
   {
     id: 'doc-4',
@@ -401,6 +465,89 @@ export const INITIAL_API_KEYS: ApiKeyItem[] = [
   }
 ];
 
+export const INITIAL_GROUP_ANALYTICS: GroupAnalyticsMetric[] = [
+  {
+    id: 'ga-1',
+    groupId: 'grp-1',
+    intent: 'Tier limits & Pricing questions',
+    endpoint: 'POST /api/chat/stream',
+    requests: 42100,
+    avgLatencyMs: 480,
+    hitRate: '99.6%',
+    confidence: '0.98'
+  },
+  {
+    id: 'ga-2',
+    groupId: 'grp-1',
+    intent: 'Security & compliance verification',
+    endpoint: 'POST /api/chat/stream',
+    requests: 26800,
+    avgLatencyMs: 510,
+    hitRate: '99.1%',
+    confidence: '0.96'
+  },
+  {
+    id: 'ga-3',
+    groupId: 'grp-1',
+    intent: 'SLA uptime & support guarantees',
+    endpoint: 'POST /api/chat/stream',
+    requests: 15220,
+    avgLatencyMs: 440,
+    hitRate: '99.8%',
+    confidence: '0.99'
+  },
+  {
+    id: 'ga-4',
+    groupId: 'grp-2',
+    intent: 'Product return window inquiries',
+    endpoint: 'POST /api/support/ticket',
+    requests: 28400,
+    avgLatencyMs: 380,
+    hitRate: '98.5%',
+    confidence: '0.94'
+  },
+  {
+    id: 'ga-5',
+    groupId: 'grp-2',
+    intent: 'Refund calculation & timeline',
+    endpoint: 'POST /api/support/ticket',
+    requests: 22900,
+    avgLatencyMs: 410,
+    hitRate: '98.2%',
+    confidence: '0.93'
+  },
+  {
+    id: 'ga-6',
+    groupId: 'grp-3',
+    intent: 'REST API Authentication tokens',
+    endpoint: 'POST /api/chat/docs',
+    requests: 12400,
+    avgLatencyMs: 350,
+    hitRate: '100%',
+    confidence: '0.99'
+  },
+  {
+    id: 'ga-7',
+    groupId: 'grp-3',
+    intent: 'Re-indexing webhook payload specs',
+    endpoint: 'POST /api/chat/docs',
+    requests: 6000,
+    avgLatencyMs: 390,
+    hitRate: '99.3%',
+    confidence: '0.97'
+  },
+  {
+    id: 'ga-8',
+    groupId: 'grp-4',
+    intent: 'Local Docker environment initialization',
+    endpoint: 'POST /api/slack/bot',
+    requests: 4890,
+    avgLatencyMs: 290,
+    hitRate: '99.0%',
+    confidence: '0.95'
+  }
+];
+
 export const INITIAL_CHATS: ChatHistoryItem[] = [
   {
     id: 'chat-101',
@@ -536,8 +683,36 @@ export const INITIAL_USAGE: UsageItem[] = [
 ];
 
 export const GLOBAL_TRAFFIC: GlobalTrafficItem[] = [
-  { region: 'North America (US/CA)', percentage: 46, requests: '76,210' },
-  { region: 'Europe (Frankfurt/London)', percentage: 28, requests: '46,390' },
-  { region: 'Asia Pacific (Tokyo/Singapore)', percentage: 18, requests: '29,820' },
-  { region: 'Latin America & Others', percentage: 8, requests: '13,240' }
+  {
+    region: 'North America (US-East/West)',
+    code: 'NA',
+    coordinates: [37.77, -122.41],
+    percentage: 46,
+    requests: '76,210',
+    latency: '14ms'
+  },
+  {
+    region: 'Europe (Frankfurt & London)',
+    code: 'EU',
+    coordinates: [50.11, 8.68],
+    percentage: 28,
+    requests: '46,390',
+    latency: '22ms'
+  },
+  {
+    region: 'Asia Pacific (Tokyo & Singapore)',
+    code: 'AP',
+    coordinates: [35.67, 139.65],
+    percentage: 18,
+    requests: '29,820',
+    latency: '36ms'
+  },
+  {
+    region: 'Latin America & Oceania',
+    code: 'OTH',
+    coordinates: [-23.55, -46.63],
+    percentage: 8,
+    requests: '13,240',
+    latency: '45ms'
+  }
 ];

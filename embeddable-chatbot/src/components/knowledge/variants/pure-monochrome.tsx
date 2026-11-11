@@ -7,7 +7,6 @@ import {
   Search,
   Trash2,
   RefreshCw,
-  ExternalLink,
   Key,
   BarChart3,
   MessageSquare,
@@ -15,15 +14,17 @@ import {
   ChevronRight,
   ChevronDown,
   X,
-  Check,
   Copy,
   Plus,
   Filter,
-  Globe2,
   Calendar,
   Layers,
-  ArrowUpRight,
-  Sparkles,
+  ArrowLeft,
+  Download,
+  AlertCircle,
+  Check,
+  Tag,
+  ExternalLink,
 } from 'lucide-react';
 import {
   DocumentItem,
@@ -31,28 +32,12 @@ import {
   ApiKeyItem,
   ChatHistoryItem,
   UsageItem,
-  GLOBAL_TRAFFIC,
+  GroupAnalyticsMetric,
+  INITIAL_GROUP_ANALYTICS,
 } from '../knowledge-data';
+import { GlobeView } from '../globe-view';
+import { VariantProps } from './pure-monochrome';
 import { toast } from 'sonner';
-
-export interface VariantProps {
-  documents: DocumentItem[];
-  groups: GroupItem[];
-  apiKeys: ApiKeyItem[];
-  chats: ChatHistoryItem[];
-  usage: UsageItem[];
-  selectedDocId: string | null;
-  selectedGroupId: string | null;
-  activeGroupTab: 'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage';
-  onSelectDoc: (id: string | null) => void;
-  onSelectGroup: (id: string | null, tab?: 'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage') => void;
-  onDeleteDoc: (id: string) => void;
-  onDeleteGroup: (id: string) => void;
-  onDeleteKey: (id: string) => void;
-  onDeleteChat: (id: string) => void;
-  onAddDocument: (doc: DocumentItem) => void;
-  onAddApiKey: (groupId: string, name: string) => void;
-}
 
 export function PureMonochrome({
   documents,
@@ -72,17 +57,39 @@ export function PureMonochrome({
   onAddDocument,
   onAddApiKey,
 }: VariantProps) {
+  // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [expandedGroupIds, setExpandedGroupIds] = useState<Record<string, boolean>>({
     'grp-1': true,
   });
+
+  // Filters state
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterTimespan, setFilterTimespan] = useState<string>('7d');
+
+  // Document view controls
   const [docSearchQuery, setDocSearchQuery] = useState('');
+  const [showChunkView, setShowChunkView] = useState(false);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [isAddingTag, setIsAddingTag] = useState(false);
+
+  // Drag and drop overlay state
   const [isDraggingOver, setIsDraggingOver] = useState(false);
-  const [newKeyName, setNewKeyName] = useState('');
-  const [isKeyDialogOpen, setIsKeyDialogOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Group analytics state
+  const [groupAnalytics, setGroupAnalytics] = useState<GroupAnalyticsMetric[]>(INITIAL_GROUP_ANALYTICS);
+
+  // Destructive confirmation state
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<string | null>(null);
+  const [confirmDeleteGroupId, setConfirmDeleteGroupId] = useState<string | null>(null);
+  const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
+  const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
+  const [confirmResetUsage, setConfirmResetUsage] = useState(false);
+
+  // Key creation modal state
+  const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
+  const [newKeyName, setNewKeyName] = useState('');
 
   const activeDoc = documents.find((d) => d.id === selectedDocId) || null;
   const activeGroup = groups.find((g) => g.id === selectedGroupId) || null;
@@ -92,7 +99,7 @@ export function PureMonochrome({
     setExpandedGroupIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
-  // Drag and drop handlers
+  // Drag & drop handlers for the entire window overlay
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -126,17 +133,32 @@ export function PureMonochrome({
         uploadedAt: 'Just now',
         queryCount: 0,
         accuracy: '100%',
-        groups: selectedGroupId ? [groups.find((g) => g.id === selectedGroupId)?.name || 'General'] : ['Production Bot'],
-        tags: ['uploaded', 'new'],
-        content: `# ${file.name}\n\nIngested on ${new Date().toLocaleDateString()}.\n\nZero-hallucination POSIX verification has been generated for this document. It is ready for retrieval queries.`,
+        groups: selectedGroupId
+          ? [groups.find((g) => g.id === selectedGroupId)?.name || 'Production Bot']
+          : ['Production Bot'],
+        tags: ['uploaded', 'vfs-indexed'],
+        content: `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`,
+        chunks: [
+          {
+            id: `chk-${Date.now()}-1`,
+            title: 'Virtual File Partition Root',
+            content: `Ingested source from ${file.name}. Memory slice verified with SHA-256 fingerprinting.`,
+            byteRange: `bytes 0-${file.size}`,
+          },
+        ],
       };
       onAddDocument(newDoc);
-      toast.success(`Uploaded "${file.name}" to knowledge base`);
+      toast.success(`Imported "${file.name}" into knowledge store`);
       onSelectDoc(newDoc.id);
     }
   };
 
-  // Group sub-items data
+  // Filtered lists
+  const filteredGroups =
+    filterGroup === 'all'
+      ? groups
+      : groups.filter((g) => g.id === filterGroup);
+
   const groupDocs = activeGroup
     ? documents.filter((d) => d.groups.includes(activeGroup.name))
     : [];
@@ -149,10 +171,13 @@ export function PureMonochrome({
   const groupUsage = activeGroup
     ? usage.filter((u) => u.groupId === activeGroup.id)
     : [];
+  const activeGroupAnalytics = activeGroup
+    ? groupAnalytics.filter((a) => a.groupId === activeGroup.id)
+    : [];
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-neutral-100 text-neutral-900 select-none">
-      {/* Invisible file drop overlay across entire workspace */}
+      {/* Invisible full-area drag and drop overlay */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -187,7 +212,9 @@ export function PureMonochrome({
               uploadedAt: 'Just now',
               queryCount: 0,
               accuracy: '100%',
-              groups: ['Production Bot'],
+              groups: selectedGroupId
+                ? [groups.find((g) => g.id === selectedGroupId)?.name || 'Production Bot']
+                : ['Production Bot'],
               tags: ['imported'],
               content: `# ${file.name}\n\nIngested successfully into knowledge store.`,
             };
@@ -205,7 +232,7 @@ export function PureMonochrome({
         }`}
       >
         <div className="flex flex-col gap-6">
-          {/* Top Bar: Logo & Collapse Button */}
+          {/* Top Bar: Logo on top-left, collapse on top-right */}
           {sidebarOpen ? (
             <div className="flex items-center justify-between px-2 pt-1">
               <div
@@ -228,13 +255,14 @@ export function PureMonochrome({
               <button
                 onClick={() => setSidebarOpen(false)}
                 title="Collapse sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+                aria-label="Collapse sidebar"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           ) : (
-            /* Collapsed: Logo on top, collapse button directly stacked below */
+            /* Collapsed: Logo and collapse button stacked vertically */
             <div className="flex flex-col items-center gap-3 pt-1">
               <div
                 onClick={() => {
@@ -249,7 +277,8 @@ export function PureMonochrome({
               <button
                 onClick={() => setSidebarOpen(true)}
                 title="Expand sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+                aria-label="Expand sidebar"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
@@ -283,7 +312,8 @@ export function PureMonochrome({
                       key={doc.id}
                       onClick={() => onSelectDoc(doc.id)}
                       title={`${doc.name} (${doc.queryCount} queries)`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto ${
+                      aria-label={`Open document ${doc.name}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto focus-visible:outline-2 focus-visible:outline-neutral-900 ${
                         isSelected
                           ? 'bg-neutral-900 text-white'
                           : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
@@ -298,7 +328,7 @@ export function PureMonochrome({
                   <button
                     key={doc.id}
                     onClick={() => onSelectDoc(doc.id)}
-                    className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 ${
+                    className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900 ${
                       isSelected
                         ? 'bg-neutral-900 text-white font-medium'
                         : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
@@ -328,7 +358,7 @@ export function PureMonochrome({
             {sidebarOpen && (
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-1.5 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900"
+                className="mt-1.5 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
               >
                 <Plus className="h-3 w-3" strokeWidth={1.5} />
                 <span>Upload document</span>
@@ -365,7 +395,8 @@ export function PureMonochrome({
                       key={group.id}
                       onClick={() => onSelectGroup(group.id, 'knowledge-base')}
                       title={group.name}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto ${
+                      aria-label={`Open group ${group.name}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto focus-visible:outline-2 focus-visible:outline-neutral-900 ${
                         isGroupActive
                           ? 'bg-neutral-900 text-white'
                           : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
@@ -402,6 +433,7 @@ export function PureMonochrome({
                       </div>
                       <button
                         onClick={(e) => toggleGroupExpand(group.id, e)}
+                        aria-label="Toggle group items"
                         className={`flex h-5 w-5 items-center justify-center rounded-full hover:bg-neutral-300/60 ${
                           isGroupActive ? 'text-white hover:bg-neutral-800' : 'text-neutral-400'
                         }`}
@@ -504,7 +536,9 @@ export function PureMonochrome({
       {/* MAIN CONTENT AREA */}
       <main className="flex-1 flex flex-col h-full overflow-hidden p-2.5">
         <div className="relative flex-1 rounded-3xl bg-white overflow-y-auto">
-          {/* CASE 2: DOCUMENT SELECTED */}
+          {/* ======================================================== */}
+          {/* CASE 2: WHEN ANY DOCUMENT IS SELECTED (4/5 and 1/5 RATIO) */}
+          {/* ======================================================== */}
           {activeDoc ? (
             <div className="flex h-full w-full">
               {/* Column 1: Document View (4/5 width) */}
@@ -523,16 +557,46 @@ export function PureMonochrome({
                   </div>
 
                   <div className="flex items-center gap-3">
+                    {/* Live search input */}
                     <div className="flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600">
                       <Search className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
                       <input
                         type="text"
-                        placeholder="Search within document..."
+                        placeholder="Search document text..."
                         value={docSearchQuery}
                         onChange={(e) => setDocSearchQuery(e.target.value)}
                         className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-48"
                       />
+                      {docSearchQuery && (
+                        <button
+                          onClick={() => setDocSearchQuery('')}
+                          className="text-neutral-400 hover:text-neutral-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
+
+                    {/* View Switcher: Document vs Semantic Chunks */}
+                    <div className="flex items-center rounded-full bg-neutral-100 p-0.5 text-xs">
+                      <button
+                        onClick={() => setShowChunkView(false)}
+                        className={`rounded-full px-3 py-1 font-medium transition-colors duration-100 ${
+                          !showChunkView ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:text-neutral-900'
+                        }`}
+                      >
+                        Source
+                      </button>
+                      <button
+                        onClick={() => setShowChunkView(true)}
+                        className={`rounded-full px-3 py-1 font-medium transition-colors duration-100 ${
+                          showChunkView ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:text-neutral-900'
+                        }`}
+                      >
+                        VFS Chunks ({activeDoc.chunks?.length || 2})
+                      </button>
+                    </div>
+
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(activeDoc.content);
@@ -543,8 +607,11 @@ export function PureMonochrome({
                       <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
                       <span>Copy</span>
                     </button>
+
                     <button
                       onClick={() => onSelectDoc(null)}
+                      title="Close document"
+                      aria-label="Close document"
                       className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-100 text-neutral-500 hover:bg-neutral-200"
                     >
                       <X className="h-4 w-4" strokeWidth={1.5} />
@@ -552,11 +619,54 @@ export function PureMonochrome({
                   </div>
                 </div>
 
-                {/* Main Content Viewer */}
+                {/* Main Content Viewer (4/5 width container) */}
                 <div className="max-w-3xl mx-auto w-full flex-1">
-                  <div className="rounded-2xl bg-neutral-50 p-8 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-300">
-                    {activeDoc.content}
-                  </div>
+                  {!showChunkView ? (
+                    <div className="rounded-2xl bg-neutral-50 p-8 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-300">
+                      {docSearchQuery ? (
+                        activeDoc.content.split(new RegExp(`(${docSearchQuery})`, 'gi')).map((part, i) =>
+                          part.toLowerCase() === docSearchQuery.toLowerCase() ? (
+                            <mark key={i} className="bg-neutral-300 text-neutral-950 rounded px-0.5">
+                              {part}
+                            </mark>
+                          ) : (
+                            part
+                          )
+                        )
+                      ) : (
+                        activeDoc.content
+                      )}
+                    </div>
+                  ) : (
+                    /* Semantic Chunks Breakdown View */
+                    <div className="space-y-4">
+                      <div className="text-xs text-neutral-500 mb-2">
+                        POSIX Virtual File System deterministic vector partitions for this document.
+                      </div>
+                      {(activeDoc.chunks || [
+                        {
+                          id: 'chk-1',
+                          title: 'Primary Section',
+                          content: activeDoc.content.slice(0, 300),
+                          byteRange: 'bytes 0-300',
+                        },
+                      ]).map((chunk, idx) => (
+                        <div key={chunk.id} className="rounded-2xl bg-neutral-50 p-6 space-y-2">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-neutral-900">
+                              Chunk #{idx + 1}: {chunk.title}
+                            </span>
+                            <span className="font-mono text-neutral-400 text-[11px]">
+                              {chunk.byteRange}
+                            </span>
+                          </div>
+                          <p className="text-xs text-neutral-700 leading-relaxed font-mono whitespace-pre-wrap">
+                            {chunk.content}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -571,15 +681,15 @@ export function PureMonochrome({
                     <div className="space-y-2 text-xs">
                       <div className="flex justify-between py-1">
                         <span className="text-neutral-500">Format</span>
-                        <span className="font-mono text-neutral-900 uppercase">{activeDoc.format}</span>
+                        <span className="font-mono text-neutral-900 uppercase font-medium">{activeDoc.format}</span>
                       </div>
                       <div className="flex justify-between py-1">
                         <span className="text-neutral-500">Size</span>
-                        <span className="font-mono text-neutral-900">{activeDoc.sizeFormatted}</span>
+                        <span className="font-mono text-neutral-900 font-medium">{activeDoc.sizeFormatted}</span>
                       </div>
                       <div className="flex justify-between py-1">
                         <span className="text-neutral-500">Lines</span>
-                        <span className="font-mono text-neutral-900">{activeDoc.lineCount}</span>
+                        <span className="font-mono text-neutral-900 font-medium">{activeDoc.lineCount}</span>
                       </div>
                       <div className="flex justify-between py-1">
                         <span className="text-neutral-500">Uploaded</span>
@@ -597,7 +707,7 @@ export function PureMonochrome({
                       {activeDoc.groups.map((g) => (
                         <span
                           key={g}
-                          className="rounded-full bg-neutral-200/80 px-2.5 py-1 text-[11px] text-neutral-800"
+                          className="rounded-full bg-neutral-200/80 px-2.5 py-1 text-[11px] text-neutral-800 font-medium"
                         >
                           {g}
                         </span>
@@ -607,19 +717,53 @@ export function PureMonochrome({
 
                   {/* Tags */}
                   <div>
-                    <h3 className="text-[11px] font-medium uppercase tracking-wider text-neutral-400 mb-3">
-                      Tags
-                    </h3>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                        Tags
+                      </h3>
+                      <button
+                        onClick={() => setIsAddingTag((v) => !v)}
+                        className="text-[10px] text-neutral-500 hover:text-neutral-900"
+                      >
+                        + Add
+                      </button>
+                    </div>
+
                     <div className="flex flex-wrap gap-1.5">
                       {activeDoc.tags.map((t) => (
                         <span
                           key={t}
-                          className="rounded-full bg-neutral-200/60 px-2 py-0.5 text-[10px] text-neutral-600 font-mono"
+                          className="rounded-full bg-neutral-200/60 px-2.5 py-0.5 text-[10px] text-neutral-600 font-mono"
                         >
                           #{t}
                         </span>
                       ))}
                     </div>
+
+                    {isAddingTag && (
+                      <div className="mt-2 flex items-center gap-1">
+                        <input
+                          type="text"
+                          placeholder="tag-name"
+                          value={newTagInput}
+                          onChange={(e) => setNewTagInput(e.target.value)}
+                          className="flex-1 rounded-full bg-neutral-200/70 px-2.5 py-1 text-[11px] text-neutral-900 focus:outline-none"
+                        />
+                        <button
+                          onClick={() => {
+                            if (newTagInput.trim()) {
+                              activeDoc.tags.push(newTagInput.trim());
+                              setNewTagInput('');
+                              setIsAddingTag(false);
+                              toast.success('Tag added');
+                            }
+                          }}
+                          className="rounded-full bg-neutral-900 px-2 py-1 text-[10px] text-white"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    )}
                   </div>
 
                   {/* Analytics */}
@@ -640,6 +784,10 @@ export function PureMonochrome({
                           {activeDoc.accuracy}
                         </span>
                       </div>
+                      <div>
+                        <span className="text-[10px] text-neutral-500 block">Avg Latency</span>
+                        <span className="text-xs font-mono text-neutral-700">380ms</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -656,47 +804,80 @@ export function PureMonochrome({
                     <span>Re-index Vectors</span>
                   </button>
 
-                  <button
-                    onClick={() => {
-                      onDeleteDoc(activeDoc.id);
-                      toast.success(`Deleted ${activeDoc.name}`);
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    <span>Delete Document</span>
-                  </button>
+                  {/* Safe Confirmation Delete state */}
+                  {confirmDeleteDocId === activeDoc.id ? (
+                    <div className="rounded-2xl bg-neutral-200 p-2 space-y-1.5 text-center">
+                      <span className="text-[11px] font-medium text-neutral-900 block">
+                        Confirm deletion?
+                      </span>
+                      <div className="flex gap-1 justify-center">
+                        <button
+                          onClick={() => {
+                            onDeleteDoc(activeDoc.id);
+                            setConfirmDeleteDocId(null);
+                            toast.success(`Deleted ${activeDoc.name}`);
+                          }}
+                          className="rounded-full bg-neutral-900 px-3 py-1 text-xs text-white"
+                        >
+                          Yes, delete
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteDocId(null)}
+                          className="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-700 hover:bg-white"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setConfirmDeleteDocId(activeDoc.id)}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <span>Delete Document</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
           ) : activeGroup ? (
-            /* CASE 3: GROUP SELECTED */
+            /* ======================================================== */
+            /* CASE 3: WHEN ANY GROUP IS SELECTED FROM THE LEFT SIDEBAR */
+            /* ======================================================== */
             <div className="p-8 max-w-6xl mx-auto space-y-8">
               {/* Group Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h1 className="text-xl font-semibold tracking-tight text-neutral-900">
+                    <button
+                      onClick={() => onSelectGroup(null)}
+                      className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"
+                      title="Back to Platform Dashboard"
+                    >
+                      <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+                    </button>
+                    <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
                       {activeGroup.name}
                     </h1>
                     <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-mono text-neutral-600">
                       /{activeGroup.slug}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-500 mt-1 max-w-xl">
+                  <p className="text-xs text-neutral-500 mt-1 max-w-xl pl-8">
                     {activeGroup.description}
                   </p>
                 </div>
 
-                {/* Sub Tab Switcher */}
+                {/* Sub Tab Switcher Pills */}
                 <div className="flex items-center gap-1 rounded-full bg-neutral-100 p-1">
                   {(
                     [
-                      { id: 'knowledge-base', label: 'Knowledge Base' },
-                      { id: 'api-keys', label: 'API Keys' },
-                      { id: 'analytics', label: 'Analytics' },
-                      { id: 'chat-history', label: 'Chat History' },
-                      { id: 'usage', label: 'Usage' },
+                      { id: 'knowledge-base', label: '1. Knowledge Base' },
+                      { id: 'api-keys', label: '2. API Keys' },
+                      { id: 'analytics', label: '3. Analytics' },
+                      { id: 'chat-history', label: '4. Chat History' },
+                      { id: 'usage', label: '5. Usage' },
                     ] as const
                   ).map((t) => (
                     <button
@@ -714,13 +895,85 @@ export function PureMonochrome({
                 </div>
               </div>
 
-              {/* Sub-view a: Knowledge Base */}
+              {/* Group Stat Cards (4 Cards for this group) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                      Group Invocations
+                    </span>
+                    <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
+                      {activeGroup.id === 'grp-1'
+                        ? '104,210'
+                        : activeGroup.id === 'grp-2'
+                        ? '48,190'
+                        : activeGroup.id === 'grp-3'
+                        ? '18,400'
+                        : '8,410'}
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-neutral-500 mt-3">
+                    99.4% citation accuracy
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                      Tokens Consumed
+                    </span>
+                    <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
+                      {activeGroup.tokensFormatted}
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-neutral-500 mt-3">
+                    Scoped to {activeGroup.name}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                      Total Spend
+                    </span>
+                    <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
+                      {activeGroup.spendFormatted}
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-neutral-500 mt-3">
+                    Billed to workspace
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+                      Linked Documents
+                    </span>
+                    <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
+                      {groupDocs.length} Docs
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-mono text-neutral-500 mt-3">
+                    {groupDocs.length * 140} vector chunks
+                  </div>
+                </div>
+              </div>
+
+              {/* -------------------------------------------------------- */}
+              {/* SUB-VIEW A: KNOWLEDGE BASE */}
+              {/* -------------------------------------------------------- */}
               {activeGroupTab === 'knowledge-base' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">
-                      {groupDocs.length} documents attached to this group
-                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">
+                        Knowledge Base Documents
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Documents linked to {activeGroup.name} for retrieval grounding.
+                      </p>
+                    </div>
                     <button
                       onClick={() => fileInputRef.current?.click()}
                       className="flex items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
@@ -735,37 +988,47 @@ export function PureMonochrome({
                       <thead className="bg-neutral-100/70 text-neutral-500">
                         <tr>
                           <th className="py-3 px-4 font-medium">Document Name</th>
+                          <th className="py-3 px-4 font-medium">Format</th>
                           <th className="py-3 px-4 font-medium">Size</th>
-                          <th className="py-3 px-4 font-medium">Queries</th>
-                          <th className="py-3 px-4 font-medium">Uploaded</th>
+                          <th className="py-3 px-4 font-medium">Total Queries</th>
+                          <th className="py-3 px-4 font-medium">Accuracy</th>
                           <th className="py-3 px-4 text-right font-medium">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100 text-neutral-800">
                         {groupDocs.map((doc) => (
                           <tr key={doc.id} className="hover:bg-neutral-100/50">
-                            <td className="py-3 px-4 font-medium flex items-center gap-2">
-                              <FileText className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                            <td className="py-3 px-4 font-medium">
                               <button
                                 onClick={() => onSelectDoc(doc.id)}
-                                className="hover:underline text-left truncate max-w-xs"
+                                className="hover:underline flex items-center gap-2 text-neutral-900"
                               >
-                                {doc.name}
+                                <FileText className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                                <span>{doc.name}</span>
                               </button>
+                            </td>
+                            <td className="py-3 px-4 font-mono text-neutral-500 uppercase">
+                              {doc.format}
                             </td>
                             <td className="py-3 px-4 font-mono text-neutral-500">
                               {doc.sizeFormatted}
                             </td>
                             <td className="py-3 px-4 font-mono">{doc.queryCount}</td>
-                            <td className="py-3 px-4 text-neutral-500">{doc.uploadedAt}</td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="py-3 px-4 font-mono">{doc.accuracy}</td>
+                            <td className="py-3 px-4 text-right space-x-1">
+                              <button
+                                onClick={() => onSelectDoc(doc.id)}
+                                className="rounded-full bg-neutral-200/80 px-2.5 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-300/80"
+                              >
+                                View Doc
+                              </button>
                               <button
                                 onClick={() => {
                                   onDeleteDoc(doc.id);
-                                  toast.success(`Removed ${doc.name}`);
+                                  toast.success(`Removed ${doc.name} from group`);
                                 }}
                                 className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
-                                title="Remove from group"
+                                title="Delete document"
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
@@ -778,34 +1041,71 @@ export function PureMonochrome({
                 </div>
               )}
 
-              {/* Sub-view b: API Keys */}
+              {/* -------------------------------------------------------- */}
+              {/* SUB-VIEW B: API KEYS */}
+              {/* -------------------------------------------------------- */}
               {activeGroupTab === 'api-keys' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">
-                      Active client credentials scoped to {activeGroup.name}
-                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">
+                        Group API Keys
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Scoped tokens for authorizing client chatbots and backend requests.
+                      </p>
+                    </div>
                     <button
-                      onClick={() => {
-                        const name = prompt('Enter a name for the new API key:');
-                        if (name) {
-                          onAddApiKey(activeGroup.id, name);
-                          toast.success('Created API key');
-                        }
-                      }}
+                      onClick={() => setIsCreateKeyOpen(true)}
                       className="flex items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
                     >
                       <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      <span>Create API Key</span>
+                      <span>Generate API Key</span>
                     </button>
                   </div>
+
+                  {isCreateKeyOpen && (
+                    <div className="rounded-2xl bg-neutral-100 p-4 flex items-center justify-between gap-4">
+                      <div className="flex-1 flex items-center gap-2">
+                        <span className="text-xs text-neutral-600 font-medium">Key Name:</span>
+                        <input
+                          type="text"
+                          placeholder="e.g. Webhook Staging Client"
+                          value={newKeyName}
+                          onChange={(e) => setNewKeyName(e.target.value)}
+                          className="flex-1 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-900 focus:outline-none"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            if (newKeyName.trim()) {
+                              onAddApiKey(activeGroup.id, newKeyName.trim());
+                              setNewKeyName('');
+                              setIsCreateKeyOpen(false);
+                              toast.success('Generated new API key');
+                            }
+                          }}
+                          className="rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white"
+                        >
+                          Generate
+                        </button>
+                        <button
+                          onClick={() => setIsCreateKeyOpen(false)}
+                          className="rounded-full bg-neutral-200 px-3 py-1.5 text-xs text-neutral-700 hover:bg-neutral-300"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="rounded-2xl bg-neutral-50 overflow-hidden">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-neutral-100/70 text-neutral-500">
                         <tr>
                           <th className="py-3 px-4 font-medium">Key Name</th>
-                          <th className="py-3 px-4 font-medium">Token Prefix</th>
+                          <th className="py-3 px-4 font-medium">Secret Prefix</th>
                           <th className="py-3 px-4 font-medium">Created</th>
                           <th className="py-3 px-4 font-medium">Last Used</th>
                           <th className="py-3 px-4 font-medium">Requests</th>
@@ -824,23 +1124,41 @@ export function PureMonochrome({
                               <button
                                 onClick={() => {
                                   navigator.clipboard.writeText(key.prefix);
-                                  toast.success('Key prefix copied');
+                                  toast.success('Key prefix copied to clipboard');
                                 }}
                                 className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200"
                                 title="Copy Key"
                               >
                                 <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
-                              <button
-                                onClick={() => {
-                                  onDeleteKey(key.id);
-                                  toast.success(`Revoked ${key.name}`);
-                                }}
-                                className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
-                                title="Revoke Key"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                              </button>
+                              {confirmDeleteKeyId === key.id ? (
+                                <span className="inline-flex gap-1 items-center">
+                                  <button
+                                    onClick={() => {
+                                      onDeleteKey(key.id);
+                                      setConfirmDeleteKeyId(null);
+                                      toast.success(`Revoked ${key.name}`);
+                                    }}
+                                    className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] text-white"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    onClick={() => setConfirmDeleteKeyId(null)}
+                                    className="rounded-full bg-neutral-200 px-2 py-0.5 text-[10px] text-neutral-700"
+                                  >
+                                    No
+                                  </button>
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => setConfirmDeleteKeyId(key.id)}
+                                  className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
+                                  title="Revoke / Delete Key"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -850,112 +1168,168 @@ export function PureMonochrome({
                 </div>
               )}
 
-              {/* Sub-view c: Analytics */}
+              {/* -------------------------------------------------------- */}
+              {/* SUB-VIEW C: ANALYTICS (IN TABLE FORMAT AS REQUESTED!) */}
+              {/* -------------------------------------------------------- */}
               {activeGroupTab === 'analytics' && (
                 <div className="space-y-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="rounded-2xl bg-neutral-50 p-5">
-                      <span className="text-[11px] text-neutral-400 block font-medium">
-                        Total Ingested Chunks
-                      </span>
-                      <span className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 block">
-                        {groupDocs.length * 140}
-                      </span>
-                      <span className="text-[11px] text-neutral-500 mt-2 block">
-                        Verified by Virtual File System
-                      </span>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">
+                        Group Retrieval Telemetry & Query Analytics
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Performance breakdown by intent pattern and retrieval endpoint.
+                      </p>
                     </div>
-                    <div className="rounded-2xl bg-neutral-50 p-5">
-                      <span className="text-[11px] text-neutral-400 block font-medium">
-                        Average Response Latency
-                      </span>
-                      <span className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 block">
-                        640ms
-                      </span>
-                      <span className="text-[11px] text-neutral-500 mt-2 block">
-                        p95 SLA under 1,200ms
-                      </span>
-                    </div>
-                    <div className="rounded-2xl bg-neutral-50 p-5">
-                      <span className="text-[11px] text-neutral-400 block font-medium">
-                        Deterministic Hit Rate
-                      </span>
-                      <span className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 block">
-                        99.2%
-                      </span>
-                      <span className="text-[11px] text-neutral-500 mt-2 block">
-                        Zero hallucination guarantee
-                      </span>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => toast.success('Analytics report exported')}
+                        className="rounded-full bg-neutral-100 px-4 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
+                      >
+                        Export Report
+                      </button>
                     </div>
                   </div>
 
-                  {/* Actions for group */}
-                  <div className="rounded-2xl bg-neutral-50 p-5 flex items-center justify-between">
+                  {/* Analytics Table Format */}
+                  <div className="rounded-2xl bg-neutral-50 overflow-hidden">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-100/70 text-neutral-500">
+                        <tr>
+                          <th className="py-3 px-4 font-medium">Query Intent</th>
+                          <th className="py-3 px-4 font-medium">Endpoint</th>
+                          <th className="py-3 px-4 font-medium">Requests</th>
+                          <th className="py-3 px-4 font-medium">Avg Latency</th>
+                          <th className="py-3 px-4 font-medium">Hit Rate</th>
+                          <th className="py-3 px-4 text-right font-medium">Confidence</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100 text-neutral-800">
+                        {activeGroupAnalytics.map((item) => (
+                          <tr key={item.id} className="hover:bg-neutral-100/50">
+                            <td className="py-3 px-4 font-medium text-neutral-900">{item.intent}</td>
+                            <td className="py-3 px-4 font-mono text-neutral-500">{item.endpoint}</td>
+                            <td className="py-3 px-4 font-mono">{item.requests.toLocaleString()}</td>
+                            <td className="py-3 px-4 font-mono">{item.avgLatencyMs}ms</td>
+                            <td className="py-3 px-4 font-mono font-medium">{item.hitRate}</td>
+                            <td className="py-3 px-4 text-right font-mono text-neutral-700">
+                              {item.confidence}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Danger Zone: Delete Group Quick Action */}
+                  <div className="rounded-2xl bg-neutral-100 p-5 flex items-center justify-between">
                     <div>
-                      <h4 className="text-xs font-medium text-neutral-900">
-                        Group Administration
+                      <h4 className="text-xs font-semibold text-neutral-900">
+                        Delete Bot Group
                       </h4>
                       <p className="text-[11px] text-neutral-500 mt-0.5">
-                        Permanently delete this group and revoke all associated API credentials.
+                        This action will permanently delete {activeGroup.name} and revoke all {groupKeys.length} API keys.
                       </p>
                     </div>
-                    <button
-                      onClick={() => {
-                        onDeleteGroup(activeGroup.id);
-                        toast.success(`Deleted ${activeGroup.name}`);
-                      }}
-                      className="rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
-                    >
-                      Delete Group
-                    </button>
+
+                    {confirmDeleteGroupId === activeGroup.id ? (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            onDeleteGroup(activeGroup.id);
+                            setConfirmDeleteGroupId(null);
+                            toast.success(`Deleted ${activeGroup.name}`);
+                          }}
+                          className="rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          onClick={() => setConfirmDeleteGroupId(null)}
+                          className="rounded-full bg-neutral-200 px-3 py-2 text-xs text-neutral-700"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => setConfirmDeleteGroupId(activeGroup.id)}
+                        className="rounded-full bg-neutral-900 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800"
+                      >
+                        Delete Group
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* Sub-view d: Chat History */}
+              {/* -------------------------------------------------------- */}
+              {/* SUB-VIEW D: CHAT HISTORY (TABLE FORMAT AS REQUESTED!) */}
+              {/* -------------------------------------------------------- */}
               {activeGroupTab === 'chat-history' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">
-                      Recent user conversations through {activeGroup.name}
-                    </span>
-                    <button
-                      onClick={() => toast.success('Exported conversation logs (JSONL)')}
-                      className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
-                    >
-                      <span>Export Logs</span>
-                    </button>
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">
+                        Group Chat Sessions & History
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Conversations processed through {activeGroup.name}.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => toast.success('Exported conversation logs (JSONL)')}
+                        className="rounded-full bg-neutral-100 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
+                      >
+                        Export JSONL
+                      </button>
+                      <button
+                        onClick={() => {
+                          groupChats.forEach((c) => onDeleteChat(c.id));
+                          toast.success('Cleared chat history for this group');
+                        }}
+                        className="rounded-full bg-neutral-200/80 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-300"
+                      >
+                        Clear All History
+                      </button>
+                    </div>
                   </div>
 
                   <div className="rounded-2xl bg-neutral-50 overflow-hidden">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-neutral-100/70 text-neutral-500">
                         <tr>
-                          <th className="py-3 px-4 font-medium">Session</th>
-                          <th className="py-3 px-4 font-medium">Prompt Preview</th>
-                          <th className="py-3 px-4 font-medium">Timestamp</th>
+                          <th className="py-3 px-4 font-medium">Session ID</th>
+                          <th className="py-3 px-4 font-medium">User Prompt Preview</th>
+                          <th className="py-3 px-4 font-medium">Date & Time</th>
+                          <th className="py-3 px-4 font-medium">Duration</th>
                           <th className="py-3 px-4 font-medium">Tokens</th>
                           <th className="py-3 px-4 font-medium">Spend</th>
-                          <th className="py-3 px-4 text-right font-medium">Action</th>
+                          <th className="py-3 px-4 text-right font-medium">Quick Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100 text-neutral-800">
                         {groupChats.map((chat) => (
                           <tr key={chat.id} className="hover:bg-neutral-100/50">
-                            <td className="py-3 px-4 font-medium">{chat.name}</td>
-                            <td className="py-3 px-4 text-neutral-600 truncate max-w-xs">
+                            <td className="py-3 px-4 font-medium text-neutral-900">{chat.name}</td>
+                            <td className="py-3 px-4 text-neutral-600 truncate max-w-xs font-mono text-[11px]">
                               {chat.userQuery}
                             </td>
                             <td className="py-3 px-4 text-neutral-500">{chat.date}</td>
+                            <td className="py-3 px-4 font-mono">{chat.duration}</td>
                             <td className="py-3 px-4 font-mono">{chat.tokens}</td>
-                            <td className="py-3 px-4 font-mono text-neutral-700">{chat.spend}</td>
+                            <td className="py-3 px-4 font-mono font-medium">{chat.spend}</td>
                             <td className="py-3 px-4 text-right">
                               <button
                                 onClick={() => {
                                   onDeleteChat(chat.id);
-                                  toast.success(`Removed session ${chat.name}`);
+                                  toast.success(`Deleted ${chat.name}`);
                                 }}
                                 className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
+                                title="Delete chat session"
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                               </button>
@@ -968,19 +1342,54 @@ export function PureMonochrome({
                 </div>
               )}
 
-              {/* Sub-view e: Usage */}
+              {/* -------------------------------------------------------- */}
+              {/* SUB-VIEW E: USAGE (TABLE FORMAT AS REQUESTED!) */}
+              {/* -------------------------------------------------------- */}
               {activeGroupTab === 'usage' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">
-                      Token utilization and model costs for {activeGroup.name}
-                    </span>
-                    <button
-                      onClick={() => toast.success('Downloaded invoice data (CSV)')}
-                      className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
-                    >
-                      <span>Download Breakdown</span>
-                    </button>
+                    <div>
+                      <h3 className="text-sm font-semibold text-neutral-900">
+                        Token Utilization & Model Usage
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-0.5">
+                        Token consumption and billing metrics for {activeGroup.name}.
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => toast.success('Downloaded invoice data (CSV)')}
+                        className="rounded-full bg-neutral-100 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
+                      >
+                        Download CSV
+                      </button>
+                      {confirmResetUsage ? (
+                        <div className="flex gap-1 items-center">
+                          <button
+                            onClick={() => {
+                              setConfirmResetUsage(false);
+                              toast.success('Reset group usage counters');
+                            }}
+                            className="rounded-full bg-neutral-900 px-3 py-1 text-xs text-white"
+                          >
+                            Confirm Reset
+                          </button>
+                          <button
+                            onClick={() => setConfirmResetUsage(false)}
+                            className="rounded-full bg-neutral-200 px-3 py-1 text-xs text-neutral-700"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => setConfirmResetUsage(true)}
+                          className="rounded-full bg-neutral-200/80 px-4 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-300"
+                        >
+                          Reset Usage Logs
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="rounded-2xl bg-neutral-50 overflow-hidden">
@@ -991,27 +1400,27 @@ export function PureMonochrome({
                           <th className="py-3 px-4 font-medium">Input Tokens</th>
                           <th className="py-3 px-4 font-medium">Output Tokens</th>
                           <th className="py-3 px-4 font-medium">Total Tokens</th>
-                          <th className="py-3 px-4 font-medium">Spend</th>
-                          <th className="py-3 px-4 font-medium">Billing Period</th>
+                          <th className="py-3 px-4 font-medium">Total Spend</th>
+                          <th className="py-3 px-4 text-right font-medium">Billing Period</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-neutral-100 text-neutral-800">
                         {groupUsage.map((u) => (
                           <tr key={u.id} className="hover:bg-neutral-100/50">
-                            <td className="py-3 px-4 font-medium">{u.model}</td>
+                            <td className="py-3 px-4 font-medium text-neutral-900">{u.model}</td>
                             <td className="py-3 px-4 font-mono text-neutral-600">
                               {u.inputTokens.toLocaleString()}
                             </td>
                             <td className="py-3 px-4 font-mono text-neutral-600">
                               {u.outputTokens.toLocaleString()}
                             </td>
-                            <td className="py-3 px-4 font-mono font-medium">
+                            <td className="py-3 px-4 font-mono font-medium text-neutral-900">
                               {u.totalTokens.toLocaleString()}
                             </td>
-                            <td className="py-3 px-4 font-mono text-neutral-900 font-medium">
+                            <td className="py-3 px-4 font-mono text-neutral-900 font-semibold">
                               {u.spend}
                             </td>
-                            <td className="py-3 px-4 text-neutral-500">{u.date}</td>
+                            <td className="py-3 px-4 text-right text-neutral-500">{u.date}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1021,9 +1430,11 @@ export function PureMonochrome({
               )}
             </div>
           ) : (
-            /* CASE 1: NOTHING IS SELECTED (DASHBOARD OVERVIEW) */
+            /* ======================================================== */
+            /* CASE 1: NOTHING IS SELECTED FROM LEFT SIDEBAR (DASHBOARD) */
+            /* ======================================================== */
             <div className="p-8 max-w-6xl mx-auto space-y-10">
-              {/* Dashboard Top Header & Filters */}
+              {/* Top Header & Filters */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
@@ -1102,9 +1513,9 @@ export function PureMonochrome({
                       20.4M
                     </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between text-[11px] text-neutral-500">
-                    <span>Input: 16.8M</span>
-                    <span>Output: 3.6M</span>
+                  <div className="mt-4 flex items-center justify-between text-[11px] text-neutral-500 font-mono">
+                    <span>In: 16.8M</span>
+                    <span>Out: 3.6M</span>
                   </div>
                 </div>
 
@@ -1146,42 +1557,8 @@ export function PureMonochrome({
                 </div>
               </div>
 
-              {/* Global Traffic Origin Indicator (World/Globe representation) */}
-              <div className="rounded-2xl bg-neutral-50 p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <Globe2 className="h-4 w-4 text-neutral-500" strokeWidth={1.5} />
-                    <span className="text-xs font-semibold text-neutral-900">
-                      Global Request Origins
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-neutral-400">
-                    Globe telemetry visualization
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  {GLOBAL_TRAFFIC.map((item) => (
-                    <div key={item.region} className="rounded-xl bg-white p-3 space-y-1">
-                      <div className="text-[11px] text-neutral-500 truncate">{item.region}</div>
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-lg font-semibold font-mono text-neutral-900">
-                          {item.percentage}%
-                        </span>
-                        <span className="text-[10px] text-neutral-400 font-mono">
-                          {item.requests} reqs
-                        </span>
-                      </div>
-                      <div className="h-1 w-full bg-neutral-100 rounded-full overflow-hidden mt-1">
-                        <div
-                          style={{ width: `${item.percentage}%` }}
-                          className="h-full bg-neutral-800 rounded-full"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              {/* Global Traffic Origin Indicator (Minimal Globe Vector View) */}
+              <GlobeView />
 
               {/* All Groups Table */}
               <div className="space-y-3">
@@ -1189,7 +1566,7 @@ export function PureMonochrome({
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
                     All Bot Groups
                   </h3>
-                  <span className="text-xs text-neutral-400">{groups.length} configured</span>
+                  <span className="text-xs text-neutral-400">{filteredGroups.length} configured</span>
                 </div>
 
                 <div className="rounded-2xl bg-neutral-50 overflow-hidden">
@@ -1206,7 +1583,7 @@ export function PureMonochrome({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                      {groups.map((group) => (
+                      {filteredGroups.map((group) => (
                         <tr
                           key={group.id}
                           onClick={() => onSelectGroup(group.id, 'knowledge-base')}
@@ -1238,7 +1615,7 @@ export function PureMonochrome({
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
                     Recent Conversations
                   </h3>
-                  <span className="text-xs text-neutral-400">Last 6 sessions</span>
+                  <span className="text-xs text-neutral-400">Last {chats.length} sessions</span>
                 </div>
 
                 <div className="rounded-2xl bg-neutral-50 overflow-hidden">
