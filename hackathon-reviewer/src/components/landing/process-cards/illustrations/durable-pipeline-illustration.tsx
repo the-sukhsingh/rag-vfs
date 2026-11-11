@@ -85,7 +85,7 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
       {/* Arrow 2 -> 3 */}
       <polygon
         points="194,70 198,72 194,74"
-        fill="#E5484D"
+        fill="#1E66F5"
       />
 
       {/* Node 3: groq.eval (Central Durable Execution Node) */}
@@ -96,7 +96,7 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
           width="72"
           height="44"
           rx="6"
-          className="fill-red-50/30 dark:fill-red-950/20 stroke-[#E5484D]"
+          className="fill-blue-50/30 dark:fill-blue-950/20 stroke-[#1E66F5]"
           strokeWidth="1.25"
         />
         <text
@@ -111,7 +111,7 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
           x="36"
           y="34"
           textAnchor="middle"
-          className="fill-[#E5484D] font-mono text-[7px] font-semibold"
+          className="fill-[#1E66F5] font-mono text-[7px] font-semibold"
         >
           durable step
         </text>
@@ -122,18 +122,18 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
         <path
           d="M 10 10 A 8 8 0 1 0 2 13"
           fill="none"
-          stroke="#E5484D"
+          stroke="#1E66F5"
           strokeWidth="1"
           strokeDasharray="2 2"
         />
         <polygon
           points="1,10 5,14 0,15"
-          fill="#E5484D"
+          fill="#1E66F5"
         />
         <text
           x="14"
           y="10"
-          className="fill-[#E5484D] font-mono text-[7px] font-bold"
+          className="fill-[#1E66F5] font-mono text-[7px] font-bold"
         >
           ↻ retry
         </text>
@@ -179,7 +179,7 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
         className="stroke-neutral-300 dark:stroke-neutral-800"
         strokeWidth="1"
       />
-      <circle cx="250" cy="126" r="1.5" fill="#E5484D" />
+      <circle cx="250" cy="126" r="1.5" fill="#1E66F5" />
 
       {/* ==================================================================== */}
       {/* 4. Minimal Webhook Dispatch Box (Bottom Left)                        */}
@@ -195,10 +195,10 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
           strokeWidth="1"
         />
         {/* Radio Broadcast Waves */}
-        <circle cx="16" cy="18" r="2" fill="#E5484D" />
+        <circle cx="16" cy="18" r="2" fill="#1E66F5" />
         <path
           d="M 12 18 A 4 4 0 0 1 20 18"
-          stroke="#E5484D"
+          stroke="#1E66F5"
           strokeWidth="1"
           fill="none"
         />
@@ -239,18 +239,18 @@ export function DurablePipelineIllustration({ className = "" }: { className?: st
         >
           LIVE LEADERBOARD
         </text>
-        <circle cx="152" cy="14" r="2.5" fill="#E5484D" />
+        <circle cx="152" cy="14" r="2.5" fill="#1E66F5" />
 
-        {/* Row 1 (Rank 1 Highlighted in Red) */}
+        {/* Row 1 (Rank 1 Highlighted in Blue) */}
         <g transform="translate(12, 26)">
-          <text x="0" y="8" className="fill-[#E5484D] font-mono text-[8px] font-bold">
+          <text x="0" y="8" className="fill-[#1E66F5] font-mono text-[8px] font-bold">
             #1
           </text>
           <text x="18" y="8" className="fill-neutral-800 dark:fill-neutral-200 font-mono text-[8px]">
             team-vortex
           </text>
-          <line x1="84" y1="5.5" x2="118" y2="5.5" stroke="#E5484D" strokeWidth="1.5" strokeLinecap="round" />
-          <text x="126" y="8" className="fill-[#E5484D] font-mono text-[8px] font-bold">
+          <line x1="84" y1="5.5" x2="118" y2="5.5" stroke="#1E66F5" strokeWidth="1.5" strokeLinecap="round" />
+          <text x="126" y="8" className="fill-[#1E66F5] font-mono text-[8px] font-bold">
             98
           </text>
         </g>

@@ -59,19 +59,19 @@ export function LineProofsIllustration({ className = "" }: { className?: string 
           const session = await db.find();
         </text>
 
-        {/* Cited Line 43 with Restrained Red Bounding Box */}
+        {/* Cited Line 43 with Restrained Blue Bounding Box */}
         <rect
           x="34"
           y="62"
           width="174"
           height="32"
           rx="3"
-          className="fill-red-50/40 dark:fill-red-950/20 stroke-[#E5484D]"
+          className="fill-blue-50/40 dark:fill-blue-950/20 stroke-[#1E66F5]"
           strokeWidth="1"
         />
-        <line x1="34" y1="62" x2="34" y2="94" stroke="#E5484D" strokeWidth="2.5" />
+        <line x1="34" y1="62" x2="34" y2="94" stroke="#1E66F5" strokeWidth="2.5" />
 
-        <text x="22" y="82" textAnchor="end" className="fill-[#E5484D] font-mono text-[8.5px] font-bold">
+        <text x="22" y="82" textAnchor="end" className="fill-[#1E66F5] font-mono text-[8.5px] font-bold">
           43
         </text>
         <text x="40" y="82" className="fill-neutral-900 dark:fill-neutral-100 font-mono text-[8.5px] font-semibold">
@@ -100,15 +100,15 @@ export function LineProofsIllustration({ className = "" }: { className?: string 
       {/* ==================================================================== */}
       <path
         d="M 232 124 L 254 124 C 260 124 264 120 264 114 L 264 86 C 264 80 268 76 274 76 L 282 76"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1"
       />
-      <circle cx="232" cy="124" r="2" fill="#E5484D" />
+      <circle cx="232" cy="124" r="2" fill="#1E66F5" />
 
       {/* Caliper connector branch down to Verification Badge */}
       <path
         d="M 264 114 L 264 148 C 264 154 268 158 274 158 L 282 158"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1"
       />
 
@@ -122,13 +122,13 @@ export function LineProofsIllustration({ className = "" }: { className?: string 
           width="92"
           height="36"
           rx="4"
-          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
+          className="fill-white dark:fill-neutral-900 stroke-[#1E66F5]"
           strokeWidth="1"
         />
         <text
           x="8"
           y="15"
-          className="fill-[#E5484D] font-mono text-[8px] font-bold"
+          className="fill-[#1E66F5] font-mono text-[8px] font-bold"
         >
           GuardExpr
         </text>
@@ -157,10 +157,10 @@ export function LineProofsIllustration({ className = "" }: { className?: string 
 
         {/* Verification Checkmark + Status */}
         <g transform="translate(8, 10)">
-          <circle cx="6" cy="6" r="5" stroke="#E5484D" strokeWidth="1" fill="none" />
+          <circle cx="6" cy="6" r="5" stroke="#1E66F5" strokeWidth="1" fill="none" />
           <path
             d="M 4 6 L 5.5 7.5 L 8.5 4.5"
-            stroke="#E5484D"
+            stroke="#1E66F5"
             strokeWidth="1"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -179,7 +179,7 @@ export function LineProofsIllustration({ className = "" }: { className?: string 
         <text
           x="8"
           y="38"
-          className="fill-[#E5484D] font-mono text-[8.5px] font-bold tracking-wider"
+          className="fill-[#1E66F5] font-mono text-[8.5px] font-bold tracking-wider"
         >
           +15 PTS
         </text>
