@@ -14,7 +14,7 @@ const ThemeProviderContext = React.createContext<ThemeProviderState>({
 
 export function ThemeProvider({
   children,
-  defaultTheme = 'dark',
+  defaultTheme = 'light',
   storageKey = 'rag-vfs-theme',
 }: {
   children: React.ReactNode;
