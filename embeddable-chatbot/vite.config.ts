@@ -6,6 +6,14 @@ import viteTsConfigPaths from 'vite-tsconfig-paths';
 export default defineConfig({
   server: {
     port: 3001,
+    host: true,
+    watch: {
+      usePolling: true,
+      interval: 100,
+    },
+    hmr: {
+      overlay: true,
+    },
   },
   plugins: [
     viteTsConfigPaths({
@@ -15,4 +23,3 @@ export default defineConfig({
     viteReact(),
   ],
 });
-
