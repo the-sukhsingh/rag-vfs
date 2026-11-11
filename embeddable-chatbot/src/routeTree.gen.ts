@@ -10,8 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BillingRouteImport } from './routes/billing'
+import { Route as DocumentsRouteImport } from './routes/documents'
+import { Route as EmbedRouteImport } from './routes/embed'
+import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiCreditsRouteImport } from './routes/api/credits'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
+import { Route as ApiGroupsRouteImport } from './routes/api/groups'
 import { Route as ApiVfsRouteImport } from './routes/api/vfs'
 import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
 
@@ -20,14 +26,44 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BillingRoute = BillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DocumentsRoute = DocumentsRouteImport.update({
+  id: '/documents',
+  path: '/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedRoute = EmbedRouteImport.update({
+  id: '/embed',
+  path: '/embed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GroupsRoute = GroupsRouteImport.update({
+  id: '/groups',
+  path: '/groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCreditsRoute = ApiCreditsRouteImport.update({
+  id: '/api/credits',
+  path: '/api/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDocumentsRoute = ApiDocumentsRouteImport.update({
   id: '/api/documents',
   path: '/api/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGroupsRoute = ApiGroupsRouteImport.update({
+  id: '/api/groups',
+  path: '/api/groups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiVfsRoute = ApiVfsRouteImport.update({
@@ -43,45 +79,96 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/billing': typeof BillingRoute
+  '/documents': typeof DocumentsRoute
+  '/embed': typeof EmbedRoute
+  '/groups': typeof GroupsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/billing': typeof BillingRoute
+  '/documents': typeof DocumentsRoute
+  '/embed': typeof EmbedRoute
+  '/groups': typeof GroupsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/billing': typeof BillingRoute
+  '/documents': typeof DocumentsRoute
+  '/embed': typeof EmbedRoute
+  '/groups': typeof GroupsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
+  '/api/groups': typeof ApiGroupsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/api/chat' | '/api/documents' | '/api/vfs' | '/api/workspaces'
+    | '/'
+    | '/billing'
+    | '/documents'
+    | '/embed'
+    | '/groups'
+    | '/api/chat'
+    | '/api/credits'
+    | '/api/documents'
+    | '/api/groups'
+    | '/api/vfs'
+    | '/api/workspaces'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/chat' | '/api/documents' | '/api/vfs' | '/api/workspaces'
+  to:
+    | '/'
+    | '/billing'
+    | '/documents'
+    | '/embed'
+    | '/groups'
+    | '/api/chat'
+    | '/api/credits'
+    | '/api/documents'
+    | '/api/groups'
+    | '/api/vfs'
+    | '/api/workspaces'
   id:
     | '__root__'
     | '/'
+    | '/billing'
+    | '/documents'
+    | '/embed'
+    | '/groups'
     | '/api/chat'
+    | '/api/credits'
     | '/api/documents'
+    | '/api/groups'
     | '/api/vfs'
     | '/api/workspaces'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BillingRoute: typeof BillingRoute
+  DocumentsRoute: typeof DocumentsRoute
+  EmbedRoute: typeof EmbedRoute
+  GroupsRoute: typeof GroupsRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiCreditsRoute: typeof ApiCreditsRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
+  ApiGroupsRoute: typeof ApiGroupsRoute
   ApiVfsRoute: typeof ApiVfsRoute
   ApiWorkspacesRoute: typeof ApiWorkspacesRoute
 }
@@ -95,6 +182,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/billing': {
+      id: '/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof BillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/documents': {
+      id: '/documents'
+      path: '/documents'
+      fullPath: '/documents'
+      preLoaderRoute: typeof DocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed': {
+      id: '/embed'
+      path: '/embed'
+      fullPath: '/embed'
+      preLoaderRoute: typeof EmbedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/groups': {
+      id: '/groups'
+      path: '/groups'
+      fullPath: '/groups'
+      preLoaderRoute: typeof GroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -102,11 +217,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/credits': {
+      id: '/api/credits'
+      path: '/api/credits'
+      fullPath: '/api/credits'
+      preLoaderRoute: typeof ApiCreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/documents': {
       id: '/api/documents'
       path: '/api/documents'
       fullPath: '/api/documents'
       preLoaderRoute: typeof ApiDocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/groups': {
+      id: '/api/groups'
+      path: '/api/groups'
+      fullPath: '/api/groups'
+      preLoaderRoute: typeof ApiGroupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/vfs': {
@@ -128,8 +257,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BillingRoute: BillingRoute,
+  DocumentsRoute: DocumentsRoute,
+  EmbedRoute: EmbedRoute,
+  GroupsRoute: GroupsRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiCreditsRoute: ApiCreditsRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
+  ApiGroupsRoute: ApiGroupsRoute,
   ApiVfsRoute: ApiVfsRoute,
   ApiWorkspacesRoute: ApiWorkspacesRoute,
 }
