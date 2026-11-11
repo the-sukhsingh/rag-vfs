@@ -9,7 +9,19 @@ import {
   Loader2,
   ExternalLink,
   Sparkles,
+  Zap,
 } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 
 interface EmbedSearchParams {
   workspaceId?: string;
@@ -146,152 +158,169 @@ function EmbedChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen max-h-screen bg-background text-foreground font-sans text-xs select-none">
-      {/* Widget Header */}
-      <div
-        className="px-4 py-3 border-b border-border bg-card/80 backdrop-blur-md flex items-center justify-between"
-        style={{ borderTop: `3px solid ${accentColor}` }}
-      >
-        <div className="flex items-center gap-2">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-white shadow-sm font-bold text-xs"
-            style={{ backgroundColor: accentColor }}
-          >
-            🤖
-          </div>
-          <div>
-            <div className="font-semibold text-foreground flex items-center gap-1.5">
-              {botName}
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            </div>
-            <div className="text-[10px] text-muted-foreground font-mono">
-              Group: {workspaceSlug}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-950/40 border border-emerald-800/40 text-emerald-400 text-[10px] font-mono">
-          <ShieldCheck className="w-3 h-3 text-emerald-500" />
-          VFS Grounded
-        </div>
-      </div>
-
-      {/* Messages Scroll Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-        {messages.map((m, idx) => (
-          <div
-            key={idx}
-            className={`flex items-start gap-2 ${
-              m.role === 'user' ? 'justify-end' : 'justify-start'
-            }`}
-          >
-            {m.role === 'assistant' && (
-              <div
-                className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 text-white text-[11px] mt-0.5 shadow-sm"
+    <TooltipProvider>
+      <div className="flex flex-col h-screen max-h-screen bg-background text-foreground font-sans text-xs select-none">
+        {/* Widget Header */}
+        <div
+          className="px-4 py-3 border-b border-border bg-card/80 backdrop-blur-md flex items-center justify-between shadow-xs"
+          style={{ borderTop: `3px solid ${accentColor}` }}
+        >
+          <div className="flex items-center gap-2.5">
+            <Avatar className="h-8 w-8 rounded-lg shadow-sm">
+              <AvatarFallback
+                className="text-white text-xs font-bold rounded-lg"
                 style={{ backgroundColor: accentColor }}
               >
                 🤖
+              </AvatarFallback>
+            </Avatar>
+            <div>
+              <div className="font-semibold text-foreground flex items-center gap-1.5 text-xs">
+                {botName}
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               </div>
-            )}
+              <div className="text-[10px] text-muted-foreground font-mono">
+                Group: {workspaceSlug}
+              </div>
+            </div>
+          </div>
 
-            <div
-              className={`p-3 rounded-xl max-w-[85%] leading-relaxed ${
-                m.role === 'user'
-                  ? 'bg-indigo-600 text-white rounded-br-xs shadow-sm'
-                  : 'bg-muted/50 border border-border text-foreground rounded-bl-xs'
-              }`}
-            >
-              <div className="whitespace-pre-wrap">{m.content}</div>
+          <Badge variant="outline" className="gap-1 font-mono text-[10px] border-emerald-500/40 text-emerald-400 bg-emerald-950/20">
+            <ShieldCheck className="w-3 h-3 text-emerald-500" />
+            VFS Grounded
+          </Badge>
+        </div>
 
-              {m.role === 'assistant' && m.verified && (
-                <div className="mt-2.5 pt-2 border-t border-border/80 flex flex-col gap-1 text-[10px] font-mono">
-                  <div className="flex items-center gap-1 text-emerald-400">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    <span>Citation line ranges 100% verified against VFS</span>
-                  </div>
+        {/* Messages Scroll Area */}
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-3.5 pr-2">
+            {messages.map((m, idx) => (
+              <div
+                key={idx}
+                className={`flex items-start gap-2.5 ${
+                  m.role === 'user' ? 'justify-end' : 'justify-start'
+                }`}
+              >
+                {m.role === 'assistant' && (
+                  <Avatar className="h-6 w-6 rounded-md shadow-xs mt-0.5 shrink-0">
+                    <AvatarFallback
+                      className="text-white text-[10px] font-bold rounded-md"
+                      style={{ backgroundColor: accentColor }}
+                    >
+                      🤖
+                    </AvatarFallback>
+                  </Avatar>
+                )}
 
-                  {m.citations && m.citations.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {m.citations.map((c, i) => (
-                        <span
-                          key={i}
-                          className="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-indigo-300 text-[9px]"
-                        >
-                          {c.file}#L{c.startLine}-{c.endLine}
-                        </span>
-                      ))}
-                    </div>
-                  )}
+                <div
+                  className={`p-3 rounded-xl max-w-[85%] leading-relaxed ${
+                    m.role === 'user'
+                      ? 'bg-primary text-primary-foreground rounded-br-xs shadow-xs'
+                      : 'bg-muted/60 border border-border text-foreground rounded-bl-xs'
+                  }`}
+                >
+                  <div className="whitespace-pre-wrap">{m.content}</div>
 
-                  {m.latencyMs && (
-                    <div className="text-muted-foreground text-[9px] mt-0.5">
-                      Verified in {m.latencyMs}ms • Cost: ${m.costUSD?.toFixed(4) || '0.0018'}
+                  {m.role === 'assistant' && m.verified && (
+                    <div className="mt-2.5 pt-2 border-t border-border/80 flex flex-col gap-1 text-[10px] font-mono">
+                      <div className="flex items-center gap-1 text-emerald-400">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                        <span>Citation line ranges 100% verified against VFS</span>
+                      </div>
+
+                      {m.citations && m.citations.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {m.citations.map((c, i) => (
+                            <Badge
+                              key={i}
+                              variant="outline"
+                              className="font-mono text-[9px] px-1.5 py-0 border-indigo-500/40 text-indigo-300 bg-indigo-950/20"
+                            >
+                              {c.file}#L{c.startLine}-{c.endLine}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+
+                      {m.latencyMs && (
+                        <div className="text-muted-foreground text-[9px] mt-0.5">
+                          Verified in {m.latencyMs}ms • Cost: ${m.costUSD?.toFixed(4) || '0.0018'}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            {m.role === 'user' && (
-              <div className="w-6 h-6 rounded bg-indigo-950/60 border border-indigo-800/60 flex items-center justify-center shrink-0 text-indigo-400 mt-0.5">
-                <User className="w-3.5 h-3.5" />
+                {m.role === 'user' && (
+                  <Avatar className="h-6 w-6 rounded-md border border-border shadow-xs mt-0.5 shrink-0">
+                    <AvatarFallback className="bg-muted text-muted-foreground text-[10px]">
+                      <User className="w-3.5 h-3.5" />
+                    </AvatarFallback>
+                  </Avatar>
+                )}
+              </div>
+            ))}
+
+            {isLoading && (
+              <div className="flex items-center gap-2 text-muted-foreground text-[11px] font-mono bg-muted/40 p-2.5 rounded-lg border border-border w-fit">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
+                Macro RAG routing & micro VFS line verification...
               </div>
             )}
-          </div>
-        ))}
 
-        {isLoading && (
-          <div className="flex items-center gap-2 text-muted-foreground text-[11px] font-mono bg-muted/40 p-2.5 rounded-lg border border-border w-fit">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-500" />
-            Macro RAG routing & micro VFS line verification...
+            <div ref={messagesEndRef} />
+          </div>
+        </ScrollArea>
+
+        {/* Suggested Quick Prompts */}
+        {quickPrompts.length > 0 && (
+          <div className="px-3 py-1.5 border-t border-border bg-muted/20 flex items-center gap-1.5 overflow-x-auto text-[10px] font-mono text-muted-foreground">
+            <span className="shrink-0 text-muted-foreground flex items-center gap-1">
+              <Zap className="w-2.5 h-2.5 text-amber-400" />
+              Quick:
+            </span>
+            {quickPrompts.map((prompt, i) => (
+              <Button
+                key={i}
+                variant="outline"
+                size="sm"
+                onClick={() => handleSend(prompt)}
+                className="h-6 px-2 text-[10px] font-mono shrink-0 rounded-md border-border/80"
+              >
+                {prompt}
+              </Button>
+            ))}
           </div>
         )}
 
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Suggested Quick Prompts */}
-      {quickPrompts.length > 0 && (
-        <div className="px-3 py-1.5 border-t border-border bg-muted/20 flex items-center gap-1.5 overflow-x-auto text-[10px] font-mono text-muted-foreground">
-          <span className="shrink-0 text-muted-foreground">Quick:</span>
-          {quickPrompts.map((prompt, i) => (
-            <button
-              key={i}
-              onClick={() => handleSend(prompt)}
-              className="px-2 py-0.5 rounded bg-muted hover:bg-muted/80 text-foreground border border-border shrink-0 transition"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Input Box */}
-      <div className="p-3 border-t border-border bg-card/80 backdrop-blur-md">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSend();
-          }}
-          className="flex items-center gap-2"
-        >
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask a question about policies or specs..."
-            className="flex-1 bg-background border border-input rounded-lg px-3 py-2 text-xs text-foreground placeholder-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition"
-          />
-          <button
-            type="submit"
-            disabled={!input.trim() || isLoading}
-            style={{ backgroundColor: accentColor }}
-            className="p-2 rounded-lg text-white transition shadow-sm disabled:opacity-40 hover:opacity-90"
+        {/* Input Box */}
+        <div className="p-3 border-t border-border bg-card/80 backdrop-blur-md">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="flex items-center gap-2"
           >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+            <Input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask a question about policies or specs..."
+              className="flex-1 text-xs h-9"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={!input.trim() || isLoading}
+              style={{ backgroundColor: accentColor }}
+              className="h-9 w-9 text-white shrink-0 hover:opacity-90"
+            >
+              <Send className="w-4 h-4" />
+            </Button>
+          </form>
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   );
 }
