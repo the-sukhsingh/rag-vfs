@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BillingRouteImport } from './routes/billing'
+import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as GroupsRouteImport } from './routes/groups'
+import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCreditsRouteImport } from './routes/api/credits'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
@@ -31,6 +33,11 @@ const BillingRoute = BillingRouteImport.update({
   path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DocsRoute = DocsRouteImport.update({
+  id: '/docs',
+  path: '/docs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocumentsRoute = DocumentsRouteImport.update({
   id: '/documents',
   path: '/documents',
@@ -44,6 +51,11 @@ const EmbedRoute = EmbedRouteImport.update({
 const GroupsRoute = GroupsRouteImport.update({
   id: '/groups',
   path: '/groups',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KnowledgeRoute = KnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -80,9 +92,11 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
+  '/knowledge': typeof KnowledgeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -93,9 +107,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
+  '/knowledge': typeof KnowledgeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -107,9 +123,11 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
+  '/knowledge': typeof KnowledgeRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -122,9 +140,11 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/billing'
+    | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
+    | '/knowledge'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -135,9 +155,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/billing'
+    | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
+    | '/knowledge'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -148,9 +170,11 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/billing'
+    | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
+    | '/knowledge'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -162,9 +186,11 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BillingRoute: typeof BillingRoute
+  DocsRoute: typeof DocsRoute
   DocumentsRoute: typeof DocumentsRoute
   EmbedRoute: typeof EmbedRoute
   GroupsRoute: typeof GroupsRoute
+  KnowledgeRoute: typeof KnowledgeRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCreditsRoute: typeof ApiCreditsRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
@@ -189,6 +215,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BillingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/docs': {
+      id: '/docs'
+      path: '/docs'
+      fullPath: '/docs'
+      preLoaderRoute: typeof DocsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/documents': {
       id: '/documents'
       path: '/documents'
@@ -208,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/groups'
       fullPath: '/groups'
       preLoaderRoute: typeof GroupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/knowledge': {
+      id: '/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof KnowledgeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -258,9 +298,11 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BillingRoute: BillingRoute,
+  DocsRoute: DocsRoute,
   DocumentsRoute: DocumentsRoute,
   EmbedRoute: EmbedRoute,
   GroupsRoute: GroupsRoute,
+  KnowledgeRoute: KnowledgeRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCreditsRoute: ApiCreditsRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
