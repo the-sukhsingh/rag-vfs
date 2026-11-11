@@ -42,7 +42,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       </g>
       <circle cx="70" cy="56" r="1.5" className="fill-neutral-400 dark:fill-neutral-600" />
 
-      {/* Node 2: Security (Shield - Active in Red) */}
+      {/* Node 2: Security (Shield - Active in Blue) */}
       <g transform="translate(111, 36)">
         <rect
           x="0"
@@ -50,19 +50,19 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
           width="22"
           height="20"
           rx="4"
-          className="fill-red-50/30 dark:fill-red-950/20 stroke-[#E5484D]"
+          className="fill-blue-50/30 dark:fill-blue-950/20 stroke-[#1E66F5]"
           strokeWidth="1.25"
         />
         <path
           d="M 11 4 L 16 6 L 16 10 C 16 13 11 15.5 11 15.5 C 11 15.5 6 13 6 10 L 6 6 Z"
-          stroke="#E5484D"
+          stroke="#1E66F5"
           strokeWidth="1"
           strokeLinecap="round"
           strokeLinejoin="round"
           fill="none"
         />
       </g>
-      <circle cx="122" cy="56" r="1.75" fill="#E5484D" />
+      <circle cx="122" cy="56" r="1.75" fill="#1E66F5" />
 
       {/* Node 3: Performance (Lightning) */}
       <g transform="translate(163, 36)">
@@ -149,7 +149,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       />
       <path
         d="M 122 56 L 122 74 L 185 92"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1.25"
         fill="none"
       />
@@ -185,7 +185,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
           cx={px}
           cy={92}
           r={idx === 1 ? 1.75 : 1.5}
-          className={idx === 1 ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
+          className={idx === 1 ? "fill-[#1E66F5]" : "fill-neutral-400 dark:fill-neutral-600"}
         />
       ))}
 
@@ -234,7 +234,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
         cx="200"
         cy="121"
         r="2"
-        fill="#E5484D"
+        fill="#1E66F5"
       />
 
       {/* Ultra-low Latency Tag */}
@@ -242,7 +242,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
         x="200"
         y="130"
         textAnchor="middle"
-        className="fill-[#E5484D] font-mono text-[7px] font-bold"
+        className="fill-[#1E66F5] font-mono text-[7px] font-bold"
       >
         &lt; 8ms
       </text>
@@ -257,7 +257,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
           cx={px}
           cy={140}
           r={idx === 1 ? 1.75 : 1.5}
-          className={idx === 1 ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
+          className={idx === 1 ? "fill-[#1E66F5]" : "fill-neutral-400 dark:fill-neutral-600"}
         />
       ))}
 
@@ -269,7 +269,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
       />
       <path
         d="M 185 140 L 122 158 L 122 174"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1.25"
         fill="none"
       />
@@ -316,7 +316,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
             y1="174"
             x2={col.x}
             y2="190"
-            className={col.active ? "stroke-[#E5484D]" : "stroke-neutral-300 dark:stroke-neutral-700"}
+            className={col.active ? "stroke-[#1E66F5]" : "stroke-neutral-300 dark:stroke-neutral-700"}
             strokeWidth={col.active ? "1.5" : "1"}
             strokeLinecap="round"
           />
@@ -325,7 +325,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
             cx={col.x}
             cy="174"
             r={col.active ? 2 : 1.5}
-            className={col.active ? "fill-[#E5484D]" : "fill-neutral-400 dark:fill-neutral-600"}
+            className={col.active ? "fill-[#1E66F5]" : "fill-neutral-400 dark:fill-neutral-600"}
           />
           {/* Score Typography */}
           <text
@@ -333,7 +333,7 @@ export function GroqScoringIllustration({ className = "" }: { className?: string
             y="202"
             textAnchor="middle"
             className={`font-mono text-[8.5px] ${
-              col.active ? "fill-[#E5484D] font-bold" : "fill-neutral-600 dark:fill-neutral-400 font-medium"
+              col.active ? "fill-[#1E66F5] font-bold" : "fill-neutral-600 dark:fill-neutral-400 font-medium"
             }`}
           >
             {col.score}

@@ -114,7 +114,7 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
         y1="64"
         x2="200"
         y2="78"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1"
       />
       <line
@@ -128,7 +128,7 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
 
       {/* Junction Dots */}
       <circle cx="100" cy="64" r="1.5" className="fill-neutral-400 dark:fill-neutral-500" />
-      <circle cx="200" cy="64" r="1.75" fill="#E5484D" />
+      <circle cx="200" cy="64" r="1.75" fill="#1E66F5" />
       <circle cx="300" cy="64" r="1.5" className="fill-neutral-400 dark:fill-neutral-500" />
 
       {/* ==================================================================== */}
@@ -162,13 +162,13 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
           width="32"
           height="22"
           rx="4"
-          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
+          className="fill-white dark:fill-neutral-900 stroke-[#1E66F5]"
           strokeWidth="1.25"
         />
         {/* Minimal Folder Shape Icon */}
         <path
           d="M 8 7 L 13 7 L 15 9 L 24 9 C 24.6 9 25 9.4 25 10 L 25 15 C 25 15.6 24.6 16 24 16 L 8 16 C 7.4 16 7 15.6 7 15 L 7 8 C 7 7.4 7.4 7 8 7 Z"
-          stroke="#E5484D"
+          stroke="#1E66F5"
           strokeWidth="1"
           fill="none"
         />
@@ -211,10 +211,10 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
         y1="100"
         x2="200"
         y2="126"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1.25"
       />
-      <circle cx="200" cy="114" r="1.75" fill="#E5484D" />
+      <circle cx="200" cy="114" r="1.75" fill="#1E66F5" />
 
       {/* From Right Folder to File 4 & 5 */}
       <path
@@ -295,7 +295,7 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
         />
       </g>
 
-      {/* File 3: Active Target Service (ƒ Function / Business Logic in Red) */}
+      {/* File 3: Active Target Service (ƒ Function / Business Logic in Blue) */}
       <g transform="translate(185, 126)">
         <rect
           x="0"
@@ -303,18 +303,18 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
           width="30"
           height="36"
           rx="4"
-          className="fill-red-50/30 dark:fill-red-950/20 stroke-[#E5484D]"
+          className="fill-blue-50/30 dark:fill-blue-950/20 stroke-[#1E66F5]"
           strokeWidth="1.25"
         />
-        {/* Dog-ear fold in Red */}
-        <path d="M 22 0 L 30 8 L 22 8 Z" fill="#E5484D" opacity="0.15" />
-        <path d="M 22 0 L 22 8 L 30 8" stroke="#E5484D" strokeWidth="0.75" fill="none" />
+        {/* Dog-ear fold in Blue */}
+        <path d="M 22 0 L 30 8 L 22 8 Z" fill="#1E66F5" opacity="0.15" />
+        <path d="M 22 0 L 22 8 L 30 8" stroke="#1E66F5" strokeWidth="0.75" fill="none" />
         {/* ƒ Function Symbol */}
         <text
           x="15"
           y="23"
           textAnchor="middle"
-          className="fill-[#E5484D] font-mono text-[13px] font-bold"
+          className="fill-[#1E66F5] font-mono text-[13px] font-bold"
         >
           ƒ
         </text>
@@ -378,14 +378,14 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
         y1="162"
         x2="200"
         y2="178"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1"
         strokeDasharray="2 2"
       />
       {/* Sub-branch for AST Tokens */}
       <path
         d="M 171 178 L 229 178 M 171 178 L 171 184 M 200 178 L 200 184 M 229 178 L 229 184"
-        stroke="#E5484D"
+        stroke="#1E66F5"
         strokeWidth="1"
         fill="none"
       />
@@ -398,14 +398,14 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
           width="22"
           height="18"
           rx="3"
-          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
+          className="fill-white dark:fill-neutral-900 stroke-[#1E66F5]"
           strokeWidth="1"
         />
         <text
           x="11"
           y="12.5"
           textAnchor="middle"
-          className="fill-[#E5484D] font-mono text-[8.5px] font-bold"
+          className="fill-[#1E66F5] font-mono text-[8.5px] font-bold"
         >
           {"{}"}
         </text>
@@ -419,14 +419,14 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
           width="22"
           height="18"
           rx="3"
-          className="fill-white dark:fill-neutral-900 stroke-[#E5484D]"
+          className="fill-white dark:fill-neutral-900 stroke-[#1E66F5]"
           strokeWidth="1"
         />
         <text
           x="11"
           y="13"
           textAnchor="middle"
-          className="fill-[#E5484D] font-mono text-[9px] font-bold"
+          className="fill-[#1E66F5] font-mono text-[9px] font-bold"
         >
           ƒ
         </text>
@@ -476,7 +476,7 @@ export function VfsTraversalIllustration({ className = "" }: { className?: strin
           y1="2"
           x2="14"
           y2="14"
-          stroke="#E5484D"
+          stroke="#1E66F5"
           strokeWidth="1"
         />
         <text
