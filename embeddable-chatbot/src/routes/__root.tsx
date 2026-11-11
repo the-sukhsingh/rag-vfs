@@ -55,7 +55,7 @@ function RootComponent() {
         ) : (
           <div className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans">
             {/* Minimalist Top Navbar */}
-            <header className="border-b border-border bg-background">
+            <header className="border-b border-border bg-background hidden">
               <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
                 <div className="flex items-center gap-8">
                   <Link
@@ -106,12 +106,12 @@ function RootComponent() {
             </header>
 
             {/* Main Content constrained to max-w-5xl */}
-            <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+            <main className="flex-1 ">
               <Outlet />
             </main>
 
             {/* Minimalist Footer */}
-            <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground">
+            <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground hidden">
               <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <span>RAG-VFS • Zero-hallucination embeddable chatbots</span>
                 <div className="flex items-center gap-4">
