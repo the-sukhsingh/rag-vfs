@@ -7,14 +7,18 @@ import {
   Settings,
   Bell,
   FileText,
-  Key,
-  BarChart3,
-  MessageSquare,
-  Coins,
   X,
 } from 'lucide-react';
 import { DocumentItem, GroupItem } from './knowledge-data';
-import { ElegantFolderIcon, GenericDocIcon } from './knowledge-icons';
+import {
+  ElegantFolderIcon,
+  GenericDocIcon,
+  SubgroupKnowledgeIcon,
+  SubgroupApiKeysIcon,
+  SubgroupAnalyticsIcon,
+  SubgroupChatHistoryIcon,
+  SubgroupUsageIcon,
+} from './knowledge-icons';
 import { toast } from 'sonner';
 
 export interface KnowledgeSidebarProps {
@@ -43,13 +47,23 @@ export function KnowledgeSidebar({
 }: KnowledgeSidebarProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarSearch, setSidebarSearch] = useState('');
+  const [documentsCollapsed, setDocumentsCollapsed] = useState(false);
   const [expandedGroupIds, setExpandedGroupIds] = useState<Record<string, boolean>>({
     'grp-1': true,
   });
 
-  const toggleGroupExpand = (groupId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleGroupExpand = (groupId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     setExpandedGroupIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
+  /** Click on group title toggles open/collapse and selects group */
+  const handleGroupClick = (groupId: string) => {
+    onSelectGroup(groupId, 'knowledge-base');
+    setExpandedGroupIds((prev) => ({
+      ...prev,
+      [groupId]: !prev[groupId],
+    }));
   };
 
   // Search logic
@@ -202,13 +216,25 @@ export function KnowledgeSidebar({
           </button>
         )}
 
-        {/* Group 1: Documents (Max height 1/2 of full height, NO SCROLLBAR AT ALL) */}
+        {/* Group 1: Documents (Collapsible section, max height 1/2 of full height, NO FILE SIZE) */}
         <div className="flex flex-col mt-1">
           {sidebarOpen ? (
-            <div className="flex items-center justify-between px-2 mb-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
-                Documents
-              </span>
+            <div
+              onClick={() => setDocumentsCollapsed((prev) => !prev)}
+              className="flex items-center justify-between px-2 mb-1.5 cursor-pointer group select-none"
+              title="Click to toggle Documents section"
+            >
+              <div className="flex items-center gap-1.5">
+                <ChevronRight
+                  className={`h-3 w-3 text-neutral-400 group-hover:text-neutral-700 transition-transform duration-150 ${
+                    !documentsCollapsed ? 'rotate-90' : ''
+                  }`}
+                  strokeWidth={2}
+                />
+                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500 group-hover:text-neutral-800 transition-colors">
+                  Documents
+                </span>
+              </div>
               <span className="text-[10px] font-mono text-neutral-400">
                 {displayedSidebarDocs.length}
               </span>
@@ -219,78 +245,74 @@ export function KnowledgeSidebar({
             </div>
           )}
 
-          {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN */}
-          <div className="max-h-[48vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-            {displayedSidebarDocs.map((doc) => {
-              const isSelected = selectedDocId === doc.id;
-              if (!sidebarOpen) {
-                return (
-                  <button
-                    key={doc.id}
-                    onClick={() => onSelectDoc(doc.id)}
-                    title={`${doc.name} • ${doc.sizeFormatted}`}
-                    aria-label={doc.name}
-                    className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
-                      isSelected
-                        ? 'bg-neutral-900 text-white'
-                        : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
-                    }`}
-                  >
-                    <GenericDocIcon format={doc.format} isSelected={isSelected} />
-                  </button>
-                );
-              }
+          {/* Collapsible Documents Container */}
+          {(!documentsCollapsed || !sidebarOpen) && (
+            <>
+              {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN */}
+              <div className="max-h-[48vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+                {displayedSidebarDocs.map((doc) => {
+                  const isSelected = selectedDocId === doc.id;
+                  if (!sidebarOpen) {
+                    return (
+                      <button
+                        key={doc.id}
+                        onClick={() => onSelectDoc(doc.id)}
+                        title={doc.name}
+                        aria-label={doc.name}
+                        className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
+                          isSelected
+                            ? 'bg-neutral-900 text-white'
+                            : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                        }`}
+                      >
+                        <GenericDocIcon format={doc.format} isSelected={isSelected} />
+                      </button>
+                    );
+                  }
 
-              return (
-                <button
-                  key={doc.id}
-                  onClick={() => onSelectDoc(doc.id)}
-                  className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 ${
-                    isSelected
-                      ? 'bg-neutral-900 text-white font-medium'
-                      : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
-                  }`}
-                >
-                  <div className="flex items-center gap-2 truncate pr-2 min-w-0">
-                    <GenericDocIcon format={doc.format} isSelected={isSelected} />
-                    <span className="truncate whitespace-nowrap">{doc.name}</span>
+                  return (
+                    <button
+                      key={doc.id}
+                      onClick={() => onSelectDoc(doc.id)}
+                      className={`group flex w-full items-center rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 ${
+                        isSelected
+                          ? 'bg-neutral-900 text-white font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 truncate min-w-0">
+                        <GenericDocIcon format={doc.format} isSelected={isSelected} />
+                        <span className="truncate whitespace-nowrap">{doc.name}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+
+                {isSearching && displayedSidebarDocs.length === 0 && (
+                  <div className="px-2 py-2 text-[11px] text-neutral-400 italic">
+                    No matching documents
                   </div>
-                  <span
-                    className={`text-[10px] font-mono shrink-0 ${
-                      isSelected
-                        ? 'text-neutral-300'
-                        : 'text-neutral-400 group-hover:text-neutral-600'
-                    }`}
-                  >
-                    {doc.sizeFormatted}
-                  </span>
-                </button>
-              );
-            })}
-
-            {isSearching && displayedSidebarDocs.length === 0 && (
-              <div className="px-2 py-2 text-[11px] text-neutral-400 italic">
-                No matching documents
+                )}
               </div>
-            )}
-          </div>
 
-          {/* Hide the upload document button when searching */}
-          {sidebarOpen && !isSearching && (
-            <button
-              onClick={onTriggerUpload}
-              className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100"
-            >
-              <Plus className="h-3 w-3" strokeWidth={1.5} />
-              <span>Upload document</span>
-            </button>
+              {/* Hide upload button when searching */}
+              {sidebarOpen && !isSearching && (
+                <button
+                  onClick={onTriggerUpload}
+                  className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100"
+                >
+                  <Plus className="h-3 w-3" strokeWidth={1.5} />
+                  <span>Upload document</span>
+                </button>
+              )}
+            </>
           )}
         </div>
 
-        {/* Group 2: Groups (Folders matching Image 2, Max height 1/2 of full height, with padding below) */}
-        <div className="flex flex-col mt-2 pb-6">
+        {/* Group 2: Groups (Folders matching Image 2, with padding added to the groups group list itself) */}
+        <div className="flex flex-col mt-2 px-1">
           {sidebarOpen ? (
-            <div className="flex items-center justify-between px-2 mb-1.5">
+            <div className="flex items-center justify-between px-1 mb-1.5">
               <div className="flex items-center gap-2">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
                   Groups
@@ -311,8 +333,8 @@ export function KnowledgeSidebar({
             </div>
           )}
 
-          {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN and bottom padding */}
-          <div className="max-h-[48vh] overflow-y-auto space-y-1 pb-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          {/* Padding added directly to the groups group list itself + Max height 1/2 full height */}
+          <div className="max-h-[48vh] overflow-y-auto space-y-1.5 p-1 pb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {displayedGroups.map(
               ({ group, containsMatchingDoc, matchingDocsInGroup }, idx) => {
                 const isGroupActive = selectedGroupId === group.id && !selectedDocId;
@@ -332,7 +354,7 @@ export function KnowledgeSidebar({
                   return (
                     <button
                       key={group.id}
-                      onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                      onClick={() => handleGroupClick(group.id)}
                       title={
                         containsMatchingDoc
                           ? `${group.name} (contains this document)`
@@ -352,9 +374,9 @@ export function KnowledgeSidebar({
 
                 return (
                   <div key={group.id} className="flex flex-col">
-                    {/* Folder Header Row matching Image 2 */}
+                    {/* Folder Header Row: Clicking title toggles open/collapse and selects group */}
                     <div
-                      onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                      onClick={() => handleGroupClick(group.id)}
                       className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
                         isGroupActive
                           ? 'bg-neutral-200 text-black font-medium'
@@ -408,66 +430,96 @@ export function KnowledgeSidebar({
                       </span>
                     </div>
 
-                    {/* 5 Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
+                    {/* 5 Redesigned Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
                     {isExpanded && (
-                      <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
+                      <div className="ml-5 mt-1 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
                         <button
                           onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'knowledge-base'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <FileText className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <SubgroupKnowledgeIcon
+                            className={`h-3.5 w-3.5 ${
+                              isGroupActive && activeGroupTab === 'knowledge-base'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-400'
+                            }`}
+                          />
                           <span className="whitespace-nowrap">Knowledge Base</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'api-keys')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'api-keys'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <Key className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <SubgroupApiKeysIcon
+                            className={`h-3.5 w-3.5 ${
+                              isGroupActive && activeGroupTab === 'api-keys'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-400'
+                            }`}
+                          />
                           <span className="whitespace-nowrap">API Keys</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'analytics')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'analytics'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <BarChart3 className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <SubgroupAnalyticsIcon
+                            className={`h-3.5 w-3.5 ${
+                              isGroupActive && activeGroupTab === 'analytics'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-400'
+                            }`}
+                          />
                           <span className="whitespace-nowrap">Analytics</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'chat-history')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'chat-history'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <MessageSquare className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <SubgroupChatHistoryIcon
+                            className={`h-3.5 w-3.5 ${
+                              isGroupActive && activeGroupTab === 'chat-history'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-400'
+                            }`}
+                          />
                           <span className="whitespace-nowrap">Chat History</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'usage')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'usage'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <Coins className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
+                          <SubgroupUsageIcon
+                            className={`h-3.5 w-3.5 ${
+                              isGroupActive && activeGroupTab === 'usage'
+                                ? 'text-neutral-900'
+                                : 'text-neutral-400'
+                            }`}
+                          />
                           <span className="whitespace-nowrap">Usage</span>
                         </button>
                       </div>
