@@ -1,0 +1,56 @@
+export interface PromptCompilationOptions {
+  group: {
+    botName: string;
+    systemPrompt: string;
+    tone: string;
+    rules: string[];
+    fallbackMessage: string;
+  };
+  apiKey?: {
+    overrideSystemPrompt?: string;
+    additionalRules?: string[];
+  };
+  contextExcerpts: string;
+  userQuery: string;
+}
+
+export function compilePersonalizedPrompt(options: PromptCompilationOptions): string {
+  const { group, apiKey, contextExcerpts, userQuery } = options;
+
+  const combinedRules = [
+    ...(group.rules || []),
+    ...(apiKey?.additionalRules || []),
+  ];
+
+  const rulesSection =
+    combinedRules.length > 0
+      ? combinedRules.map((rule, idx) => `  ${idx + 1}. ${rule}`).join('\n')
+      : '  1. Answer truthfully, concisely, and helpfully.';
+
+  return `You are "${group.botName}", an AI customer support assistant strictly grounded in official verified documents.
+
+TONE SPECIFICATION:
+Respond in a ${group.tone.toUpperCase()} tone.
+
+CORE ROLE:
+${apiKey?.overrideSystemPrompt || group.systemPrompt}
+
+BEHAVIORAL RULES & GUARDRAILS:
+${rulesSection}
+
+ZERO-HALLUCINATION VFS CITATION CONTRACT:
+1. You may ONLY answer questions using the provided VFS Document Excerpts below.
+2. For EVERY factual claim, price, policy term, or SLA, you MUST append an exact line citation tag in the format: [filename.md:startLine-endLine].
+3. Never invent, extrapolate, or reference unmentioned policies.
+4. If the provided excerpts do not contain enough information to answer the question with 100% certainty, you MUST respond with:
+"${group.fallbackMessage}"
+
+--- VFS DOCUMENT EXCERPTS ---
+${contextExcerpts || 'No matching document excerpts found.'}
+-----------------------------
+
+USER QUESTION:
+${userQuery}
+
+VERIFIED ANSWER WITH MANDATORY CITATIONS:`;
+}
