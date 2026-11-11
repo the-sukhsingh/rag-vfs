@@ -42,18 +42,13 @@ export function ProcessSection() {
           <div className="relative p-6 sm:p-8 md:p-10 border-b md:border-r border-neutral-200/80 dark:border-neutral-800/80 flex flex-col justify-between space-y-6 overflow-hidden">
             {/* Header & Editorial Description */}
             <div className="space-y-2.5 z-10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-xl bg-[#1E66F5]/10 text-[#1E66F5] border border-blue-500/20 flex items-center justify-center shrink-0">
-                    <FolderGit2 className="size-4" />
-                  </div>
-                  <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                    In-Memory VFS Traversal
-                  </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-[#1E66F5]/10 text-[#1E66F5] border border-blue-500/20 flex items-center justify-center shrink-0">
+                  <FolderGit2 className="size-4" />
                 </div>
-                <span className="font-mono text-[10px] text-neutral-500 dark:text-neutral-400 font-semibold px-2.5 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200/60 dark:border-neutral-700/60">
-                  0ms Disk I/O
-                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  In-Memory VFS Traversal
+                </h3>
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
                 Mounts GitHub repositories into an ephemeral virtual file system in RAM, extracting AST syntax nodes and business logic signatures without touching physical disk.
@@ -85,18 +80,13 @@ export function ProcessSection() {
           <div className="relative p-6 sm:p-8 md:p-10 border-b border-neutral-200/80 dark:border-neutral-800/80 flex flex-col justify-between space-y-6 overflow-hidden">
             {/* Header & Editorial Description */}
             <div className="space-y-2.5 z-10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
-                    <Sliders className="size-4" />
-                  </div>
-                  <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                    Groq LPU™ Rubric Scoring
-                  </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 flex items-center justify-center shrink-0">
+                  <Sliders className="size-4" />
                 </div>
-                <span className="font-mono text-[10px] text-amber-600 dark:text-amber-400 font-semibold px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20">
-                  &lt; 8ms Latency
-                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  Groq LPU™ Rubric Scoring
+                </h3>
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
                 Judges submissions against the 6 hackathon criteria with ultra-low latency LPU inference, generating objective point distributions simultaneously.
@@ -128,18 +118,13 @@ export function ProcessSection() {
           <div className="relative p-6 sm:p-8 md:p-10 border-b md:border-b-0 md:border-r border-neutral-200/80 dark:border-neutral-800/80 flex flex-col justify-between space-y-6 overflow-hidden">
             {/* Header & Editorial Description */}
             <div className="space-y-2.5 z-10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center shrink-0">
-                    <FileSearch className="size-4" />
-                  </div>
-                  <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                    Deterministic Line Proofs
-                  </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center shrink-0">
+                  <FileSearch className="size-4" />
                 </div>
-                <span className="font-mono text-[10px] text-rose-600 dark:text-rose-400 font-semibold px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20">
-                  AST Verified
-                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  Deterministic Line Proofs
+                </h3>
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
                 Extracts AST-verified source line citations for every awarded point, providing tamper-proof code proofs with zero hallucinations.
@@ -171,18 +156,13 @@ export function ProcessSection() {
           <div className="relative p-6 sm:p-8 md:p-10 flex flex-col justify-between space-y-6 overflow-hidden">
             {/* Header & Editorial Description */}
             <div className="space-y-2.5 z-10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
-                    <Workflow className="size-4" />
-                  </div>
-                  <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                    Durable Pipeline &amp; Live Sync
-                  </h3>
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
+                  <Workflow className="size-4" />
                 </div>
-                <span className="font-mono text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-                  Live Sync DAG
-                </span>
+                <h3 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  Durable Pipeline &amp; Live Sync
+                </h3>
               </div>
               <p className="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
                 Orchestrates asynchronous review runs with Inngest durable serverless functions, auto-retrying failures, dispatching webhooks, and syncing the leaderboard.
