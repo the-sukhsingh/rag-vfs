@@ -1,9 +1,6 @@
 import React, { useState, useRef } from 'react';
 import {
   Sidebar as SidebarIcon,
-  FileText,
-  FolderKanban,
-  UploadCloud,
   Search,
   Trash2,
   RefreshCw,
@@ -18,13 +15,14 @@ import {
   Plus,
   Filter,
   Calendar,
-  Layers,
   ArrowLeft,
-  Download,
-  AlertCircle,
+  Settings,
+  Bell,
+  Sliders,
   Check,
   Tag,
-  ExternalLink,
+  UploadCloud,
+  FileText,
 } from 'lucide-react';
 import {
   DocumentItem,
@@ -38,6 +36,137 @@ import {
 import { GlobeView } from '../globe-view';
 import { VariantProps } from './pure-monochrome';
 import { toast } from 'sonner';
+
+// ============================================================================
+// ELEGANT ICONS MATCHING IMAGE 2
+// ============================================================================
+
+/** Rounded folder icon with soft colored outline and gentle fill (matching Image 2) */
+function ElegantFolderIcon({
+  color = 'blue',
+  isOpen = false,
+}: {
+  color?: 'blue' | 'green' | 'pink' | 'orange' | 'neutral';
+  isOpen?: boolean;
+}) {
+  const colorMap = {
+    blue: {
+      stroke: '#38bdf8', // sky-400
+      fill: 'rgba(56, 189, 248, 0.12)',
+    },
+    green: {
+      stroke: '#4ade80', // emerald-400
+      fill: 'rgba(74, 222, 128, 0.12)',
+    },
+    pink: {
+      stroke: '#f472b6', // pink-400
+      fill: 'rgba(244, 114, 182, 0.12)',
+    },
+    orange: {
+      stroke: '#fb923c', // orange-400
+      fill: 'rgba(251, 146, 60, 0.12)',
+    },
+    neutral: {
+      stroke: '#a3a3a3', // neutral-400
+      fill: 'rgba(255, 255, 255, 0.08)',
+    },
+  };
+
+  const c = colorMap[color] || colorMap.blue;
+
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="shrink-0"
+    >
+      <path
+        d="M2.5 5.5C2.5 4.39543 3.39543 3.5 4.5 3.5H7.79289C8.32332 3.5 8.83207 3.71071 9.20711 4.08579L10.4142 5.29289C10.7893 5.66797 11.298 5.87868 11.8284 5.87868H15.5C16.6046 5.87868 17.5 6.77325 17.5 7.87868V14.5C17.5 15.6046 16.6046 16.5 15.5 16.5H4.5C3.39543 16.5 2.5 15.6046 2.5 14.5V5.5Z"
+        fill={c.fill}
+        stroke={c.stroke}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      {isOpen && (
+        <path
+          d="M2.5 8.5H17.5L16 16.5H4L2.5 8.5Z"
+          fill={c.fill}
+          stroke={c.stroke}
+          strokeWidth="1.2"
+        />
+      )}
+    </svg>
+  );
+}
+
+/** Elegant Code / TSX document icon (matching app.tsx in Image 2) */
+function CodeDocIcon() {
+  return (
+    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+      <span className="font-mono text-[9px] font-semibold tracking-tighter">
+        &lt;/&gt;
+      </span>
+    </div>
+  );
+}
+
+/** Elegant Markdown / Doc icon with star/lines (matching Summary.md in Image 2) */
+function MarkdownDocIcon() {
+  return (
+    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+      <svg
+        width="11"
+        height="11"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path d="M8 0L9.5 5.5L15 7L9.5 8.5L8 14L6.5 8.5L1 7L6.5 5.5L8 0Z" />
+      </svg>
+    </div>
+  );
+}
+
+/** Elegant Audio / Waveform icon (matching Voice memo.m4a in Image 2) */
+function AudioDocIcon() {
+  return (
+    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+      <div className="flex items-center gap-[1.5px] h-2.5">
+        <span className="w-[1.5px] h-1.5 bg-neutral-300 rounded-full" />
+        <span className="w-[1.5px] h-2.5 bg-neutral-300 rounded-full" />
+        <span className="w-[1.5px] h-2 bg-neutral-300 rounded-full" />
+        <span className="w-[1.5px] h-1 bg-neutral-300 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+/** Elegant PDF / Text Document Icon */
+function GenericDocIcon({ format }: { format: string }) {
+  if (format === 'json' || format === 'tsx' || format === 'ts' || format === 'js') {
+    return <CodeDocIcon />;
+  }
+  if (format === 'md') {
+    return <MarkdownDocIcon />;
+  }
+  if (format === 'm4a' || format === 'mp3') {
+    return <AudioDocIcon />;
+  }
+  return (
+    <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-800/80 text-neutral-300">
+      <span className="font-mono text-[8px] font-bold uppercase tracking-tight">
+        {format.slice(0, 3)}
+      </span>
+    </div>
+  );
+}
+
+// ============================================================================
+// MAIN COMPONENT: PURE MONOCHROME WITH ELEVATED ELEGANT SIDEBAR
+// ============================================================================
 
 export function PureMonochrome({
   documents,
@@ -59,6 +188,7 @@ export function PureMonochrome({
 }: VariantProps) {
   // Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarSearch, setSidebarSearch] = useState('');
   const [expandedGroupIds, setExpandedGroupIds] = useState<Record<string, boolean>>({
     'grp-1': true,
   });
@@ -78,13 +208,12 @@ export function PureMonochrome({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Group analytics state
-  const [groupAnalytics, setGroupAnalytics] = useState<GroupAnalyticsMetric[]>(INITIAL_GROUP_ANALYTICS);
+  const [groupAnalytics] = useState<GroupAnalyticsMetric[]>(INITIAL_GROUP_ANALYTICS);
 
   // Destructive confirmation state
   const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<string | null>(null);
   const [confirmDeleteGroupId, setConfirmDeleteGroupId] = useState<string | null>(null);
   const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
-  const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
   const [confirmResetUsage, setConfirmResetUsage] = useState(false);
 
   // Key creation modal state
@@ -175,6 +304,13 @@ export function PureMonochrome({
     ? groupAnalytics.filter((a) => a.groupId === activeGroup.id)
     : [];
 
+  // Filter sidebar documents by search
+  const displayedSidebarDocs = sidebarSearch
+    ? documents.filter((d) =>
+        d.name.toLowerCase().includes(sidebarSearch.toLowerCase())
+      )
+    : documents;
+
   return (
     <div className="relative flex h-screen w-full overflow-hidden bg-neutral-100 text-neutral-900 select-none">
       {/* Invisible full-area drag and drop overlay */}
@@ -225,74 +361,125 @@ export function PureMonochrome({
         }}
       />
 
-      {/* SIDEBAR */}
+      {/* ================================================================== */}
+      {/* SIDEBAR: ELEGANT DARK SIDEBAR (MATCHING IMAGE 1 & IMAGE 2)          */}
+      {/* NO SCROLLBAR AT ANY COST + SMOOTH EMIL KOWALSKI CUBIC-BEZIER MOTION */}
+      {/* ================================================================== */}
       <aside
-        className={`flex flex-col justify-between bg-neutral-100 p-3 transition-all duration-150 ${
-          sidebarOpen ? 'w-72' : 'w-16 items-center'
+        style={{
+          transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
+        }}
+        className={`relative flex flex-col justify-between bg-[#0e0e0e] text-[#ededed] shrink-0 z-30 transition-[width] duration-250 ${
+          sidebarOpen ? 'w-[260px]' : 'w-[64px]'
         }`}
       >
-        <div className="flex flex-col gap-6">
-          {/* Top Bar: Logo on top-left, collapse on top-right */}
+        {/* Top Section */}
+        <div className="flex flex-col gap-4 p-3 overflow-hidden">
+          {/* Top Bar: Brand Logo & Collapse Toggle */}
           {sidebarOpen ? (
-            <div className="flex items-center justify-between px-2 pt-1">
+            <div className="flex items-center justify-between px-1 pt-1">
               <div
                 onClick={() => {
                   onSelectDoc(null);
                   onSelectGroup(null);
                 }}
-                className="flex items-center gap-2.5 cursor-pointer"
+                className="flex items-center gap-2.5 cursor-pointer group"
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm">
-                  K
+                {/* Brand icon matching Image 1 green Shopify style */}
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#10b981] text-[#0e0e0e] font-black text-sm shadow-[0_0_12px_rgba(16,185,129,0.35)]">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                  </svg>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-sm font-semibold tracking-tight text-neutral-900 leading-none">
+                <div className="flex flex-col whitespace-nowrap overflow-hidden transition-opacity duration-150">
+                  <span className="text-sm font-semibold tracking-tight text-white leading-none">
                     Knowledge
                   </span>
-                  <span className="text-[10px] text-neutral-500 mt-0.5">RAG-VFS Studio</span>
+                  <span className="text-[10px] text-neutral-400 mt-1 font-mono">
+                    RAG-VFS Studio
+                  </span>
                 </div>
               </div>
+
+              {/* Collapse button on top right */}
               <button
                 onClick={() => setSidebarOpen(false)}
                 title="Collapse sidebar"
                 aria-label="Collapse sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-[#1f1f1f] hover:text-white transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-500"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           ) : (
-            /* Collapsed: Logo and collapse button stacked vertically */
+            /* Collapsed Mode: Logo on top, collapse button stacked vertically */
             <div className="flex flex-col items-center gap-3 pt-1">
               <div
                 onClick={() => {
                   onSelectDoc(null);
                   onSelectGroup(null);
                 }}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm cursor-pointer"
-                title="Knowledge Dashboard"
+                className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#10b981] text-[#0e0e0e] font-black text-sm shadow-[0_0_12px_rgba(16,185,129,0.35)] cursor-pointer"
+                title="Knowledge Studio"
               >
-                K
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                </svg>
               </div>
               <button
                 onClick={() => setSidebarOpen(true)}
                 title="Expand sidebar"
                 aria-label="Expand sidebar"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-[#1f1f1f] hover:text-white transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-500"
               >
                 <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
           )}
 
-          {/* Group 1: Documents */}
-          <div className="flex flex-col">
+          {/* Search bar matching Image 1 */}
+          {sidebarOpen ? (
+            <div className="relative flex items-center rounded-xl bg-[#181818] px-2.5 py-1.5 text-xs text-neutral-400 transition-colors hover:bg-[#202020]">
+              <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
+              <input
+                type="text"
+                placeholder="Search"
+                value={sidebarSearch}
+                onChange={(e) => setSidebarSearch(e.target.value)}
+                className="ml-2 w-full bg-transparent text-xs text-neutral-200 placeholder:text-neutral-500 focus:outline-none"
+              />
+              <span className="shrink-0 rounded bg-[#262626] px-1.5 py-0.5 text-[10px] font-mono text-neutral-400">
+                Ctrl K
+              </span>
+            </div>
+          ) : (
+            <button
+              onClick={() => setSidebarOpen(true)}
+              title="Search (Ctrl+K)"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-[#1a1a1a] hover:text-white mx-auto"
+            >
+              <Search className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          )}
+
+          {/* Group 1: Documents (Constrained max 6-7 items, NO SCROLLBAR AT ALL) */}
+          <div className="flex flex-col mt-1">
             {sidebarOpen ? (
-              <div className="flex items-center justify-between px-2 mb-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
+              <div className="flex items-center justify-between px-2 mb-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                   Documents
                 </span>
-                <span className="text-[11px] font-mono text-neutral-400">
+                <span className="text-[10px] font-mono text-neutral-400">
                   {documents.length}
                 </span>
               </div>
@@ -302,24 +489,24 @@ export function PureMonochrome({
               </div>
             )}
 
-            {/* Constrained height: maximum 6-7 items visible with scrollbar */}
-            <div className="max-h-[224px] overflow-y-auto space-y-0.5 pr-1">
-              {documents.map((doc) => {
+            {/* Constrained height with scrollbar COMPLETELY HIDDEN */}
+            <div className="max-h-[210px] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {displayedSidebarDocs.map((doc) => {
                 const isSelected = selectedDocId === doc.id;
                 if (!sidebarOpen) {
                   return (
                     <button
                       key={doc.id}
                       onClick={() => onSelectDoc(doc.id)}
-                      title={`${doc.name} (${doc.queryCount} queries)`}
-                      aria-label={`Open document ${doc.name}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto focus-visible:outline-2 focus-visible:outline-neutral-900 ${
+                      title={`${doc.name} • ${doc.sizeFormatted}`}
+                      aria-label={doc.name}
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
                         isSelected
-                          ? 'bg-neutral-900 text-white'
-                          : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                          ? 'bg-[#242424] text-white'
+                          : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                       }`}
                     >
-                      <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      <GenericDocIcon format={doc.format} />
                     </button>
                   );
                 }
@@ -328,26 +515,17 @@ export function PureMonochrome({
                   <button
                     key={doc.id}
                     onClick={() => onSelectDoc(doc.id)}
-                    className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900 ${
+                    className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 ${
                       isSelected
-                        ? 'bg-neutral-900 text-white font-medium'
-                        : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                        ? 'bg-[#242424] text-white font-medium'
+                        : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 truncate pr-2">
-                      <FileText
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          isSelected ? 'text-white' : 'text-neutral-400 group-hover:text-neutral-700'
-                        }`}
-                        strokeWidth={1.5}
-                      />
-                      <span className="truncate">{doc.name}</span>
+                    <div className="flex items-center gap-2 truncate pr-2 min-w-0">
+                      <GenericDocIcon format={doc.format} />
+                      <span className="truncate whitespace-nowrap">{doc.name}</span>
                     </div>
-                    <span
-                      className={`text-[10px] font-mono shrink-0 ${
-                        isSelected ? 'text-neutral-300' : 'text-neutral-400'
-                      }`}
-                    >
+                    <span className="text-[10px] font-mono text-neutral-400 shrink-0">
                       {doc.sizeFormatted}
                     </span>
                   </button>
@@ -358,36 +536,45 @@ export function PureMonochrome({
             {sidebarOpen && (
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="mt-1.5 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-neutral-900"
+                className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200 transition-colors"
               >
                 <Plus className="h-3 w-3" strokeWidth={1.5} />
-                <span>Upload document</span>
+                <span>Add document</span>
               </button>
             )}
           </div>
 
-          {/* Group 2: Groups */}
-          <div className="flex flex-col">
+          {/* Group 2: Groups (Folders matching Image 2, NO SCROLLBAR AT ALL) */}
+          <div className="flex flex-col mt-2">
             {sidebarOpen ? (
-              <div className="flex items-center justify-between px-2 mb-2">
-                <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-500">
+              <div className="flex items-center justify-between px-2 mb-1.5">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
                   Groups
                 </span>
-                <span className="text-[11px] font-mono text-neutral-400">
+                <span className="text-[10px] font-mono text-neutral-400">
                   {groups.length}
                 </span>
               </div>
             ) : (
               <div className="my-1 flex justify-center" title="Groups">
-                <FolderKanban className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                <ElegantFolderIcon color="neutral" />
               </div>
             )}
 
-            {/* Constrained list for groups */}
-            <div className="max-h-[310px] overflow-y-auto space-y-1 pr-1">
-              {groups.map((group) => {
+            {/* Constrained list for groups with scrollbar COMPLETELY HIDDEN */}
+            <div className="max-h-[260px] overflow-y-auto space-y-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              {groups.map((group, idx) => {
                 const isGroupActive = selectedGroupId === group.id && !selectedDocId;
                 const isExpanded = expandedGroupIds[group.id];
+
+                // Palette matching Image 2 folder colors: blue, green, pink, orange
+                const folderColors: Array<'blue' | 'green' | 'pink' | 'orange'> = [
+                  'blue',
+                  'green',
+                  'pink',
+                  'orange',
+                ];
+                const folderColor = folderColors[idx % folderColors.length];
 
                 if (!sidebarOpen) {
                   return (
@@ -395,118 +582,119 @@ export function PureMonochrome({
                       key={group.id}
                       onClick={() => onSelectGroup(group.id, 'knowledge-base')}
                       title={group.name}
-                      aria-label={`Open group ${group.name}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto focus-visible:outline-2 focus-visible:outline-neutral-900 ${
+                      aria-label={group.name}
+                      className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 ${
                         isGroupActive
-                          ? 'bg-neutral-900 text-white'
-                          : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                          ? 'bg-[#242424] text-white'
+                          : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                       }`}
                     >
-                      <span className="text-[11px] font-mono font-medium">
-                        {group.name.slice(0, 2).toUpperCase()}
-                      </span>
+                      <ElegantFolderIcon color={folderColor} isOpen={isGroupActive} />
                     </button>
                   );
                 }
 
                 return (
                   <div key={group.id} className="flex flex-col">
-                    {/* Group Header Row */}
+                    {/* Folder Header Row matching Image 2 */}
                     <div
                       onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                      className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer ${
+                      className={`group flex items-center justify-between rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
                         isGroupActive
-                          ? 'bg-neutral-900 text-white font-medium'
-                          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                          ? 'bg-[#242424] text-white font-medium'
+                          : 'text-neutral-300 hover:bg-[#1a1a1a] hover:text-white'
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate">
-                        <FolderKanban
-                          className={`h-3.5 w-3.5 shrink-0 ${
-                            isGroupActive
-                              ? 'text-white'
-                              : 'text-neutral-400 group-hover:text-neutral-700'
-                          }`}
-                          strokeWidth={1.5}
+                      <div className="flex items-center gap-2 truncate min-w-0">
+                        {/* Chevron disclosure caret */}
+                        <button
+                          onClick={(e) => toggleGroupExpand(group.id, e)}
+                          className="text-neutral-400 hover:text-neutral-200"
+                        >
+                          <ChevronRight
+                            className={`h-3 w-3 shrink-0 transition-transform duration-150 ${
+                              isExpanded ? 'rotate-90' : ''
+                            }`}
+                            strokeWidth={2}
+                          />
+                        </button>
+
+                        {/* Elegant Folder Icon with soft color */}
+                        <ElegantFolderIcon
+                          color={folderColor}
+                          isOpen={isExpanded || isGroupActive}
                         />
-                        <span className="truncate">{group.name}</span>
+
+                        <span className="truncate whitespace-nowrap">{group.name}</span>
                       </div>
-                      <button
-                        onClick={(e) => toggleGroupExpand(group.id, e)}
-                        aria-label="Toggle group items"
-                        className={`flex h-5 w-5 items-center justify-center rounded-full hover:bg-neutral-300/60 ${
-                          isGroupActive ? 'text-white hover:bg-neutral-800' : 'text-neutral-400'
-                        }`}
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className="h-3 w-3" strokeWidth={1.5} />
-                        ) : (
-                          <ChevronRight className="h-3 w-3" strokeWidth={1.5} />
-                        )}
-                      </button>
+
+                      {/* Document count badge matching Image 2 */}
+                      <span className="text-[11px] font-mono text-neutral-400 shrink-0">
+                        {group.documentCount}
+                      </span>
                     </div>
 
-                    {/* Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
+                    {/* 5 Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
                     {isExpanded && (
-                      <div className="ml-4 mt-0.5 space-y-0.5 pl-2">
+                      <div className="ml-5 mt-0.5 space-y-0.5 pl-2.5 border-l border-neutral-800/80">
                         <button
                           onClick={() => onSelectGroup(group.id, 'knowledge-base')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'knowledge-base'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
-                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                              ? 'bg-[#292929] text-white font-medium'
+                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                           }`}
                         >
                           <FileText className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                          <span>Knowledge Base</span>
+                          <span className="whitespace-nowrap">Knowledge Base</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'api-keys')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'api-keys'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
-                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                              ? 'bg-[#292929] text-white font-medium'
+                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                           }`}
                         >
                           <Key className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                          <span>API Keys</span>
+                          <span className="whitespace-nowrap">API Keys</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'analytics')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'analytics'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
-                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                              ? 'bg-[#292929] text-white font-medium'
+                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                           }`}
                         >
                           <BarChart3 className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                          <span>Analytics</span>
+                          <span className="whitespace-nowrap">Analytics</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'chat-history')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'chat-history'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
-                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                              ? 'bg-[#292929] text-white font-medium'
+                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                           }`}
                         >
                           <MessageSquare className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                          <span>Chat History</span>
+                          <span className="whitespace-nowrap">Chat History</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'usage')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1 text-[11px] text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'usage'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
-                              : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                              ? 'bg-[#292929] text-white font-medium'
+                              : 'text-neutral-400 hover:bg-[#1a1a1a] hover:text-neutral-200'
                           }`}
                         >
                           <Coins className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-                          <span>Usage</span>
+                          <span className="whitespace-nowrap">Usage</span>
                         </button>
                       </div>
                     )}
@@ -517,23 +705,53 @@ export function PureMonochrome({
           </div>
         </div>
 
-        {/* Sidebar Footer info */}
-        {sidebarOpen ? (
-          <div className="rounded-2xl bg-neutral-200/60 p-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-neutral-500">Storage</span>
-              <span className="font-mono text-neutral-700">162.8 KB / 50 MB</span>
+        {/* Sidebar Bottom Toolbar matching Image 1 Settings & Profile */}
+        <div className="p-3 border-t border-neutral-800/80">
+          {sidebarOpen ? (
+            <div className="space-y-2">
+              <button
+                onClick={() => toast.info('Settings panel')}
+                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-400 hover:bg-[#1a1a1a] hover:text-white transition-colors"
+              >
+                <Settings className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                <span className="whitespace-nowrap">Settings</span>
+              </button>
+
+              <div className="flex items-center justify-between rounded-xl bg-[#161616] px-2.5 py-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#10b981] text-[10px] font-bold text-[#0e0e0e]">
+                    P
+                  </div>
+                  <span className="text-xs text-neutral-200 font-medium truncate">
+                    Production Cluster
+                  </span>
+                </div>
+                <Bell className="h-3.5 w-3.5 text-neutral-400 hover:text-white cursor-pointer shrink-0" />
+              </div>
             </div>
-            <div className="mt-2 h-1.5 w-full rounded-full bg-neutral-300 overflow-hidden">
-              <div className="h-full w-[8%] bg-neutral-800 rounded-full" />
+          ) : (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onClick={() => toast.info('Settings panel')}
+                title="Settings"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-400 hover:bg-[#1a1a1a] hover:text-white"
+              >
+                <Settings className="h-4 w-4" strokeWidth={1.5} />
+              </button>
+              <div
+                className="flex h-6 w-6 items-center justify-center rounded-md bg-[#10b981] text-[10px] font-bold text-[#0e0e0e]"
+                title="Production Cluster"
+              >
+                P
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="h-2 w-2 rounded-full bg-neutral-400 mx-auto" />
-        )}
+          )}
+        </div>
       </aside>
 
-      {/* MAIN CONTENT AREA */}
+      {/* ================================================================== */}
+      {/* MAIN CONTENT AREA: CLEAN LIGHT CANVAS                               */}
+      {/* ================================================================== */}
       <main className="flex-1 flex flex-col h-full overflow-hidden p-2.5">
         <div className="relative flex-1 rounded-3xl bg-white overflow-y-auto">
           {/* ======================================================== */}
@@ -1003,7 +1221,7 @@ export function PureMonochrome({
                                 onClick={() => onSelectDoc(doc.id)}
                                 className="hover:underline flex items-center gap-2 text-neutral-900"
                               >
-                                <FileText className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
+                                <GenericDocIcon format={doc.format} />
                                 <span>{doc.name}</span>
                               </button>
                             </td>
