@@ -20,6 +20,7 @@ import {
   SubgroupUsageIcon,
 } from './knowledge-icons';
 import { toast } from 'sonner';
+import { cn } from 'cn';
 
 export interface KnowledgeSidebarProps {
   documents: DocumentItem[];
@@ -204,24 +205,22 @@ export function KnowledgeSidebar({
               onChange={(e) => setSidebarSearch(e.target.value)}
               className="ml-2 w-full bg-transparent text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none"
             />
-            {isSearching ? (
+            { (
               <button
                 onClick={() => setSidebarSearch('')}
-                className="shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-colors"
+                className={cn("shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-colors", 
+                  isSearching ? "opacity-100" : "opacity-0"
+                )}
                 title="Clear search"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
-            ) : (
-              <span className="shrink-0 rounded bg-neutral-300/70 px-1.5 py-0.5 text-[10px] font-mono text-neutral-600">
-                Ctrl K
-              </span>
-            )}
+            ) }
           </div>
         ) : (
           <button
             onClick={() => setSidebarOpen(true)}
-            title="Search (Ctrl+K)"
+            title="Search"
             className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 mx-auto"
           >
             <Search className="h-4 w-4" strokeWidth={1.5} />
@@ -261,7 +260,7 @@ export function KnowledgeSidebar({
           {(!documentsCollapsed || !sidebarOpen) && (
             <>
               {/* Max height 1/2 of full height (48vh) with scrollbar COMPLETELY HIDDEN */}
-              <div className="max-h-[48vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="max-h-[24vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {displayedSidebarDocs.map((doc) => {
                   const isSelected = selectedDocId === doc.id;
                   if (!sidebarOpen) {
