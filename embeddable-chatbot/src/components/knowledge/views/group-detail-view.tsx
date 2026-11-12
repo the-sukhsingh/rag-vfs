@@ -591,7 +591,7 @@ export function GroupDetailView({
             <button
               key={t.id}
               onClick={() => onSelectGroupTab(t.id)}
-              className={`rounded-full px-4 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer ${
+              className={`h-7.5 inline-flex items-center justify-center rounded-full px-4 text-xs font-medium transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
                 currentTab === t.id
                   ? 'bg-neutral-900 text-white shadow-xs'
                   : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50'
@@ -624,22 +624,22 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
               {/* Search input */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                 <input
                   type="text"
                   placeholder="Search docs or tags..."
                   value={docSearch}
                   onChange={(e) => setDocSearch(e.target.value)}
-                  className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-48 sm:w-56"
+                  className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-44 sm:w-52"
                 />
               </div>
 
               {/* Format Filter */}
               <Select value={docFormatFilter} onValueChange={setDocFormatFilter}>
-                <SelectTrigger className="h-8 rounded-full bg-neutral-100/90 border-neutral-200/40 px-3 text-xs text-neutral-700 font-medium cursor-pointer shadow-none">
+                <SelectTrigger className="h-8 rounded-full bg-neutral-100/90 border-neutral-200/40 px-3 text-xs text-neutral-700 font-medium cursor-pointer shadow-none whitespace-nowrap shrink-0">
                   <SelectValue placeholder="Format" />
                 </SelectTrigger>
                 <SelectContent align="end" className="rounded-xl border border-neutral-200 bg-white shadow-lg text-xs">
@@ -654,19 +654,19 @@ export function GroupDetailView({
               {/* Attach Document Button */}
               <button
                 onClick={onAttachDocClick}
-                className="flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs"
+                className="h-8 inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Attach Document</span>
+                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                <span className="whitespace-nowrap">Attach Document</span>
               </button>
 
               {/* Maximize Table Button */}
               <button
                 onClick={() => setIsDocsModalOpen(true)}
-                className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                 title="Maximize Documents Table"
               >
-                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -779,7 +779,7 @@ export function GroupDetailView({
                       <div className="inline-flex items-center gap-1.5 justify-end" ref={confirmDeleteDocId === doc.id ? deleteDocBtnRef : undefined}>
                         <button
                           onClick={() => onSelectDoc(doc.id)}
-                          className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer"
+                          className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-[11px] font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           View Doc
                         </button>
@@ -790,17 +790,17 @@ export function GroupDetailView({
                               setConfirmDeleteDocId(null);
                               toast.success(`Removed ${doc.name} from group`);
                             }}
-                            className="rounded-full bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer"
+                            className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
                             Confirm Delete
                           </button>
                         ) : (
                           <button
                             onClick={() => setConfirmDeleteDocId(doc.id)}
-                            className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer"
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer shrink-0"
                             title="Remove document from group"
                           >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                           </button>
                         )}
                       </div>
@@ -841,9 +841,9 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
               {/* Search */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                 <input
                   type="text"
@@ -857,19 +857,19 @@ export function GroupDetailView({
               {/* Generate Key Button */}
               <button
                 onClick={() => setIsCreateKeyOpen(true)}
-                className="flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs"
+                className="h-8 inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
               >
-                <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Generate Key</span>
+                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                <span className="whitespace-nowrap">Generate Key</span>
               </button>
 
               {/* Maximize */}
               <button
                 onClick={() => setIsKeysModalOpen(true)}
-                className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                 title="Maximize API Keys Table"
               >
-                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -878,7 +878,7 @@ export function GroupDetailView({
           {isCreateKeyOpen && (
             <div className="rounded-2xl border border-neutral-200/80 bg-neutral-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
               <div className="flex-1 flex items-center gap-2.5">
-                <span className="text-xs text-neutral-700 font-medium whitespace-nowrap">Key Label:</span>
+                <span className="text-xs text-neutral-700 font-medium whitespace-nowrap shrink-0">Key Label:</span>
                 <input
                   type="text"
                   placeholder="e.g. Production Client Edge Token"
@@ -896,7 +896,7 @@ export function GroupDetailView({
                   className="flex-1 rounded-full bg-white px-3.5 py-1.5 text-xs text-neutral-900 border border-neutral-200 focus:outline-none focus:ring-1 focus:ring-neutral-900"
                 />
               </div>
-              <div className="flex items-center gap-2 justify-end">
+              <div className="flex items-center gap-2 justify-end shrink-0">
                 <button
                   onClick={() => {
                     if (newKeyName.trim()) {
@@ -906,13 +906,13 @@ export function GroupDetailView({
                       toast.success('Generated new API key');
                     }
                   }}
-                  className="rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                  className="h-8 inline-flex items-center rounded-full bg-neutral-900 px-4 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Create Key
                 </button>
                 <button
                   onClick={() => setIsCreateKeyOpen(false)}
-                  className="rounded-full bg-neutral-200/80 px-3 py-1.5 text-xs text-neutral-700 hover:bg-neutral-300 transition-colors cursor-pointer"
+                  className="h-8 inline-flex items-center rounded-full bg-neutral-200/80 px-3.5 text-xs text-neutral-700 hover:bg-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Cancel
                 </button>
@@ -1009,10 +1009,10 @@ export function GroupDetailView({
                             navigator.clipboard.writeText(key.prefix);
                             toast.success('Key prefix copied to clipboard');
                           }}
-                          className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                          className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                           title="Copy Key Prefix"
                         >
-                          <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          <Copy className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                         </button>
                         {confirmDeleteKeyId === key.id ? (
                           <button
@@ -1021,17 +1021,17 @@ export function GroupDetailView({
                               setConfirmDeleteKeyId(null);
                               toast.success(`Revoked ${key.name}`);
                             }}
-                            className="rounded-full bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer"
+                            className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
                             Confirm Revoke
                           </button>
                         ) : (
                           <button
                             onClick={() => setConfirmDeleteKeyId(key.id)}
-                            className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer"
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer shrink-0"
                             title="Revoke / Delete Key"
                           >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                           </button>
                         )}
                       </div>
@@ -1434,31 +1434,31 @@ export function GroupDetailView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                <div className="relative shrink-0">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
                     type="text"
                     placeholder="Search intent or endpoint..."
                     value={analyticsSearch}
                     onChange={(e) => setAnalyticsSearch(e.target.value)}
-                    className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-48 sm:w-56"
+                    className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-44 sm:w-52"
                   />
                 </div>
 
                 <button
                   onClick={() => toast.success('Exported query retrieval telemetry report')}
-                  className="rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer"
+                  className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Export Report
                 </button>
 
                 <button
                   onClick={() => setIsAnalyticsModalOpen(true)}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                   title="Maximize Query Telemetry Table"
                 >
-                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -1579,8 +1579,8 @@ export function GroupDetailView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="relative">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+                <div className="relative shrink-0">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
                     type="text"
@@ -1593,26 +1593,26 @@ export function GroupDetailView({
 
                 <button
                   onClick={() => toast.success('Downloaded invoice data (CSV)')}
-                  className="rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer"
+                  className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Download CSV
                 </button>
 
-                <div ref={confirmResetUsage ? resetUsageBtnRef : undefined}>
+                <div ref={confirmResetUsage ? resetUsageBtnRef : undefined} className="shrink-0">
                   {confirmResetUsage ? (
                     <button
                       onClick={() => {
                         setConfirmResetUsage(false);
                         toast.success('Reset group usage counters');
                       }}
-                      className="rounded-full bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                      className="h-8 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Confirm Reset
                     </button>
                   ) : (
                     <button
                       onClick={() => setConfirmResetUsage(true)}
-                      className="rounded-full bg-neutral-200/80 px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-300 transition-colors cursor-pointer"
+                      className="h-8 inline-flex items-center rounded-full bg-neutral-200/80 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     >
                       Reset Counters
                     </button>
@@ -1621,10 +1621,10 @@ export function GroupDetailView({
 
                 <button
                   onClick={() => setIsUsageModalOpen(true)}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                   title="Maximize Usage Table"
                 >
-                  <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 </button>
               </div>
             </div>
@@ -1751,9 +1751,9 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
               {/* Search */}
-              <div className="relative">
+              <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                 <input
                   type="text"
@@ -1766,7 +1766,7 @@ export function GroupDetailView({
 
               {/* Channel filter */}
               <Select value={chatChannelFilter} onValueChange={setChatChannelFilter}>
-                <SelectTrigger className="h-8 rounded-full bg-neutral-100/90 border-neutral-200/40 px-3 text-xs text-neutral-700 font-medium cursor-pointer shadow-none">
+                <SelectTrigger className="h-8 rounded-full bg-neutral-100/90 border-neutral-200/40 px-3 text-xs text-neutral-700 font-medium cursor-pointer shadow-none whitespace-nowrap shrink-0">
                   <SelectValue placeholder="Channel" />
                 </SelectTrigger>
                 <SelectContent align="end" className="rounded-xl border border-neutral-200 bg-white shadow-lg text-xs">
@@ -1781,13 +1781,13 @@ export function GroupDetailView({
               {/* Export JSONL */}
               <button
                 onClick={() => toast.success('Exported conversation logs (JSONL)')}
-                className="rounded-full bg-neutral-100 px-3.5 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer"
+                className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 Export JSONL
               </button>
 
               {/* Clear All History with in-place confirm */}
-              <div ref={confirmClearChats ? clearChatsBtnRef : undefined}>
+              <div ref={confirmClearChats ? clearChatsBtnRef : undefined} className="shrink-0">
                 {confirmClearChats ? (
                   <button
                     onClick={() => {
@@ -1795,14 +1795,14 @@ export function GroupDetailView({
                       setConfirmClearChats(false);
                       toast.success('Cleared all chat history');
                     }}
-                    className="rounded-full bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer"
+                    className="h-8 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Confirm Clear All
                   </button>
                 ) : (
                   <button
                     onClick={() => setConfirmClearChats(true)}
-                    className="rounded-full bg-neutral-200/80 px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-300 transition-colors cursor-pointer"
+                    className="h-8 inline-flex items-center rounded-full bg-neutral-200/80 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Clear History
                   </button>
@@ -1812,10 +1812,10 @@ export function GroupDetailView({
               {/* Maximize */}
               <button
                 onClick={() => setIsChatsModalOpen(true)}
-                className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
                 title="Maximize Chats Table"
               >
-                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
               </button>
             </div>
           </div>
@@ -1915,17 +1915,17 @@ export function GroupDetailView({
                               setConfirmDeleteChatId(null);
                               toast.success(`Deleted ${chat.name}`);
                             }}
-                            className="rounded-full bg-red-600 hover:bg-red-700 text-white px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer"
+                            className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           >
                             Confirm Delete
                           </button>
                         ) : (
                           <button
                             onClick={() => setConfirmDeleteChatId(chat.id)}
-                            className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer"
+                            className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer shrink-0"
                             title="Delete conversation"
                           >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                           </button>
                         )}
                       </div>
@@ -2007,7 +2007,7 @@ export function GroupDetailView({
                 <div className="pt-2 flex justify-end">
                   <button
                     onClick={handleSaveSettings}
-                    className="rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs"
+                    className="h-8 inline-flex items-center rounded-full bg-neutral-900 px-4 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
                   >
                     Save Identity Changes
                   </button>
@@ -2172,16 +2172,16 @@ export function GroupDetailView({
                   <button
                     ref={deleteGroupBtnRef}
                     onClick={handleExecuteDeleteGroup}
-                    className="rounded-full bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 shadow-sm"
+                    className="h-9 inline-flex items-center gap-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white px-5 text-xs font-medium transition-colors cursor-pointer shadow-sm whitespace-nowrap shrink-0"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
                     <span>Click again to confirm delete</span>
                   </button>
                 ) : (
                   <button
                     ref={deleteGroupBtnRef}
                     onClick={() => setConfirmDeleteGroup(true)}
-                    className="rounded-full border border-red-300 bg-white hover:bg-red-50 text-red-600 px-4 py-2 text-xs font-medium transition-colors cursor-pointer shadow-xs"
+                    className="h-9 inline-flex items-center rounded-full border border-red-300 bg-white hover:bg-red-50 text-red-600 px-4 text-xs font-medium transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
                   >
                     Delete Bot Group
                   </button>
@@ -2245,7 +2245,7 @@ export function GroupDetailView({
                             setIsDocsModalOpen(false);
                             onSelectDoc(doc.id);
                           }}
-                          className="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-800 hover:bg-neutral-200"
+                          className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-xs text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           Open Document
                         </button>
@@ -2305,7 +2305,7 @@ export function GroupDetailView({
                             navigator.clipboard.writeText(key.prefix);
                             toast.success('Key prefix copied');
                           }}
-                          className="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-800 hover:bg-neutral-200"
+                          className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-xs text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                         >
                           Copy
                         </button>
