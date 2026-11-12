@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { TextMorph } from 'torph/react';
 import {
   Filter,
@@ -94,6 +95,23 @@ export function DashboardOverviewView({
   const chatsTriggerRef = useRef<HTMLButtonElement>(null);
   const groupsModalSearchRef = useRef<HTMLInputElement>(null);
   const chatsModalSearchRef = useRef<HTMLInputElement>(null);
+
+  // Client mount tracking for portals
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Lock background scroll when any modal is open
+  useEffect(() => {
+    if (isGroupsModalOpen || isChatsModalOpen) {
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prevOverflow;
+      };
+    }
+  }, [isGroupsModalOpen, isChatsModalOpen]);
 
   // Focus search inputs when modals open
   useEffect(() => {
@@ -1390,7 +1408,7 @@ export function DashboardOverviewView({
       {/* ==================================================================== */}
       {/* MODAL 1: FULL-SCREEN MAXIMIZED BOT GROUPS DIRECTORY */}
       {/* ==================================================================== */}
-      {isGroupsModalOpen && (
+      {mounted && isGroupsModalOpen && createPortal(
         <div
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -1398,7 +1416,7 @@ export function DashboardOverviewView({
               groupsTriggerRef.current?.focus();
             }
           }}
-          className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 lg:p-8"
         >
           <div
             role="dialog"
@@ -1406,7 +1424,7 @@ export function DashboardOverviewView({
             aria-labelledby="bot-groups-modal-title"
             tabIndex={-1}
             onKeyDown={(e) => handleModalKeyDown(e, () => setIsGroupsModalOpen(false), groupsTriggerRef)}
-            className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
+            className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
@@ -1448,18 +1466,23 @@ export function DashboardOverviewView({
                   )}
                 </div>
 
-                {/* Close / Minimize Button */}
-                <button
-                  onClick={() => {
-                    setIsGroupsModalOpen(false);
-                    groupsTriggerRef.current?.focus();
-                  }}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
-                  title="Close full-screen view"
-                  aria-label="Close Bot Groups full-screen view"
-                >
-                  <Minimize2 className="h-5 w-5" strokeWidth={1.5} />
-                </button>
+                {/* Close Button with ESC badge */}
+                <div className="flex items-center gap-2">
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-neutral-400 bg-neutral-100 rounded border border-neutral-200">
+                    ESC
+                  </kbd>
+                  <button
+                    onClick={() => {
+                      setIsGroupsModalOpen(false);
+                      groupsTriggerRef.current?.focus();
+                    }}
+                    className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
+                    title="Close (Esc)"
+                    aria-label="Close Bot Groups full-screen view"
+                  >
+                    <X className="h-5 w-5" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -1699,13 +1722,14 @@ export function DashboardOverviewView({
               </table>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* ==================================================================== */}
       {/* MODAL 2: FULL-SCREEN MAXIMIZED RECENT CONVERSATIONS HISTORY */}
       {/* ==================================================================== */}
-      {isChatsModalOpen && (
+      {mounted && isChatsModalOpen && createPortal(
         <div
           onClick={(e) => {
             if (e.target === e.currentTarget) {
@@ -1713,7 +1737,7 @@ export function DashboardOverviewView({
               chatsTriggerRef.current?.focus();
             }
           }}
-          className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6 lg:p-8"
         >
           <div
             role="dialog"
@@ -1721,7 +1745,7 @@ export function DashboardOverviewView({
             aria-labelledby="chats-modal-title"
             tabIndex={-1}
             onKeyDown={(e) => handleModalKeyDown(e, () => setIsChatsModalOpen(false), chatsTriggerRef)}
-            className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
+            className="relative w-full h-full max-w-7xl max-h-[90vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
           >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
@@ -1779,18 +1803,23 @@ export function DashboardOverviewView({
                   )}
                 </div>
 
-                {/* Close / Minimize Button */}
-                <button
-                  onClick={() => {
-                    setIsChatsModalOpen(false);
-                    chatsTriggerRef.current?.focus();
-                  }}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
-                  title="Close full-screen view"
-                  aria-label="Close Conversations full-screen view"
-                >
-                  <Minimize2 className="h-5 w-5" strokeWidth={1.5} />
-                </button>
+                {/* Close Button with ESC badge */}
+                <div className="flex items-center gap-2">
+                  <kbd className="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono text-neutral-400 bg-neutral-100 rounded border border-neutral-200">
+                    ESC
+                  </kbd>
+                  <button
+                    onClick={() => {
+                      setIsChatsModalOpen(false);
+                      chatsTriggerRef.current?.focus();
+                    }}
+                    className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
+                    title="Close (Esc)"
+                    aria-label="Close Conversations full-screen view"
+                  >
+                    <X className="h-5 w-5" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2013,7 +2042,8 @@ export function DashboardOverviewView({
               </table>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
