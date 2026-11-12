@@ -81,6 +81,12 @@ function KnowledgeRoute() {
     setDocuments((prev) => [newDoc, ...prev]);
   };
 
+  const handleUpdateDoc = (updatedDoc: DocumentItem) => {
+    setDocuments((prev) =>
+      prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d))
+    );
+  };
+
   const handleAddApiKey = (groupId: string, name: string) => {
     const newKey: ApiKeyItem = {
       id: `key-${Date.now()}`,
@@ -111,6 +117,7 @@ function KnowledgeRoute() {
     onDeleteKey: handleDeleteKey,
     onDeleteChat: handleDeleteChat,
     onAddDocument: handleAddDocument,
+    onUpdateDoc: handleUpdateDoc,
     onAddApiKey: handleAddApiKey,
   };
 

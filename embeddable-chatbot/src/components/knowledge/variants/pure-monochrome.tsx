@@ -31,6 +31,7 @@ export interface VariantProps {
   onDeleteKey: (keyId: string) => void;
   onDeleteChat: (chatId: string) => void;
   onAddDocument: (doc: DocumentItem) => void;
+  onUpdateDoc?: (doc: DocumentItem) => void;
   onAddApiKey: (groupId: string, name: string) => void;
 }
 
@@ -63,6 +64,7 @@ export function PureMonochrome({
   onDeleteKey,
   onDeleteChat,
   onAddDocument,
+  onUpdateDoc,
   onAddApiKey,
 }: VariantProps) {
   // Drag and drop overlay state
@@ -239,6 +241,7 @@ export function PureMonochrome({
             activeDoc={activeDoc}
             onClose={() => onSelectDoc(null)}
             onDeleteDoc={onDeleteDoc}
+            onUpdateDoc={onUpdateDoc}
           />
         ) : activeGroup ? (
           /* CASE 3: WHEN ANY GROUP IS SELECTED FROM THE LEFT SIDEBAR */
