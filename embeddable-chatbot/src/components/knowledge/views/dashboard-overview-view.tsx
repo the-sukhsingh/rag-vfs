@@ -10,6 +10,9 @@ import {
   ChevronDown,
   ChevronsUpDown,
   ExternalLink,
+  Sparkles,
+  Layers,
+  Cpu,
 } from 'lucide-react';
 import { DocumentItem, GroupItem, ChatHistoryItem } from '../knowledge-data';
 import { GlobeView } from '../globe-view';
@@ -24,29 +27,29 @@ export interface DashboardOverviewViewProps {
 }
 
 // ----------------------------------------------------------------------------
-// INTERACTIVE TREND DATA FOR TOP CARDS
+// FLICKER-FREE TIME-SERIES DATA FOR TOP CARDS
 // ----------------------------------------------------------------------------
 
 const QUERY_TREND = [
-  { day: 'Nov 5', count: 14200, formatted: '14,200', pct: 44 },
-  { day: 'Nov 6', count: 17850, formatted: '17,850', pct: 56 },
-  { day: 'Nov 7', count: 16100, formatted: '16,100', pct: 50 },
-  { day: 'Nov 8', count: 21900, formatted: '21,900', pct: 69 },
-  { day: 'Nov 9', count: 19400, formatted: '19,400', pct: 61 },
-  { day: 'Nov 10', count: 25800, formatted: '25,800', pct: 82 },
-  { day: 'Nov 11', count: 23600, formatted: '23,600', pct: 74 },
-  { day: 'Nov 12', count: 31470, formatted: '31,470', pct: 100 },
+  { day: 'Nov 5', formatted: '14,200', pct: 44 },
+  { day: 'Nov 6', formatted: '17,850', pct: 56 },
+  { day: 'Nov 7', formatted: '16,100', pct: 50 },
+  { day: 'Nov 8', formatted: '21,900', pct: 69 },
+  { day: 'Nov 9', formatted: '19,400', pct: 61 },
+  { day: 'Nov 10', formatted: '25,800', pct: 82 },
+  { day: 'Nov 11', formatted: '23,600', pct: 74 },
+  { day: 'Nov 12', formatted: '31,470', pct: 100 },
 ];
 
 const SPEND_TREND = [
-  { day: 'Nov 5', amount: '$11.80', value: 11.8, pct: 41 },
-  { day: 'Nov 6', amount: '$14.90', value: 14.9, pct: 52 },
-  { day: 'Nov 7', amount: '$13.20', value: 13.2, pct: 46 },
-  { day: 'Nov 8', amount: '$18.40', value: 18.4, pct: 64 },
-  { day: 'Nov 9', amount: '$16.10', value: 16.1, pct: 56 },
-  { day: 'Nov 10', amount: '$21.70', value: 21.7, pct: 76 },
-  { day: 'Nov 11', amount: '$19.20', value: 19.2, pct: 67 },
-  { day: 'Nov 12', amount: '$28.30', value: 28.3, pct: 100 },
+  { day: 'Nov 5', amount: '$11.80', pct: 41 },
+  { day: 'Nov 6', amount: '$14.90', pct: 52 },
+  { day: 'Nov 7', amount: '$13.20', pct: 46 },
+  { day: 'Nov 8', amount: '$18.40', pct: 64 },
+  { day: 'Nov 9', amount: '$16.10', pct: 56 },
+  { day: 'Nov 10', amount: '$21.70', pct: 76 },
+  { day: 'Nov 11', amount: '$19.20', pct: 67 },
+  { day: 'Nov 12', amount: '$28.30', pct: 100 },
 ];
 
 export function DashboardOverviewView({
@@ -59,7 +62,7 @@ export function DashboardOverviewView({
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterTimespan, setFilterTimespan] = useState<string>('30d');
 
-  // Interactive Top Cards State
+  // Interactive Top Cards State (Zero-Flicker Continuous Hitbox Tracking)
   const [hoveredQueryIdx, setHoveredQueryIdx] = useState<number | null>(null);
   const [hoveredSpendIdx, setHoveredSpendIdx] = useState<number | null>(null);
   const [hoveredTokenSegment, setHoveredTokenSegment] = useState<'prompt' | 'completion' | null>(null);
@@ -240,60 +243,64 @@ export function DashboardOverviewView({
       </div>
 
       {/* ==================================================================== */}
-      {/* 4 TOP CARDS: INTERACTIVE HOVER WITH EXACT DATA & ILLUSTRATIONS */}
+      {/* 4 TOP CARDS: GLASSY VIBES, COLOR ACCENTS & FLICKER-FREE HOVER */}
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* CARD 1: Total Queries (Interactive Sparkline Hover) */}
-        <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between transition-colors duration-150">
+        {/* CARD 1: Total Queries (Glassy Sky Blue Sparkline - Flicker Free) */}
+        <div className="rounded-2xl bg-gradient-to-b from-white to-sky-50/20 p-5 flex flex-col justify-between border border-sky-100/40 transition-colors duration-150">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-sky-800/70">
                 Total Queries
               </span>
-              {hoveredQueryIdx !== null && (
-                <span className="text-[10px] font-mono font-medium text-neutral-600">
-                  {QUERY_TREND[hoveredQueryIdx].day}
-                </span>
-              )}
+              {/* Fixed-height inspection indicator prevents header jumping/flickering */}
+              <div className="h-4 flex items-center">
+                {hoveredQueryIdx !== null ? (
+                  <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/70 px-2 py-0.5 rounded-full">
+                    {QUERY_TREND[hoveredQueryIdx].day}: {QUERY_TREND[hoveredQueryIdx].formatted}
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-mono text-neutral-400">Past 8 days</span>
+                )}
+              </div>
             </div>
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
-              {hoveredQueryIdx !== null
-                ? QUERY_TREND[hoveredQueryIdx].formatted
-                : '165,420'}
+            {/* Steady primary metric: never jumps on mouse movements */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
+              165,420
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
-              {hoveredQueryIdx !== null
-                ? 'Daily query volume'
-                : 'Across all active clusters'}
+              Across all active clusters
             </p>
           </div>
 
-          {/* Interactive sparkline bars with tooltips on hover */}
-          <div className="mt-4 flex items-end gap-1.5 h-10 pt-2">
+          {/* Continuous Hitbox Sparkline: parent catches mouseleave, zero-gap child hitboxes eliminate flicker */}
+          <div
+            onMouseLeave={() => setHoveredQueryIdx(null)}
+            className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
+          >
             {QUERY_TREND.map((item, idx) => {
               const isHovered = hoveredQueryIdx === idx;
               return (
                 <div
                   key={item.day}
                   onMouseEnter={() => setHoveredQueryIdx(idx)}
-                  onMouseLeave={() => setHoveredQueryIdx(null)}
-                  className="relative flex-1 h-full flex items-end cursor-pointer group"
+                  className="relative flex-1 h-full flex items-end px-0.5"
                 >
-                  {/* Floating tooltip */}
+                  {/* Floating Glass Tooltip */}
                   {isHovered && (
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900 px-1.5 py-0.5 text-[9px] font-mono text-white whitespace-nowrap pointer-events-none shadow-sm">
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-sky-200 whitespace-nowrap pointer-events-none shadow-sm">
                       {item.formatted}
                     </div>
                   )}
-                  {/* Bar */}
+                  {/* Bar with Glassy Sky-Blue Gradient */}
                   <div
                     style={{ height: `${item.pct}%` }}
-                    className={`w-full rounded-sm transition-colors duration-150 ${
+                    className={`w-full rounded-sm transition-all duration-150 ${
                       isHovered
-                        ? 'bg-neutral-900'
+                        ? 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.4)]'
                         : hoveredQueryIdx !== null
-                        ? 'bg-neutral-200'
-                        : 'bg-neutral-300 group-hover:bg-neutral-800'
+                        ? 'bg-sky-200/50'
+                        : 'bg-sky-300/80 hover:bg-sky-400'
                     }`}
                   />
                 </div>
@@ -302,131 +309,138 @@ export function DashboardOverviewView({
           </div>
         </div>
 
-        {/* CARD 2: Tokens Consumed (Horizontal Bar Chart & Token Flow Illustration) */}
-        <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between transition-colors duration-150">
+        {/* CARD 2: Tokens Consumed (Glassy Violet & Emerald Dual Horizontal Bar) */}
+        <div className="rounded-2xl bg-gradient-to-b from-white to-violet-50/20 p-5 flex flex-col justify-between border border-violet-100/40 transition-colors duration-150">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-violet-800/70">
                 Tokens Consumed
               </span>
-              <span className="text-[10px] font-mono text-neutral-400">
-                {hoveredTokenSegment === 'prompt'
-                  ? '82.4% Prompt'
-                  : hoveredTokenSegment === 'completion'
-                  ? '17.6% Completion'
-                  : 'Total Volume'}
-              </span>
+              <div className="h-4 flex items-center">
+                {hoveredTokenSegment === 'prompt' ? (
+                  <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/70 px-2 py-0.5 rounded-full">
+                    Prompt: 16.8M (82%)
+                  </span>
+                ) : hoveredTokenSegment === 'completion' ? (
+                  <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
+                    Output: 3.6M (18%)
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-mono text-neutral-400">Total Pool</span>
+                )}
+              </div>
             </div>
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
-              {hoveredTokenSegment === 'prompt'
-                ? '16.8M'
-                : hoveredTokenSegment === 'completion'
-                ? '3.6M'
-                : '20.4M'}
+            {/* Steady primary metric */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
+              20.4M
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
-              {hoveredTokenSegment === 'prompt'
-                ? 'Context & knowledge embeddings'
-                : hoveredTokenSegment === 'completion'
-                ? 'Streaming LLM completions'
-                : 'Hover bar to view breakdown'}
+              Input context & generation tokens
             </p>
           </div>
 
           <div className="mt-4 space-y-2">
-            {/* Horizontal Bar Chart */}
-            <div className="relative flex h-3 w-full rounded-full bg-neutral-200/80 overflow-hidden cursor-pointer">
-              {/* Prompt Segment (82.4%) */}
+            {/* Continuous Horizontal Bar Chart with Glassy Accents */}
+            <div
+              onMouseLeave={() => setHoveredTokenSegment(null)}
+              className="relative flex h-3.5 w-full rounded-full bg-neutral-100 p-0.5 overflow-hidden cursor-pointer"
+            >
+              {/* Prompt Segment: Soft Violet Glass (82.4%) */}
               <div
                 style={{ width: '82.4%' }}
                 onMouseEnter={() => setHoveredTokenSegment('prompt')}
-                onMouseLeave={() => setHoveredTokenSegment(null)}
-                className={`h-full transition-opacity duration-150 ${
-                  hoveredTokenSegment === 'completion'
-                    ? 'opacity-40 bg-neutral-900'
-                    : 'bg-neutral-900'
+                className={`h-full rounded-l-full transition-all duration-150 ${
+                  hoveredTokenSegment === 'prompt'
+                    ? 'bg-violet-600 shadow-[0_0_8px_rgba(124,58,237,0.4)]'
+                    : hoveredTokenSegment === 'completion'
+                    ? 'bg-violet-300'
+                    : 'bg-violet-500/90'
                 }`}
-                title="Prompt context: 16.8M tokens (82.4%)"
+                title="Prompt Context: 16.8M tokens"
               />
-              {/* Completion Segment (17.6%) */}
+              {/* Completion Segment: Soft Emerald Glass (17.6%) */}
               <div
                 style={{ width: '17.6%' }}
                 onMouseEnter={() => setHoveredTokenSegment('completion')}
-                onMouseLeave={() => setHoveredTokenSegment(null)}
-                className={`h-full transition-opacity duration-150 ${
-                  hoveredTokenSegment === 'prompt'
-                    ? 'opacity-40 bg-neutral-500'
-                    : 'bg-neutral-500'
+                className={`h-full rounded-r-full transition-all duration-150 ${
+                  hoveredTokenSegment === 'completion'
+                    ? 'bg-emerald-600 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
+                    : hoveredTokenSegment === 'prompt'
+                    ? 'bg-emerald-300'
+                    : 'bg-emerald-500/90'
                 }`}
-                title="Completions: 3.6M tokens (17.6%)"
+                title="Completions: 3.6M tokens"
               />
             </div>
 
-            {/* Metrics Legend with Token Flow Illustration */}
-            <div className="flex items-center justify-between text-[10px] font-mono text-neutral-500 pt-0.5">
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-neutral-900" />
+            {/* Metrics Legend with Glassy Indicator Dots */}
+            <div className="flex items-center justify-between text-[10px] font-mono pt-0.5">
+              <span className="flex items-center gap-1.5 text-violet-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
                 Prompt: 16.8M
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-1.5 w-1.5 rounded-full bg-neutral-500" />
+              <span className="flex items-center gap-1.5 text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Output: 3.6M
               </span>
             </div>
           </div>
         </div>
 
-        {/* CARD 3: Total Spend (Interactive Hover Sparkline) */}
-        <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between transition-colors duration-150">
+        {/* CARD 3: Total Spend (Glassy Warm Amber Sparkline - Flicker Free) */}
+        <div className="rounded-2xl bg-gradient-to-b from-white to-amber-50/20 p-5 flex flex-col justify-between border border-amber-100/40 transition-colors duration-150">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-amber-800/70">
                 Total Spend
               </span>
-              {hoveredSpendIdx !== null && (
-                <span className="text-[10px] font-mono font-medium text-neutral-600">
-                  {SPEND_TREND[hoveredSpendIdx].day}
-                </span>
-              )}
+              <div className="h-4 flex items-center">
+                {hoveredSpendIdx !== null ? (
+                  <span className="text-[10px] font-mono font-medium text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                    {SPEND_TREND[hoveredSpendIdx].day}: {SPEND_TREND[hoveredSpendIdx].amount}
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-mono text-neutral-400">Past 8 days</span>
+                )}
+              </div>
             </div>
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
-              {hoveredSpendIdx !== null
-                ? SPEND_TREND[hoveredSpendIdx].amount
-                : '$142.60'}
+            {/* Steady primary metric */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
+              $142.60
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
-              {hoveredSpendIdx !== null
-                ? 'Daily inference charges'
-                : 'Billed to workspace pool'}
+              Billed to workspace pool
             </p>
           </div>
 
-          {/* Interactive spend bars */}
-          <div className="mt-4 flex items-end gap-1.5 h-10 pt-2">
+          {/* Continuous Hitbox Sparkline: Parent catches mouseleave, zero gap eliminate flicker */}
+          <div
+            onMouseLeave={() => setHoveredSpendIdx(null)}
+            className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
+          >
             {SPEND_TREND.map((item, idx) => {
               const isHovered = hoveredSpendIdx === idx;
               return (
                 <div
                   key={item.day}
                   onMouseEnter={() => setHoveredSpendIdx(idx)}
-                  onMouseLeave={() => setHoveredSpendIdx(null)}
-                  className="relative flex-1 h-full flex items-end cursor-pointer group"
+                  className="relative flex-1 h-full flex items-end px-0.5"
                 >
-                  {/* Floating tooltip */}
+                  {/* Floating Glass Tooltip */}
                   {isHovered && (
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900 px-1.5 py-0.5 text-[9px] font-mono text-white whitespace-nowrap pointer-events-none shadow-sm">
+                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-amber-200 whitespace-nowrap pointer-events-none shadow-sm">
                       {item.amount}
                     </div>
                   )}
-                  {/* Bar */}
+                  {/* Bar with Glassy Amber Gradient */}
                   <div
                     style={{ height: `${item.pct}%` }}
-                    className={`w-full rounded-sm transition-colors duration-150 ${
+                    className={`w-full rounded-sm transition-all duration-150 ${
                       isHovered
-                        ? 'bg-neutral-900'
+                        ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]'
                         : hoveredSpendIdx !== null
-                        ? 'bg-neutral-200'
-                        : 'bg-neutral-700 group-hover:bg-neutral-900'
+                        ? 'bg-amber-200/50'
+                        : 'bg-amber-300/80 hover:bg-amber-400'
                     }`}
                   />
                 </div>
@@ -435,16 +449,16 @@ export function DashboardOverviewView({
           </div>
         </div>
 
-        {/* CARD 4: Vector Documents (With Semantic Embedding Illustration) */}
-        <div className="rounded-2xl bg-neutral-50 p-5 flex flex-col justify-between transition-colors duration-150">
+        {/* CARD 4: Vector Documents (Redesigned Glassy Isometric Vector Illustration) */}
+        <div className="rounded-2xl bg-gradient-to-b from-white to-emerald-50/20 p-5 flex flex-col justify-between border border-emerald-100/40 transition-colors duration-150">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-neutral-400">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-emerald-800/70">
                 Vector Documents
               </span>
-              <span className="flex h-2 w-2 rounded-full bg-neutral-900" title="Ingestion verified" />
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="VFS Index synchronized" />
             </div>
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1">
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
               {documents.length} Files
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
@@ -452,55 +466,73 @@ export function DashboardOverviewView({
             </p>
           </div>
 
-          {/* Clean Vector Ingestion / Embedding Layer Illustration */}
-          <div className="mt-3 flex items-center justify-between bg-white rounded-xl p-2.5">
+          {/* Redesigned Glassy Isometric Vector Embeddings Illustration */}
+          <div className="mt-3 flex items-center justify-between bg-white/80 backdrop-blur-md rounded-xl p-2.5 border border-emerald-100/60 shadow-sm">
             <svg
-              className="w-16 h-8 text-neutral-700 shrink-0"
-              viewBox="0 0 64 32"
+              className="w-20 h-10 select-none"
+              viewBox="0 0 76 36"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              {/* Isometric vector partition layer 1 */}
+              {/* Glass Layer 1 (Bottom): Sky Blue Translucent Partition */}
               <polygon
-                points="12,24 32,28 52,24 32,20"
-                className="fill-neutral-100 stroke-neutral-400"
+                points="14,28 38,33 62,28 38,23"
+                fill="rgba(56, 189, 248, 0.16)"
+                stroke="#0284c7"
                 strokeWidth="1"
+                strokeLinejoin="round"
               />
-              {/* Isometric vector partition layer 2 */}
+              {/* Glass Layer 2 (Middle): Violet Translucent Embeddings Plane */}
               <polygon
-                points="12,16 32,20 52,16 32,12"
-                className="fill-neutral-200 stroke-neutral-600"
-                strokeWidth="1"
+                points="14,20 38,25 62,20 38,15"
+                fill="rgba(167, 139, 250, 0.20)"
+                stroke="#7c3aed"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
               />
-              {/* Isometric vector partition top layer */}
+              {/* Glass Layer 3 (Top): Emerald Translucent Verified Vector Index */}
               <polygon
-                points="12,8 32,12 52,8 32,4"
-                className="fill-neutral-900 stroke-neutral-900"
-                strokeWidth="1"
+                points="14,12 38,17 62,12 38,7"
+                fill="rgba(74, 222, 128, 0.24)"
+                stroke="#16a34a"
+                strokeWidth="1.2"
+                strokeLinejoin="round"
               />
-              {/* Coordinate nodes */}
-              <circle cx="32" cy="8" r="1.5" className="fill-white" />
-              <circle cx="22" cy="7" r="1" className="fill-neutral-300" />
-              <circle cx="42" cy="7" r="1" className="fill-neutral-300" />
+
+              {/* Glowing Vector Nodes & Connectors */}
+              <line x1="38" y1="12" x2="38" y2="28" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+              <line x1="26" y1="14" x2="26" y2="22" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+              <line x1="50" y1="14" x2="50" y2="22" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+
+              {/* Nodes with Color Sheen */}
+              <circle cx="38" cy="12" r="2" fill="#10b981" />
+              <circle cx="26" cy="14" r="1.5" fill="#8b5cf6" />
+              <circle cx="50" cy="14" r="1.5" fill="#06b6d4" />
+              <circle cx="38" cy="20" r="1.5" fill="#f59e0b" />
+
+              {/* Sparkle star ✦ floating at top right */}
+              <path d="M58 4L59 6.5L61.5 7.5L59 8.5L58 11L57 8.5L54.5 7.5L57 6.5L58 4Z" fill="#f59e0b" />
             </svg>
 
-            <div className="flex flex-col text-right font-mono text-[10px] text-neutral-500">
-              <span className="font-semibold text-neutral-800">SHA-256</span>
-              <span>Zero-hallucination</span>
+            <div className="flex flex-col text-right font-mono text-[10px]">
+              <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+                Verified
+              </span>
+              <span className="text-neutral-400 mt-0.5 text-[9px]">SHA-256</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* ==================================================================== */}
-      {/* GLOBAL TRAFFIC VIEW: AREA WISE COMPARISON IN ROWS WITH BARS */}
+      {/* GLOBAL TRAFFIC VIEW: MINIMAL AREA-WISE TABLE WITH GLASSY BARS */}
       {/* ==================================================================== */}
       <GlobeView />
 
       {/* ==================================================================== */}
       {/* BOT GROUPS TABLE (SLEEK, ELEGANT, SORTABLE, MAXIMIZABLE MODAL) */}
       {/* ==================================================================== */}
-      <div className="rounded-3xl bg-neutral-50 p-6 space-y-4">
+      <div className="rounded-3xl bg-neutral-50/80 p-6 space-y-4">
         {/* Table Header Row with Title, Search, and Maximize Action */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -514,7 +546,7 @@ export function DashboardOverviewView({
 
           <div className="flex items-center gap-2">
             {/* Live Search */}
-            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600">
+            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
               <Search className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
               <input
                 type="text"
@@ -536,7 +568,7 @@ export function DashboardOverviewView({
             {/* Maximize Icon Button */}
             <button
               onClick={() => setIsGroupsModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150"
+              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs"
               title="Maximize Bot Groups table"
               aria-label="Maximize Bot Groups table"
             >
@@ -546,9 +578,9 @@ export function DashboardOverviewView({
         </div>
 
         {/* Sleek, Clean Table Container */}
-        <div className="rounded-2xl bg-white overflow-hidden">
+        <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-100/60 text-neutral-500 border-b border-neutral-100">
+            <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
               <tr>
                 <th
                   onClick={() => toggleGroupSort('name')}
@@ -669,7 +701,7 @@ export function DashboardOverviewView({
                   <tr
                     key={group.id}
                     onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                    className="cursor-pointer hover:bg-neutral-50/80 transition-colors duration-150"
+                    className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150"
                   >
                     <td className="py-3.5 px-4 font-medium">
                       <div className="flex items-center gap-2.5">
@@ -728,7 +760,7 @@ export function DashboardOverviewView({
       {/* ==================================================================== */}
       {/* RECENT CONVERSATIONS TABLE (SLEEK, FILTERABLE, SORTABLE, MAXIMIZABLE) */}
       {/* ==================================================================== */}
-      <div className="rounded-3xl bg-neutral-50 p-6 space-y-4">
+      <div className="rounded-3xl bg-neutral-50/80 p-6 space-y-4">
         {/* Table Header Row with Title, Search, Type Filter, and Maximize */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -741,8 +773,8 @@ export function DashboardOverviewView({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Type Filter */}
-            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs text-neutral-600">
+            {/* Type Filter with Glassy Theme */}
+            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
               <select
                 value={chatTypeFilter}
                 onChange={(e) => setChatTypeFilter(e.target.value)}
@@ -756,7 +788,7 @@ export function DashboardOverviewView({
             </div>
 
             {/* Live Search */}
-            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600">
+            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
               <Search className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
               <input
                 type="text"
@@ -778,7 +810,7 @@ export function DashboardOverviewView({
             {/* Maximize Icon Button */}
             <button
               onClick={() => setIsChatsModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150"
+              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs"
               title="Maximize Conversations table"
               aria-label="Maximize Conversations table"
             >
@@ -788,9 +820,9 @@ export function DashboardOverviewView({
         </div>
 
         {/* Sleek, Clean Table Container */}
-        <div className="rounded-2xl bg-white overflow-hidden">
+        <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-100/60 text-neutral-500 border-b border-neutral-100">
+            <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
               <tr>
                 <th
                   onClick={() => toggleChatSort('name')}
@@ -799,7 +831,7 @@ export function DashboardOverviewView({
                   <div className="flex items-center gap-1">
                     <span>Session</span>
                     {chatSortCol === 'name' ? (
-                      groupSortDir === 'asc' ? (
+                      chatSortDir === 'asc' ? (
                         <ChevronUp className="h-3 w-3 text-neutral-900" />
                       ) : (
                         <ChevronDown className="h-3 w-3 text-neutral-900" />
@@ -901,7 +933,7 @@ export function DashboardOverviewView({
               {previewChats.map((chat) => (
                 <tr
                   key={chat.id}
-                  className="hover:bg-neutral-50/80 transition-colors duration-150"
+                  className="hover:bg-neutral-50/70 transition-colors duration-150"
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex flex-col">
@@ -914,8 +946,16 @@ export function DashboardOverviewView({
                   <td className="py-3.5 px-4 text-neutral-500 font-mono text-[11px]">
                     {chat.date}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-neutral-600">
-                    <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-[10px]">
+                  <td className="py-3.5 px-4 font-mono">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${
+                        chat.type === 'web-embed'
+                          ? 'bg-sky-50 text-sky-700 border-sky-200/60'
+                          : chat.type === 'api-request'
+                          ? 'bg-violet-50 text-violet-700 border-violet-200/60'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                      }`}
+                    >
                       {chat.type}
                     </span>
                   </td>
@@ -929,8 +969,8 @@ export function DashboardOverviewView({
                     {chat.spend}
                   </td>
                   <td className="py-3.5 px-4 text-right">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-mono text-neutral-700">
-                      <span className="h-1.5 w-1.5 rounded-full bg-neutral-900" />
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2.5 py-0.5 text-[10px] font-mono">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       {chat.status}
                     </span>
                   </td>
@@ -964,7 +1004,7 @@ export function DashboardOverviewView({
           aria-modal="true"
           className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl">
+          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
               <div>
@@ -1140,7 +1180,7 @@ export function DashboardOverviewView({
                           setIsGroupsModalOpen(false);
                           onSelectGroup(group.id, 'knowledge-base');
                         }}
-                        className="cursor-pointer hover:bg-neutral-50/80 transition-colors duration-150"
+                        className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150"
                       >
                         <td className="py-4 px-4 font-medium">
                           <div className="flex items-center gap-3">
@@ -1195,7 +1235,7 @@ export function DashboardOverviewView({
           aria-modal="true"
           className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl">
+          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
               <div>
@@ -1358,7 +1398,7 @@ export function DashboardOverviewView({
                   {processedChats.map((chat) => (
                     <tr
                       key={chat.id}
-                      className="hover:bg-neutral-50/80 transition-colors duration-150"
+                      className="hover:bg-neutral-50/70 transition-colors duration-150"
                     >
                       <td className="py-4 px-4">
                         <div className="flex flex-col">
@@ -1373,8 +1413,16 @@ export function DashboardOverviewView({
                       <td className="py-4 px-4 text-neutral-500 font-mono">
                         {chat.date}
                       </td>
-                      <td className="py-4 px-4 font-mono text-neutral-600">
-                        <span className="rounded-md bg-neutral-100 px-2.5 py-1 text-xs">
+                      <td className="py-4 px-4 font-mono">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-medium border ${
+                            chat.type === 'web-embed'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200/60'
+                              : chat.type === 'api-request'
+                              ? 'bg-violet-50 text-violet-700 border-violet-200/60'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                          }`}
+                        >
                           {chat.type}
                         </span>
                       </td>
@@ -1388,8 +1436,8 @@ export function DashboardOverviewView({
                         {chat.spend}
                       </td>
                       <td className="py-4 px-4 text-right">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1 text-xs font-mono text-neutral-800">
-                          <span className="h-1.5 w-1.5 rounded-full bg-neutral-900" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-3 py-1 text-xs font-mono">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                           {chat.status}
                         </span>
                       </td>
