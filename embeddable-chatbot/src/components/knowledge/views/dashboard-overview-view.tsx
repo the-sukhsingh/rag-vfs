@@ -15,6 +15,13 @@ import {
   Layers,
   Cpu,
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { DocumentItem, GroupItem, ChatHistoryItem } from '../knowledge-data';
 import { GlobeView } from '../globe-view';
 import { ElegantFolderIcon } from '../knowledge-icons';
@@ -281,39 +288,49 @@ export function DashboardOverviewView({
           </p>
         </div>
 
-        {/* Filters on top right: Group & Timespan */}
+        {/* Filters on top right: Bot Group & Timespan using Shadcn Select */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
-            <Filter className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-            <select
-              value={filterGroup}
+          {/* Bot Group Filter */}
+          <Select value={filterGroup} onValueChange={setFilterGroup}>
+            <SelectTrigger
               aria-label="Filter telemetry by Bot Group"
-              onChange={(e) => setFilterGroup(e.target.value)}
-              className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer"
+              className="h-8 rounded-full bg-neutral-100 hover:bg-neutral-200/60 border-none px-3 text-xs text-neutral-700 font-medium shadow-none focus:ring-2 focus:ring-neutral-900 gap-1.5 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:opacity-50 cursor-pointer"
             >
-              <option value="all">All Groups</option>
+              <div className="flex items-center gap-1.5 truncate">
+                <Filter className="h-3 w-3 text-neutral-400 shrink-0" strokeWidth={1.5} />
+                <SelectValue placeholder="All Groups" />
+              </div>
+            </SelectTrigger>
+            <SelectContent align="end" className="rounded-2xl border border-neutral-200/70 shadow-lg text-xs bg-white">
+              <SelectItem value="all" className="rounded-xl text-xs py-1.5 cursor-pointer">
+                All Groups
+              </SelectItem>
               {groups.map((g) => (
-                <option key={g.id} value={g.id}>
+                <SelectItem key={g.id} value={g.id} className="rounded-xl text-xs py-1.5 cursor-pointer">
                   {g.name}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </div>
+            </SelectContent>
+          </Select>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
-            <Calendar className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
-            <select
-              value={filterTimespan}
+          {/* Timespan Filter */}
+          <Select value={filterTimespan} onValueChange={setFilterTimespan}>
+            <SelectTrigger
               aria-label="Filter telemetry by Timespan"
-              onChange={(e) => setFilterTimespan(e.target.value)}
-              className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer"
+              className="h-8 rounded-full bg-neutral-100 hover:bg-neutral-200/60 border-none px-3 text-xs text-neutral-700 font-medium shadow-none focus:ring-2 focus:ring-neutral-900 gap-1.5 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:opacity-50 cursor-pointer"
             >
-              <option value="24h">Last 24 Hours</option>
-              <option value="7d">Last 7 Days</option>
-              <option value="30d">Last 30 Days</option>
-              <option value="all">All Time</option>
-            </select>
-          </div>
+              <div className="flex items-center gap-1.5 truncate">
+                <Calendar className="h-3 w-3 text-neutral-400 shrink-0" strokeWidth={1.5} />
+                <SelectValue placeholder="Timespan" />
+              </div>
+            </SelectTrigger>
+            <SelectContent align="end" className="rounded-2xl border border-neutral-200/70 shadow-lg text-xs bg-white">
+              <SelectItem value="24h" className="rounded-xl text-xs py-1.5 cursor-pointer">Last 24 Hours</SelectItem>
+              <SelectItem value="7d" className="rounded-xl text-xs py-1.5 cursor-pointer">Last 7 Days</SelectItem>
+              <SelectItem value="30d" className="rounded-xl text-xs py-1.5 cursor-pointer">Last 30 Days</SelectItem>
+              <SelectItem value="all" className="rounded-xl text-xs py-1.5 cursor-pointer">All Time</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -996,20 +1013,21 @@ export function DashboardOverviewView({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Type Filter with Glassy Theme */}
-            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs focus-within:ring-2 focus-within:ring-neutral-900">
-              <select
-                value={chatTypeFilter}
+            {/* Type Filter with Shadcn Select */}
+            <Select value={chatTypeFilter} onValueChange={setChatTypeFilter}>
+              <SelectTrigger
                 aria-label="Filter conversations by channel"
-                onChange={(e) => setChatTypeFilter(e.target.value)}
-                className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer text-xs"
+                className="h-8 rounded-full bg-white hover:bg-neutral-50 border border-neutral-200/60 px-3 text-xs text-neutral-700 font-medium shadow-xs focus:ring-2 focus:ring-neutral-900 gap-1.5 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:opacity-50 cursor-pointer"
               >
-                <option value="all">All Channels</option>
-                <option value="web-embed">Web Embed</option>
-                <option value="api-request">API Request</option>
-                <option value="sdk-widget">SDK Widget</option>
-              </select>
-            </div>
+                <SelectValue placeholder="All Channels" />
+              </SelectTrigger>
+              <SelectContent align="end" className="rounded-2xl border border-neutral-200/70 shadow-lg text-xs bg-white">
+                <SelectItem value="all" className="rounded-xl text-xs py-1.5 cursor-pointer">All Channels</SelectItem>
+                <SelectItem value="web-embed" className="rounded-xl text-xs py-1.5 cursor-pointer">Web Embed</SelectItem>
+                <SelectItem value="api-request" className="rounded-xl text-xs py-1.5 cursor-pointer">API Request</SelectItem>
+                <SelectItem value="sdk-widget" className="rounded-xl text-xs py-1.5 cursor-pointer">SDK Widget</SelectItem>
+              </SelectContent>
+            </Select>
 
             {/* Live Search */}
             <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs focus-within:ring-2 focus-within:ring-neutral-900">
@@ -1631,6 +1649,22 @@ export function DashboardOverviewView({
               </div>
 
               <div className="flex items-center gap-3">
+                {/* Channel Filter in Modal with Shadcn Select */}
+                <Select value={chatTypeFilter} onValueChange={setChatTypeFilter}>
+                  <SelectTrigger
+                    aria-label="Filter conversations by channel"
+                    className="h-8 rounded-full bg-neutral-100 hover:bg-neutral-200/60 border-none px-3 text-xs text-neutral-700 font-medium shadow-none focus:ring-2 focus:ring-neutral-900 gap-1.5 [&>svg]:h-3.5 [&>svg]:w-3.5 [&>svg]:opacity-50 cursor-pointer"
+                  >
+                    <SelectValue placeholder="All Channels" />
+                  </SelectTrigger>
+                  <SelectContent align="end" className="rounded-2xl border border-neutral-200/70 shadow-lg text-xs bg-white">
+                    <SelectItem value="all" className="rounded-xl text-xs py-1.5 cursor-pointer">All Channels</SelectItem>
+                    <SelectItem value="web-embed" className="rounded-xl text-xs py-1.5 cursor-pointer">Web Embed</SelectItem>
+                    <SelectItem value="api-request" className="rounded-xl text-xs py-1.5 cursor-pointer">API Request</SelectItem>
+                    <SelectItem value="sdk-widget" className="rounded-xl text-xs py-1.5 cursor-pointer">SDK Widget</SelectItem>
+                  </SelectContent>
+                </Select>
+
                 {/* Search */}
                 <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-2 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
                   <Search className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
