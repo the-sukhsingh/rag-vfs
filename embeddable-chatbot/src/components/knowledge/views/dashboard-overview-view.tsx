@@ -74,7 +74,7 @@ export function DashboardOverviewView({
   const [hoveredQueryIdx, setHoveredQueryIdx] = useState<number | null>(null);
   const [hoveredSpendIdx, setHoveredSpendIdx] = useState<number | null>(null);
   const [hoveredTokenSegment, setHoveredTokenSegment] = useState<'prompt' | 'completion' | null>(null);
-  const [hoveredDocsMetric, setHoveredDocsMetric] = useState<'files' | 'chunks' | null>(null);
+  const [hoveredDocsCluster, setHoveredDocsCluster] = useState<'docs' | 'vfs' | 'api' | 'query' | null>(null);
 
   // Bot Groups Table State
   const [groupSearch, setGroupSearch] = useState('');
@@ -400,12 +400,12 @@ export function DashboardOverviewView({
                       {item.formatted}
                     </div>
                   )}
-                  {/* Bar with Glassy Sky-Blue Gradient */}
+                  {/* Bar with Sky-Blue Gradient - Clean, no glow shadow */}
                   <div
                     style={{ height: `${item.pct}%` }}
-                    className={`w-full rounded-sm transition-all duration-150 ${
+                    className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
-                        ? 'bg-sky-500 shadow-[0_0_8px_rgba(14,165,233,0.4)]'
+                        ? 'bg-sky-500'
                         : hoveredQueryIdx !== null
                         ? 'bg-sky-200/50'
                         : 'bg-sky-300/80 hover:bg-sky-400'
@@ -463,7 +463,7 @@ export function DashboardOverviewView({
               onMouseLeave={() => setHoveredTokenSegment(null)}
               className="relative flex h-3.5 w-full rounded-full bg-neutral-100 p-0.5 overflow-hidden cursor-pointer"
             >
-              {/* Prompt Segment: Soft Violet Glass (82.4%) */}
+              {/* Prompt Segment: Soft Violet (82.4%) - Clean, no glow shadow */}
               <div
                 role="button"
                 tabIndex={0}
@@ -472,16 +472,16 @@ export function DashboardOverviewView({
                 onMouseEnter={() => setHoveredTokenSegment('prompt')}
                 onFocus={() => setHoveredTokenSegment('prompt')}
                 onBlur={() => setHoveredTokenSegment(null)}
-                className={`h-full rounded-l-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                className={`h-full rounded-l-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                   hoveredTokenSegment === 'prompt'
-                    ? 'bg-violet-600 shadow-[0_0_8px_rgba(124,58,237,0.4)]'
+                    ? 'bg-violet-600'
                     : hoveredTokenSegment === 'completion'
-                    ? 'bg-violet-300'
+                    ? 'bg-violet-300/60'
                     : 'bg-violet-500/90'
                 }`}
                 title="Prompt Context: 16.8M tokens"
               />
-              {/* Completion Segment: Soft Emerald Glass (17.6%) */}
+              {/* Completion Segment: Soft Emerald (17.6%) - Clean, no glow shadow */}
               <div
                 role="button"
                 tabIndex={0}
@@ -490,11 +490,11 @@ export function DashboardOverviewView({
                 onMouseEnter={() => setHoveredTokenSegment('completion')}
                 onFocus={() => setHoveredTokenSegment('completion')}
                 onBlur={() => setHoveredTokenSegment(null)}
-                className={`h-full rounded-r-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`h-full rounded-r-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   hoveredTokenSegment === 'completion'
-                    ? 'bg-emerald-600 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
+                    ? 'bg-emerald-600'
                     : hoveredTokenSegment === 'prompt'
-                    ? 'bg-emerald-300'
+                    ? 'bg-emerald-300/60'
                     : 'bg-emerald-500/90'
                 }`}
                 title="Completions: 3.6M tokens"
@@ -592,12 +592,12 @@ export function DashboardOverviewView({
                       {item.amount}
                     </div>
                   )}
-                  {/* Bar with Glassy Amber Gradient */}
+                  {/* Bar with Amber Gradient - Clean, no glow shadow */}
                   <div
                     style={{ height: `${item.pct}%` }}
-                    className={`w-full rounded-sm transition-all duration-150 ${
+                    className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
-                        ? 'bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.4)]'
+                        ? 'bg-amber-500'
                         : hoveredSpendIdx !== null
                         ? 'bg-amber-200/50'
                         : 'bg-amber-300/80 hover:bg-amber-400'
@@ -609,7 +609,7 @@ export function DashboardOverviewView({
           </div>
         </div>
 
-        {/* CARD 4: Vector Documents (Redesigned Glassy Isometric Vector Illustration) */}
+        {/* CARD 4: Vector Documents (Rethought Latent Vector Space Topology) */}
         <div className="rounded-2xl bg-gradient-to-b from-white to-emerald-50/20 p-5 flex flex-col justify-between border border-emerald-100/40 transition-colors duration-150">
           <div>
             <div className="flex items-center justify-between gap-1.5 min-w-0">
@@ -617,14 +617,26 @@ export function DashboardOverviewView({
                 Vector Documents
               </span>
               <div className="h-5 flex items-center gap-1.5 shrink-0">
-                {hoveredDocsMetric === 'chunks' ? (
+                {hoveredDocsCluster === 'docs' ? (
+                  <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    Docs · 720c
+                  </span>
+                ) : hoveredDocsCluster === 'vfs' ? (
                   <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    1.8k chunks
+                    VFS · 680c
+                  </span>
+                ) : hoveredDocsCluster === 'api' ? (
+                  <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    API · 440c
+                  </span>
+                ) : hoveredDocsCluster === 'query' ? (
+                  <span className="text-[10px] font-mono font-medium text-neutral-800 bg-neutral-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    Query · 1536D
                   </span>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="VFS Index synchronized" />
-                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Synced</span>
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">100% Synced</span>
                   </div>
                 )}
               </div>
@@ -632,85 +644,147 @@ export function DashboardOverviewView({
             {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
-                {hoveredDocsMetric === 'chunks' ? '1,840 Chunks' : `${documents.length} Files`}
+                {hoveredDocsCluster === 'docs'
+                  ? '720 Chunks'
+                  : hoveredDocsCluster === 'vfs'
+                  ? '680 Chunks'
+                  : hoveredDocsCluster === 'api'
+                  ? '440 Chunks'
+                  : hoveredDocsCluster === 'query'
+                  ? '0.98 Cos'
+                  : `${documents.length} Files`}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-              {hoveredDocsMetric === 'chunks'
-                ? 'Indexed vector embedding slices'
-                : '1,840 Chunks • 100% Ingested'}
+              {hoveredDocsCluster === 'docs'
+                ? 'Markdown & PDF document partitions'
+                : hoveredDocsCluster === 'vfs'
+                ? 'Zero-hallucination VFS verified roots'
+                : hoveredDocsCluster === 'api'
+                ? 'Endpoints & JSON schema slices'
+                : hoveredDocsCluster === 'query'
+                ? 'Cosine similarity retrieval trajectory'
+                : '1,840 Chunks • 1536-D Vector Space'}
             </p>
           </div>
 
-          {/* Redesigned Glassy Isometric Vector Embeddings Illustration (Interactive & Keyboard Accessible) */}
+          {/* Interactive Latent Vector Space Topology (Clean Technical Linework, Semantic Clusters & Retrieval Vector) */}
           <div
-            role="button"
-            tabIndex={0}
-            aria-label="Inspect vector partitions: toggle between file count and chunk count"
-            onMouseEnter={() => setHoveredDocsMetric('chunks')}
-            onMouseLeave={() => setHoveredDocsMetric(null)}
-            onFocus={() => setHoveredDocsMetric('chunks')}
-            onBlur={() => setHoveredDocsMetric(null)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setHoveredDocsMetric((prev) => (prev === 'chunks' ? null : 'chunks'));
-              }
-            }}
-            className="mt-3 flex items-center justify-between bg-white/80 backdrop-blur-md rounded-xl p-2.5 border border-emerald-100/60 shadow-sm cursor-pointer hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+            onMouseLeave={() => setHoveredDocsCluster(null)}
+            className="mt-4 relative flex items-center h-10 w-full px-1 cursor-pointer"
           >
             <svg
-              className="w-20 h-10 select-none"
-              viewBox="0 0 76 36"
+              viewBox="0 0 240 40"
+              className="w-full h-10 select-none overflow-visible"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
-              {/* Glass Layer 1 (Bottom): Sky Blue Translucent Partition */}
-              <polygon
-                points="14,28 38,33 62,28 38,23"
-                fill="rgba(56, 189, 248, 0.16)"
-                stroke="#0284c7"
-                strokeWidth="1"
-                strokeLinejoin="round"
-              />
-              {/* Glass Layer 2 (Middle): Violet Translucent Embeddings Plane */}
-              <polygon
-                points="14,20 38,25 62,20 38,15"
-                fill="rgba(167, 139, 250, 0.20)"
-                stroke="#7c3aed"
-                strokeWidth="1.1"
-                strokeLinejoin="round"
-              />
-              {/* Glass Layer 3 (Top): Emerald Translucent Verified Vector Index */}
-              <polygon
-                points="14,12 38,17 62,12 38,7"
-                fill="rgba(74, 222, 128, 0.24)"
-                stroke="#16a34a"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
+              {/* Subtle Coordinate System Grid Lines */}
+              <line x1="4" y1="20" x2="236" y2="20" stroke="#e2e8f0" strokeWidth="0.8" strokeDasharray="3 3" />
+              <line x1="120" y1="4" x2="120" y2="36" stroke="#e2e8f0" strokeWidth="0.8" strokeDasharray="3 3" />
+              {/* Coordinate Origin Crosshair */}
+              <path d="M117 20h6M120 17v6" stroke="#cbd5e1" strokeWidth="1" />
 
-              {/* Glowing Vector Nodes & Connectors */}
-              <line x1="38" y1="12" x2="38" y2="28" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
-              <line x1="26" y1="14" x2="26" y2="22" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
-              <line x1="50" y1="14" x2="50" y2="22" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="1.5 1.5" />
+              {/* CLUSTER 1: Docs Cluster (Sky Blue) */}
+              <g
+                role="button"
+                tabIndex={0}
+                aria-label="Documentation cluster: 720 chunks"
+                onMouseEnter={() => setHoveredDocsCluster('docs')}
+                onFocus={() => setHoveredDocsCluster('docs')}
+                onBlur={() => setHoveredDocsCluster(null)}
+                className="cursor-pointer focus-visible:outline-none"
+              >
+                <path
+                  d="M26 15 L44 9 L58 22 L40 28 Z M44 9 L40 28"
+                  stroke={hoveredDocsCluster === 'docs' ? '#0284c7' : '#7dd3fc'}
+                  strokeWidth={hoveredDocsCluster === 'docs' ? 1.4 : 0.8}
+                  strokeOpacity={hoveredDocsCluster === 'docs' ? 1 : 0.6}
+                  fill={hoveredDocsCluster === 'docs' ? 'rgba(56, 189, 248, 0.15)' : 'rgba(56, 189, 248, 0.04)'}
+                  className="transition-all duration-150"
+                />
+                <circle cx="26" cy="15" r={hoveredDocsCluster === 'docs' ? 2.5 : 1.8} fill="#0284c7" className="transition-all duration-150" />
+                <circle cx="44" cy="9" r={hoveredDocsCluster === 'docs' ? 3 : 2.2} fill="#0284c7" className="transition-all duration-150" />
+                <circle cx="58" cy="22" r={hoveredDocsCluster === 'docs' ? 2.5 : 1.8} fill="#0284c7" className="transition-all duration-150" />
+                <circle cx="40" cy="28" r={hoveredDocsCluster === 'docs' ? 2.5 : 1.8} fill="#0284c7" className="transition-all duration-150" />
+              </g>
 
-              {/* Nodes with Color Sheen */}
-              <circle cx="38" cy="12" r="2" fill="#10b981" />
-              <circle cx="26" cy="14" r="1.5" fill="#8b5cf6" />
-              <circle cx="50" cy="14" r="1.5" fill="#06b6d4" />
-              <circle cx="38" cy="20" r="1.5" fill="#f59e0b" />
+              {/* CLUSTER 2: Core VFS (Emerald) - Center Centroid */}
+              <g
+                role="button"
+                tabIndex={0}
+                aria-label="Core VFS cluster: 680 chunks"
+                onMouseEnter={() => setHoveredDocsCluster('vfs')}
+                onFocus={() => setHoveredDocsCluster('vfs')}
+                onBlur={() => setHoveredDocsCluster(null)}
+                className="cursor-pointer focus-visible:outline-none"
+              >
+                <path
+                  d="M94 12 L114 7 L126 19 L114 30 L98 24 Z M114 7 L114 30 M94 12 L126 19"
+                  stroke={hoveredDocsCluster === 'vfs' ? '#16a34a' : '#86efac'}
+                  strokeWidth={hoveredDocsCluster === 'vfs' ? 1.4 : 0.8}
+                  strokeOpacity={hoveredDocsCluster === 'vfs' ? 1 : 0.6}
+                  fill={hoveredDocsCluster === 'vfs' ? 'rgba(74, 222, 128, 0.15)' : 'rgba(74, 222, 128, 0.04)'}
+                  className="transition-all duration-150"
+                />
+                <circle cx="94" cy="12" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="114" cy="7" r={hoveredDocsCluster === 'vfs' ? 3.2 : 2.4} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="126" cy="19" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="114" cy="30" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="98" cy="24" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+              </g>
 
-              {/* Sparkle star ✦ floating at top right */}
-              <path d="M58 4L59 6.5L61.5 7.5L59 8.5L58 11L57 8.5L54.5 7.5L57 6.5L58 4Z" fill="#f59e0b" />
+              {/* CLUSTER 3: API Specs (Violet) - Right */}
+              <g
+                role="button"
+                tabIndex={0}
+                aria-label="API specs cluster: 440 chunks"
+                onMouseEnter={() => setHoveredDocsCluster('api')}
+                onFocus={() => setHoveredDocsCluster('api')}
+                onBlur={() => setHoveredDocsCluster(null)}
+                className="cursor-pointer focus-visible:outline-none"
+              >
+                <path
+                  d="M164 16 L182 10 L196 22 L176 29 Z M182 10 L176 29"
+                  stroke={hoveredDocsCluster === 'api' ? '#7c3aed' : '#c4b5fd'}
+                  strokeWidth={hoveredDocsCluster === 'api' ? 1.4 : 0.8}
+                  strokeOpacity={hoveredDocsCluster === 'api' ? 1 : 0.6}
+                  fill={hoveredDocsCluster === 'api' ? 'rgba(167, 139, 250, 0.15)' : 'rgba(167, 139, 250, 0.04)'}
+                  className="transition-all duration-150"
+                />
+                <circle cx="164" cy="16" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="182" cy="10" r={hoveredDocsCluster === 'api' ? 3 : 2.2} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="196" cy="22" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="176" cy="29" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+              </g>
+
+              {/* Cosine Retrieval Query Vector (Dashed Ray with Arrowhead) */}
+              <g
+                role="button"
+                tabIndex={0}
+                aria-label="Cosine retrieval query vector"
+                onMouseEnter={() => setHoveredDocsCluster('query')}
+                onFocus={() => setHoveredDocsCluster('query')}
+                onBlur={() => setHoveredDocsCluster(null)}
+                className="cursor-pointer focus-visible:outline-none"
+              >
+                <line
+                  x1="148"
+                  y1="34"
+                  x2="128"
+                  y2="21"
+                  stroke={hoveredDocsCluster === 'query' ? '#0f172a' : '#94a3b8'}
+                  strokeWidth={hoveredDocsCluster === 'query' ? 1.5 : 1}
+                  strokeDasharray="2.5 2"
+                  className="transition-all duration-150"
+                />
+                <circle cx="148" cy="34" r={hoveredDocsCluster === 'query' ? 2.8 : 2} fill={hoveredDocsCluster === 'query' ? '#0f172a' : '#64748b'} />
+                <path
+                  d="M127 20 L133 21.5 L129.5 25 Z"
+                  fill={hoveredDocsCluster === 'query' ? '#0f172a' : '#94a3b8'}
+                />
+              </g>
             </svg>
-
-            <div className="flex flex-col text-right font-mono text-[10px]">
-              <span className="font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                Verified
-              </span>
-              <span className="text-neutral-400 mt-0.5 text-[9px]">SHA-256</span>
-            </div>
           </div>
         </div>
       </div>
