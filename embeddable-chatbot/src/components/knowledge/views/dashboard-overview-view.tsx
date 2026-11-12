@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { TextMorph } from 'torph/react';
 import {
   Filter,
   Calendar,
@@ -62,10 +63,11 @@ export function DashboardOverviewView({
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterTimespan, setFilterTimespan] = useState<string>('30d');
 
-  // Interactive Top Cards State (Zero-Flicker Continuous Hitbox Tracking)
+  // Interactive Top Cards State (Zero-Flicker Continuous Hitbox Tracking + torph Morphing)
   const [hoveredQueryIdx, setHoveredQueryIdx] = useState<number | null>(null);
   const [hoveredSpendIdx, setHoveredSpendIdx] = useState<number | null>(null);
   const [hoveredTokenSegment, setHoveredTokenSegment] = useState<'prompt' | 'completion' | null>(null);
+  const [hoveredDocsMetric, setHoveredDocsMetric] = useState<'files' | 'chunks' | null>(null);
 
   // Bot Groups Table State
   const [groupSearch, setGroupSearch] = useState('');
@@ -79,6 +81,77 @@ export function DashboardOverviewView({
   const [chatSortCol, setChatSortCol] = useState<'name' | 'date' | 'type' | 'duration' | 'tokens' | 'spend' | 'status'>('date');
   const [chatSortDir, setChatSortDir] = useState<'asc' | 'desc'>('desc');
   const [isChatsModalOpen, setIsChatsModalOpen] = useState(false);
+
+  // Accessibility & Focus Management Refs
+  const groupsTriggerRef = useRef<HTMLButtonElement>(null);
+  const chatsTriggerRef = useRef<HTMLButtonElement>(null);
+  const groupsModalSearchRef = useRef<HTMLInputElement>(null);
+  const chatsModalSearchRef = useRef<HTMLInputElement>(null);
+
+  // Focus search inputs when modals open
+  useEffect(() => {
+    if (isGroupsModalOpen) {
+      const timer = setTimeout(() => {
+        groupsModalSearchRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isGroupsModalOpen]);
+
+  useEffect(() => {
+    if (isChatsModalOpen) {
+      const timer = setTimeout(() => {
+        chatsModalSearchRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isChatsModalOpen]);
+
+  // Global Escape key listener to dismiss modals and restore trigger focus
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isGroupsModalOpen) {
+          setIsGroupsModalOpen(false);
+          groupsTriggerRef.current?.focus();
+        } else if (isChatsModalOpen) {
+          setIsChatsModalOpen(false);
+          chatsTriggerRef.current?.focus();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isGroupsModalOpen, isChatsModalOpen]);
+
+  // Trap focus inside modal dialogs
+  const handleModalKeyDown = (
+    e: React.KeyboardEvent<HTMLDivElement>,
+    onClose: () => void,
+    triggerRef: React.RefObject<HTMLButtonElement | null>
+  ) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      onClose();
+      triggerRef.current?.focus();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = e.currentTarget.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
 
   // Filtered & Sorted Groups
   const processedGroups = useMemo(() => {
@@ -210,10 +283,11 @@ export function DashboardOverviewView({
 
         {/* Filters on top right: Group & Timespan */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600">
+          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
             <Filter className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
             <select
               value={filterGroup}
+              aria-label="Filter telemetry by Bot Group"
               onChange={(e) => setFilterGroup(e.target.value)}
               className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer"
             >
@@ -226,10 +300,11 @@ export function DashboardOverviewView({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600">
+          <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
             <Calendar className="h-3 w-3 text-neutral-400" strokeWidth={1.5} />
             <select
               value={filterTimespan}
+              aria-label="Filter telemetry by Timespan"
               onChange={(e) => setFilterTimespan(e.target.value)}
               className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer"
             >
@@ -264,16 +339,18 @@ export function DashboardOverviewView({
                 )}
               </div>
             </div>
-            {/* Steady primary metric: never jumps on mouse movements */}
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
-              165,420
+            {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
+              <TextMorph numbers className="inline-block">
+                {hoveredQueryIdx !== null ? QUERY_TREND[hoveredQueryIdx].formatted : '165,420'}
+              </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
               Across all active clusters
             </p>
           </div>
 
-          {/* Continuous Hitbox Sparkline: parent catches mouseleave, zero-gap child hitboxes eliminate flicker */}
+          {/* Continuous Hitbox Sparkline: parent catches mouseleave, zero-gap child hitboxes eliminate flicker, keyboard navigable */}
           <div
             onMouseLeave={() => setHoveredQueryIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
@@ -283,8 +360,22 @@ export function DashboardOverviewView({
               return (
                 <div
                   key={item.day}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${item.day}: ${item.formatted} queries`}
                   onMouseEnter={() => setHoveredQueryIdx(idx)}
-                  className="relative flex-1 h-full flex items-end px-0.5"
+                  onFocus={() => setHoveredQueryIdx(idx)}
+                  onBlur={() => setHoveredQueryIdx(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      setHoveredQueryIdx(Math.min(QUERY_TREND.length - 1, idx + 1));
+                    } else if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setHoveredQueryIdx(Math.max(0, idx - 1));
+                    }
+                  }}
+                  className="relative flex-1 h-full flex items-end px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 rounded-sm"
                 >
                   {/* Floating Glass Tooltip */}
                   {isHovered && (
@@ -330,9 +421,15 @@ export function DashboardOverviewView({
                 )}
               </div>
             </div>
-            {/* Steady primary metric */}
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
-              20.4M
+            {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
+              <TextMorph numbers className="inline-block">
+                {hoveredTokenSegment === 'prompt'
+                  ? '16.8M'
+                  : hoveredTokenSegment === 'completion'
+                  ? '3.6M'
+                  : '20.4M'}
+              </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
               Input context & generation tokens
@@ -347,9 +444,14 @@ export function DashboardOverviewView({
             >
               {/* Prompt Segment: Soft Violet Glass (82.4%) */}
               <div
+                role="button"
+                tabIndex={0}
+                aria-label="Prompt Context: 16.8M tokens (82%)"
                 style={{ width: '82.4%' }}
                 onMouseEnter={() => setHoveredTokenSegment('prompt')}
-                className={`h-full rounded-l-full transition-all duration-150 ${
+                onFocus={() => setHoveredTokenSegment('prompt')}
+                onBlur={() => setHoveredTokenSegment(null)}
+                className={`h-full rounded-l-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
                   hoveredTokenSegment === 'prompt'
                     ? 'bg-violet-600 shadow-[0_0_8px_rgba(124,58,237,0.4)]'
                     : hoveredTokenSegment === 'completion'
@@ -360,9 +462,14 @@ export function DashboardOverviewView({
               />
               {/* Completion Segment: Soft Emerald Glass (17.6%) */}
               <div
+                role="button"
+                tabIndex={0}
+                aria-label="Completion Output: 3.6M tokens (18%)"
                 style={{ width: '17.6%' }}
                 onMouseEnter={() => setHoveredTokenSegment('completion')}
-                className={`h-full rounded-r-full transition-all duration-150 ${
+                onFocus={() => setHoveredTokenSegment('completion')}
+                onBlur={() => setHoveredTokenSegment(null)}
+                className={`h-full rounded-r-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   hoveredTokenSegment === 'completion'
                     ? 'bg-emerald-600 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
                     : hoveredTokenSegment === 'prompt'
@@ -373,16 +480,32 @@ export function DashboardOverviewView({
               />
             </div>
 
-            {/* Metrics Legend with Glassy Indicator Dots */}
+            {/* Metrics Legend with Glassy Indicator Dots & Interactive Focus/Click */}
             <div className="flex items-center justify-between text-[10px] font-mono pt-0.5">
-              <span className="flex items-center gap-1.5 text-violet-700">
+              <button
+                type="button"
+                onClick={() => setHoveredTokenSegment(hoveredTokenSegment === 'prompt' ? null : 'prompt')}
+                onMouseEnter={() => setHoveredTokenSegment('prompt')}
+                onMouseLeave={() => setHoveredTokenSegment(null)}
+                onFocus={() => setHoveredTokenSegment('prompt')}
+                onBlur={() => setHoveredTokenSegment(null)}
+                className="flex items-center gap-1.5 text-violet-700 hover:text-violet-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded px-1 py-0.5 transition-colors cursor-pointer"
+              >
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
                 Prompt: 16.8M
-              </span>
-              <span className="flex items-center gap-1.5 text-emerald-700">
+              </button>
+              <button
+                type="button"
+                onClick={() => setHoveredTokenSegment(hoveredTokenSegment === 'completion' ? null : 'completion')}
+                onMouseEnter={() => setHoveredTokenSegment('completion')}
+                onMouseLeave={() => setHoveredTokenSegment(null)}
+                onFocus={() => setHoveredTokenSegment('completion')}
+                onBlur={() => setHoveredTokenSegment(null)}
+                className="flex items-center gap-1.5 text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded px-1 py-0.5 transition-colors cursor-pointer"
+              >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 Output: 3.6M
-              </span>
+              </button>
             </div>
           </div>
         </div>
@@ -404,16 +527,18 @@ export function DashboardOverviewView({
                 )}
               </div>
             </div>
-            {/* Steady primary metric */}
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
-              $142.60
+            {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
+              <TextMorph numbers className="inline-block">
+                {hoveredSpendIdx !== null ? SPEND_TREND[hoveredSpendIdx].amount : '$142.60'}
+              </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
               Billed to workspace pool
             </p>
           </div>
 
-          {/* Continuous Hitbox Sparkline: Parent catches mouseleave, zero gap eliminate flicker */}
+          {/* Continuous Hitbox Sparkline: Parent catches mouseleave, zero gap eliminate flicker, keyboard navigable */}
           <div
             onMouseLeave={() => setHoveredSpendIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
@@ -423,8 +548,22 @@ export function DashboardOverviewView({
               return (
                 <div
                   key={item.day}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${item.day}: ${item.amount} spend`}
                   onMouseEnter={() => setHoveredSpendIdx(idx)}
-                  className="relative flex-1 h-full flex items-end px-0.5"
+                  onFocus={() => setHoveredSpendIdx(idx)}
+                  onBlur={() => setHoveredSpendIdx(null)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight') {
+                      e.preventDefault();
+                      setHoveredSpendIdx(Math.min(SPEND_TREND.length - 1, idx + 1));
+                    } else if (e.key === 'ArrowLeft') {
+                      e.preventDefault();
+                      setHoveredSpendIdx(Math.max(0, idx - 1));
+                    }
+                  }}
+                  className="relative flex-1 h-full flex items-end px-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-sm"
                 >
                   {/* Floating Glass Tooltip */}
                   {isHovered && (
@@ -458,16 +597,34 @@ export function DashboardOverviewView({
               </span>
               <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="VFS Index synchronized" />
             </div>
-            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums">
-              {documents.length} Files
+            {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
+            <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
+              <TextMorph numbers className="inline-block">
+                {hoveredDocsMetric === 'chunks' ? '1,840 Chunks' : `${documents.length} Files`}
+              </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5">
               1,840 Chunks • 100% Ingested
             </p>
           </div>
 
-          {/* Redesigned Glassy Isometric Vector Embeddings Illustration */}
-          <div className="mt-3 flex items-center justify-between bg-white/80 backdrop-blur-md rounded-xl p-2.5 border border-emerald-100/60 shadow-sm">
+          {/* Redesigned Glassy Isometric Vector Embeddings Illustration (Interactive & Keyboard Accessible) */}
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="Inspect vector partitions: toggle between file count and chunk count"
+            onMouseEnter={() => setHoveredDocsMetric('chunks')}
+            onMouseLeave={() => setHoveredDocsMetric(null)}
+            onFocus={() => setHoveredDocsMetric('chunks')}
+            onBlur={() => setHoveredDocsMetric(null)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setHoveredDocsMetric((prev) => (prev === 'chunks' ? null : 'chunks'));
+              }
+            }}
+            className="mt-3 flex items-center justify-between bg-white/80 backdrop-blur-md rounded-xl p-2.5 border border-emerald-100/60 shadow-sm cursor-pointer hover:bg-emerald-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition-colors"
+          >
             <svg
               className="w-20 h-10 select-none"
               viewBox="0 0 76 36"
@@ -546,10 +703,11 @@ export function DashboardOverviewView({
 
           <div className="flex items-center gap-2">
             {/* Live Search */}
-            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
+            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs focus-within:ring-2 focus-within:ring-neutral-900">
               <Search className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
               <input
                 type="text"
+                aria-label="Filter groups"
                 placeholder="Filter groups..."
                 value={groupSearch}
                 onChange={(e) => setGroupSearch(e.target.value)}
@@ -558,7 +716,8 @@ export function DashboardOverviewView({
               {groupSearch && (
                 <button
                   onClick={() => setGroupSearch('')}
-                  className="text-neutral-400 hover:text-neutral-700"
+                  aria-label="Clear group filter"
+                  className="text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -567,8 +726,9 @@ export function DashboardOverviewView({
 
             {/* Maximize Icon Button */}
             <button
+              ref={groupsTriggerRef}
               onClick={() => setIsGroupsModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs"
+              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 cursor-pointer"
               title="Maximize Bot Groups table"
               aria-label="Maximize Bot Groups table"
             >
@@ -579,12 +739,21 @@ export function DashboardOverviewView({
 
         {/* Sleek, Clean Table Container */}
         <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs" aria-label="Bot Groups Table">
             <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
               <tr>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'name' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('name')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('name');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center gap-1">
                     <span>Group Name</span>
@@ -600,8 +769,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'createdAt' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('createdAt')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('createdAt');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center gap-1">
                     <span>Date Created</span>
@@ -617,8 +795,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'documentCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('documentCount')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('documentCount');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Docs</span>
@@ -634,8 +821,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'apiKeyCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('apiKeyCount')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('apiKeyCount');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Keys</span>
@@ -651,8 +847,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'tokens' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('tokens')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('tokens');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Tokens</span>
@@ -668,8 +873,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={groupSortCol === 'spend' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleGroupSort('spend')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleGroupSort('spend');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Spend</span>
@@ -700,8 +914,17 @@ export function DashboardOverviewView({
                 return (
                   <tr
                     key={group.id}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`Open bot group ${group.name}`}
                     onClick={() => onSelectGroup(group.id, 'knowledge-base')}
-                    className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectGroup(group.id, 'knowledge-base');
+                      }
+                    }}
+                    className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                   >
                     <td className="py-3.5 px-4 font-medium">
                       <div className="flex items-center gap-2.5">
@@ -749,7 +972,7 @@ export function DashboardOverviewView({
           </span>
           <button
             onClick={() => setIsGroupsModalOpen(true)}
-            className="text-neutral-600 hover:text-neutral-900 font-medium hover:underline flex items-center gap-1"
+            className="text-neutral-600 hover:text-neutral-900 font-medium hover:underline flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded px-1"
           >
             <span>View all in full screen</span>
             <Maximize2 className="h-3 w-3" />
@@ -774,9 +997,10 @@ export function DashboardOverviewView({
 
           <div className="flex items-center gap-2">
             {/* Type Filter with Glassy Theme */}
-            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
+            <div className="flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs focus-within:ring-2 focus-within:ring-neutral-900">
               <select
                 value={chatTypeFilter}
+                aria-label="Filter conversations by channel"
                 onChange={(e) => setChatTypeFilter(e.target.value)}
                 className="bg-transparent text-neutral-800 focus:outline-none cursor-pointer text-xs"
               >
@@ -788,10 +1012,11 @@ export function DashboardOverviewView({
             </div>
 
             {/* Live Search */}
-            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs">
+            <div className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs text-neutral-600 border border-neutral-200/60 shadow-xs focus-within:ring-2 focus-within:ring-neutral-900">
               <Search className="h-3.5 w-3.5 text-neutral-400" strokeWidth={1.5} />
               <input
                 type="text"
+                aria-label="Filter conversations"
                 placeholder="Filter chats..."
                 value={chatSearch}
                 onChange={(e) => setChatSearch(e.target.value)}
@@ -800,7 +1025,8 @@ export function DashboardOverviewView({
               {chatSearch && (
                 <button
                   onClick={() => setChatSearch('')}
-                  className="text-neutral-400 hover:text-neutral-700"
+                  aria-label="Clear chat filter"
+                  className="text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -809,8 +1035,9 @@ export function DashboardOverviewView({
 
             {/* Maximize Icon Button */}
             <button
+              ref={chatsTriggerRef}
               onClick={() => setIsChatsModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs"
+              className="flex items-center gap-1.5 rounded-full bg-white p-2 text-neutral-600 hover:bg-neutral-900 hover:text-white transition-colors duration-150 border border-neutral-200/60 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 cursor-pointer"
               title="Maximize Conversations table"
               aria-label="Maximize Conversations table"
             >
@@ -821,12 +1048,21 @@ export function DashboardOverviewView({
 
         {/* Sleek, Clean Table Container */}
         <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs" aria-label="Recent Conversations Table">
             <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
               <tr>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'name' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('name')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('name');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center gap-1">
                     <span>Session</span>
@@ -842,8 +1078,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'date' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('date')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('date');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center gap-1">
                     <span>Date & Time</span>
@@ -859,8 +1104,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'type' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('type')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('type');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center gap-1">
                     <span>Channel</span>
@@ -876,8 +1130,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'duration' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('duration')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('duration');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Duration</span>
@@ -893,8 +1156,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'tokens' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('tokens')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('tokens');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Tokens</span>
@@ -910,8 +1182,17 @@ export function DashboardOverviewView({
                   </div>
                 </th>
                 <th
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={chatSortCol === 'spend' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                   onClick={() => toggleChatSort('spend')}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleChatSort('spend');
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                 >
                   <div className="flex items-center justify-end gap-1">
                     <span>Spend</span>
@@ -933,7 +1214,9 @@ export function DashboardOverviewView({
               {previewChats.map((chat) => (
                 <tr
                   key={chat.id}
-                  className="hover:bg-neutral-50/70 transition-colors duration-150"
+                  tabIndex={0}
+                  role="row"
+                  className="hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                 >
                   <td className="py-3.5 px-4">
                     <div className="flex flex-col">
@@ -987,7 +1270,7 @@ export function DashboardOverviewView({
           </span>
           <button
             onClick={() => setIsChatsModalOpen(true)}
-            className="text-neutral-600 hover:text-neutral-900 font-medium hover:underline flex items-center gap-1"
+            className="text-neutral-600 hover:text-neutral-900 font-medium hover:underline flex items-center gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded px-1"
           >
             <span>View all in full screen</span>
             <Maximize2 className="h-3 w-3" />
@@ -1000,16 +1283,27 @@ export function DashboardOverviewView({
       {/* ==================================================================== */}
       {isGroupsModalOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsGroupsModalOpen(false);
+              groupsTriggerRef.current?.focus();
+            }
+          }}
           className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bot-groups-modal-title"
+            tabIndex={-1}
+            onKeyDown={(e) => handleModalKeyDown(e, () => setIsGroupsModalOpen(false), groupsTriggerRef)}
+            className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight text-neutral-900">
+                  <h2 id="bot-groups-modal-title" className="text-xl font-semibold tracking-tight text-neutral-900">
                     Bot Groups Directory
                   </h2>
                   <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-mono text-neutral-700">
@@ -1023,10 +1317,12 @@ export function DashboardOverviewView({
 
               <div className="flex items-center gap-3">
                 {/* Search */}
-                <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-2 text-xs text-neutral-600">
+                <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-2 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
                   <Search className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
                   <input
+                    ref={groupsModalSearchRef}
                     type="text"
+                    aria-label="Search all groups"
                     placeholder="Search all groups..."
                     value={groupSearch}
                     onChange={(e) => setGroupSearch(e.target.value)}
@@ -1035,7 +1331,8 @@ export function DashboardOverviewView({
                   {groupSearch && (
                     <button
                       onClick={() => setGroupSearch('')}
-                      className="text-neutral-400 hover:text-neutral-700"
+                      aria-label="Clear group filter"
+                      className="text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1044,9 +1341,13 @@ export function DashboardOverviewView({
 
                 {/* Close / Minimize Button */}
                 <button
-                  onClick={() => setIsGroupsModalOpen(false)}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                  onClick={() => {
+                    setIsGroupsModalOpen(false);
+                    groupsTriggerRef.current?.focus();
+                  }}
+                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
                   title="Close full-screen view"
+                  aria-label="Close Bot Groups full-screen view"
                 >
                   <Minimize2 className="h-5 w-5" strokeWidth={1.5} />
                 </button>
@@ -1055,12 +1356,21 @@ export function DashboardOverviewView({
 
             {/* Modal Table Area (Scrollable with all rows) */}
             <div className="flex-1 overflow-y-auto mt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs" aria-label="Maximized Bot Groups Table">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0 z-10 border-b border-neutral-200/60">
                   <tr>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'name' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('name')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('name');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center gap-1">
                         <span>Group Name</span>
@@ -1076,8 +1386,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'createdAt' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('createdAt')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('createdAt');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center gap-1">
                         <span>Date Created</span>
@@ -1093,8 +1412,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'documentCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('documentCount')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('documentCount');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Documents</span>
@@ -1110,8 +1438,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'apiKeyCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('apiKeyCount')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('apiKeyCount');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>API Keys</span>
@@ -1127,8 +1464,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'tokens' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('tokens')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('tokens');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Tokens Used</span>
@@ -1144,8 +1490,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={groupSortCol === 'spend' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleGroupSort('spend')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleGroupSort('spend');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Total Spend</span>
@@ -1176,11 +1531,23 @@ export function DashboardOverviewView({
                     return (
                       <tr
                         key={group.id}
+                        tabIndex={0}
+                        role="link"
+                        aria-label={`Open bot group ${group.name}`}
                         onClick={() => {
                           setIsGroupsModalOpen(false);
+                          groupsTriggerRef.current?.focus();
                           onSelectGroup(group.id, 'knowledge-base');
                         }}
-                        className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setIsGroupsModalOpen(false);
+                            groupsTriggerRef.current?.focus();
+                            onSelectGroup(group.id, 'knowledge-base');
+                          }
+                        }}
+                        className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                       >
                         <td className="py-4 px-4 font-medium">
                           <div className="flex items-center gap-3">
@@ -1231,16 +1598,27 @@ export function DashboardOverviewView({
       {/* ==================================================================== */}
       {isChatsModalOpen && (
         <div
-          role="dialog"
-          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsChatsModalOpen(false);
+              chatsTriggerRef.current?.focus();
+            }
+          }}
           className="fixed inset-0 z-50 bg-neutral-900/40 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chats-modal-title"
+            tabIndex={-1}
+            onKeyDown={(e) => handleModalKeyDown(e, () => setIsChatsModalOpen(false), chatsTriggerRef)}
+            className="relative w-full h-full max-w-7xl max-h-[92vh] bg-white rounded-3xl p-6 sm:p-8 flex flex-col overflow-hidden shadow-2xl border border-neutral-100 outline-none"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-6 border-b border-neutral-100">
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold tracking-tight text-neutral-900">
+                  <h2 id="chats-modal-title" className="text-xl font-semibold tracking-tight text-neutral-900">
                     Conversations History & Telemetry
                   </h2>
                   <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-mono text-neutral-700">
@@ -1254,10 +1632,12 @@ export function DashboardOverviewView({
 
               <div className="flex items-center gap-3">
                 {/* Search */}
-                <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-2 text-xs text-neutral-600">
+                <div className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3.5 py-2 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
                   <Search className="h-4 w-4 text-neutral-400" strokeWidth={1.5} />
                   <input
+                    ref={chatsModalSearchRef}
                     type="text"
+                    aria-label="Search all conversation traces"
                     placeholder="Search queries and traces..."
                     value={chatSearch}
                     onChange={(e) => setChatSearch(e.target.value)}
@@ -1266,7 +1646,8 @@ export function DashboardOverviewView({
                   {chatSearch && (
                     <button
                       onClick={() => setChatSearch('')}
-                      className="text-neutral-400 hover:text-neutral-700"
+                      aria-label="Clear chat filter"
+                      className="text-neutral-400 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1275,9 +1656,13 @@ export function DashboardOverviewView({
 
                 {/* Close / Minimize Button */}
                 <button
-                  onClick={() => setIsChatsModalOpen(false)}
-                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+                  onClick={() => {
+                    setIsChatsModalOpen(false);
+                    chatsTriggerRef.current?.focus();
+                  }}
+                  className="rounded-full p-2 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 transition-colors cursor-pointer"
                   title="Close full-screen view"
+                  aria-label="Close Conversations full-screen view"
                 >
                   <Minimize2 className="h-5 w-5" strokeWidth={1.5} />
                 </button>
@@ -1286,12 +1671,21 @@ export function DashboardOverviewView({
 
             {/* Modal Table Area (Scrollable with all rows) */}
             <div className="flex-1 overflow-y-auto mt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left text-xs" aria-label="Maximized Conversations History Table">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0 z-10 border-b border-neutral-200/60">
                   <tr>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'name' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('name')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('name');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center gap-1">
                         <span>Session & Query</span>
@@ -1307,8 +1701,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'date' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('date')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('date');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center gap-1">
                         <span>Date & Time</span>
@@ -1324,8 +1727,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'type' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('type')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('type');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center gap-1">
                         <span>Channel</span>
@@ -1341,8 +1753,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'duration' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('duration')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('duration');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Duration</span>
@@ -1358,8 +1779,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'tokens' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('tokens')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('tokens');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Tokens</span>
@@ -1375,8 +1805,17 @@ export function DashboardOverviewView({
                       </div>
                     </th>
                     <th
+                      tabIndex={0}
+                      role="columnheader"
+                      aria-sort={chatSortCol === 'spend' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
                       onClick={() => toggleChatSort('spend')}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleChatSort('spend');
+                        }
+                      }}
+                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
                     >
                       <div className="flex items-center justify-end gap-1">
                         <span>Spend</span>
@@ -1398,7 +1837,9 @@ export function DashboardOverviewView({
                   {processedChats.map((chat) => (
                     <tr
                       key={chat.id}
-                      className="hover:bg-neutral-50/70 transition-colors duration-150"
+                      tabIndex={0}
+                      role="row"
+                      className="hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                     >
                       <td className="py-4 px-4">
                         <div className="flex flex-col">
