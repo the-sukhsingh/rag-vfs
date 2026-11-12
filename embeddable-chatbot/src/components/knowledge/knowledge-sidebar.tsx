@@ -57,13 +57,25 @@ export function KnowledgeSidebar({
     setExpandedGroupIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
-  /** Click on group title toggles open/collapse and selects group */
+  /** Click on group title selects group; if not selected or collapsed, keeps/makes it expanded; if already selected, toggles */
   const handleGroupClick = (groupId: string) => {
+    const isCurrentlyActive = selectedGroupId === groupId && !selectedDocId;
     onSelectGroup(groupId, 'knowledge-base');
-    setExpandedGroupIds((prev) => ({
-      ...prev,
-      [groupId]: !prev[groupId],
-    }));
+
+    setExpandedGroupIds((prev) => {
+      // If the group was not selected, keep it expanded (or expand it if collapsed)
+      if (!isCurrentlyActive) {
+        return {
+          ...prev,
+          [groupId]: true,
+        };
+      }
+      // If it was already active/selected, toggle its open/close state
+      return {
+        ...prev,
+        [groupId]: !prev[groupId],
+      };
+    });
   };
 
   // Search logic
