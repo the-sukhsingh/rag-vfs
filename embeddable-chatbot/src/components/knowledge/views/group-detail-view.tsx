@@ -550,7 +550,7 @@ export function GroupDetailView({
   ] as const;
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-8">
+    <div className="w-full min-w-0 p-6 sm:p-8 max-w-6xl mx-auto space-y-8">
       {/* ==================================================================== */}
       {/* 1. HEADER (STYLED LIKE DOCUMENT DETAILS HEADER, NO NUMBERING ON TABS) */}
       {/* ==================================================================== */}
@@ -625,7 +625,7 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               {/* Search input */}
               <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
@@ -673,8 +673,8 @@ export function GroupDetailView({
           </div>
 
           {/* Sleek Minimal Table Design */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+            <table className="w-full min-w-[650px] text-left text-xs">
               <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
                 <tr>
                   <th
@@ -842,7 +842,7 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               {/* Search */}
               <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
@@ -922,8 +922,8 @@ export function GroupDetailView({
           )}
 
           {/* Sleek Minimal Table Design */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+            <table className="w-full min-w-[650px] text-left text-xs">
               <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
                 <tr>
                   <th
@@ -1435,7 +1435,7 @@ export function GroupDetailView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <div className="relative shrink-0">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
@@ -1465,8 +1465,8 @@ export function GroupDetailView({
             </div>
 
             {/* Telemetry Table */}
-            <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs">
+            <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
                   <tr>
                     <th
@@ -1580,7 +1580,7 @@ export function GroupDetailView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <div className="relative shrink-0">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
                   <input
@@ -1631,8 +1631,8 @@ export function GroupDetailView({
             </div>
 
             {/* Usage Table */}
-            <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs">
+            <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
                   <tr>
                     <th
@@ -1752,7 +1752,7 @@ export function GroupDetailView({
               </p>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               {/* Search */}
               <div className="relative shrink-0">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
@@ -1822,8 +1822,8 @@ export function GroupDetailView({
           </div>
 
           {/* Sleek Minimal Table Design */}
-          <div className="rounded-2xl border border-neutral-200/80 bg-white overflow-hidden shadow-xs">
-            <table className="w-full text-left text-xs">
+          <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+            <table className="w-full min-w-[650px] text-left text-xs">
               <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
                 <tr>
                   <th
@@ -2217,8 +2217,8 @@ export function GroupDetailView({
               </button>
             </div>
             {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <table className="w-full text-left text-xs">
+            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-medium">Document Name</th>
@@ -2280,8 +2280,8 @@ export function GroupDetailView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <table className="w-full text-left text-xs">
+            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-medium">Key Name</th>
@@ -2340,8 +2340,8 @@ export function GroupDetailView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <table className="w-full text-left text-xs">
+            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-medium">Query Intent</th>
@@ -2390,8 +2390,8 @@ export function GroupDetailView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <table className="w-full text-left text-xs">
+            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-medium">Model</th>
@@ -2440,8 +2440,8 @@ export function GroupDetailView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              <table className="w-full text-left text-xs">
+            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
+              <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-medium">Session ID</th>

@@ -234,9 +234,9 @@ export function PureMonochrome({
       />
 
       {/* ======================================================== */}
-      {/* MAIN CONTENT AREA (STABLE SCROLLBAR GUTTER PREVENTS TAB LAYOUT SHIFT) */}
+      {/* MAIN CONTENT AREA */}
       {/* ======================================================== */}
-      <main className="relative flex-1 h-full overflow-y-scroll [scrollbar-gutter:stable] bg-white">
+      <main className="relative flex-1 h-full overflow-y-auto overflow-x-hidden min-w-0 bg-white">
         {activeDoc ? (
           /* CASE 2: WHEN ANY DOCUMENT IS SELECTED (4/5 and 1/5 RATIO) */
           <DocumentDetailView
