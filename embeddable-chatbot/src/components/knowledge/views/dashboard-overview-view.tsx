@@ -341,18 +341,18 @@ export function DashboardOverviewView({
         {/* CARD 1: Total Queries (Glassy Sky Blue Sparkline - Flicker Free) */}
         <div className="rounded-2xl bg-gradient-to-b from-white to-sky-50/20 p-5 flex flex-col justify-between border border-sky-100/40 transition-colors duration-150">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-sky-800/70">
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-sky-800/70 whitespace-nowrap shrink-0">
                 Total Queries
               </span>
               {/* Fixed-height inspection indicator prevents header jumping/flickering */}
-              <div className="h-4 flex items-center">
+              <div className="h-5 flex items-center shrink-0">
                 {hoveredQueryIdx !== null ? (
-                  <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/70 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
                     {QUERY_TREND[hoveredQueryIdx].day}: {QUERY_TREND[hoveredQueryIdx].formatted}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
                 )}
               </div>
             </div>
@@ -362,7 +362,7 @@ export function DashboardOverviewView({
                 {hoveredQueryIdx !== null ? QUERY_TREND[hoveredQueryIdx].formatted : '165,420'}
               </TextMorph>
             </div>
-            <p className="text-[11px] text-neutral-400 mt-0.5">
+            <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               Across all active clusters
             </p>
           </div>
@@ -420,21 +420,21 @@ export function DashboardOverviewView({
         {/* CARD 2: Tokens Consumed (Glassy Violet & Emerald Dual Horizontal Bar) */}
         <div className="rounded-2xl bg-gradient-to-b from-white to-violet-50/20 p-5 flex flex-col justify-between border border-violet-100/40 transition-colors duration-150">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-violet-800/70">
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-violet-800/70 whitespace-nowrap shrink-0">
                 Tokens Consumed
               </span>
-              <div className="h-4 flex items-center">
+              <div className="h-5 flex items-center shrink-0">
                 {hoveredTokenSegment === 'prompt' ? (
-                  <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/70 px-2 py-0.5 rounded-full">
-                    Prompt: 16.8M (82%)
+                  <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    Prompt · 82%
                   </span>
                 ) : hoveredTokenSegment === 'completion' ? (
-                  <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-full">
-                    Output: 3.6M (18%)
+                  <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    Output · 18%
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400">Total Pool</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Total Pool</span>
                 )}
               </div>
             </div>
@@ -448,8 +448,12 @@ export function DashboardOverviewView({
                   : '20.4M'}
               </TextMorph>
             </div>
-            <p className="text-[11px] text-neutral-400 mt-0.5">
-              Input context & generation tokens
+            <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
+              {hoveredTokenSegment === 'prompt'
+                ? 'Prompt context pool · 82%'
+                : hoveredTokenSegment === 'completion'
+                ? 'Generation output pool · 18%'
+                : 'Input context & generation tokens'}
             </p>
           </div>
 
@@ -530,17 +534,17 @@ export function DashboardOverviewView({
         {/* CARD 3: Total Spend (Glassy Warm Amber Sparkline - Flicker Free) */}
         <div className="rounded-2xl bg-gradient-to-b from-white to-amber-50/20 p-5 flex flex-col justify-between border border-amber-100/40 transition-colors duration-150">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-amber-800/70">
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-amber-800/70 whitespace-nowrap shrink-0">
                 Total Spend
               </span>
-              <div className="h-4 flex items-center">
+              <div className="h-5 flex items-center shrink-0">
                 {hoveredSpendIdx !== null ? (
-                  <span className="text-[10px] font-mono font-medium text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-mono font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
                     {SPEND_TREND[hoveredSpendIdx].day}: {SPEND_TREND[hoveredSpendIdx].amount}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
                 )}
               </div>
             </div>
@@ -550,7 +554,7 @@ export function DashboardOverviewView({
                 {hoveredSpendIdx !== null ? SPEND_TREND[hoveredSpendIdx].amount : '$142.60'}
               </TextMorph>
             </div>
-            <p className="text-[11px] text-neutral-400 mt-0.5">
+            <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               Billed to workspace pool
             </p>
           </div>
@@ -608,11 +612,22 @@ export function DashboardOverviewView({
         {/* CARD 4: Vector Documents (Redesigned Glassy Isometric Vector Illustration) */}
         <div className="rounded-2xl bg-gradient-to-b from-white to-emerald-50/20 p-5 flex flex-col justify-between border border-emerald-100/40 transition-colors duration-150">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-emerald-800/70">
+            <div className="flex items-center justify-between gap-1.5 min-w-0">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-emerald-800/70 whitespace-nowrap shrink-0">
                 Vector Documents
               </span>
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="VFS Index synchronized" />
+              <div className="h-5 flex items-center gap-1.5 shrink-0">
+                {hoveredDocsMetric === 'chunks' ? (
+                  <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
+                    1.8k chunks
+                  </span>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" title="VFS Index synchronized" />
+                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Synced</span>
+                  </div>
+                )}
+              </div>
             </div>
             {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
@@ -620,8 +635,10 @@ export function DashboardOverviewView({
                 {hoveredDocsMetric === 'chunks' ? '1,840 Chunks' : `${documents.length} Files`}
               </TextMorph>
             </div>
-            <p className="text-[11px] text-neutral-400 mt-0.5">
-              1,840 Chunks • 100% Ingested
+            <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
+              {hoveredDocsMetric === 'chunks'
+                ? 'Indexed vector embedding slices'
+                : '1,840 Chunks • 100% Ingested'}
             </p>
           </div>
 

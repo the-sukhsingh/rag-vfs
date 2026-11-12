@@ -95,9 +95,11 @@ export function PureMonochrome({
 
   // Drag & drop handlers for the entire window overlay
   const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDraggingOver(true);
+    if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDraggingOver(true);
+    }
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -148,24 +150,27 @@ export function PureMonochrome({
   };
 
   return (
-    <div className="relative flex h-screen w-full overflow-hidden bg-neutral-100 text-neutral-900 select-none">
-      {/* Invisible full-area drag and drop overlay */}
-      <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        className="absolute inset-0 z-40 pointer-events-none"
-      >
-        {isDraggingOver && (
-          <div className="pointer-events-auto absolute inset-4 z-50 flex flex-col items-center justify-center rounded-3xl bg-neutral-900/90 text-white backdrop-blur-md">
-            <UploadCloud className="h-14 w-14 mb-4 text-neutral-300" strokeWidth={1.5} />
+    <div
+      onDragOver={handleDragOver}
+      className="relative flex h-screen w-full overflow-hidden bg-neutral-100 text-neutral-900"
+    >
+      {/* Full-area drag and drop overlay only mounted when files are dragged */}
+      {isDraggingOver && (
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+        >
+          <div className="flex flex-col items-center justify-center rounded-3xl bg-neutral-900/95 text-white p-12 border border-neutral-700 shadow-2xl max-w-lg w-full">
+            <UploadCloud className="h-14 w-14 mb-4 text-neutral-300 animate-bounce" strokeWidth={1.5} />
             <p className="text-xl font-medium tracking-tight">Drop files to ingest immediately</p>
-            <p className="text-xs text-neutral-400 mt-2">
+            <p className="text-xs text-neutral-400 mt-2 text-center">
               Supports .md, .txt, .pdf, .json, and .csv for virtual file system embedding
             </p>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <input
         ref={fileInputRef}

@@ -19,6 +19,15 @@ export default defineConfig({
     include: [
       'use-sync-external-store',
       'use-sync-external-store/shim/with-selector.js',
+      '@radix-ui/react-select',
+      '@radix-ui/react-dropdown-menu',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-tabs',
+      '@radix-ui/react-scroll-area',
+      'torph/react',
+      'torph',
+      'lucide-react',
+      'sonner',
     ],
   },
   plugins: [
