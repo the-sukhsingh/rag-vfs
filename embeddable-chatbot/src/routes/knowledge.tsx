@@ -13,6 +13,7 @@ import {
   UsageItem,
 } from '@/components/knowledge/knowledge-data';
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
+import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
@@ -30,11 +31,7 @@ function KnowledgeRoute() {
   // Selection states
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const [activeGroupTab, setActiveGroupTab] = useState<
-    'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage'
-  >('knowledge-base');
-
-
+  const [activeGroupTab, setActiveGroupTab] = useState<GroupTab>('docs');
 
   // Actions
   const handleSelectDoc = (id: string | null) => {
@@ -46,7 +43,7 @@ function KnowledgeRoute() {
 
   const handleSelectGroup = (
     id: string | null,
-    tab: 'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage' = 'knowledge-base'
+    tab: GroupTab = 'docs'
   ) => {
     setSelectedGroupId(id);
     setActiveGroupTab(tab);
@@ -87,6 +84,12 @@ function KnowledgeRoute() {
     );
   };
 
+  const handleUpdateGroup = (updatedGroup: GroupItem) => {
+    setGroups((prev) =>
+      prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g))
+    );
+  };
+
   const handleAddApiKey = (groupId: string, name: string) => {
     const newKey: ApiKeyItem = {
       id: `key-${Date.now()}`,
@@ -118,6 +121,7 @@ function KnowledgeRoute() {
     onDeleteChat: handleDeleteChat,
     onAddDocument: handleAddDocument,
     onUpdateDoc: handleUpdateDoc,
+    onUpdateGroup: handleUpdateGroup,
     onAddApiKey: handleAddApiKey,
   };
 

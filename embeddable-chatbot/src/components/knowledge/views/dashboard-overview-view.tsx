@@ -1043,11 +1043,11 @@ export function DashboardOverviewView({
                     tabIndex={0}
                     role="link"
                     aria-label={`Open bot group ${group.name}`}
-                    onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                    onClick={() => onSelectGroup(group.id, 'docs')}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        onSelectGroup(group.id, 'knowledge-base');
+                        onSelectGroup(group.id, 'docs');
                       }
                     }}
                     className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
@@ -1669,14 +1669,14 @@ export function DashboardOverviewView({
                         onClick={() => {
                           setIsGroupsModalOpen(false);
                           groupsTriggerRef.current?.focus();
-                          onSelectGroup(group.id, 'knowledge-base');
+                          onSelectGroup(group.id, 'docs');
                         }}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             setIsGroupsModalOpen(false);
                             groupsTriggerRef.current?.focus();
-                            onSelectGroup(group.id, 'knowledge-base');
+                            onSelectGroup(group.id, 'docs');
                           }
                         }}
                         className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"

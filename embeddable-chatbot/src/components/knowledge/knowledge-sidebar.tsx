@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { DocumentItem, GroupItem } from './knowledge-data';
+import { GroupTab } from './views/group-detail-view';
 import {
   ElegantFolderIcon,
   GenericDocIcon,
@@ -27,11 +28,11 @@ export interface KnowledgeSidebarProps {
   groups: GroupItem[];
   selectedDocId: string | null;
   selectedGroupId: string | null;
-  activeGroupTab: 'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage';
+  activeGroupTab: GroupTab;
   onSelectDoc: (id: string | null) => void;
   onSelectGroup: (
     id: string | null,
-    tab?: 'knowledge-base' | 'api-keys' | 'analytics' | 'chat-history' | 'usage'
+    tab?: GroupTab
   ) => void;
   onTriggerUpload: () => void;
 }
@@ -441,56 +442,56 @@ export function KnowledgeSidebar({
                       </span>
                     </div>
 
-                    {/* 5 Redesigned Sub items: 1. Knowledge Base, 2. API Keys, 3. Analytics, 4. Chat History, 5. Usage */}
+                    {/* 5 Sub items: Docs, Keys, Analytics, Chats, Settings (No numbering!) */}
                     {isExpanded && (
                       <div className="ml-5 mt-1 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
                         <button
-                          onClick={() => onSelectGroup(group.id, 'knowledge-base')}
+                          onClick={() => onSelectGroup(group.id, 'docs')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
-                            isGroupActive && activeGroupTab === 'knowledge-base'
+                            isGroupActive && (activeGroupTab === 'docs' || activeGroupTab === 'knowledge-base')
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <SubgroupKnowledgeIcon
                             className={`h-3.5 w-3.5 ${
-                              isGroupActive && activeGroupTab === 'knowledge-base'
+                              isGroupActive && (activeGroupTab === 'docs' || activeGroupTab === 'knowledge-base')
                                 ? 'text-neutral-900'
                                 : 'text-neutral-400'
                             }`}
                           />
-                          <span className="whitespace-nowrap">Knowledge Base</span>
+                          <span className="whitespace-nowrap">Docs</span>
                         </button>
 
                         <button
-                          onClick={() => onSelectGroup(group.id, 'api-keys')}
+                          onClick={() => onSelectGroup(group.id, 'keys')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
-                            isGroupActive && activeGroupTab === 'api-keys'
+                            isGroupActive && (activeGroupTab === 'keys' || activeGroupTab === 'api-keys')
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <SubgroupApiKeysIcon
                             className={`h-3.5 w-3.5 ${
-                              isGroupActive && activeGroupTab === 'api-keys'
+                              isGroupActive && (activeGroupTab === 'keys' || activeGroupTab === 'api-keys')
                                 ? 'text-neutral-900'
                                 : 'text-neutral-400'
                             }`}
                           />
-                          <span className="whitespace-nowrap">API Keys</span>
+                          <span className="whitespace-nowrap">Keys</span>
                         </button>
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'analytics')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
-                            isGroupActive && activeGroupTab === 'analytics'
+                            isGroupActive && (activeGroupTab === 'analytics' || activeGroupTab === 'usage')
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <SubgroupAnalyticsIcon
                             className={`h-3.5 w-3.5 ${
-                              isGroupActive && activeGroupTab === 'analytics'
+                              isGroupActive && (activeGroupTab === 'analytics' || activeGroupTab === 'usage')
                                 ? 'text-neutral-900'
                                 : 'text-neutral-400'
                             }`}
@@ -499,39 +500,40 @@ export function KnowledgeSidebar({
                         </button>
 
                         <button
-                          onClick={() => onSelectGroup(group.id, 'chat-history')}
+                          onClick={() => onSelectGroup(group.id, 'chats')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
-                            isGroupActive && activeGroupTab === 'chat-history'
+                            isGroupActive && (activeGroupTab === 'chats' || activeGroupTab === 'chat-history')
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
                           <SubgroupChatHistoryIcon
                             className={`h-3.5 w-3.5 ${
-                              isGroupActive && activeGroupTab === 'chat-history'
+                              isGroupActive && (activeGroupTab === 'chats' || activeGroupTab === 'chat-history')
                                 ? 'text-neutral-900'
                                 : 'text-neutral-400'
                             }`}
                           />
-                          <span className="whitespace-nowrap">Chat History</span>
+                          <span className="whitespace-nowrap">Chats</span>
                         </button>
 
                         <button
-                          onClick={() => onSelectGroup(group.id, 'usage')}
+                          onClick={() => onSelectGroup(group.id, 'settings')}
                           className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
-                            isGroupActive && activeGroupTab === 'usage'
+                            isGroupActive && activeGroupTab === 'settings'
                               ? 'bg-neutral-200 text-neutral-950 font-medium'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
-                          <SubgroupUsageIcon
+                          <Settings
                             className={`h-3.5 w-3.5 ${
-                              isGroupActive && activeGroupTab === 'usage'
+                              isGroupActive && activeGroupTab === 'settings'
                                 ? 'text-neutral-900'
                                 : 'text-neutral-400'
                             }`}
+                            strokeWidth={1.5}
                           />
-                          <span className="whitespace-nowrap">Usage</span>
+                          <span className="whitespace-nowrap">Settings</span>
                         </button>
                       </div>
                     )}

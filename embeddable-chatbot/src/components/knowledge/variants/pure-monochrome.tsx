@@ -32,6 +32,7 @@ export interface VariantProps {
   onDeleteChat: (chatId: string) => void;
   onAddDocument: (doc: DocumentItem) => void;
   onUpdateDoc?: (doc: DocumentItem) => void;
+  onUpdateGroup?: (group: GroupItem) => void;
   onAddApiKey: (groupId: string, name: string) => void;
 }
 
@@ -65,6 +66,7 @@ export function PureMonochrome({
   onDeleteChat,
   onAddDocument,
   onUpdateDoc,
+  onUpdateGroup,
   onAddApiKey,
 }: VariantProps) {
   // Drag and drop overlay state
@@ -262,6 +264,7 @@ export function PureMonochrome({
             groupChats={groupChats}
             onDeleteChat={onDeleteChat}
             groupUsage={groupUsage}
+            onUpdateGroup={onUpdateGroup}
           />
         ) : (
           /* CASE 1: NOTHING IS SELECTED FROM LEFT SIDEBAR (DASHBOARD) */
