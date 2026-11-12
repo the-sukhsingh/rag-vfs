@@ -447,9 +447,9 @@ export function KnowledgeSidebar({
                       <div className="ml-5 mt-1 space-y-0.5 pl-2.5 border-l border-neutral-300/70">
                         <button
                           onClick={() => onSelectGroup(group.id, 'docs')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 ${
                             isGroupActive && (activeGroupTab === 'docs' || activeGroupTab === 'knowledge-base')
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              ? 'bg-neutral-200 text-neutral-950'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
@@ -465,9 +465,9 @@ export function KnowledgeSidebar({
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'keys')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 ${
                             isGroupActive && (activeGroupTab === 'keys' || activeGroupTab === 'api-keys')
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              ? 'bg-neutral-200 text-neutral-950'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
@@ -483,9 +483,9 @@ export function KnowledgeSidebar({
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'analytics')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 ${
                             isGroupActive && (activeGroupTab === 'analytics' || activeGroupTab === 'usage')
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              ? 'bg-neutral-200 text-neutral-950'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
@@ -501,9 +501,9 @@ export function KnowledgeSidebar({
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'chats')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 ${
                             isGroupActive && (activeGroupTab === 'chats' || activeGroupTab === 'chat-history')
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              ? 'bg-neutral-200 text-neutral-950'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
@@ -519,9 +519,9 @@ export function KnowledgeSidebar({
 
                         <button
                           onClick={() => onSelectGroup(group.id, 'settings')}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] text-left transition-colors duration-100 ${
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 ${
                             isGroupActive && activeGroupTab === 'settings'
-                              ? 'bg-neutral-200 text-neutral-950 font-medium'
+                              ? 'bg-neutral-200 text-neutral-950'
                               : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
                           }`}
                         >
