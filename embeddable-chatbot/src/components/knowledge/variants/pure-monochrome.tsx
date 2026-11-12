@@ -236,7 +236,7 @@ export function PureMonochrome({
       {/* ======================================================== */}
       {/* MAIN CONTENT AREA */}
       {/* ======================================================== */}
-      <main className="relative flex-1 h-full overflow-y-auto overflow-x-hidden min-w-0 bg-white">
+      <main className="relative flex-1 h-full overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable] min-w-0 bg-white">
         {activeDoc ? (
           /* CASE 2: WHEN ANY DOCUMENT IS SELECTED (4/5 and 1/5 RATIO) */
           <DocumentDetailView
