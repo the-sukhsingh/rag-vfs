@@ -151,20 +151,20 @@ export function KnowledgeSidebar({
                 onSelectDoc(null);
                 onSelectGroup(null);
               }}
-              className="flex items-center gap-2.5 cursor-pointer group"
+              className="flex items-center gap-2.5 cursor-pointer group hover:opacity-85 transition-opacity"
             >
-              {/* Clean monochrome K badge */}
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm">
-                K
+              {/* Docket Origami Emblem in dark squircle */}
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-xs">
+                <svg
+                  className="h-4 w-4 text-white fill-current"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
+                </svg>
               </div>
-              <div className="flex flex-col whitespace-nowrap overflow-hidden transition-opacity duration-150">
-                <span className="text-sm font-semibold tracking-tight text-neutral-900 leading-none">
-                  Knowledge
-                </span>
-                <span className="text-[10px] text-neutral-500 mt-1 font-mono">
-                  RAG-VFS Studio
-                </span>
-              </div>
+              <span className="font-serif font-medium text-lg tracking-tight text-neutral-900 leading-none">
+                Docket
+              </span>
             </div>
 
             {/* Collapse button on top right */}
@@ -185,10 +185,15 @@ export function KnowledgeSidebar({
                 onSelectDoc(null);
                 onSelectGroup(null);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white font-mono font-semibold text-sm cursor-pointer"
-              title="Knowledge Studio"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-xs cursor-pointer hover:opacity-85 transition-opacity"
+              title="Docket"
             >
-              K
+              <svg
+                className="h-4 w-4 text-white fill-current"
+                viewBox="0 0 24 24"
+              >
+                <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
+              </svg>
             </div>
             <button
               onClick={() => setSidebarOpen(true)}
