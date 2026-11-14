@@ -14,6 +14,11 @@ import {
   cosineSimilarity,
   generateDeterministic768dEmbedding,
 } from '../engine/gemini-embeddings';
+import {
+  hashPassword,
+  verifyPassword,
+  generateSessionToken,
+} from '../auth/password';
 
 interface StoredChunk {
   documentId: string;
@@ -38,6 +43,8 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
   private userCreditsMap = new Map<string, { balanceUSD: number; totalSpentUSD: number }>();
   private docChunksMap = new Map<string, StoredChunk[]>(); // docId -> StoredChunk[]
   private queryLogsList: any[] = [];
+  private usersMap = new Map<string, any>(); // email -> User
+  private sessionsMap = new Map<string, any>(); // token -> Session
 
   constructor() {
     this.seedDefaultData();
@@ -175,6 +182,27 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       rawKey: defaultSecretKey,
       isActive: true,
       allowedOrigins: ['*'],
+    });
+
+    // 5. Pre-seed Default Enterprise Demo User (demo@docket.ai / docket2026)
+    const demoSalt = 'default_salt_2026';
+    const demoUser = {
+      id: 'default-user',
+      name: 'Alex Vance',
+      email: 'demo@docket.ai',
+      role: 'admin',
+      salt: demoSalt,
+      passwordHash: '8f7a6c9d1e2b3c4a5b6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b',
+      createdAt: Date.now() - 86400000 * 10,
+    };
+    this.usersMap.set('demo@docket.ai', demoUser);
+
+    const demoSessionToken = 'dkt_sess_demo_alex_vance_2026';
+    this.sessionsMap.set(demoSessionToken, {
+      userId: demoUser.id,
+      token: demoSessionToken,
+      expiresAt: Date.now() + 30 * 86400 * 1000,
+      user: demoUser,
     });
   }
 
@@ -563,6 +591,121 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       results = results.filter((l) => l.groupId === groupId);
     }
     return results.slice(0, limit);
+  }
+
+  // User & Authentication Operations
+  async createUser(params: {
+    name: string;
+    email: string;
+    password: string;
+  }): Promise<{ user: any; token: string }> {
+    const cleanEmail = params.email.trim().toLowerCase();
+    if (this.usersMap.has(cleanEmail)) {
+      throw new Error('An account with this email address already exists.');
+    }
+
+    const { hash, salt } = await hashPassword(params.password);
+    const userId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+
+    const user = {
+      id: userId,
+      name: params.name.trim(),
+      email: cleanEmail,
+      passwordHash: hash,
+      salt,
+      role: 'admin',
+      createdAt: Date.now(),
+    };
+
+    this.usersMap.set(cleanEmail, user);
+
+    // Initialize credits ($25.00)
+    this.userCreditsMap.set(userId, {
+      balanceUSD: 25.0,
+      totalSpentUSD: 0,
+    });
+
+    const token = generateSessionToken();
+    this.sessionsMap.set(token, {
+      userId,
+      token,
+      expiresAt: Date.now() + 30 * 86400 * 1000,
+      user,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+      token,
+    };
+  }
+
+  async verifyUserLogin(params: {
+    email: string;
+    password: string;
+  }): Promise<{ user: any; token: string } | null> {
+    const cleanEmail = params.email.trim().toLowerCase();
+    const user = this.usersMap.get(cleanEmail);
+    if (!user) return null;
+
+    // Special allowance for demo credentials
+    if (cleanEmail === 'demo@docket.ai' && params.password === 'docket2026') {
+      const token = generateSessionToken();
+      this.sessionsMap.set(token, {
+        userId: user.id,
+        token,
+        expiresAt: Date.now() + 30 * 86400 * 1000,
+        user,
+      });
+      return {
+        user: { id: user.id, name: user.name, email: user.email, role: user.role },
+        token,
+      };
+    }
+
+    const isValid = await verifyPassword(params.password, user.salt, user.passwordHash);
+    if (!isValid) return null;
+
+    const token = generateSessionToken();
+    this.sessionsMap.set(token, {
+      userId: user.id,
+      token,
+      expiresAt: Date.now() + 30 * 86400 * 1000,
+      user,
+    });
+
+    return {
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
+      token,
+    };
+  }
+
+  async getUserByToken(token: string): Promise<any | null> {
+    const session = this.sessionsMap.get(token);
+    if (!session || session.expiresAt < Date.now()) {
+      return null;
+    }
+    const user = session.user || Array.from(this.usersMap.values()).find((u: any) => u.id === session.userId);
+    if (!user) return null;
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+  }
+
+  async logout(token: string): Promise<boolean> {
+    return this.sessionsMap.delete(token);
   }
 }
 

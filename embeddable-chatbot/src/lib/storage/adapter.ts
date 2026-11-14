@@ -109,5 +109,18 @@ export interface IKnowledgeStoreAdapter {
     citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
   }): Promise<void>;
   listQueryLogs(groupId?: string, limit?: number): Promise<any[]>;
+
+  // User & Authentication Operations
+  createUser(params: {
+    name: string;
+    email: string;
+    password: string;
+  }): Promise<{ user: any; token: string }>;
+  verifyUserLogin(params: {
+    email: string;
+    password: string;
+  }): Promise<{ user: any; token: string } | null>;
+  getUserByToken(token: string): Promise<any | null>;
+  logout(token: string): Promise<boolean>;
 }
 

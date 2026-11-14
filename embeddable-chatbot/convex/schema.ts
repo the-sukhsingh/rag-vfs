@@ -2,6 +2,28 @@ import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
 export default defineSchema({
+  // 0. Registered Users & Accounts
+  users: defineTable({
+    name: v.string(),
+    email: v.string(),
+    passwordHash: v.string(),
+    salt: v.string(),
+    role: v.union(v.literal('admin'), v.literal('member')),
+    avatarUrl: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index('by_email', ['email']),
+
+  // 0.1 User Active Authentication Sessions
+  sessions: defineTable({
+    userId: v.id('users'),
+    token: v.string(),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+  })
+    .index('by_token', ['token'])
+    .index('by_user', ['userId']),
+
   // 1. User Credit Account ($USD Base)
   userCredits: defineTable({
     userId: v.string(),
