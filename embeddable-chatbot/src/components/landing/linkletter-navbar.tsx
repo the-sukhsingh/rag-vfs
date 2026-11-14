@@ -55,31 +55,25 @@ export function LinkletterNavbar() {
           </Link>
         </nav>
 
-        {/* Right CTA: Dark pill button with Chrome Icon (Exact LinkLetter "Add to Chrome") */}
+        {/* Right CTA: Login Button */}
         <div className="flex items-center gap-3">
           <Link
             to="/knowledge"
-            className="h-8 sm:h-8.5 inline-flex items-center gap-2 rounded-full bg-[#1c1917] hover:bg-[#2c2825] px-3.5 sm:px-4 text-[11px] sm:text-xs font-medium text-white transition-all shadow-xs cursor-pointer active:scale-[0.98]"
+            className="h-8 sm:h-8.5 inline-flex items-center gap-1.5 rounded-full bg-[#1c1917] hover:bg-[#2c2825] px-4 text-xs font-medium text-white transition-all shadow-xs cursor-pointer active:scale-[0.98]"
           >
-            {/* Google Chrome Icon */}
-            <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="10" fill="none" />
-              <circle cx="12" cy="12" r="4" fill="#ffffff" />
-              <path
-                d="M12 2C7.03 2 2.9 5.66 2.11 10.43L7.75 10.43C8.42 7.82 10.79 6 13.62 6L21.46 6C19.34 3.55 15.86 2 12 2Z"
-                fill="#EA4335"
-              />
-              <path
-                d="M21.46 6C22.44 7.73 23 9.77 23 12C23 17.52 18.52 22 13 22C11.58 22 10.23 21.7 9 21.16L12.56 15C14.77 15 16.66 13.56 17.37 11.55L21.46 6Z"
-                fill="#FBBC05"
-              />
-              <path
-                d="M2.11 10.43C1.41 12.19 1 14.05 1 16C1 19.31 2.61 22.25 5.09 24.08L8.72 17.8C7.62 16.92 7 15.54 7 14C7 12.63 7.53 11.39 8.39 10.43L2.11 10.43Z"
-                fill="#34A853"
-              />
-              <circle cx="12" cy="12" r="4.2" fill="#4285F4" />
+            <span>Login</span>
+            <svg
+              className="w-3 h-3 text-neutral-400"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
             </svg>
-            <span>Add to Chrome</span>
           </Link>
         </div>
       </div>
