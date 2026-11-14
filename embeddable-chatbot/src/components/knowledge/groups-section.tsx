@@ -13,7 +13,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { GroupPromptSection } from '@/components/knowledge/group-prompt';
 import { GroupKeysSection } from '@/components/knowledge/group-keys';
 import { GroupMetricsSection } from '@/components/knowledge/group-metrics';
-import { toast } from 'sonner';
 
 export interface GroupItem {
   id: string;
@@ -98,16 +97,13 @@ export function GroupsSection() {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success(`Group "${newGroupName}" created.`);
         setNewGroupName('');
         setNewGroupSlug('');
         setIsCreateOpen(false);
         fetchGroups();
       } else {
-        toast.error(data.error || 'Failed to create group');
       }
     } catch (err: any) {
-      toast.error(err.message);
     } finally {
       setIsCreating(false);
     }

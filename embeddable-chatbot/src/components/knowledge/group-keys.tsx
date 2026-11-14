@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { toast } from 'sonner';
 
 interface GroupData {
   id: string;
@@ -55,13 +54,10 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success('Allowed domain origins updated.');
         if (onUpdateOrigins) onUpdateOrigins(parsedOrigins);
       } else {
-        toast.error(data.error || 'Failed to update origins');
       }
     } catch (err: any) {
-      toast.error(err.message);
     } finally {
       setIsSavingOrigins(false);
     }
@@ -72,7 +68,6 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
     const randomHex = Math.random().toString(36).substring(2, 12);
     const newKey = `pk_live_${group.slug}_${randomHex}`;
     setGeneratedKey(newKey);
-    toast.success(`Generated new key: ${keyName}`);
   };
 
   return (

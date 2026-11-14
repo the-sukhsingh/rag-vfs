@@ -11,7 +11,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
-import { toast } from 'sonner';
 
 interface GroupData {
   id: string;
@@ -69,7 +68,6 @@ export function GroupPromptSection({ group, onUpdate }: GroupPromptProps) {
       });
       const data = await res.json();
       if (data.success) {
-        toast.success('Prompt and guardrails saved.');
         onUpdate({
           botName,
           tone,
@@ -79,10 +77,8 @@ export function GroupPromptSection({ group, onUpdate }: GroupPromptProps) {
           minConfidence,
         });
       } else {
-        toast.error(data.error || 'Failed to update');
       }
     } catch (err: any) {
-      toast.error(err.message);
     } finally {
       setIsSaving(false);
     }
