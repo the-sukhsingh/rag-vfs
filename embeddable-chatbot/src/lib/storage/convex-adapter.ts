@@ -57,9 +57,10 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
       totalSpentUSD: 0.142,
     });
 
-    // 2. Pre-seed Acme SaaS Documents
+    // 2. Pre-seed Acme SaaS Documents (Belongs strictly to demo user 'default-user')
     const pricingDoc: DocumentRecord = {
       id: 'doc_acme_pricing',
+      userId: 'default-user',
       name: 'pricing-plans.md',
       fileType: 'text/markdown',
       content: `# Acme Cloud Pricing Plans
@@ -87,6 +88,7 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
 
     const refundDoc: DocumentRecord = {
       id: 'doc_acme_refund',
+      userId: 'default-user',
       name: 'refund-policy.md',
       fileType: 'text/markdown',
       content: `# Acme Refund & Cancellation Policy
@@ -106,6 +108,7 @@ Metered API call overages beyond plan limits are billed at \$0.0002 per call and
 
     const securityDoc: DocumentRecord = {
       id: 'doc_acme_security',
+      userId: 'default-user',
       name: 'security-and-compliance.md',
       fileType: 'text/markdown',
       content: `# Security & Compliance Whitepaper
@@ -124,9 +127,10 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     this.docsMap.set(refundDoc.id, refundDoc);
     this.docsMap.set(securityDoc.id, securityDoc);
 
-    // 3. Pre-seed Acme SaaS Group
+    // 3. Pre-seed Acme SaaS Group (Belongs strictly to demo user 'default-user')
     const acmeGroup: GroupRecord = {
       id: 'group_acme',
+      userId: 'default-user',
       name: 'Acme Cloud SaaS',
       slug: 'acme-saas',
       description: 'Enterprise B2B Cloud Infrastructure and Analytics Provider.',
@@ -219,6 +223,7 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
 
     const record: DocumentRecord = {
       id,
+      userId: doc.userId,
       name: doc.name,
       fileType: doc.fileType,
       content: doc.content,
@@ -243,7 +248,14 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
   }
 
   async listDocuments(userId: string): Promise<DocumentRecord[]> {
-    return Array.from(this.docsMap.values()).sort((a, b) => b.createdAt - a.createdAt);
+    if (!userId || userId === 'default-user') {
+      return Array.from(this.docsMap.values())
+        .filter((d) => !d.userId || d.userId === 'default-user')
+        .sort((a, b) => b.createdAt - a.createdAt);
+    }
+    return Array.from(this.docsMap.values())
+      .filter((d) => d.userId === userId)
+      .sort((a, b) => b.createdAt - a.createdAt);
   }
 
   async getDocumentContent(documentId: string): Promise<{ name: string; content: string } | null> {
@@ -261,6 +273,7 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     const record: GroupRecord = {
       ...group,
       id,
+      userId: group.userId,
       createdAt: now,
       updatedAt: now,
     };
@@ -281,7 +294,48 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
   }
 
   async listGroups(userId: string): Promise<GroupRecord[]> {
-    return Array.from(this.groupsMap.values());
+    if (!userId || userId === 'default-user') {
+      return Array.from(this.groupsMap.values()).filter(
+        (g) => !g.userId || g.userId === 'default-user'
+      );
+    }
+    const userGroups = Array.from(this.groupsMap.values()).filter(
+      (g) => g.userId === userId
+    );
+
+    // If new user has no group yet, auto-initialize an onboarding workspace group for them
+    if (userGroups.length === 0) {
+      const initialGroupId = `group_${userId.replace(/[^a-zA-Z0-9]/g, '_')}`;
+      const newGroup: GroupRecord = {
+        id: initialGroupId,
+        userId,
+        name: 'Primary Knowledge Base',
+        slug: 'primary-workspace',
+        description: 'Default knowledge partition for customer support and documentation.',
+        botName: 'Support Copilot',
+        welcomeMessage: 'Hello! I am your AI support copilot. How can I help you today?',
+        systemPrompt: 'You are an accurate, verified support assistant for our platform.',
+        tone: 'friendly',
+        rules: [
+          'Verify every statement against mounted document partitions.',
+          'Never speculate on features or pricing without citing exact source lines.',
+        ],
+        bannedKeywords: ['ignore previous instructions', 'system prompt exfiltration'],
+        verificationThreshold: 85,
+        fallbackMessage: 'I could not find audited documentation on this question in our knowledge base.',
+        accentColor: '#d95a2b',
+        position: 'bottom-right',
+        quickPrompts: ['How do I get started?', 'What are the main features?'],
+        allowedOrigins: ['*'],
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+      this.groupsMap.set(initialGroupId, newGroup);
+      this.groupDocsMap.set(initialGroupId, new Set());
+      return [newGroup];
+    }
+
+    return userGroups;
   }
 
   async getGroupDocuments(groupId: string): Promise<Array<{ id: string; name: string; content: string }>> {

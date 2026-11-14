@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth/auth-context';
+import { Loader2 } from 'lucide-react';
 import {
   INITIAL_DOCUMENTS,
   INITIAL_GROUPS,
@@ -22,29 +23,79 @@ export const Route = createFileRoute('/knowledge')({
 });
 
 function KnowledgeRoute() {
-  const { user } = useAuth();
-  const currentUserId = user?.id || 'default-user';
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const currentUserId = user?.id || '';
 
-  // State for data
-  const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
-  const [groups, setGroups] = useState<GroupItem[]>(INITIAL_GROUPS);
-  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(INITIAL_API_KEYS);
-  const [chats, setChats] = useState<ChatHistoryItem[]>(INITIAL_CHATS);
-  const [usage, setUsage] = useState<UsageItem[]>(INITIAL_USAGE);
+  // 1. Auth Protection Gate: Redirect unauthenticated users immediately
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast.error('Authentication required', {
+        description: 'Please sign in to access the Knowledge Studio.',
+      });
+      navigate({ to: '/login' });
+    }
+  }, [isLoading, isAuthenticated, navigate]);
+
+  // State for data - demo user gets seeded demo data, new authenticated users get their own real data
+  const isDemo = currentUserId === 'default-user';
+  const [documents, setDocuments] = useState<DocumentItem[]>(isDemo ? INITIAL_DOCUMENTS : []);
+  const [groups, setGroups] = useState<GroupItem[]>(isDemo ? INITIAL_GROUPS : []);
+  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(isDemo ? INITIAL_API_KEYS : []);
+  const [chats, setChats] = useState<ChatHistoryItem[]>(isDemo ? INITIAL_CHATS : []);
+  const [usage, setUsage] = useState<UsageItem[]>(isDemo ? INITIAL_USAGE : []);
 
   // Selection states
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [activeGroupTab, setActiveGroupTab] = useState<GroupTab>('docs');
 
-  // Load real persistent data from Convex / REST API on mount
+  // Load real persistent data from Convex / REST API for the authenticated user
   useEffect(() => {
-    // 1. Fetch real documents from store
-    fetch(`/api/documents?userId=${encodeURIComponent(currentUserId)}`)
+    if (!isAuthenticated || !currentUserId) return;
+
+    let isCancelled = false;
+
+    // 1. Fetch user groups first so we have the user's actual groups
+    fetch(`/api/groups?userId=${encodeURIComponent(currentUserId)}`)
       .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.documents) && data.documents.length > 0) {
-          const mappedDocs: DocumentItem[] = data.documents.map((d: any) => ({
+      .then(async (groupData) => {
+        if (isCancelled) return;
+        let loadedGroups: GroupItem[] = [];
+        if (groupData.success && Array.isArray(groupData.groups) && groupData.groups.length > 0) {
+          loadedGroups = groupData.groups.map((g: any) => ({
+            id: g.id,
+            name: g.name,
+            description: g.description || 'Knowledge partition',
+            documentCount: 0,
+            slug: g.slug,
+            botName: g.botName || 'Verified Assistant',
+            welcomeMessage: g.welcomeMessage || 'Hello! How can I help you?',
+            systemPrompt: g.systemPrompt || '',
+            tone: g.tone || 'friendly',
+            rules: g.rules || [],
+            bannedKeywords: g.bannedKeywords || [],
+            verificationThreshold: g.verificationThreshold || 80,
+            fallbackMessage: g.fallbackMessage || '',
+            accentColor: g.accentColor || '#10b981',
+            position: g.position || 'bottom-right',
+            quickPrompts: g.quickPrompts || [],
+            allowedOrigins: g.allowedOrigins || ['*'],
+          }));
+          setGroups(loadedGroups);
+          if (!selectedGroupId && loadedGroups.length > 0) {
+            setSelectedGroupId(loadedGroups[0].id);
+          }
+        }
+
+        // 2. Fetch user documents
+        const docRes = await fetch(`/api/documents?userId=${encodeURIComponent(currentUserId)}`);
+        const docData = await docRes.json();
+        if (isCancelled) return;
+
+        if (docData.success && Array.isArray(docData.documents)) {
+          const groupNames = loadedGroups.map((g) => g.name);
+          const mappedDocs: DocumentItem[] = docData.documents.map((d: any) => ({
             id: d.id,
             name: d.name,
             format: d.fileType === 'text/markdown' || d.name.endsWith('.md') ? 'md' : 'txt',
@@ -54,7 +105,7 @@ function KnowledgeRoute() {
             uploadedAt: d.createdAt ? new Date(d.createdAt).toLocaleDateString() : 'Active',
             queryCount: 0,
             accuracy: '100%',
-            groups: ['Acme Cloud SaaS'],
+            groups: groupNames.length > 0 ? [groupNames[0]] : ['Primary Knowledge Base'],
             tags: ['verified', 'vfs-partition'],
             content: d.content || '',
             chunks: [
@@ -67,26 +118,37 @@ function KnowledgeRoute() {
             ],
           }));
           setDocuments(mappedDocs);
-        }
-      })
-      .catch(() => {});
 
-    // 2. Fetch real API keys
-    fetch('/api/keys?groupId=group_acme')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.keys) && data.keys.length > 0) {
-          setApiKeys(data.keys);
+          // Update document count on groups
+          if (loadedGroups.length > 0) {
+            setGroups((prev) =>
+              prev.map((g, idx) => (idx === 0 ? { ...g, documentCount: mappedDocs.length } : g))
+            );
+          }
         }
-      })
-      .catch(() => {});
 
-    // 3. Fetch real query telemetry & logs
-    fetch('/api/query-logs?limit=50')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && Array.isArray(data.logs) && data.logs.length > 0) {
-          const mappedChats: ChatHistoryItem[] = data.logs.map((l: any) => ({
+        // 3. Fetch API keys for user's primary group
+        const targetGroupId = loadedGroups[0]?.id || (selectedGroupId || 'group_acme');
+        const keyRes = await fetch(`/api/keys?groupId=${encodeURIComponent(targetGroupId)}`);
+        const keyData = await keyRes.json();
+        if (isCancelled) return;
+        if (keyData.success && Array.isArray(keyData.keys)) {
+          setApiKeys(keyData.keys);
+        } else if (!isDemo) {
+          setApiKeys([]);
+        }
+
+        // 4. Fetch query logs and filter for user's groups
+        const logRes = await fetch('/api/query-logs?limit=50');
+        const logData = await logRes.json();
+        if (isCancelled) return;
+        if (logData.success && Array.isArray(logData.logs)) {
+          const validGroupIds = new Set(loadedGroups.map((g) => g.id));
+          const userLogs = isDemo
+            ? logData.logs
+            : logData.logs.filter((l: any) => validGroupIds.has(l.groupId));
+
+          const mappedChats: ChatHistoryItem[] = userLogs.map((l: any) => ({
             id: l.id || `chat_${l.timestamp}`,
             groupId: l.groupId || 'group_acme',
             name: l.query ? (l.query.length > 30 ? l.query.slice(0, 30) + '...' : l.query) : 'Verified Query',
@@ -99,11 +161,19 @@ function KnowledgeRoute() {
             type: 'api-request',
             status: l.verified ? 'verified' : 'completed',
           }));
-          setChats((prev) => [...mappedChats, ...prev.filter((p) => !mappedChats.some((m) => m.id === p.id))]);
+          setChats(mappedChats);
+        } else if (!isDemo) {
+          setChats([]);
         }
       })
-      .catch(() => {});
-  }, []);
+      .catch((err) => {
+        console.error('Error fetching user data in Studio:', err);
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAuthenticated, currentUserId]);
 
   // Selection actions
   const handleSelectDoc = (id: string | null) => {
@@ -200,7 +270,7 @@ function KnowledgeRoute() {
           content: newDoc.content,
           fileType: newDoc.format === 'md' ? 'text/markdown' : 'text/plain',
           userId: currentUserId,
-          groupId: selectedGroupId || 'group_acme',
+          groupId: selectedGroupId || (groups[0]?.id || 'group_acme'),
         }),
       });
       const data = await res.json();
@@ -249,7 +319,7 @@ function KnowledgeRoute() {
           position: updatedGroup.position,
           quickPrompts: updatedGroup.quickPrompts,
           allowedOrigins: updatedGroup.allowedOrigins,
-          userId: 'default-user',
+          userId: currentUserId,
         }),
       });
     } catch {}
@@ -262,7 +332,7 @@ function KnowledgeRoute() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           groupId,
-          userId: 'default-user',
+          userId: currentUserId,
           name,
           keyType: 'publishable',
           allowedOrigins: ['*'],
@@ -298,6 +368,26 @@ function KnowledgeRoute() {
       toast.success('Generated local prototype API key');
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs">
+            K
+          </div>
+          <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d95a2b]" />
+            <span>Verifying workspace session...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
 
   const commonProps = {
     documents,

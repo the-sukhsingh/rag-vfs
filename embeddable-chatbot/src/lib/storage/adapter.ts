@@ -1,5 +1,6 @@
 export interface DocumentRecord {
   id: string;
+  userId?: string;
   name: string;
   fileType: string;
   content: string;
@@ -21,6 +22,7 @@ export interface ChunkRecord {
 
 export interface GroupRecord {
   id: string;
+  userId?: string;
   name: string;
   slug: string;
   description?: string;

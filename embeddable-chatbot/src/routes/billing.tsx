@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { createFileRoute } from '@tanstack/react-router';
-import { CreditCard, Plus } from 'lucide-react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useAuth } from '@/lib/auth/auth-context';
+import { CreditCard, Plus, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,8 +29,22 @@ interface Transaction {
 }
 
 function BillingPage() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading } = useAuth();
+  const currentUserId = user?.id || '';
+
   const [balanceUSD, setBalanceUSD] = useState<number>(25.0);
   const [customTopUp, setCustomTopUp] = useState<string>('25');
+
+  // Protect route
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      toast.error('Authentication required', {
+        description: 'Please sign in to view billing and manage credits.',
+      });
+      navigate({ to: '/login' });
+    }
+  }, [isLoading, isAuthenticated, navigate]);
   const [transactions, setTransactions] = useState<Transaction[]>([
     {
       id: 'tx_bonus_init',
@@ -58,8 +73,9 @@ function BillingPage() {
   ]);
 
   const fetchCredits = async () => {
+    if (!currentUserId) return;
     try {
-      const res = await fetch('/api/credits?userId=default-user');
+      const res = await fetch(`/api/credits?userId=${encodeURIComponent(currentUserId)}`);
       const data = await res.json();
       if (data.success && typeof data.balanceUSD === 'number') {
         setBalanceUSD(data.balanceUSD);
@@ -68,8 +84,10 @@ function BillingPage() {
   };
 
   useEffect(() => {
-    fetchCredits();
-  }, []);
+    if (isAuthenticated) {
+      fetchCredits();
+    }
+  }, [isAuthenticated, currentUserId]);
 
   const handleTopUp = async (amount: number) => {
     try {
@@ -78,7 +96,7 @@ function BillingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amountUSD: amount,
-          userId: 'default-user',
+          userId: currentUserId || 'default-user',
         }),
       });
 
@@ -104,6 +122,26 @@ function BillingPage() {
       toast.error(err.message);
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-center font-sans">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-9 w-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-mono font-bold text-sm">
+            $
+          </div>
+          <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d95a2b]" />
+            <span>Loading billing details...</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
 
   return (
     <div className="space-y-8">
