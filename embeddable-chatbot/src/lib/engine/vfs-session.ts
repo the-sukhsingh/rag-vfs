@@ -52,10 +52,10 @@ export function getOrCreateGroupVfsSession(
       const clean = fileName.replace(/^[/\\]+/, '');
       const path = `/${clean}`;
       try {
-        const lines = vfs.readLines(path, startLine, endLine);
+        const result = vfs.cat(path, startLine, endLine);
         return {
-          text: lines.map((l) => l.text).join('\n'),
-          lines,
+          text: result.content,
+          lines: result.numberedLines,
         };
       } catch {
         return { text: '', lines: [] };
