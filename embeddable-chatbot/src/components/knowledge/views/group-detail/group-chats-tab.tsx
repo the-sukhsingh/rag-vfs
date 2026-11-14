@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from 'sonner';
 
 export interface GroupChatsTabProps {
   activeGroup: GroupItem;
@@ -169,7 +168,7 @@ export function GroupChatsTab({
 
           {/* Export JSONL */}
           <button
-            onClick={() => toast.success('Exported conversation logs (JSONL)')}
+            onClick={() => {}}
             className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Export JSONL
@@ -182,7 +181,6 @@ export function GroupChatsTab({
                 onClick={() => {
                   groupChats.forEach((c) => onDeleteChat(c.id));
                   setConfirmClearChats(false);
-                  toast.success('Cleared all chat history');
                 }}
                 className="h-8 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
@@ -305,7 +303,6 @@ export function GroupChatsTab({
                         onClick={() => {
                           onDeleteChat(chat.id);
                           setConfirmDeleteChatId(null);
-                          toast.success(`Deleted ${chat.name}`);
                         }}
                         className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >

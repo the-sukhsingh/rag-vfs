@@ -13,7 +13,6 @@ import {
   UsageItem,
   GroupAnalyticsMetric,
 } from '../../knowledge-data';
-import { toast } from 'sonner';
 
 export interface GroupAnalyticsTabProps {
   activeGroup: GroupItem;
@@ -584,7 +583,7 @@ export function GroupAnalyticsTab({
             </div>
 
             <button
-              onClick={() => toast.success('Exported query retrieval telemetry report')}
+              onClick={() => {}}
               className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Export Report
@@ -729,7 +728,7 @@ export function GroupAnalyticsTab({
             </div>
 
             <button
-              onClick={() => toast.success('Downloaded invoice data (CSV)')}
+              onClick={() => {}}
               className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Download CSV
@@ -740,7 +739,6 @@ export function GroupAnalyticsTab({
                 <button
                   onClick={() => {
                     setConfirmResetUsage(false);
-                    toast.success('Reset group usage counters');
                   }}
                   className="h-8 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >

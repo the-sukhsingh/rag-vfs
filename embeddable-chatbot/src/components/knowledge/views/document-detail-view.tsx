@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { DocumentItem } from '../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
-import { toast } from 'sonner';
 
 export interface DocumentDetailViewProps {
   activeDoc: DocumentItem;
@@ -104,13 +103,11 @@ export function DocumentDetailView({
   const handleSaveTitle = () => {
     const trimmed = titleInput.trim();
     if (!trimmed) {
-      toast.error('Document title cannot be empty');
       return;
     }
     if (trimmed !== activeDoc.name) {
       const updated: DocumentItem = { ...activeDoc, name: trimmed };
       onUpdateDoc?.(updated);
-      toast.success(`Renamed document to "${trimmed}"`);
     }
     setIsEditingTitle(false);
   };
@@ -128,14 +125,12 @@ export function DocumentDetailView({
       return;
     }
     if (activeDoc.tags.includes(cleanTag)) {
-      toast.error(`Tag #${cleanTag} already exists`);
       setNewTagInput('');
       return;
     }
     const updatedTags = [...activeDoc.tags, cleanTag];
     const updated: DocumentItem = { ...activeDoc, tags: updatedTags };
     onUpdateDoc?.(updated);
-    toast.success(`Added tag #${cleanTag}`);
     setNewTagInput('');
     setIsAddingTag(false);
   };
@@ -145,16 +140,13 @@ export function DocumentDetailView({
     const updatedTags = activeDoc.tags.filter((t) => t !== tagToRemove);
     const updated: DocumentItem = { ...activeDoc, tags: updatedTags };
     onUpdateDoc?.(updated);
-    toast.success(`Removed tag #${tagToRemove}`);
   };
 
   // Trigger Re-indexing simulation
   const handleReindex = () => {
     setIsReindexing(true);
-    toast.info(`Re-indexing vector embeddings for "${activeDoc.name}"...`);
     setTimeout(() => {
       setIsReindexing(false);
-      toast.success('Vector embeddings synchronized (SHA-256 verified)');
     }, 1200);
   };
 
@@ -492,7 +484,6 @@ export function DocumentDetailView({
               type="button"
               onClick={() => {
                 onDeleteDoc(activeDoc.id);
-                toast.success(`Deleted "${activeDoc.name}"`);
               }}
               className="flex w-full items-center justify-center gap-2 rounded-full bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer animate-in fade-in-0 duration-150"
             >
