@@ -16,7 +16,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
-import { toast } from 'sonner';
 import { MorphCopyButton } from '../../../ui/morph-copy-button';
 
 export interface GroupSettingsTabProps {
@@ -210,13 +209,11 @@ export function GroupSettingsTab({
     setAllowedOrigins(activeGroup.allowedOrigins || ['*']);
     setPosition(activeGroup.position || 'bottom-right');
     setQuickPrompts(activeGroup.quickPrompts || []);
-    toast('Settings reset to saved values');
   };
 
   // Save handler
   const handleSave = () => {
     if (!name.trim()) {
-      toast.error('Group name cannot be empty');
       return;
     }
 
@@ -296,7 +293,6 @@ export function GroupSettingsTab({
   const handleExecuteDeleteGroup = () => {
     onDeleteGroup(activeGroup.id);
     setConfirmDeleteGroup(false);
-    toast.success(`Permanently deleted ${activeGroup.name}`);
     onBackToDashboard();
   };
 

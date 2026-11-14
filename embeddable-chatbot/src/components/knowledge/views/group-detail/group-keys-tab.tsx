@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
-import { toast } from 'sonner';
 
 export interface GroupKeysTabProps {
   activeGroup: GroupItem;
@@ -64,12 +63,9 @@ export function GroupKeysTab({
       const data = await res.json();
       setTestResult(data);
       if (data.success) {
-        toast.success(`Verified response returned in ${data.latencyMs}ms`);
       } else {
-        toast.error(data.error || 'Query failed');
       }
     } catch (err: any) {
-      toast.error(err.message || 'Network request failed');
     } finally {
       setTestLoading(false);
     }
@@ -211,7 +207,6 @@ export function GroupKeysTab({
                   onAddApiKey(activeGroup.id, newKeyName.trim());
                   setNewKeyName('');
                   setIsCreateKeyOpen(false);
-                  toast.success('Generated new API key');
                 }
               }}
               autoFocus
@@ -225,7 +220,6 @@ export function GroupKeysTab({
                   onAddApiKey(activeGroup.id, newKeyName.trim());
                   setNewKeyName('');
                   setIsCreateKeyOpen(false);
-                  toast.success('Generated new API key');
                 }
               }}
               className="h-8 inline-flex items-center rounded-full bg-neutral-900 px-4 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
@@ -341,7 +335,6 @@ export function GroupKeysTab({
                         onClick={() => {
                           onDeleteKey(key.id);
                           setConfirmDeleteKeyId(null);
-                          toast.success(`Revoked ${key.name}`);
                         }}
                         className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >

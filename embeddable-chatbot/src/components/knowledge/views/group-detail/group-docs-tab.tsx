@@ -20,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { toast } from 'sonner';
 
 type DocSortCol = 'name' | 'format' | 'size' | 'queries' | 'accuracy';
 
