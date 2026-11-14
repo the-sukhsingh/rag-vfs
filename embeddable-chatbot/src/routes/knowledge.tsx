@@ -220,10 +220,35 @@ function KnowledgeRoute() {
     );
   };
 
-  const handleUpdateGroup = (updatedGroup: GroupItem) => {
+  const handleUpdateGroup = async (updatedGroup: GroupItem) => {
     setGroups((prev) =>
       prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g))
     );
+
+    try {
+      await fetch('/api/groups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: updatedGroup.name,
+          slug: updatedGroup.slug,
+          description: updatedGroup.description,
+          botName: updatedGroup.botName,
+          welcomeMessage: updatedGroup.welcomeMessage,
+          systemPrompt: updatedGroup.systemPrompt,
+          tone: updatedGroup.tone,
+          rules: updatedGroup.rules,
+          bannedKeywords: updatedGroup.bannedKeywords,
+          verificationThreshold: updatedGroup.verificationThreshold,
+          fallbackMessage: updatedGroup.fallbackMessage,
+          accentColor: updatedGroup.accentColor,
+          position: updatedGroup.position,
+          quickPrompts: updatedGroup.quickPrompts,
+          allowedOrigins: updatedGroup.allowedOrigins,
+          userId: 'default-user',
+        }),
+      });
+    } catch {}
   };
 
   const handleAddApiKey = async (groupId: string, name: string) => {

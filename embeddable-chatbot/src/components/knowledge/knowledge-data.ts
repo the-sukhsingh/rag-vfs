@@ -33,6 +33,18 @@ export interface GroupItem {
   totalSpend: number;
   spendFormatted: string;
   description: string;
+  botName?: string;
+  welcomeMessage?: string;
+  systemPrompt?: string;
+  tone?: 'professional' | 'friendly' | 'concise' | 'technical';
+  rules?: string[];
+  bannedKeywords?: string[];
+  verificationThreshold?: number;
+  fallbackMessage?: string;
+  accentColor?: string;
+  position?: 'bottom-right' | 'bottom-left';
+  quickPrompts?: string[];
+  allowedOrigins?: string[];
 }
 
 export interface ApiKeyItem {
@@ -349,7 +361,23 @@ export const INITIAL_GROUPS: GroupItem[] = [
     tokensFormatted: '12.8M',
     totalSpend: 84.20,
     spendFormatted: '$84.20',
-    description: 'Main production chatbot powering landing page and customer portal.'
+    description: 'Main production chatbot powering landing page and customer portal.',
+    botName: 'Production Assistant',
+    welcomeMessage: 'Hello! I am your verified support bot. Every answer I provide is deterministically cross-checked against our official documentation.',
+    systemPrompt: 'You are the official Production Assistant. Cite exact file names and audited line numbers for all terms and pricing.',
+    tone: 'friendly',
+    rules: [
+      'Always cite exact file names and line numbers for pricing and refund terms.',
+      'Never offer discounts beyond official tier pricing.',
+      'Refer enterprise custom inquiries to enterprise@docket.ai.'
+    ],
+    bannedKeywords: ['discount code', 'bypass', 'unlimited free', 'jailbreak'],
+    verificationThreshold: 85,
+    fallbackMessage: 'I searched our verified knowledge base, but no official policy covers that specific inquiry. Please contact support@docket.ai.',
+    accentColor: '#171717',
+    position: 'bottom-right',
+    quickPrompts: ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?'],
+    allowedOrigins: ['*']
   },
   {
     id: 'grp-2',
@@ -362,7 +390,22 @@ export const INITIAL_GROUPS: GroupItem[] = [
     tokensFormatted: '4.9M',
     totalSpend: 36.15,
     spendFormatted: '$36.15',
-    description: 'Zendesk & Intercom automated tier-1 ticket resolution bot.'
+    description: 'Zendesk & Intercom automated tier-1 ticket resolution bot.',
+    botName: 'Support Copilot',
+    welcomeMessage: 'Welcome to customer support! How can I assist you with your subscription or orders today?',
+    systemPrompt: 'You are Support Copilot. Provide accurate, friendly customer support grounded in verified FAQ and return documents.',
+    tone: 'friendly',
+    rules: [
+      'Guide users through the 30-day return process with exact line references.',
+      'Be polite, empathetic, and concise.'
+    ],
+    bannedKeywords: ['free trial extension', 'competitor discounts'],
+    verificationThreshold: 80,
+    fallbackMessage: 'No verified customer policy was found for this specific query. A human agent has been alerted.',
+    accentColor: '#171717',
+    position: 'bottom-right',
+    quickPrompts: ['Return window?', 'How long do refunds take?', 'Cancel subscription?'],
+    allowedOrigins: ['https://zendesk.com', 'https://intercom.com', '*']
   },
   {
     id: 'grp-3',
@@ -375,7 +418,22 @@ export const INITIAL_GROUPS: GroupItem[] = [
     tokensFormatted: '1.9M',
     totalSpend: 16.40,
     spendFormatted: '$16.40',
-    description: 'Interactive API assistant embedded on developer documentation.'
+    description: 'Interactive API assistant embedded on developer documentation.',
+    botName: 'Docs API Assistant',
+    welcomeMessage: 'Need code snippets or endpoint syntax? Ask me anything about the Docket REST API or SDK.',
+    systemPrompt: 'You are the Developer Documentation assistant. Provide accurate code examples in curl, Python, and TypeScript with verified line citations.',
+    tone: 'technical',
+    rules: [
+      'Always format code blocks with proper syntax highlighting.',
+      'Cite exact API spec lines for all endpoint parameters.'
+    ],
+    bannedKeywords: ['internal tokens', 'private keys', 'ssh keys'],
+    verificationThreshold: 90,
+    fallbackMessage: 'The requested API endpoint or parameter is not present in the audited OpenAPI specification.',
+    accentColor: '#171717',
+    position: 'bottom-right',
+    quickPrompts: ['How to authenticate?', 'POST /api/v1/query example', 'Rate limit headers'],
+    allowedOrigins: ['*']
   },
   {
     id: 'grp-4',
@@ -388,7 +446,19 @@ export const INITIAL_GROUPS: GroupItem[] = [
     tokensFormatted: '780K',
     totalSpend: 5.85,
     spendFormatted: '$5.85',
-    description: 'Internal Slack bot for team SOPs, HR guidelines, and engineering setup.'
+    description: 'Internal Slack bot for team SOPs, HR guidelines, and engineering setup.',
+    botName: 'Internal Knowledge Base',
+    welcomeMessage: 'Internal team portal assistant ready. Search policies, onboarding guides, and engineering standards.',
+    systemPrompt: 'You are the Internal Knowledge assistant. Only cite verified employee handbook lines.',
+    tone: 'concise',
+    rules: ['Never disclose internal policies to public web endpoints.'],
+    bannedKeywords: ['salary details', 'confidential credentials'],
+    verificationThreshold: 95,
+    fallbackMessage: 'This policy is not found in the verified internal handbook. Please consult HR or IT.',
+    accentColor: '#171717',
+    position: 'bottom-left',
+    quickPrompts: ['Onboarding checklist', 'SLA uptime targets', 'Engineering setup'],
+    allowedOrigins: ['http://localhost:3000', 'https://internal.company.com']
   }
 ];
 

@@ -1,18 +1,21 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Sliders,
-  Cpu,
-  Zap,
+  Sparkles,
+  ShieldCheck,
+  Globe,
   AlertTriangle,
   Trash2,
+  Copy,
+  Plus,
+  X,
+  Check,
+  RotateCcw,
+  Save,
+  MessageSquare,
+  Bot,
+  ExternalLink,
 } from 'lucide-react';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { toast } from 'sonner';
 
@@ -24,6 +27,40 @@ export interface GroupSettingsTabProps {
   onBackToDashboard: () => void;
 }
 
+type ToneOption = 'professional' | 'friendly' | 'concise' | 'technical';
+
+const TONE_PRESETS: Array<{
+  id: ToneOption;
+  label: string;
+  desc: string;
+  sample: string;
+}> = [
+  {
+    id: 'friendly',
+    label: 'Friendly',
+    desc: 'Warm, approachable, empathetic customer tone.',
+    sample: '“Happy to help! According to our refund terms (Lines 12-18), you qualify for a full refund.”',
+  },
+  {
+    id: 'professional',
+    label: 'Professional',
+    desc: 'Measured, precise enterprise B2B demeanor.',
+    sample: '“Per official policy specifications (Section 4, Lines 42-68), all terms are strictly enforced.”',
+  },
+  {
+    id: 'concise',
+    label: 'Concise',
+    desc: 'Ultra-direct, minimal tokens, bulleted clarity.',
+    sample: '“• Return window: 30 days.\n• Processing SLA: 3-5 business days.\n• Line source: L14-L19.”',
+  },
+  {
+    id: 'technical',
+    label: 'Technical',
+    desc: 'Engineering-focused, code-oriented syntax.',
+    sample: '“Assertion matched in /docs/vfs.ts#L42. Returns 200 OK with deterministic SHA-256 seal.”',
+  },
+];
+
 export function GroupSettingsTab({
   activeGroup,
   groupKeys,
@@ -31,69 +68,229 @@ export function GroupSettingsTab({
   onDeleteGroup,
   onBackToDashboard,
 }: GroupSettingsTabProps) {
-  const [editName, setEditName] = useState(activeGroup.name);
-  const [editSlug, setEditSlug] = useState(activeGroup.slug);
-  const [editDescription, setEditDescription] = useState(activeGroup.description);
-  const [selectedModel, setSelectedModel] = useState('claude-3-5-sonnet');
-  const [selectedEmbedding, setSelectedEmbedding] = useState('text-embedding-3-large');
-  const [similarityThreshold, setSimilarityThreshold] = useState(0.78);
-  const [topKChunks, setTopKChunks] = useState('8');
-  const [hybridSearch, setHybridSearch] = useState(true);
-  const [systemPrompt, setSystemPrompt] = useState(
-    `You are the official ${activeGroup.name} knowledge assistant. Ground all factual assertions strictly on linked documents with deterministic citation verification.`
+  // 1. General Identity
+  const [name, setName] = useState(activeGroup.name || '');
+  const [slug, setSlug] = useState(activeGroup.slug || '');
+  const [description, setDescription] = useState(activeGroup.description || '');
+
+  // 2. Persona & Tone
+  const [botName, setBotName] = useState(activeGroup.botName || `${activeGroup.name} Assistant`);
+  const [tone, setTone] = useState<ToneOption>(activeGroup.tone || 'friendly');
+  const [welcomeMessage, setWelcomeMessage] = useState(
+    activeGroup.welcomeMessage ||
+      'Hello! I am your verified support assistant. All answers are deterministically verified.'
   );
+  const [systemPrompt, setSystemPrompt] = useState(
+    activeGroup.systemPrompt ||
+      `You are the official ${activeGroup.name} assistant. Cite exact file names and audited line numbers for all assertions.`
+  );
+
+  // 3. Verification & Guardrails
+  const [verificationThreshold, setVerificationThreshold] = useState<number>(
+    activeGroup.verificationThreshold ?? 80
+  );
+  const [fallbackMessage, setFallbackMessage] = useState(
+    activeGroup.fallbackMessage ||
+      'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.'
+  );
+  const [bannedKeywords, setBannedKeywords] = useState<string[]>(
+    activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']
+  );
+  const [newKeywordInput, setNewKeywordInput] = useState('');
+
+  // 4. Widget & Origins
+  const [allowedOrigins, setAllowedOrigins] = useState<string[]>(
+    activeGroup.allowedOrigins || ['*']
+  );
+  const [newOriginInput, setNewOriginInput] = useState('');
+  const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>(
+    activeGroup.position || 'bottom-right'
+  );
+  const [quickPrompts, setQuickPrompts] = useState<string[]>(
+    activeGroup.quickPrompts || ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?']
+  );
+  const [newPromptInput, setNewPromptInput] = useState('');
+
+  // Danger zone state
   const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
-  const deleteGroupBtnRef = useRef<HTMLButtonElement>(null);
+  const [deleteConfirmationSlug, setDeleteConfirmationSlug] = useState('');
+  const deleteBtnRef = useRef<HTMLDivElement>(null);
 
-  // Sync inputs when activeGroup changes
+  // Sync state when activeGroup changes
   useEffect(() => {
-    setEditName(activeGroup.name);
-    setEditSlug(activeGroup.slug);
-    setEditDescription(activeGroup.description);
+    setName(activeGroup.name || '');
+    setSlug(activeGroup.slug || '');
+    setDescription(activeGroup.description || '');
+    setBotName(activeGroup.botName || `${activeGroup.name} Assistant`);
+    setTone(activeGroup.tone || 'friendly');
+    setWelcomeMessage(
+      activeGroup.welcomeMessage ||
+        'Hello! I am your verified support assistant. All answers are deterministically verified.'
+    );
+    setSystemPrompt(
+      activeGroup.systemPrompt ||
+        `You are the official ${activeGroup.name} assistant. Cite exact file names and audited line numbers for all assertions.`
+    );
+    setVerificationThreshold(activeGroup.verificationThreshold ?? 80);
+    setFallbackMessage(
+      activeGroup.fallbackMessage ||
+        'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.'
+    );
+    setBannedKeywords(activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']);
+    setAllowedOrigins(activeGroup.allowedOrigins || ['*']);
+    setPosition(activeGroup.position || 'bottom-right');
+    setQuickPrompts(
+      activeGroup.quickPrompts || ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?']
+    );
     setConfirmDeleteGroup(false);
-  }, [activeGroup.id, activeGroup.name, activeGroup.slug, activeGroup.description]);
+    setDeleteConfirmationSlug('');
+  }, [activeGroup]);
 
-  // Click outside and escape key listener
+  // Dirty state tracker
+  const isDirty = useMemo(() => {
+    return (
+      name !== (activeGroup.name || '') ||
+      slug !== (activeGroup.slug || '') ||
+      description !== (activeGroup.description || '') ||
+      botName !== (activeGroup.botName || `${activeGroup.name} Assistant`) ||
+      tone !== (activeGroup.tone || 'friendly') ||
+      welcomeMessage !== (activeGroup.welcomeMessage || '') ||
+      systemPrompt !== (activeGroup.systemPrompt || '') ||
+      verificationThreshold !== (activeGroup.verificationThreshold ?? 80) ||
+      fallbackMessage !== (activeGroup.fallbackMessage || '') ||
+      position !== (activeGroup.position || 'bottom-right') ||
+      JSON.stringify(bannedKeywords) !== JSON.stringify(activeGroup.bannedKeywords || []) ||
+      JSON.stringify(allowedOrigins) !== JSON.stringify(activeGroup.allowedOrigins || []) ||
+      JSON.stringify(quickPrompts) !== JSON.stringify(activeGroup.quickPrompts || [])
+    );
+  }, [
+    name,
+    slug,
+    description,
+    botName,
+    tone,
+    welcomeMessage,
+    systemPrompt,
+    verificationThreshold,
+    fallbackMessage,
+    bannedKeywords,
+    allowedOrigins,
+    position,
+    quickPrompts,
+    activeGroup,
+  ]);
+
+  // Keyboard shortcut Ctrl+S / Cmd+S listener to save
   useEffect(() => {
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      const target = e.target as Node;
-      if (confirmDeleteGroup && deleteGroupBtnRef.current && !deleteGroupBtnRef.current.contains(target)) {
-        setConfirmDeleteGroup(false);
-      }
-    };
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setConfirmDeleteGroup(false);
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        if (isDirty) {
+          handleSave();
+        }
       }
     };
-
-    window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDirty, name, slug, description, botName, tone, welcomeMessage, systemPrompt, verificationThreshold, fallbackMessage, bannedKeywords, allowedOrigins, position, quickPrompts]);
 
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [confirmDeleteGroup]);
+  // Reset handler
+  const handleReset = () => {
+    setName(activeGroup.name || '');
+    setSlug(activeGroup.slug || '');
+    setDescription(activeGroup.description || '');
+    setBotName(activeGroup.botName || `${activeGroup.name} Assistant`);
+    setTone(activeGroup.tone || 'friendly');
+    setWelcomeMessage(activeGroup.welcomeMessage || '');
+    setSystemPrompt(activeGroup.systemPrompt || '');
+    setVerificationThreshold(activeGroup.verificationThreshold ?? 80);
+    setFallbackMessage(activeGroup.fallbackMessage || '');
+    setBannedKeywords(activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']);
+    setAllowedOrigins(activeGroup.allowedOrigins || ['*']);
+    setPosition(activeGroup.position || 'bottom-right');
+    setQuickPrompts(activeGroup.quickPrompts || []);
+    toast('Settings reset to saved values');
+  };
 
-  // Handler for Saving Group Settings
-  const handleSaveSettings = () => {
-    if (!editName.trim()) {
+  // Save handler
+  const handleSave = () => {
+    if (!name.trim()) {
       toast.error('Group name cannot be empty');
       return;
     }
+
+    const cleanSlug = slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-') || 'bot-group';
+
     const updated: GroupItem = {
       ...activeGroup,
-      name: editName.trim(),
-      slug: editSlug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-'),
-      description: editDescription.trim(),
+      name: name.trim(),
+      slug: cleanSlug,
+      description: description.trim(),
+      botName: botName.trim(),
+      tone,
+      welcomeMessage: welcomeMessage.trim(),
+      systemPrompt: systemPrompt.trim(),
+      verificationThreshold,
+      fallbackMessage: fallbackMessage.trim(),
+      bannedKeywords,
+      allowedOrigins,
+      position,
+      quickPrompts,
     };
+
     onUpdateGroup?.(updated);
-    toast.success(`Saved settings for ${updated.name}`);
+    toast.success(`Saved all settings for ${updated.name}`);
   };
 
-  // Handler for Executing Delete Group
+  // Banned keyword actions
+  const handleAddKeyword = () => {
+    const kw = newKeywordInput.trim().toLowerCase();
+    if (!kw) return;
+    if (bannedKeywords.includes(kw)) {
+      setNewKeywordInput('');
+      return;
+    }
+    setBannedKeywords([...bannedKeywords, kw]);
+    setNewKeywordInput('');
+  };
+
+  const handleRemoveKeyword = (kw: string) => {
+    setBannedKeywords(bannedKeywords.filter((k) => k !== kw));
+  };
+
+  // Origin actions
+  const handleAddOrigin = () => {
+    const origin = newOriginInput.trim();
+    if (!origin) return;
+    if (allowedOrigins.includes(origin)) {
+      setNewOriginInput('');
+      return;
+    }
+    setAllowedOrigins([...allowedOrigins, origin]);
+    setNewOriginInput('');
+  };
+
+  const handleRemoveOrigin = (orig: string) => {
+    setAllowedOrigins(allowedOrigins.filter((o) => o !== orig));
+  };
+
+  // Quick prompt actions
+  const handleAddPrompt = () => {
+    const p = newPromptInput.trim();
+    if (!p) return;
+    if (quickPrompts.includes(p)) {
+      setNewPromptInput('');
+      return;
+    }
+    setQuickPrompts([...quickPrompts, p]);
+    setNewPromptInput('');
+  };
+
+  const handleRemovePrompt = (prompt: string) => {
+    setQuickPrompts(quickPrompts.filter((p) => p !== prompt));
+  };
+
+  // Execute group deletion
   const handleExecuteDeleteGroup = () => {
     onDeleteGroup(activeGroup.id);
     setConfirmDeleteGroup(false);
@@ -102,241 +299,651 @@ export function GroupSettingsTab({
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-sm font-semibold text-neutral-900">
-          Bot Group Settings & Configuration
-        </h3>
-        <p className="text-xs text-neutral-500 mt-0.5">
-          Manage identity, model routing, retrieval parameters, and lifecycle for {activeGroup.name}.
-        </p>
+    <div className="space-y-8 pb-16">
+      {/* 1. Header & Title Banner */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200/80 pb-5">
+        <div>
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-semibold text-neutral-900">Workspace Settings</h2>
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-mono text-neutral-600">
+              {activeGroup.slug}
+            </span>
+          </div>
+          <p className="text-xs text-neutral-500 mt-1">
+            Configure persona, deterministic assertion thresholds, guardrails, and client embed rules.
+          </p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5">
+          {isDirty && (
+            <button
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-200/70 hover:bg-neutral-200 px-3.5 py-1.5 text-xs text-neutral-700 font-medium transition cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset</span>
+            </button>
+          )}
+          <button
+            onClick={handleSave}
+            disabled={!isDirty}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer shadow-xs ${
+              isDirty
+                ? 'bg-neutral-900 text-white hover:bg-neutral-800'
+                : 'bg-neutral-200/60 text-neutral-400 cursor-not-allowed'
+            }`}
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span>{isDirty ? 'Save Changes' : 'Saved'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Settings Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* CARD 1: Identity & Metadata */}
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 space-y-4 shadow-xs">
+      {/* Floating Save Reminder for long forms */}
+      {isDirty && (
+        <div className="sticky top-4 z-30 rounded-2xl border border-neutral-900/10 bg-neutral-900/95 text-white p-3 px-5 shadow-xl backdrop-blur-md flex items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+            <span className="font-medium">You have unsaved changes in this workspace.</span>
+            <span className="hidden md:inline text-neutral-400 text-[11px] font-mono">
+              Press Ctrl+S to save
+            </span>
+          </div>
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-neutral-600" />
-            <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Identity & Metadata
-            </h4>
+            <button
+              onClick={handleReset}
+              className="text-xs text-neutral-400 hover:text-white px-2.5 py-1 transition cursor-pointer"
+            >
+              Discard
+            </button>
+            <button
+              onClick={handleSave}
+              className="rounded-full bg-white text-neutral-950 px-3.5 py-1 text-xs font-semibold hover:bg-neutral-100 transition cursor-pointer"
+            >
+              Save Now
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SECTION 1: IDENTITY & ENDPOINT SPECIFICATIONS */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
+        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+            <Sliders className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+              Identity & Public Endpoint
+            </h3>
+            <p className="text-[11px] text-neutral-500">
+              The internal identifier and REST endpoint used by third-party widgets.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+          {/* Group Name */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Workspace Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Acme Cloud SaaS"
+              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+            />
+            <p className="text-[11px] text-neutral-400 mt-1">
+              Internal label displayed in the knowledge base and sidebar.
+            </p>
           </div>
 
-          <div className="space-y-3 text-xs">
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">Group Name</label>
+          {/* Group Slug */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Endpoint Slug Identifier
+            </label>
+            <div className="flex items-center rounded-xl bg-neutral-50/70 border border-neutral-200 px-3 py-2 text-xs font-mono text-neutral-600 focus-within:bg-white focus-within:ring-1 focus-within:ring-neutral-900 transition">
+              <span className="text-neutral-400 select-none">docket.ai/api/v1/</span>
               <input
                 type="text"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="w-full rounded-xl bg-neutral-50 border border-neutral-200 px-3 py-2 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="acme-saas"
+                className="bg-transparent font-mono text-neutral-900 focus:outline-none flex-1 ml-0.5"
               />
-            </div>
-
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">URL Identifier / Slug</label>
-              <div className="flex items-center rounded-xl bg-neutral-100 border border-neutral-200 px-3 py-2 text-xs font-mono text-neutral-600">
-                <span>https://api.ragvfs.internal/v1/</span>
-                <input
-                  type="text"
-                  value={editSlug}
-                  onChange={(e) => setEditSlug(e.target.value)}
-                  className="bg-transparent font-mono text-neutral-900 focus:outline-none flex-1 ml-0.5"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">Description</label>
-              <textarea
-                rows={3}
-                value={editDescription}
-                onChange={(e) => setEditDescription(e.target.value)}
-                className="w-full rounded-xl bg-neutral-50 border border-neutral-200 p-2.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 resize-none"
-              />
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={handleSaveSettings}
-                className="h-8 inline-flex items-center rounded-full bg-neutral-900 px-4 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
-              >
-                Save Identity Changes
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 2: Model Routing & RAG Defaults */}
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 space-y-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-neutral-600" />
-            <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Model Routing & RAG Defaults
-            </h4>
-          </div>
-
-          <div className="space-y-3.5 text-xs">
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">Default Reasoning Engine</label>
-              <Select value={selectedModel} onValueChange={setSelectedModel}>
-                <SelectTrigger className="w-full rounded-xl bg-neutral-50 border-neutral-200 text-xs text-neutral-900 cursor-pointer shadow-none">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border border-neutral-200 bg-white shadow-lg text-xs">
-                  <SelectItem value="claude-3-5-sonnet" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    Claude 3.5 Sonnet (Recommended)
-                  </SelectItem>
-                  <SelectItem value="gpt-4o" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    GPT-4o (Omni)
-                  </SelectItem>
-                  <SelectItem value="gemini-1-5-pro" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    Gemini 1.5 Pro
-                  </SelectItem>
-                  <SelectItem value="llama-3-3-70b" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    Llama 3.3 70B (Edge Self-Hosted)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">Embedding Partition</label>
-              <Select value={selectedEmbedding} onValueChange={setSelectedEmbedding}>
-                <SelectTrigger className="w-full rounded-xl bg-neutral-50 border-neutral-200 text-xs text-neutral-900 cursor-pointer shadow-none">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border border-neutral-200 bg-white shadow-lg text-xs">
-                  <SelectItem value="text-embedding-3-large" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    text-embedding-3-large (3072 dims)
-                  </SelectItem>
-                  <SelectItem value="gemini-embedding-004" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    gemini-embedding-004 (768 dims)
-                  </SelectItem>
-                  <SelectItem value="bge-large-en-v1-5" className="rounded-lg text-xs py-1.5 cursor-pointer">
-                    bge-large-en-v1.5 (1024 dims)
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">System Grounding Prompt</label>
-              <textarea
-                rows={3}
-                value={systemPrompt}
-                onChange={(e) => setSystemPrompt(e.target.value)}
-                className="w-full rounded-xl bg-neutral-50 border border-neutral-200 p-2.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 resize-none font-mono text-[11px]"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 3: Vector Retrieval Thresholds */}
-        <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 space-y-4 shadow-xs">
-          <div className="flex items-center gap-2">
-            <Zap className="h-4 w-4 text-neutral-600" />
-            <h4 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Retrieval & Vector Bounds
-            </h4>
-          </div>
-
-          <div className="space-y-4 text-xs">
-            <div>
-              <div className="flex items-center justify-between text-neutral-600 font-medium mb-1.5">
-                <span>Cosine Similarity Cutoff</span>
-                <span className="font-mono text-neutral-900 font-semibold">{similarityThreshold.toFixed(2)}</span>
-              </div>
-              <input
-                type="range"
-                min="0.5"
-                max="0.95"
-                step="0.01"
-                value={similarityThreshold}
-                onChange={(e) => setSimilarityThreshold(parseFloat(e.target.value))}
-                className="w-full accent-neutral-900 cursor-pointer"
-              />
-              <div className="flex justify-between text-[10px] text-neutral-400 font-mono mt-0.5">
-                <span>0.50 (Loose recall)</span>
-                <span>0.95 (Strict match)</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-neutral-600 font-medium mb-1">Top-K Retrieved Chunks</label>
-              <Select value={topKChunks} onValueChange={setTopKChunks}>
-                <SelectTrigger className="w-full rounded-xl bg-neutral-50 border-neutral-200 text-xs text-neutral-900 cursor-pointer shadow-none">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border border-neutral-200 bg-white shadow-lg text-xs">
-                  <SelectItem value="4" className="rounded-lg text-xs py-1.5 cursor-pointer">Top 4 Chunks (Ultra Fast)</SelectItem>
-                  <SelectItem value="8" className="rounded-lg text-xs py-1.5 cursor-pointer">Top 8 Chunks (Balanced)</SelectItem>
-                  <SelectItem value="12" className="rounded-lg text-xs py-1.5 cursor-pointer">Top 12 Chunks (High Recall)</SelectItem>
-                  <SelectItem value="16" className="rounded-lg text-xs py-1.5 cursor-pointer">Top 16 Chunks (Exhaustive)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <div>
-                <span className="block font-medium text-neutral-800">Hybrid Keyword + Vector Search</span>
-                <span className="text-[11px] text-neutral-400">Combines BM25 sparse index with KNN dense vector reranking.</span>
-              </div>
               <button
                 type="button"
-                role="switch"
-                aria-checked={hybridSearch}
-                onClick={() => setHybridSearch(!hybridSearch)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  hybridSearch ? 'bg-neutral-900' : 'bg-neutral-200'
-                }`}
+                onClick={() => {
+                  navigator.clipboard.writeText(`https://docket.ai/api/v1/query?groupId=${slug}`);
+                  toast.success('Endpoint URL copied to clipboard');
+                }}
+                className="text-neutral-400 hover:text-neutral-900 ml-1 transition cursor-pointer"
+                title="Copy Full Endpoint URL"
               >
+                <Copy className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="text-[11px] text-neutral-400 mt-1">
+              Used in API calls as <code className="font-mono text-neutral-600">groupId</code> or URL routing.
+            </p>
+          </div>
+
+          {/* Description */}
+          <div className="md:col-span-2">
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Workspace Description & Scope
+            </label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Provide context regarding the purpose and documents linked to this assistant..."
+              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* SECTION 2: PERSONA, CONVERSATIONAL TONE & WELCOME GREETING */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
+        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+            <Bot className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+              Assistant Persona & Conversational Tone
+            </h3>
+            <p className="text-[11px] text-neutral-500">
+              Customize how the bot presents itself to external customers and internal teams.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-5 text-xs">
+          {/* Bot Display Name */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Client Widget Display Name
+            </label>
+            <input
+              type="text"
+              value={botName}
+              onChange={(e) => setBotName(e.target.value)}
+              placeholder="e.g. Acme Support Copilot"
+              className="max-w-md w-full rounded-xl bg-neutral-50/70 border border-neutral-200 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+            />
+            <p className="text-[11px] text-neutral-400 mt-1">
+              Header title shown to visitors when the chatbot drawer expands.
+            </p>
+          </div>
+
+          {/* Tone Presets Selector */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-2">
+              Conversational Tone Preset
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {TONE_PRESETS.map((t) => {
+                const isSelected = tone === t.id;
+                return (
+                  <div
+                    key={t.id}
+                    onClick={() => setTone(t.id)}
+                    className={`rounded-xl border p-3.5 cursor-pointer transition flex flex-col justify-between gap-2.5 ${
+                      isSelected
+                        ? 'border-neutral-900 bg-neutral-900 text-white shadow-xs'
+                        : 'border-neutral-200/80 bg-neutral-50/50 hover:bg-neutral-100/70 text-neutral-800'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-xs tracking-tight">{t.label}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 text-white" />}
+                      </div>
+                      <p
+                        className={`text-[11px] mt-1 leading-snug ${
+                          isSelected ? 'text-neutral-300' : 'text-neutral-500'
+                        }`}
+                      >
+                        {t.desc}
+                      </p>
+                    </div>
+                    <div
+                      className={`rounded-lg p-2 text-[10px] font-mono leading-tight ${
+                        isSelected ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-100 text-neutral-600'
+                      }`}
+                    >
+                      {t.sample}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Welcome Message */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Welcome Greeting Message
+            </label>
+            <textarea
+              rows={2}
+              value={welcomeMessage}
+              onChange={(e) => setWelcomeMessage(e.target.value)}
+              placeholder="First greeting displayed upon opening the chat widget..."
+              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+            />
+          </div>
+
+          {/* System Grounding Prompt */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-neutral-700 font-medium">
+                System Grounding Directive
+              </label>
+              <span className="text-[10px] text-neutral-400 font-mono">
+                Appended to all POSIX RAG pipeline runs
+              </span>
+            </div>
+            <textarea
+              rows={3}
+              value={systemPrompt}
+              onChange={(e) => setSystemPrompt(e.target.value)}
+              placeholder="Instructions governing answer style, citation policy, and compliance..."
+              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs font-mono text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none leading-relaxed text-[11px]"
+            />
+            {/* Quick Directive Append Chips */}
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              <span className="text-[10px] text-neutral-400 font-medium">Quick Directives:</span>
+              {[
+                'Cite exact file & line numbers',
+                'Never speculate on unverified pricing',
+                'Format code examples cleanly',
+                'Offer escalation link on uncertainty',
+              ].map((chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => {
+                    if (!systemPrompt.includes(chip)) {
+                      setSystemPrompt((prev) => `${prev.trim()} ${chip}.`);
+                    }
+                  }}
+                  className="rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 px-2.5 py-0.5 text-[10px] transition cursor-pointer"
+                >
+                  + {chip}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* SECTION 3: DETERMINISTIC GUARDRAILS & VERIFICATION POLICY */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
+        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+            <ShieldCheck className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+              Deterministic Verification & Anti-Hallucination Guardrails
+            </h3>
+            <p className="text-[11px] text-neutral-500">
+              Guarantees every output is asserted against audited document spans in POSIX VFS memory.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-6 text-xs">
+          {/* Verification Confidence Slider */}
+          <div className="rounded-xl border border-neutral-100 bg-neutral-50/60 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="font-medium text-neutral-900 text-xs">
+                  Line-Level Assertion Caliper Threshold
+                </span>
+                <p className="text-[11px] text-neutral-500 mt-0.5">
+                  Minimum citation confidence score required before returning an answer.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
                 <span
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    hybridSearch ? 'translate-x-4' : 'translate-x-0'
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono font-semibold ${
+                    verificationThreshold >= 85
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : verificationThreshold >= 70
+                      ? 'bg-blue-100 text-blue-800'
+                      : 'bg-amber-100 text-amber-800'
                   }`}
-                />
+                >
+                  {verificationThreshold}% Confidence
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1 pt-1">
+              <input
+                type="range"
+                min="50"
+                max="95"
+                step="5"
+                value={verificationThreshold}
+                onChange={(e) => setVerificationThreshold(parseInt(e.target.value, 10))}
+                className="w-full accent-neutral-900 cursor-pointer"
+              />
+              <div className="flex justify-between text-[10px] text-neutral-400 font-mono">
+                <span>50% (Loose recall)</span>
+                <span className="text-neutral-700 font-medium">80% (Recommended Standard)</span>
+                <span>95% (Strict Zero-Hallucination)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Fallback Message */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Unverified Inquiry Fallback Message
+            </label>
+            <textarea
+              rows={2}
+              value={fallbackMessage}
+              onChange={(e) => setFallbackMessage(e.target.value)}
+              placeholder="Message sent when inquiry facts cannot be proven to an audited line..."
+              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+            />
+            <p className="text-[11px] text-neutral-400 mt-1">
+              Returned instantly if citation confidence falls below {verificationThreshold}%.
+            </p>
+          </div>
+
+          {/* Banned Keywords Chips */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Banned Keywords & Topic Guardrails
+            </label>
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              {bannedKeywords.map((kw) => (
+                <span
+                  key={kw}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 border border-neutral-200/80 px-3 py-1 text-xs text-neutral-800 font-mono"
+                >
+                  <span>{kw}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveKeyword(kw)}
+                    className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <div className="flex gap-2 max-w-md">
+              <input
+                type="text"
+                value={newKeywordInput}
+                onChange={(e) => setNewKeywordInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddKeyword();
+                  }
+                }}
+                placeholder="Add restricted word or jailbreak term..."
+                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+              />
+              <button
+                type="button"
+                onClick={handleAddKeyword}
+                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
               </button>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* CARD 4: Danger Zone */}
-        <div className="rounded-2xl border border-red-200/80 bg-red-50/20 p-6 space-y-4 shadow-xs flex flex-col justify-between">
+      {/* ========================================================================= */}
+      {/* SECTION 4: CLIENT WIDGET, QUICK PROMPTS & CORS ORIGINS */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
+        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
+            <Globe className="h-4 w-4" />
+          </div>
           <div>
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-red-600" />
-              <h4 className="text-xs font-semibold text-red-700 uppercase tracking-wider">
-                Danger Zone
-              </h4>
-            </div>
-            <p className="text-xs text-neutral-600 mt-2 leading-relaxed">
-              Permanently delete <strong className="text-neutral-900">{activeGroup.name}</strong>, unlink all attached documents, revoke all {groupKeys.length} API keys, and purge conversation logs.
+            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
+              Client Widget & Cross-Origin Security (CORS)
+            </h3>
+            <p className="text-[11px] text-neutral-500">
+              Domain whitelist and interface settings for embeddable customer widgets.
             </p>
-            <div className="mt-3 rounded-xl bg-red-100/50 p-3 text-[11px] text-red-800">
-              ⚠️ This action cannot be reversed. Any active client chatbots pointing to this group will immediately return 404 unauthorized.
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+          {/* Widget Screen Position */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Widget Screen Dock Position
+            </label>
+            <div className="inline-flex rounded-full bg-neutral-100 p-1 border border-neutral-200/80">
+              <button
+                type="button"
+                onClick={() => setPosition('bottom-right')}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  position === 'bottom-right'
+                    ? 'bg-white text-neutral-900 shadow-xs'
+                    : 'text-neutral-500 hover:text-neutral-900'
+                }`}
+              >
+                Bottom-Right (Standard)
+              </button>
+              <button
+                type="button"
+                onClick={() => setPosition('bottom-left')}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
+                  position === 'bottom-left'
+                    ? 'bg-white text-neutral-900 shadow-xs'
+                    : 'text-neutral-500 hover:text-neutral-900'
+                }`}
+              >
+                Bottom-Left
+              </button>
+            </div>
+            <p className="text-[11px] text-neutral-400 mt-1">
+              Coordinates on external customer sites where the floating button appears.
+            </p>
+          </div>
+
+          {/* Allowed Web Origins (CORS) */}
+          <div>
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Allowed Domain Origins (CORS Whitelist)
+            </label>
+            <div className="flex flex-wrap items-center gap-1.5 mb-2">
+              {allowedOrigins.map((orig) => (
+                <span
+                  key={orig}
+                  className="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-200 px-2.5 py-0.5 text-xs font-mono text-neutral-700"
+                >
+                  <span>{orig}</span>
+                  {allowedOrigins.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveOrigin(orig)}
+                      className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newOriginInput}
+                onChange={(e) => setNewOriginInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddOrigin();
+                  }
+                }}
+                placeholder="e.g. https://mycompany.com or *"
+                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+              />
+              <button
+                type="button"
+                onClick={handleAddOrigin}
+                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add</span>
+              </button>
             </div>
           </div>
 
-          {/* IN-PLACE RED CONFIRM DELETE BUTTON */}
-          <div className="pt-4 flex justify-end">
-            {confirmDeleteGroup ? (
+          {/* Quick Starter Prompts */}
+          <div className="md:col-span-2">
+            <label className="block text-neutral-700 font-medium mb-1.5">
+              Starter Quick Prompts
+            </label>
+            <p className="text-[11px] text-neutral-500 mb-2">
+              Interactive question pills shown to the user when opening the chat widget.
+            </p>
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              {quickPrompts.map((p) => (
+                <span
+                  key={p}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-50 border border-neutral-200 px-3 py-1 text-xs text-neutral-800"
+                >
+                  <MessageSquare className="h-3 w-3 text-neutral-400" />
+                  <span>{p}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePrompt(p)}
+                    className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <div className="flex gap-2 max-w-lg">
+              <input
+                type="text"
+                value={newPromptInput}
+                onChange={(e) => setNewPromptInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddPrompt();
+                  }
+                }}
+                placeholder="Add suggested prompt (e.g. How do I upgrade?)..."
+                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+              />
               <button
-                ref={deleteGroupBtnRef}
-                onClick={handleExecuteDeleteGroup}
-                className="h-9 inline-flex items-center gap-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white px-5 text-xs font-medium transition-colors cursor-pointer shadow-sm whitespace-nowrap shrink-0"
+                type="button"
+                onClick={handleAddPrompt}
+                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
               >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                <span>Click again to confirm delete</span>
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Prompt</span>
               </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* SECTION 5: DANGER ZONE */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-red-200 bg-red-50/20 p-6 shadow-xs space-y-4">
+        <div className="flex items-center gap-2.5 border-b border-red-100 pb-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-100 text-red-700">
+            <AlertTriangle className="h-4 w-4" />
+          </div>
+          <div>
+            <h3 className="text-xs font-semibold text-red-800 uppercase tracking-wider">
+              Danger Zone
+            </h3>
+            <p className="text-[11px] text-red-600">
+              Irreversible workspace actions for {activeGroup.name}.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
+          <div className="max-w-xl text-neutral-600 space-y-1">
+            <p>
+              Deleting this bot group will unlink all attached documents, revoke all{' '}
+              <strong className="text-neutral-900">{groupKeys.length} API keys</strong>, and purge conversation logs.
+            </p>
+            <p className="text-[11px] text-neutral-500">
+              Note: Unlinked documents will remain safely preserved in your overall knowledge library.
+            </p>
+          </div>
+
+          <div ref={deleteBtnRef} className="shrink-0">
+            {confirmDeleteGroup ? (
+              <div className="flex flex-col gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
+                <p className="text-[11px] text-red-700 font-medium">
+                  Type <span className="font-mono font-bold">{activeGroup.slug}</span> to confirm:
+                </p>
+                <input
+                  type="text"
+                  value={deleteConfirmationSlug}
+                  onChange={(e) => setDeleteConfirmationSlug(e.target.value)}
+                  placeholder={activeGroup.slug}
+                  className="rounded-lg bg-white border border-red-300 px-2.5 py-1 text-xs font-mono text-neutral-900 focus:outline-none focus:ring-1 focus:ring-red-600"
+                />
+                <div className="flex items-center gap-2 justify-end pt-1">
+                  <button
+                    onClick={() => {
+                      setConfirmDeleteGroup(false);
+                      setDeleteConfirmationSlug('');
+                    }}
+                    className="px-3 py-1 text-[11px] text-neutral-600 hover:text-neutral-900 rounded-full bg-neutral-200/60 hover:bg-neutral-200 transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleExecuteDeleteGroup}
+                    disabled={deleteConfirmationSlug !== activeGroup.slug}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-1 text-[11px] font-medium text-white hover:bg-red-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Permanently Delete</span>
+                  </button>
+                </div>
+              </div>
             ) : (
               <button
-                ref={deleteGroupBtnRef}
                 onClick={() => setConfirmDeleteGroup(true)}
-                className="h-9 inline-flex items-center rounded-full border border-red-300 bg-white hover:bg-red-50 text-red-600 px-4 text-xs font-medium transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
+                className="h-8 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white hover:bg-red-50 text-red-600 px-4 text-xs font-medium transition cursor-pointer shadow-xs whitespace-nowrap"
               >
-                Delete Bot Group
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Bot Group</span>
               </button>
             )}
           </div>
