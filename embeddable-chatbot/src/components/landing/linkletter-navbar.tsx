@@ -2,27 +2,27 @@ import { Link } from '@tanstack/react-router';
 
 export function LinkletterNavbar() {
   return (
-    <header className="w-full bg-white pt-6 pb-4 px-6 sm:px-12 transition-colors">
+    <header className="w-full bg-white py-3.5 sm:py-4 px-6 sm:px-12 transition-colors">
       <div className="max-w-6xl mx-auto flex items-center justify-between">
-        {/* Left: Emblem + Wordmark matching LinkLetter exact style */}
+        {/* Left: Terracotta Origami Bird + Serif Wordmark */}
         <Link
           to="/"
-          className="flex items-center gap-2 text-neutral-900 hover:opacity-85 transition-opacity"
+          className="flex items-center gap-2.5 text-neutral-900 hover:opacity-80 transition-opacity"
         >
-          {/* Terracotta Origami Bird / Feather Icon */}
+          {/* Detailed Bird Emblem */}
           <svg
             className="h-5 w-5 text-neutral-900 fill-current"
             viewBox="0 0 24 24"
           >
             <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
           </svg>
-          <span className="font-serif font-bold text-xl tracking-tight text-neutral-900">
+          <span className="font-serif font-medium text-lg sm:text-xl tracking-tight text-neutral-900">
             RAG·VFS
           </span>
         </Link>
 
         {/* Center Navigation Links (Matching LinkLetter: On paper, How it works, About, FAQs) */}
-        <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-neutral-700">
+        <nav className="hidden md:flex items-center gap-7 text-xs font-normal text-neutral-600">
           <a
             href="#mockup"
             className="hover:text-neutral-900 transition-colors"
@@ -53,10 +53,10 @@ export function LinkletterNavbar() {
         <div className="flex items-center gap-3">
           <Link
             to="/knowledge"
-            className="h-9 inline-flex items-center gap-2 rounded-full bg-[#1f1b18] hover:bg-[#2d2824] px-4 text-xs font-medium text-white transition-colors shadow-xs cursor-pointer"
+            className="h-8 sm:h-8.5 inline-flex items-center gap-2 rounded-full bg-[#1c1917] hover:bg-[#2c2825] px-3.5 sm:px-4 text-[11px] sm:text-xs font-medium text-white transition-all shadow-xs cursor-pointer active:scale-[0.98]"
           >
             {/* Google Chrome Icon */}
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24">
+            <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" fill="none" />
               <circle cx="12" cy="12" r="4" fill="#ffffff" />
               <path
