@@ -16,6 +16,7 @@ import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCreditsRouteImport } from './routes/api/credits'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
@@ -24,6 +25,10 @@ import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiQueryLogsRouteImport } from './routes/api/query-logs'
 import { Route as ApiVfsRouteImport } from './routes/api/vfs'
 import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
+import { Route as ApiAuthMeRouteImport } from './routes/api/auth/me'
+import { Route as ApiAuthSignupRouteImport } from './routes/api/auth/signup'
 import { Route as ApiV1QueryRouteImport } from './routes/api/v1/query'
 
 const IndexRoute = IndexRouteImport.update({
@@ -59,6 +64,11 @@ const GroupsRoute = GroupsRouteImport.update({
 const KnowledgeRoute = KnowledgeRouteImport.update({
   id: '/knowledge',
   path: '/knowledge',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -101,6 +111,26 @@ const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
   path: '/api/workspaces',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthMeRoute = ApiAuthMeRouteImport.update({
+  id: '/api/auth/me',
+  path: '/api/auth/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthSignupRoute = ApiAuthSignupRouteImport.update({
+  id: '/api/auth/signup',
+  path: '/api/auth/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1QueryRoute = ApiV1QueryRouteImport.update({
   id: '/api/v1/query',
   path: '/api/v1/query',
@@ -115,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/login': typeof LoginRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -123,6 +154,10 @@ export interface FileRoutesByFullPath {
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
   '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRoutesByTo {
@@ -133,6 +168,7 @@ export interface FileRoutesByTo {
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/login': typeof LoginRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -141,6 +177,10 @@ export interface FileRoutesByTo {
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
   '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRoutesById {
@@ -152,6 +192,7 @@ export interface FileRoutesById {
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
+  '/login': typeof LoginRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -160,6 +201,10 @@ export interface FileRoutesById {
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/me': typeof ApiAuthMeRoute
+  '/api/auth/signup': typeof ApiAuthSignupRoute
   '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRouteTypes {
@@ -172,6 +217,7 @@ export interface FileRouteTypes {
     | '/embed'
     | '/groups'
     | '/knowledge'
+    | '/login'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -180,6 +226,10 @@ export interface FileRouteTypes {
     | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/signup'
     | '/api/v1/query'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -190,6 +240,7 @@ export interface FileRouteTypes {
     | '/embed'
     | '/groups'
     | '/knowledge'
+    | '/login'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -198,6 +249,10 @@ export interface FileRouteTypes {
     | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/signup'
     | '/api/v1/query'
   id:
     | '__root__'
@@ -208,6 +263,7 @@ export interface FileRouteTypes {
     | '/embed'
     | '/groups'
     | '/knowledge'
+    | '/login'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -216,6 +272,10 @@ export interface FileRouteTypes {
     | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/me'
+    | '/api/auth/signup'
     | '/api/v1/query'
   fileRoutesById: FileRoutesById
 }
@@ -227,6 +287,7 @@ export interface RootRouteChildren {
   EmbedRoute: typeof EmbedRoute
   GroupsRoute: typeof GroupsRoute
   KnowledgeRoute: typeof KnowledgeRoute
+  LoginRoute: typeof LoginRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCreditsRoute: typeof ApiCreditsRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
@@ -235,6 +296,10 @@ export interface RootRouteChildren {
   ApiQueryLogsRoute: typeof ApiQueryLogsRoute
   ApiVfsRoute: typeof ApiVfsRoute
   ApiWorkspacesRoute: typeof ApiWorkspacesRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiAuthMeRoute: typeof ApiAuthMeRoute
+  ApiAuthSignupRoute: typeof ApiAuthSignupRoute
   ApiV1QueryRoute: typeof ApiV1QueryRoute
 }
 
@@ -287,6 +352,13 @@ declare module '@tanstack/react-router' {
       path: '/knowledge'
       fullPath: '/knowledge'
       preLoaderRoute: typeof KnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -345,6 +417,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkspacesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/me': {
+      id: '/api/auth/me'
+      path: '/api/auth/me'
+      fullPath: '/api/auth/me'
+      preLoaderRoute: typeof ApiAuthMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/signup': {
+      id: '/api/auth/signup'
+      path: '/api/auth/signup'
+      fullPath: '/api/auth/signup'
+      preLoaderRoute: typeof ApiAuthSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/query': {
       id: '/api/v1/query'
       path: '/api/v1/query'
@@ -363,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmbedRoute: EmbedRoute,
   GroupsRoute: GroupsRoute,
   KnowledgeRoute: KnowledgeRoute,
+  LoginRoute: LoginRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCreditsRoute: ApiCreditsRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
@@ -371,6 +472,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiQueryLogsRoute: ApiQueryLogsRoute,
   ApiVfsRoute: ApiVfsRoute,
   ApiWorkspacesRoute: ApiWorkspacesRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiAuthMeRoute: ApiAuthMeRoute,
+  ApiAuthSignupRoute: ApiAuthSignupRoute,
   ApiV1QueryRoute: ApiV1QueryRoute,
 }
 export const routeTree = rootRouteImport

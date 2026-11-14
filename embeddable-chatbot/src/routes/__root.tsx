@@ -10,6 +10,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { AuthProvider } from '@/lib/auth/auth-context';
 import appCss from '@/styles/globals.css?url';
 
 export const Route = createRootRoute({
@@ -48,85 +49,87 @@ function RootComponent() {
   return (
     <RootDocument>
       <ThemeProvider defaultTheme="light">
-        {isEmbed ? (
-          <main className="w-full h-full min-h-screen">
-            <Outlet />
-          </main>
-        ) : (
-          <div className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans">
-            {/* Minimalist Top Navbar */}
-            <header className="border-b border-border bg-background hidden">
-              <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-                <div className="flex items-center gap-8">
-                  <Link
-                    to="/"
-                    className="font-semibold text-sm tracking-tight text-foreground hover:opacity-80 transition"
-                  >
-                    RAG-VFS
-                  </Link>
-
-                  <nav className="flex items-center gap-1 text-xs">
-                    <Link
-                      to="/"
-                      className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
-                    >
-                      Overview
-                    </Link>
-                    <Link
-                      to="/knowledge"
-                      className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
-                    >
-                      Knowledge
-                    </Link>
-                    <Link
-                      to="/docs"
-                      className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
-                    >
-                      Docs
-                    </Link>
-                    <Link
-                      to="/billing"
-                      className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
-                    >
-                      Billing
-                    </Link>
-                  </nav>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs font-mono">
-                  <Link
-                    to="/billing"
-                    className="text-muted-foreground hover:text-foreground transition"
-                  >
-                    ${balanceUSD.toFixed(2)} USD
-                  </Link>
-                  <ThemeToggle />
-                </div>
-              </div>
-            </header>
-
-            {/* Main Content constrained to max-w-5xl */}
-            <main className="flex-1 ">
+        <AuthProvider>
+          {isEmbed ? (
+            <main className="w-full h-full min-h-screen">
               <Outlet />
             </main>
+          ) : (
+            <div className="min-h-screen bg-background text-foreground antialiased flex flex-col font-sans">
+              {/* Minimalist Top Navbar */}
+              <header className="border-b border-border bg-background hidden">
+                <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+                  <div className="flex items-center gap-8">
+                    <Link
+                      to="/"
+                      className="font-semibold text-sm tracking-tight text-foreground hover:opacity-80 transition"
+                    >
+                      RAG-VFS
+                    </Link>
 
-            {/* Minimalist Footer */}
-            <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground hidden">
-              <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-                <span>RAG-VFS • Zero-hallucination embeddable chatbots</span>
-                <div className="flex items-center gap-4">
-                  <Link to="/docs" className="hover:underline">
-                    Documentation
-                  </Link>
-                  <Link to="/knowledge" className="hover:underline">
-                    Studio
-                  </Link>
+                    <nav className="flex items-center gap-1 text-xs">
+                      <Link
+                        to="/"
+                        className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
+                      >
+                        Overview
+                      </Link>
+                      <Link
+                        to="/knowledge"
+                        className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
+                      >
+                        Knowledge
+                      </Link>
+                      <Link
+                        to="/docs"
+                        className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
+                      >
+                        Docs
+                      </Link>
+                      <Link
+                        to="/billing"
+                        className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition [&.active]:text-foreground [&.active]:font-medium"
+                      >
+                        Billing
+                      </Link>
+                    </nav>
+                  </div>
+
+                  <div className="flex items-center gap-4 text-xs font-mono">
+                    <Link
+                      to="/billing"
+                      className="text-muted-foreground hover:text-foreground transition"
+                    >
+                      ${balanceUSD.toFixed(2)} USD
+                    </Link>
+                    <ThemeToggle />
+                  </div>
                 </div>
-              </div>
-            </footer>
-          </div>
-        )}
-        <Toaster position="top-right" />
+              </header>
+
+              {/* Main Content constrained to max-w-5xl */}
+              <main className="flex-1 ">
+                <Outlet />
+              </main>
+
+              {/* Minimalist Footer */}
+              <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground hidden">
+                <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+                  <span>RAG-VFS • Zero-hallucination embeddable chatbots</span>
+                  <div className="flex items-center gap-4">
+                    <Link to="/docs" className="hover:underline">
+                      Documentation
+                    </Link>
+                    <Link to="/knowledge" className="hover:underline">
+                      Studio
+                    </Link>
+                  </div>
+                </div>
+              </footer>
+            </div>
+          )}
+          <Toaster position="top-right" />
+        </AuthProvider>
       </ThemeProvider>
     </RootDocument>
   );

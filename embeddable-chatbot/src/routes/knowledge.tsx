@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
+import { useAuth } from '@/lib/auth/auth-context';
 import {
   INITIAL_DOCUMENTS,
   INITIAL_GROUPS,
@@ -21,6 +22,9 @@ export const Route = createFileRoute('/knowledge')({
 });
 
 function KnowledgeRoute() {
+  const { user } = useAuth();
+  const currentUserId = user?.id || 'default-user';
+
   // State for data
   const [documents, setDocuments] = useState<DocumentItem[]>(INITIAL_DOCUMENTS);
   const [groups, setGroups] = useState<GroupItem[]>(INITIAL_GROUPS);
@@ -36,7 +40,7 @@ function KnowledgeRoute() {
   // Load real persistent data from Convex / REST API on mount
   useEffect(() => {
     // 1. Fetch real documents from store
-    fetch('/api/documents?userId=default-user')
+    fetch(`/api/documents?userId=${encodeURIComponent(currentUserId)}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.documents) && data.documents.length > 0) {
@@ -195,7 +199,7 @@ function KnowledgeRoute() {
           name: newDoc.name,
           content: newDoc.content,
           fileType: newDoc.format === 'md' ? 'text/markdown' : 'text/plain',
-          userId: 'default-user',
+          userId: currentUserId,
           groupId: selectedGroupId || 'group_acme',
         }),
       });

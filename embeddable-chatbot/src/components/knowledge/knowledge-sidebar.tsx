@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate, Link } from '@tanstack/react-router';
 import {
   Sidebar as SidebarIcon,
   Search,
@@ -8,7 +9,10 @@ import {
   Bell,
   FileText,
   X,
+  LogOut,
+  User as UserIcon,
 } from 'lucide-react';
+import { useAuth } from '@/lib/auth/auth-context';
 import { DocumentItem, GroupItem } from './knowledge-data';
 import { GroupTab } from './views/group-detail-view';
 import {
@@ -47,6 +51,8 @@ export function KnowledgeSidebar({
   onSelectGroup,
   onTriggerUpload,
 }: KnowledgeSidebarProps) {
+  const navigate = useNavigate();
+  const { user, logout, isAuthenticated } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [documentsCollapsed, setDocumentsCollapsed] = useState(false);
@@ -551,45 +557,74 @@ export function KnowledgeSidebar({
         </div>
       </div>
 
-      {/* Sidebar Bottom Toolbar matching previous neutral scheme */}
+      {/* Sidebar Bottom Toolbar matching previous neutral scheme with authenticated profile */}
       <div className="p-3 border-t border-neutral-200/80">
         {sidebarOpen ? (
           <div className="space-y-2">
-            <button
-              onClick={() => toast.info('Settings panel')}
-              className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-xs text-neutral-600 hover:bg-neutral-200/80 hover:text-neutral-900 transition-colors duration-100"
-            >
-              <Settings className="h-4 w-4 text-neutral-500" strokeWidth={1.5} />
-              <span className="whitespace-nowrap">Settings</span>
-            </button>
-
-            <div className="flex items-center justify-between rounded-xl bg-neutral-200/60 px-2.5 py-1.5">
+            {/* Authenticated user tile */}
+            <div className="flex items-center justify-between rounded-xl bg-neutral-200/60 p-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-neutral-900 text-[10px] font-bold text-white">
-                  P
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1c1917] text-white text-[11px] font-semibold">
+                  {(user?.name?.[0] || user?.email?.[0] || 'A').toUpperCase()}
                 </div>
-                <span className="text-xs text-neutral-800 font-medium truncate">
-                  Production Cluster
-                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-neutral-800 truncate">
+                    {user?.name || 'Alex Vance'}
+                  </div>
+                  <div className="text-[10px] text-neutral-400 font-mono truncate">
+                    {user?.email || 'demo@docket.ai'}
+                  </div>
+                </div>
               </div>
-              <Bell className="h-3.5 w-3.5 text-neutral-500 hover:text-neutral-900 cursor-pointer shrink-0 transition-colors duration-100" />
+
+              <div className="flex items-center gap-1 shrink-0">
+                {isAuthenticated ? (
+                  <button
+                    onClick={async () => {
+                      await logout();
+                      toast.success('Signed out successfully');
+                      navigate({ to: '/login' });
+                    }}
+                    title="Sign out"
+                    className="p-1 rounded-md text-neutral-400 hover:text-red-600 hover:bg-neutral-200/80 transition-colors"
+                  >
+                    <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    title="Sign in"
+                    className="p-1 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/80 transition-colors"
+                  >
+                    <UserIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <button
-              onClick={() => toast.info('Settings panel')}
-              title="Settings"
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100"
-            >
-              <Settings className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-            <div
-              className="flex h-6 w-6 items-center justify-center rounded-md bg-neutral-900 text-[10px] font-bold text-white"
-              title="Production Cluster"
-            >
-              P
-            </div>
+            {isAuthenticated ? (
+              <button
+                onClick={async () => {
+                  await logout();
+                  toast.success('Signed out successfully');
+                  navigate({ to: '/login' });
+                }}
+                title={`Sign out (${user?.name || user?.email || 'User'})`}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1c1917] text-white text-[10px] font-semibold hover:bg-red-700 transition-colors"
+              >
+                {(user?.name?.[0] || user?.email?.[0] || 'A').toUpperCase()}
+              </button>
+            ) : (
+              <Link
+                to="/login"
+                title="Sign in"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-200 text-neutral-700 text-[10px] font-semibold hover:bg-neutral-300 transition-colors"
+              >
+                <UserIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </Link>
+            )}
           </div>
         )}
       </div>
