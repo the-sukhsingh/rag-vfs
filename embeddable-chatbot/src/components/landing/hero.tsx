@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowRight,
-  Check,
-  Copy,
   Terminal,
   FileCode,
   ShieldCheck,
@@ -11,6 +9,7 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react';
+import { MorphCopyButton } from '../ui/morph-copy-button';
 
 interface SamplePrompt {
   id: string;
@@ -53,17 +52,10 @@ const SAMPLE_PROMPTS: SamplePrompt[] = [
 ];
 
 export function HeroSection() {
-  const [copied, setCopied] = useState(false);
   const [activePromptIdx, setActivePromptIdx] = useState(0);
 
   const activePrompt = SAMPLE_PROMPTS[activePromptIdx];
   const snippet = `<script src="https://rag-vfs.internal/widget.js" data-workspace-id="acme-saas"></script>`;
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(snippet);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   return (
     <section className="pt-6 sm:pt-10 pb-12 sm:pb-16 max-w-6xl mx-auto px-4 sm:px-6">
@@ -159,23 +151,14 @@ export function HeroSection() {
                   <span className="text-neutral-400 select-none">$</span>
                   <span className="text-neutral-800 truncate text-[11px]">{snippet}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  className="h-7 inline-flex items-center gap-1.5 rounded-full bg-neutral-100 hover:bg-neutral-200/80 text-neutral-800 px-3 text-[11px] font-medium transition-colors shrink-0 cursor-pointer"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-600" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3 text-neutral-500" />
-                      <span>Copy Embed</span>
-                    </>
-                  )}
-                </button>
+                <MorphCopyButton
+                  textToCopy={snippet}
+                  label="Copy Embed"
+                  copiedLabel="Copied"
+                  variant="default"
+                  size="xs"
+                  className="h-7 text-[11px] shrink-0"
+                />
               </div>
             </div>
           </div>

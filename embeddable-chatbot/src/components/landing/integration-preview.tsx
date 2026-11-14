@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Check, Copy, Terminal, Code2 } from 'lucide-react';
-import { toast } from 'sonner';
+import { Terminal, Code2 } from 'lucide-react';
+import { MorphCopyButton } from '../ui/morph-copy-button';
 
 export function IntegrationPreviewSection() {
   const [activeTab, setActiveTab] = useState<'html' | 'nextjs' | 'react' | 'curl'>('html');
-  const [copied, setCopied] = useState(false);
 
   const snippets: Record<
     'html' | 'nextjs' | 'react' | 'curl',
@@ -78,13 +77,6 @@ export function ChatWidget() {
 
   const current = snippets[activeTab];
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(current.code);
-    setCopied(true);
-    toast.success('Copied integration snippet to clipboard');
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   return (
     <section id="integration" className="py-12 sm:py-20 max-w-6xl mx-auto px-4 sm:px-6 space-y-10">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -133,23 +125,13 @@ export function ChatWidget() {
 
           <div className="flex items-center gap-3 justify-between sm:justify-end">
             <span className="font-mono text-[11px] text-neutral-500">{current.filename}</span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="h-7 inline-flex items-center gap-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3 text-xs font-medium transition-colors cursor-pointer shrink-0"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3 w-3 text-emerald-400" />
-                  <span className="text-emerald-400">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3 w-3 text-neutral-400" />
-                  <span>Copy Code</span>
-                </>
-              )}
-            </button>
+            <MorphCopyButton
+              textToCopy={current.code}
+              label="Copy Code"
+              copiedLabel="Copied"
+              variant="terminal"
+              size="sm"
+            />
           </div>
         </div>
 
