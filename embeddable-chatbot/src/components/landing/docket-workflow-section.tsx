@@ -1,16 +1,14 @@
-import React, { useState, useRef, useEffect, useId } from 'react';
+import React, { useState } from 'react';
 
 // ============================================================================
 // HAIRLINE ISOMETRIC PROJECTION ENGINE (BASED ON @lucasmarkes/hairline)
-// Follows all 10 Hairline rules:
+// Clean, minimal, zero slop:
 // - Cam(45, 0.5, S) 2:1 isometric view
-// - Hit tests on rest pose
-// - Stroke is the only highlight (neutral sil -> terracotta hi)
-// - Honest depth ordering (back to front)
-// - Geometry carries identity (no text inside SVG)
+// - No badges, no intermediate status bars
+// - Geometry directly illustrates the step text
 // ============================================================================
 
-function createCamera(azDeg = 45, k = 0.5, S = 1.6, cx = 200, cy = 150) {
+function createCamera(azDeg = 45, k = 0.5, S = 1.6, cx = 200, cy = 140) {
   const az = (azDeg * Math.PI) / 180;
   const c = Math.cos(az);
   const s = Math.sin(az);
@@ -20,14 +18,12 @@ function createCamera(azDeg = 45, k = 0.5, S = 1.6, cx = 200, cy = 150) {
   ];
 }
 
-// Convert 2D points to closed SVG polygon path
 function poly(pts: [number, number][]): string {
   if (pts.length === 0) return '';
   return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} ` +
     pts.slice(1).map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ') + ' Z';
 }
 
-// Convert 2D points to open SVG polyline path
 function openPath(pts: [number, number][]): string {
   if (pts.length === 0) return '';
   return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)} ` +
@@ -35,487 +31,447 @@ function openPath(pts: [number, number][]): string {
 }
 
 // ============================================================================
-// FIGURE 1: HAIRLINE PARTITION (Phase 01: In-Memory POSIX Partitioning)
-// A precision isometric tray holding 4 partition blocks that elevate on pointer hover
+// FIGURE 1: IN-MEMORY POSIX PARTITION
+// Direct depiction: Documentation sheets (spec, auth, api) mounting into an
+// in-memory virtual partition tray. Clean, restrained, minimal.
 // ============================================================================
-function HairlinePartitionFigure() {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const P = createCamera(45, 0.5, 1.45, 200, 160);
+function PartitionFigure() {
+  const [hovered, setHovered] = useState(false);
+  const P = createCamera(45, 0.5, 1.5, 200, 140);
 
-  // Tray geometry
-  const TW = 130, TH = 100, TD = 12;
-  const trayTop: [number, number][] = [
-    P(-TW / 2, -TH / 2, 0),
-    P(TW / 2, -TH / 2, 0),
-    P(TW / 2, TH / 2, 0),
-    P(-TW / 2, TH / 2, 0),
+  // Mount base chassis
+  const BW = 110, BH = 90, BD = 8;
+  const baseTop: [number, number][] = [
+    P(-BW / 2, -BH / 2, 0),
+    P(BW / 2, -BH / 2, 0),
+    P(BW / 2, BH / 2, 0),
+    P(-BW / 2, BH / 2, 0),
   ];
-  const trayFront: [number, number][] = [
-    P(-TW / 2, TH / 2, 0),
-    P(TW / 2, TH / 2, 0),
-    P(TW / 2, TH / 2, -TD),
-    P(-TW / 2, TH / 2, -TD),
+  const baseFront: [number, number][] = [
+    P(-BW / 2, BH / 2, 0),
+    P(BW / 2, BH / 2, 0),
+    P(BW / 2, BH / 2, -BD),
+    P(-BW / 2, BH / 2, -BD),
   ];
-  const trayRight: [number, number][] = [
-    P(TW / 2, -TH / 2, 0),
-    P(TW / 2, TH / 2, 0),
-    P(TW / 2, TH / 2, -TD),
-    P(TW / 2, -TH / 2, -TD),
-  ];
-
-  // 4 partition sectors
-  const sectors = [
-    { id: 0, x: -35, y: -25, label: 'partition-01://spec.md', hash: 'SHA-256: 4a2f…e8' },
-    { id: 1, x: 20, y: -25, label: 'partition-02://auth.ts', hash: 'SHA-256: 9b11…c4' },
-    { id: 2, x: -35, y: 20, label: 'partition-03://api.json', hash: 'SHA-256: 1d88…f0' },
-    { id: 3, x: 20, y: 20, label: 'partition-04://kernel.bin', hash: 'SHA-256: e37a…19' },
+  const baseRight: [number, number][] = [
+    P(BW / 2, -BH / 2, 0),
+    P(BW / 2, BH / 2, 0),
+    P(BW / 2, BH / 2, -BD),
+    P(BW / 2, -BH / 2, -BD),
   ];
 
-  const SW = 45, SH = 36, SD = 8;
+  // 3 Document Partition Slabs slotting into the mount
+  const sheets = [
+    { id: 0, x: -24, y: -20, z: 8, label: 'spec.md' },
+    { id: 1, x: -10, y: -6, z: 16, label: 'auth.ts' },
+    { id: 2, x: 4, y: 8, z: 24, label: 'api.json' },
+  ];
+  const SW = 56, SH = 44, SD = 4;
 
   return (
-    <div className="w-full flex flex-col items-center">
-      <div className="relative w-full aspect-[400/280] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/70 overflow-hidden select-none">
-        <svg viewBox="0 0 400 280" className="w-full h-full">
-          {/* Ground Tray Base */}
-          <path d={poly(trayFront)} fill="#eae8e3" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(trayRight)} fill="#dfded8" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(trayTop)} fill="#f3f2ee" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+    <div
+      className="w-full aspect-[400/260] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/60 overflow-hidden select-none cursor-pointer transition-colors"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <svg viewBox="0 0 400 260" className="w-full h-full">
+        {/* Mount Base */}
+        <path d={poly(baseFront)} fill="#e5e3dc" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(baseRight)} fill="#d5d3cb" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(baseTop)} fill="#f3f2ee" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
 
-          {/* Tray Inset Floor Line */}
-          <path
-            d={openPath([
-              P(-TW / 2 + 6, -TH / 2 + 6, 0.5),
-              P(TW / 2 - 6, -TH / 2 + 6, 0.5),
-              P(TW / 2 - 6, TH / 2 - 6, 0.5),
-              P(-TW / 2 + 6, TH / 2 - 6, 0.5),
-            ]) + ' Z'}
-            fill="none"
-            stroke="#d4d2cb"
-            strokeWidth="1"
-            strokeDasharray="3 3"
-          />
+        {/* Inset Mounting Channel */}
+        <path
+          d={poly([
+            P(-BW / 2 + 8, -BH / 2 + 8, 0.4),
+            P(BW / 2 - 8, -BH / 2 + 8, 0.4),
+            P(BW / 2 - 8, BH / 2 - 8, 0.4),
+            P(-BW / 2 + 8, BH / 2 - 8, 0.4),
+          ])}
+          fill="#eae8e2"
+          stroke="#1c1917"
+          strokeWidth="1"
+          strokeDasharray="3 3"
+        />
 
-          {/* 4 Partition Sector Slabs */}
-          {sectors.map((sec) => {
-            const isHovered = hoveredIdx === sec.id;
-            const lift = isHovered ? 16 : 0;
-            const top: [number, number][] = [
-              P(sec.x, sec.y, lift + SD),
-              P(sec.x + SW, sec.y, lift + SD),
-              P(sec.x + SW, sec.y + SH, lift + SD),
-              P(sec.x, sec.y + SH, lift + SD),
-            ];
-            const front: [number, number][] = [
-              P(sec.x, sec.y + SH, lift + SD),
-              P(sec.x + SW, sec.y + SH, lift + SD),
-              P(sec.x + SW, sec.y + SH, lift),
-              P(sec.x, sec.y + SH, lift),
-            ];
-            const right: [number, number][] = [
-              P(sec.x + SW, sec.y, lift + SD),
-              P(sec.x + SW, sec.y + SH, lift + SD),
-              P(sec.x + SW, sec.y + SH, lift),
-              P(sec.x + SW, sec.y, lift),
-            ];
+        {/* 3 Document Sheets */}
+        {sheets.map((s, idx) => {
+          const isTop = idx === 2;
+          const liftZ = isTop && hovered ? s.z + 14 : s.z;
+          const isHighlighted = isTop && hovered;
 
-            // Etched sector grooves on the top face
-            const groove = openPath([
-              P(sec.x + 8, sec.y + 12, lift + SD),
-              P(sec.x + SW - 8, sec.y + 12, lift + SD),
-            ]);
-            const groove2 = openPath([
-              P(sec.x + 8, sec.y + 24, lift + SD),
-              P(sec.x + SW - 16, sec.y + 24, lift + SD),
-            ]);
+          const top: [number, number][] = [
+            P(s.x, s.y, liftZ + SD),
+            P(s.x + SW, s.y, liftZ + SD),
+            P(s.x + SW, s.y + SH, liftZ + SD),
+            P(s.x, s.y + SH, liftZ + SD),
+          ];
+          const front: [number, number][] = [
+            P(s.x, s.y + SH, liftZ + SD),
+            P(s.x + SW, s.y + SH, liftZ + SD),
+            P(s.x + SW, s.y + SH, liftZ),
+            P(s.x, s.y + SH, liftZ),
+          ];
+          const right: [number, number][] = [
+            P(s.x + SW, s.y, liftZ + SD),
+            P(s.x + SW, s.y + SH, liftZ + SD),
+            P(s.x + SW, s.y + SH, liftZ),
+            P(s.x + SW, s.y, liftZ),
+          ];
 
-            return (
-              <g
-                key={sec.id}
-                onMouseEnter={() => setHoveredIdx(sec.id)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className="cursor-pointer transition-transform duration-200"
-              >
-                {/* Drop shadow guide when lifted */}
-                {isHovered && (
-                  <path
-                    d={poly([
-                      P(sec.x, sec.y, 0.2),
-                      P(sec.x + SW, sec.y, 0.2),
-                      P(sec.x + SW, sec.y + SH, 0.2),
-                      P(sec.x, sec.y + SH, 0.2),
-                    ])}
-                    fill="rgba(217,88,41,0.12)"
-                    stroke="#d95829"
-                    strokeWidth="1"
-                    strokeDasharray="2 2"
-                  />
-                )}
+          // Ruled line marks on document sheet
+          const line1 = openPath([
+            P(s.x + 8, s.y + 12, liftZ + SD),
+            P(s.x + SW - 10, s.y + 12, liftZ + SD),
+          ]);
+          const line2 = openPath([
+            P(s.x + 8, s.y + 22, liftZ + SD),
+            P(s.x + SW - 18, s.y + 22, liftZ + SD),
+          ]);
 
-                {/* Slab front & right walls */}
-                <path d={poly(front)} fill={isHovered ? '#b84218' : '#e2e0d9'} stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-                <path d={poly(right)} fill={isHovered ? '#993512' : '#d2d0c7'} stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-                {/* Slab top face */}
+          return (
+            <g key={s.id} className="transition-all duration-300">
+              {/* Drop projection guide when lifted */}
+              {isHighlighted && (
                 <path
-                  d={poly(top)}
-                  fill={isHovered ? '#ffffff' : '#faf9f6'}
-                  stroke={isHovered ? '#d95829' : '#1c1917'}
-                  strokeWidth={isHovered ? '2' : '1.2'}
-                  strokeLinejoin="round"
+                  d={openPath([
+                    P(s.x + SW / 2, s.y + SH / 2, liftZ),
+                    P(s.x + SW / 2, s.y + SH / 2, 0.5),
+                  ])}
+                  fill="none"
+                  stroke="#d95829"
+                  strokeWidth="1"
+                  strokeDasharray="2 2"
                 />
-                {/* Etched micro grooves */}
-                <path d={groove} fill="none" stroke={isHovered ? '#d95829' : '#a8a69e'} strokeWidth="1" />
-                <path d={groove2} fill="none" stroke={isHovered ? '#d95829' : '#c4c2ba'} strokeWidth="0.8" />
-              </g>
-            );
-          })}
-        </svg>
+              )}
 
-        {/* Floating Sector Chip */}
-        <div className="absolute top-3 left-4 font-mono text-[10px] text-neutral-500 bg-white/90 backdrop-blur-xs px-2 py-0.5 rounded-md border border-neutral-200/60 shadow-xs">
-          sectors://4·active
-        </div>
-      </div>
-
-      {/* Hairline Rule 10 Readout Bar */}
-      <div className="w-full mt-2.5 px-3 py-1.5 bg-[#f4f2ee] rounded-xl flex items-center justify-between font-mono text-[11px] text-neutral-600">
-        <span className="flex items-center gap-1.5 truncate">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#d95829]" />
-          <span className="truncate">{hoveredIdx !== null ? sectors[hoveredIdx].label : 'hover sector slab'}</span>
-        </span>
-        <span className="text-[#d95829] font-medium shrink-0 ml-2">
-          {hoveredIdx !== null ? sectors[hoveredIdx].hash : '64MB mounted'}
-        </span>
-      </div>
+              {/* Sheet Walls */}
+              <path d={poly(front)} fill={isHighlighted ? '#b84218' : '#e0ded6'} stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+              <path d={poly(right)} fill={isHighlighted ? '#993512' : '#cfccc4'} stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+              {/* Sheet Face */}
+              <path
+                d={poly(top)}
+                fill={isHighlighted ? '#ffffff' : '#faf9f6'}
+                stroke={isHighlighted ? '#d95829' : '#1c1917'}
+                strokeWidth={isHighlighted ? '1.8' : '1.2'}
+                strokeLinejoin="round"
+              />
+              {/* Ruled lines */}
+              <path d={line1} fill="none" stroke={isHighlighted ? '#d95829' : '#a8a59c'} strokeWidth="1" />
+              <path d={line2} fill="none" stroke={isHighlighted ? '#d95829' : '#c2bfb6'} strokeWidth="0.8" />
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
 
 // ============================================================================
-// FIGURE 2: HAIRLINE INSPECT (Phase 02: Deterministic Line Scanner)
-// An isometric source document plane with an active caliper scrubbing lines 42–68
+// FIGURE 2: LINE-LEVEL CALIPER SEARCH
+// Direct depiction: An isometric document page with ruled source lines, with an
+// authentic caliper bracket isolating exact lines 42–68. Minimal, surgical.
 // ============================================================================
-function HairlineInspectFigure() {
-  const [activeLine, setActiveLine] = useState(42);
-  const P = createCamera(45, 0.5, 1.45, 200, 160);
+function InspectFigure() {
+  const [activeRange, setActiveRange] = useState<'early' | 'mid' | 'late'>('mid');
+  const P = createCamera(45, 0.5, 1.5, 200, 140);
 
-  // Document sheet geometry
-  const DW = 120, DH = 130, DD = 6;
+  // Document Page
+  const PW = 95, PH = 115, PD = 5;
   const docTop: [number, number][] = [
-    P(-DW / 2, -DH / 2, 0),
-    P(DW / 2, -DH / 2, 0),
-    P(DW / 2, DH / 2, 0),
-    P(-DW / 2, DH / 2, 0),
+    P(-PW / 2, -PH / 2, 0),
+    P(PW / 2, -PH / 2, 0),
+    P(PW / 2, PH / 2, 0),
+    P(-PW / 2, PH / 2, 0),
   ];
   const docFront: [number, number][] = [
-    P(-DW / 2, DH / 2, 0),
-    P(DW / 2, DH / 2, 0),
-    P(DW / 2, DH / 2, -DD),
-    P(-DW / 2, DH / 2, -DD),
+    P(-PW / 2, PH / 2, 0),
+    P(PW / 2, PH / 2, 0),
+    P(PW / 2, PH / 2, -PD),
+    P(-PW / 2, PH / 2, -PD),
   ];
   const docRight: [number, number][] = [
-    P(DW / 2, -DH / 2, 0),
-    P(DW / 2, DH / 2, 0),
-    P(DW / 2, DH / 2, -DD),
-    P(DW / 2, -DH / 2, -DD),
+    P(PW / 2, -PH / 2, 0),
+    P(PW / 2, PH / 2, 0),
+    P(PW / 2, PH / 2, -PD),
+    P(PW / 2, -PH / 2, -PD),
   ];
 
   // Ruled text lines
   const lines = [
-    { num: 38, y: -48, w: 90 },
-    { num: 40, y: -34, w: 75 },
-    { num: 42, y: -20, w: 100, isTarget: true },
-    { num: 55, y: -6, w: 92, isTarget: true },
-    { num: 68, y: 8, w: 84, isTarget: true },
-    { num: 74, y: 22, w: 70 },
-    { num: 88, y: 36, w: 96 },
-    { num: 92, y: 50, w: 60 },
+    { id: 1, y: -40, w: 68 },
+    { id: 2, y: -26, w: 54 },
+    { id: 3, y: -12, w: 74, target: true },
+    { id: 4, y: 2, w: 70, target: true },
+    { id: 5, y: 16, w: 58 },
+    { id: 6, y: 30, w: 64 },
+    { id: 7, y: 44, w: 46 },
   ];
 
-  // Caliper scanner position at active target
-  const scannerY = activeLine === 42 ? -20 : activeLine === 55 ? -6 : 8;
+  // Caliper Y position based on activeRange
+  const caliperY = activeRange === 'early' ? -26 : activeRange === 'mid' ? -5 : 23;
 
   return (
-    <div className="w-full flex flex-col items-center">
-      <div
-        className="relative w-full aspect-[400/280] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/70 overflow-hidden select-none cursor-pointer"
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const relY = (e.clientY - rect.top) / rect.height;
-          if (relY < 0.4) setActiveLine(42);
-          else if (relY < 0.6) setActiveLine(55);
-          else setActiveLine(68);
-        }}
-      >
-        <svg viewBox="0 0 400 280" className="w-full h-full">
-          {/* Document Base Plate */}
-          <path d={poly(docFront)} fill="#e2e0d9" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(docRight)} fill="#d2d0c7" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(docTop)} fill="#ffffff" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+    <div
+      className="w-full aspect-[400/260] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/60 overflow-hidden select-none cursor-pointer"
+      onMouseMove={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const relY = (e.clientY - rect.top) / rect.height;
+        if (relY < 0.4) setActiveRange('early');
+        else if (relY < 0.65) setActiveRange('mid');
+        else setActiveRange('late');
+      }}
+    >
+      <svg viewBox="0 0 400 260" className="w-full h-full">
+        {/* Document Slab */}
+        <path d={poly(docFront)} fill="#e2dfd7" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(docRight)} fill="#d0cdc4" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(docTop)} fill="#ffffff" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
 
-          {/* Ruled lines */}
-          {lines.map((l) => {
-            const startX = -DW / 2 + 14;
-            const endX = startX + l.w;
-            const p1 = P(startX, l.y, 0.5);
-            const p2 = P(endX, l.y, 0.5);
-            const isHighlighted = l.isTarget;
+        {/* Ruled lines */}
+        {lines.map((l) => {
+          const startX = -PW / 2 + 12;
+          const endX = startX + l.w;
+          const p1 = P(startX, l.y, 0.4);
+          const p2 = P(endX, l.y, 0.4);
+          const isTarget = l.target;
 
-            return (
-              <g key={l.num}>
-                {isHighlighted && (
-                  /* Warm terracotta highlight ribbon across lines 42-68 */
-                  <path
-                    d={poly([
-                      P(startX - 2, l.y - 4, 0.3),
-                      P(endX + 4, l.y - 4, 0.3),
-                      P(endX + 4, l.y + 4, 0.3),
-                      P(startX - 2, l.y + 4, 0.3),
-                    ])}
-                    fill="rgba(217,88,41,0.14)"
-                  />
-                )}
+          return (
+            <g key={l.id}>
+              {isTarget && (
+                /* Subtle terracotta highlight ribbon across lines 42-68 */
                 <path
-                  d={`M ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]}`}
-                  stroke={isHighlighted ? '#d95829' : '#c8c6be'}
-                  strokeWidth={isHighlighted ? '2' : '1.2'}
-                  strokeLinecap="round"
+                  d={poly([
+                    P(startX - 2, l.y - 4, 0.2),
+                    P(endX + 3, l.y - 4, 0.2),
+                    P(endX + 3, l.y + 4, 0.2),
+                    P(startX - 2, l.y + 4, 0.2),
+                  ])}
+                  fill="rgba(217,88,41,0.12)"
                 />
-              </g>
-            );
-          })}
+              )}
+              <path
+                d={`M ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]}`}
+                stroke={isTarget ? '#d95829' : '#c8c5bc'}
+                strokeWidth={isTarget ? '1.8' : '1.1'}
+                strokeLinecap="round"
+              />
+            </g>
+          );
+        })}
 
-          {/* Isometric Caliper / Needle Hovering over Active Line */}
-          <g>
-            {/* Dashed drop guide to target */}
-            <path
-              d={openPath([
-                P(-DW / 2 - 12, scannerY, 24),
-                P(-DW / 2 - 12, scannerY, 0.5),
-                P(-DW / 2 + 8, scannerY, 0.5),
-              ])}
-              fill="none"
-              stroke="#d95829"
-              strokeWidth="1.2"
-              strokeDasharray="2 2"
-            />
+        {/* Surgical Caliper Brackets Isolating Line Range */}
+        <g className="transition-transform duration-200">
+          {/* Left bracket */}
+          <path
+            d={openPath([
+              P(-PW / 2 + 4, caliperY - 14, 8),
+              P(-PW / 2 - 6, caliperY - 14, 8),
+              P(-PW / 2 - 6, caliperY + 14, 8),
+              P(-PW / 2 + 4, caliperY + 14, 8),
+            ])}
+            fill="none"
+            stroke="#d95829"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-            {/* Caliper Floating Head */}
-            <path
-              d={poly([
-                P(-DW / 2 - 18, scannerY - 8, 28),
-                P(-DW / 2 + 2, scannerY - 8, 28),
-                P(-DW / 2 + 2, scannerY + 8, 28),
-                P(-DW / 2 - 18, scannerY + 8, 28),
-              ])}
-              fill="#ffffff"
-              stroke="#d95829"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            {/* Caliper Center Reticle */}
-            <circle
-              cx={P(-DW / 2 - 8, scannerY, 28)[0]}
-              cy={P(-DW / 2 - 8, scannerY, 28)[1]}
-              r="2.5"
-              fill="#d95829"
-            />
+          {/* Right bracket */}
+          <path
+            d={openPath([
+              P(PW / 2 - 4, caliperY - 14, 8),
+              P(PW / 2 + 6, caliperY - 14, 8),
+              P(PW / 2 + 6, caliperY + 14, 8),
+              P(PW / 2 - 4, caliperY + 14, 8),
+            ])}
+            fill="none"
+            stroke="#d95829"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-            {/* Right Bracket Needle */}
-            <path
-              d={openPath([
-                P(DW / 2 + 4, scannerY - 6, 12),
-                P(DW / 2 + 10, scannerY, 12),
-                P(DW / 2 + 4, scannerY + 6, 12),
-              ])}
-              fill="none"
-              stroke="#d95829"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </g>
-        </svg>
-
-        {/* Floating Active Line Tag */}
-        <div className="absolute top-3 right-4 font-mono text-[10px] text-[#d95829] bg-white/95 backdrop-blur-xs px-2 py-0.5 rounded-md border border-[#d95829]/30 shadow-xs">
-          range://L42–L68
-        </div>
-      </div>
-
-      {/* Hairline Rule 10 Readout Bar */}
-      <div className="w-full mt-2.5 px-3 py-1.5 bg-[#f4f2ee] rounded-xl flex items-center justify-between font-mono text-[11px] text-neutral-600">
-        <span className="flex items-center gap-1.5 truncate">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#d95829]" />
-          <span>grep /mnt/docs/auth.ts : L{activeLine}</span>
-        </span>
-        <span className="text-[#d95829] font-medium shrink-0 ml-2">
-          84ms · 100% Match
-        </span>
-      </div>
+          {/* Caliper alignment guide */}
+          <path
+            d={openPath([
+              P(-PW / 2 - 6, caliperY, 8),
+              P(PW / 2 + 6, caliperY, 8),
+            ])}
+            fill="none"
+            stroke="#d95829"
+            strokeWidth="0.8"
+            strokeDasharray="2 3"
+            opacity="0.6"
+          />
+        </g>
+      </svg>
     </div>
   );
 }
 
 // ============================================================================
-// FIGURE 3: HAIRLINE VERIFY (Phase 03: Verified Client Delivery)
-// An isometric token capsule locking into an embeddable widget frame with seal
+// FIGURE 3: AUDITED CLIENT ASSERTION
+// Direct depiction: Embeddable chat widget card with an attached, verified
+// citation pill locking into the answer. Pure, clean geometry.
 // ============================================================================
-function HairlineVerifyFigure() {
-  const [isLocked, setIsLocked] = useState(true);
-  const P = createCamera(45, 0.5, 1.45, 200, 160);
+function DeliverFigure() {
+  const [elevated, setElevated] = useState(false);
+  const P = createCamera(45, 0.5, 1.5, 200, 140);
 
-  // Widget dock frame geometry
-  const WW = 120, WH = 90, WD = 14;
-  const dockTop: [number, number][] = [
+  // Widget Base Frame
+  const WW = 100, WH = 80, WD = 6;
+  const widgetTop: [number, number][] = [
     P(-WW / 2, -WH / 2, 0),
     P(WW / 2, -WH / 2, 0),
     P(WW / 2, WH / 2, 0),
     P(-WW / 2, WH / 2, 0),
   ];
-  const dockFront: [number, number][] = [
+  const widgetFront: [number, number][] = [
     P(-WW / 2, WH / 2, 0),
     P(WW / 2, WH / 2, 0),
     P(WW / 2, WH / 2, -WD),
     P(-WW / 2, WH / 2, -WD),
   ];
-  const dockRight: [number, number][] = [
+  const widgetRight: [number, number][] = [
     P(WW / 2, -WH / 2, 0),
     P(WW / 2, WH / 2, 0),
     P(WW / 2, WH / 2, -WD),
     P(WW / 2, -WH / 2, -WD),
   ];
 
-  // Token payload box (lifts when unlocked)
-  const zLift = isLocked ? 6 : 24;
-  const tokenTop: [number, number][] = [
-    P(-30, -20, zLift + 10),
-    P(30, -20, zLift + 10),
-    P(30, 20, zLift + 10),
-    P(-30, 20, zLift + 10),
+  // Chat message bubble resting on widget
+  const bubbleTop: [number, number][] = [
+    P(-38, -25, 8),
+    P(38, -25, 8),
+    P(38, 12, 8),
+    P(-38, 12, 8),
   ];
-  const tokenFront: [number, number][] = [
-    P(-30, 20, zLift + 10),
-    P(30, 20, zLift + 10),
-    P(30, 20, zLift),
-    P(-30, 20, zLift),
+
+  // Verified Citation Capsule (lifts on hover)
+  const zLift = elevated ? 22 : 12;
+  const tagTop: [number, number][] = [
+    P(-24, 0, zLift + 4),
+    P(32, 0, zLift + 4),
+    P(32, 28, zLift + 4),
+    P(-24, 28, zLift + 4),
   ];
-  const tokenRight: [number, number][] = [
-    P(30, -20, zLift + 10),
-    P(30, 20, zLift + 10),
-    P(30, 20, zLift),
-    P(30, -20, zLift),
+  const tagFront: [number, number][] = [
+    P(-24, 28, zLift + 4),
+    P(32, 28, zLift + 4),
+    P(32, 28, zLift),
+    P(-24, 28, zLift),
+  ];
+  const tagRight: [number, number][] = [
+    P(32, 0, zLift + 4),
+    P(32, 28, zLift + 4),
+    P(32, 28, zLift),
+    P(32, 0, zLift),
   ];
 
   return (
-    <div className="w-full flex flex-col items-center">
-      <div
-        className="relative w-full aspect-[400/280] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/70 overflow-hidden select-none cursor-pointer"
-        onClick={() => setIsLocked(!isLocked)}
-        title="Click to toggle token lock"
-      >
-        <svg viewBox="0 0 400 280" className="w-full h-full">
-          {/* Dock Chassis */}
-          <path d={poly(dockFront)} fill="#e2e0d9" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(dockRight)} fill="#d2d0c7" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={poly(dockTop)} fill="#f5f4ef" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+    <div
+      className="w-full aspect-[400/260] flex items-center justify-center bg-[#fbfaf8] rounded-[24px] border border-neutral-200/60 overflow-hidden select-none cursor-pointer"
+      onMouseEnter={() => setElevated(true)}
+      onMouseLeave={() => setElevated(false)}
+    >
+      <svg viewBox="0 0 400 260" className="w-full h-full">
+        {/* Widget Dock Chassis */}
+        <path d={poly(widgetFront)} fill="#e2dfd7" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(widgetRight)} fill="#d0cdc4" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        <path d={poly(widgetTop)} fill="#f3f2ee" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
 
-          {/* Recessed Dock Well */}
-          <path
-            d={poly([
-              P(-36, -24, 0.5),
-              P(36, -24, 0.5),
-              P(36, 24, 0.5),
-              P(-36, 24, 0.5),
-            ])}
-            fill="#eae8e2"
-            stroke="#1c1917"
-            strokeWidth="1"
-          />
+        {/* Window Chrome Header line */}
+        <path
+          d={openPath([
+            P(-WW / 2 + 6, -WH / 2 + 14, 0.4),
+            P(WW / 2 - 6, -WH / 2 + 14, 0.4),
+          ])}
+          fill="none"
+          stroke="#d2cfc7"
+          strokeWidth="1"
+        />
 
-          {/* Floating Citation Token Capsule */}
-          <g className="transition-all duration-300">
-            {/* Drop guide when elevated */}
-            {!isLocked && (
-              <path
-                d={openPath([
-                  P(0, 0, zLift),
-                  P(0, 0, 1),
-                ])}
-                fill="none"
-                stroke="#d95829"
-                strokeWidth="1.2"
-                strokeDasharray="2 2"
-              />
-            )}
+        {/* Chat message slab */}
+        <path d={poly(bubbleTop)} fill="#ffffff" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+        
+        {/* Message lines inside chat bubble */}
+        <path
+          d={openPath([
+            P(-30, -16, 8.4),
+            P(24, -16, 8.4),
+          ])}
+          fill="none"
+          stroke="#1c1917"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+        <path
+          d={openPath([
+            P(-30, -6, 8.4),
+            P(16, -6, 8.4),
+          ])}
+          fill="none"
+          stroke="#9e9b92"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
 
-            <path d={poly(tokenFront)} fill="#b84218" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-            <path d={poly(tokenRight)} fill="#993512" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
-            <path d={poly(tokenTop)} fill="#ffffff" stroke="#d95829" strokeWidth="1.6" strokeLinejoin="round" />
-
-            {/* Checkmark glyph etched on top */}
+        {/* Verified Citation Capsule Docking into Response */}
+        <g className="transition-all duration-300">
+          {/* Guide when lifted */}
+          {elevated && (
             <path
               d={openPath([
-                P(-10, 0, zLift + 10.5),
-                P(-2, 8, zLift + 10.5),
-                P(12, -8, zLift + 10.5),
+                P(4, 14, zLift),
+                P(4, 14, 8.5),
               ])}
               fill="none"
               stroke="#d95829"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeWidth="1"
+              strokeDasharray="2 2"
             />
-          </g>
+          )}
 
-          {/* Floating Security Seal Ring */}
+          <path d={poly(tagFront)} fill="#b84218" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+          <path d={poly(tagRight)} fill="#993512" stroke="#1c1917" strokeWidth="1.2" strokeLinejoin="round" />
+          <path
+            d={poly(tagTop)}
+            fill="#ffffff"
+            stroke="#d95829"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+
+          {/* Checkmark glyph on citation capsule */}
           <path
             d={openPath([
-              P(-48, -32, 20),
-              P(48, -32, 20),
-              P(48, 32, 20),
-              P(-48, 32, 20),
-            ]) + ' Z'}
+              P(-4, 14, zLift + 4.5),
+              P(2, 20, zLift + 4.5),
+              P(14, 8, zLift + 4.5),
+            ])}
             fill="none"
-            stroke="rgba(217,88,41,0.25)"
-            strokeWidth="1"
-            strokeDasharray="4 4"
+            stroke="#d95829"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-        </svg>
-
-        {/* Floating Seal Tag */}
-        <div className="absolute top-3 right-4 font-mono text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60 shadow-xs flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>audit://0x8f2d…b4</span>
-        </div>
-      </div>
-
-      {/* Hairline Rule 10 Readout Bar */}
-      <div className="w-full mt-2.5 px-3 py-1.5 bg-[#f4f2ee] rounded-xl flex items-center justify-between font-mono text-[11px] text-neutral-600">
-        <span className="flex items-center gap-1.5 truncate">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-          <span>{isLocked ? 'seal://immutable-citation' : 'token://elevated-for-review'}</span>
-        </span>
-        <span className="text-[#d95829] font-medium shrink-0 ml-2">
-          Zero Hallucination ✓
-        </span>
-      </div>
+        </g>
+      </svg>
     </div>
   );
 }
 
 // ============================================================================
-// MAIN DOCKET WORKFLOW SECTION
-// Clean, honest, editorial 3-step workflow following /hallmark & /hairline
+// MAIN WORKFLOW SECTION
+// Clean, minimal, zero badges, zero intermediate bars, pure Hallmark typography
 // ============================================================================
 export function DocketWorkflowSection() {
   return (
     <section id="workflow" className="w-full bg-white px-4 sm:px-8 lg:px-12 py-20 sm:py-24 border-t border-neutral-200/60">
       <div className="max-w-6xl mx-auto space-y-12 sm:space-y-16">
         
-        {/* ================================================================== */}
-        {/* SECTION HEADER (HALLMARK: HONEST, EDITORIAL, NO TRACKED EYEBROWS)  */}
-        {/* ================================================================== */}
+        {/* Section Header */}
         <div className="space-y-3 max-w-2xl text-left">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#d95829]" />
@@ -533,16 +489,14 @@ export function DocketWorkflowSection() {
           </p>
         </div>
 
-        {/* ================================================================== */}
-        {/* 3 WORKFLOW STEPS WITH HAIRLINE ISOMETRIC FIGURES                    */}
-        {/* ================================================================== */}
+        {/* 3 Steps: Clean illustration directly transitioning to text */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
           
-          {/* STEP 1: PARTITION & MOUNT */}
-          <div className="space-y-5 flex flex-col">
-            <HairlinePartitionFigure />
+          {/* STEP 1: MOUNT */}
+          <div className="space-y-4 text-left">
+            <PartitionFigure />
 
-            <div className="space-y-2 text-left pt-2">
+            <div className="space-y-1.5 pt-1 text-left">
               <span className="font-mono text-xs text-[#d95829] font-semibold block">
                 01 / Mount
               </span>
@@ -555,11 +509,11 @@ export function DocketWorkflowSection() {
             </div>
           </div>
 
-          {/* STEP 2: DETERMINISTIC LINE INSPECTION */}
-          <div className="space-y-5 flex flex-col">
-            <HairlineInspectFigure />
+          {/* STEP 2: INSPECT */}
+          <div className="space-y-4 text-left">
+            <InspectFigure />
 
-            <div className="space-y-2 text-left pt-2">
+            <div className="space-y-1.5 pt-1 text-left">
               <span className="font-mono text-xs text-[#d95829] font-semibold block">
                 02 / Inspect
               </span>
@@ -572,11 +526,11 @@ export function DocketWorkflowSection() {
             </div>
           </div>
 
-          {/* STEP 3: VERIFIED CLIENT DELIVERY */}
-          <div className="space-y-5 flex flex-col">
-            <HairlineVerifyFigure />
+          {/* STEP 3: DELIVER */}
+          <div className="space-y-4 text-left">
+            <DeliverFigure />
 
-            <div className="space-y-2 text-left pt-2">
+            <div className="space-y-1.5 pt-1 text-left">
               <span className="font-mono text-xs text-[#d95829] font-semibold block">
                 03 / Deliver
               </span>
