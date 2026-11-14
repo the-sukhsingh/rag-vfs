@@ -62,9 +62,12 @@ export function LinkletterHero() {
         {/* ================================================================== */}
         <div
           aria-hidden="true"
-          className="relative w-full max-w-[560px] pt-10 sm:pt-12 select-none"
+          className="relative flex w-full max-w-3xl items-end justify-center pt-10 sm:pt-12 select-none"
         >
-          <div className="overflow-hidden rounded-t-2xl border border-b-0 border-neutral-200 bg-white text-left shadow-[0_24px_48px_-24px_rgba(28,25,23,0.16)]">
+          {/* Horizon arch: a flat terracotta semicircle the panel rises from */}
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-0 h-[150px] w-[92%] max-w-[680px] -translate-x-1/2 rounded-t-[180px] bg-[#d95829] sm:h-[185px] sm:w-[86%] sm:rounded-t-[220px]" />
+
+          <div className="relative z-10 w-full max-w-[560px] overflow-hidden rounded-t-2xl border border-b-0 border-neutral-200 bg-white text-left shadow-[0_24px_48px_-24px_rgba(28,25,23,0.16)]">
             {/* Question and answer */}
             <div className="px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
               <p className="font-sans text-xs text-neutral-500">Question</p>
