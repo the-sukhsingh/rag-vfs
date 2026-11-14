@@ -133,6 +133,12 @@
       "skillPath": "skills/hairline-create/SKILL.md",
       "computedHash": "4f65f4126b664736d040c4d6d0d2ce340441787887b90b8de40962ddf48ae74d"
     },
+    "hallmark": {
+      "source": "nutlope/hallmark",
+      "sourceType": "github",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "computedHash": "fc2c1acfe7c57734c16f1565f24e8074db2898616723a9f7b75b99fe0e51067c"
+    },
     "improve-animations": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
