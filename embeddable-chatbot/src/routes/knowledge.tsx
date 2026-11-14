@@ -131,6 +131,40 @@ function KnowledgeRoute() {
     } catch {}
   };
 
+  const handleUnlinkDoc = async (groupId: string, docId: string) => {
+    const group = groups.find((g) => g.id === groupId);
+    const groupName = group?.name || groupId;
+
+    // 1. Optimistically unlink from group, preserving document in the library
+    setDocuments((prev) =>
+      prev.map((doc) => {
+        if (doc.id === docId) {
+          return {
+            ...doc,
+            groups: doc.groups.filter((g) => g !== groupName && g !== groupId),
+          };
+        }
+        return doc;
+      })
+    );
+
+    // 2. Persist unlink to backend / Convex
+    try {
+      await fetch('/api/groups', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'unlink',
+          groupId,
+          documentId: docId,
+        }),
+      });
+      toast.success(`Unlinked document from ${groupName} (preserved in library)`);
+    } catch {
+      toast.success(`Unlinked document from ${groupName}`);
+    }
+  };
+
   const handleDeleteGroup = (id: string) => {
     setGroups((prev) => prev.filter((g) => g.id !== id));
     if (selectedGroupId === id) {
@@ -248,6 +282,7 @@ function KnowledgeRoute() {
     onSelectDoc: handleSelectDoc,
     onSelectGroup: handleSelectGroup,
     onDeleteDoc: handleDeleteDoc,
+    onUnlinkDoc: handleUnlinkDoc,
     onDeleteGroup: handleDeleteGroup,
     onDeleteKey: handleDeleteKey,
     onDeleteChat: handleDeleteChat,

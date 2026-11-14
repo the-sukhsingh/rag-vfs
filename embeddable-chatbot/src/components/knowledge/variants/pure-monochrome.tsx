@@ -27,6 +27,7 @@ export interface VariantProps {
   onSelectDoc: (id: string | null) => void;
   onSelectGroup: (id: string | null, tab?: GroupTab) => void;
   onDeleteDoc: (id: string) => void;
+  onUnlinkDoc?: (groupId: string, docId: string) => void;
   onDeleteGroup: (groupId: string) => void;
   onDeleteKey: (keyId: string) => void;
   onDeleteChat: (chatId: string) => void;
@@ -61,6 +62,7 @@ export function PureMonochrome({
   onSelectDoc,
   onSelectGroup,
   onDeleteDoc,
+  onUnlinkDoc,
   onDeleteGroup,
   onDeleteKey,
   onDeleteChat,
@@ -82,7 +84,7 @@ export function PureMonochrome({
 
   // Filtered lists for the active group
   const groupDocs = activeGroup
-    ? documents.filter((d) => d.groups.includes(activeGroup.name))
+    ? documents.filter((d) => d.groups.includes(activeGroup.name) || d.groups.includes(activeGroup.id))
     : [];
   const groupKeys = activeGroup
     ? apiKeys.filter((k) => k.groupId === activeGroup.id)
@@ -234,6 +236,7 @@ export function PureMonochrome({
             onBackToDashboard={() => onSelectGroup(null)}
             groupDocs={groupDocs}
             onSelectDoc={onSelectDoc}
+            onUnlinkDoc={onUnlinkDoc}
             onDeleteDoc={onDeleteDoc}
             onAttachDocClick={() => fileInputRef.current?.click()}
             groupKeys={groupKeys}

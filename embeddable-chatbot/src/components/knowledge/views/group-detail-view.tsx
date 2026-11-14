@@ -34,6 +34,7 @@ export interface GroupDetailViewProps {
   onBackToDashboard: () => void;
   groupDocs: DocumentItem[];
   onSelectDoc: (id: string) => void;
+  onUnlinkDoc?: (groupId: string, docId: string) => void;
   onDeleteDoc: (id: string) => void;
   onAttachDocClick: () => void;
   groupKeys: ApiKeyItem[];
@@ -54,6 +55,7 @@ export function GroupDetailView({
   onBackToDashboard,
   groupDocs,
   onSelectDoc,
+  onUnlinkDoc,
   onDeleteDoc,
   onAttachDocClick,
   groupKeys,
@@ -106,6 +108,7 @@ export function GroupDetailView({
           activeGroup={activeGroup}
           groupDocs={groupDocs}
           onSelectDoc={onSelectDoc}
+          onUnlinkDoc={(docId) => onUnlinkDoc?.(activeGroup.id, docId)}
           onDeleteDoc={onDeleteDoc}
           onAttachDocClick={onAttachDocClick}
           mounted={mounted}

@@ -6,6 +6,7 @@ import {
   Maximize2,
   ArrowUpDown,
   Trash2,
+  Unlink,
   X,
 } from 'lucide-react';
 import { DocumentItem, GroupItem } from '../../knowledge-data';
@@ -23,7 +24,8 @@ export interface GroupDocsTabProps {
   activeGroup: GroupItem;
   groupDocs: DocumentItem[];
   onSelectDoc: (id: string) => void;
-  onDeleteDoc: (id: string) => void;
+  onUnlinkDoc?: (id: string) => void;
+  onDeleteDoc?: (id: string) => void;
   onAttachDocClick: () => void;
   mounted: boolean;
 }
@@ -32,6 +34,7 @@ export function GroupDocsTab({
   activeGroup,
   groupDocs,
   onSelectDoc,
+  onUnlinkDoc,
   onDeleteDoc,
   onAttachDocClick,
   mounted,
@@ -302,21 +305,24 @@ export function GroupDocsTab({
                     {confirmDeleteDocId === doc.id ? (
                       <button
                         onClick={() => {
-                          onDeleteDoc(doc.id);
+                          if (onUnlinkDoc) {
+                            onUnlinkDoc(doc.id);
+                          } else if (onDeleteDoc) {
+                            onDeleteDoc(doc.id);
+                          }
                           setConfirmDeleteDocId(null);
-                          toast.success(`Removed ${doc.name} from group`);
                         }}
-                        className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        className="h-7 inline-flex items-center rounded-full bg-amber-600 hover:bg-amber-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
                       >
-                        Confirm Delete
+                        Confirm Unlink
                       </button>
                     ) : (
                       <button
                         onClick={() => setConfirmDeleteDocId(doc.id)}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer shrink-0"
-                        title="Remove document from group"
+                        className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-amber-600 transition-colors cursor-pointer shrink-0"
+                        title="Unlink document from group (keeps file in library)"
                       >
-                        <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                        <Unlink className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
