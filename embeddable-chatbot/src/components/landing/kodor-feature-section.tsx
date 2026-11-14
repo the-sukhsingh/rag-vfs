@@ -5,8 +5,6 @@ import React from 'react';
 // carries a small product-shaped illustration built from glass panels.
 // ============================================================================
 
-const TERRA = '#d95829';
-
 // ---------------------------------------------------------------------------
 // Icons: one 24px grid, 1.5 stroke, round caps, drawn here. Each glyph is a
 // single crisp outline plus one solid terracotta element. The tile is the only
@@ -46,7 +44,7 @@ function MemoryIcon({ dark }: GlyphProps) {
   return (
     <GlassTile dark={dark}>
       <rect x="6" y="6" width="12" height="12" rx="3" />
-      <rect x="10" y="10" width="4" height="4" rx="1" fill={dark ? '#ff9a70' : TERRA} stroke="none" />
+      <rect x="10" y="10" width="4" height="4" rx="1" fill="currentColor" stroke="none" className={dark ? 'text-[#ff9a70]' : 'text-[#d95829]'} />
       <path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3" />
     </GlassTile>
   );
@@ -58,7 +56,7 @@ function LinesIcon({ dark }: GlyphProps) {
     <GlassTile dark={dark}>
       <rect x="5" y="3" width="14" height="18" rx="3" />
       <path d="M8.5 7.5h4M8.5 17h3" />
-      <rect x="8" y="10.5" width="8" height="3" rx="1.5" fill={dark ? '#ff9a70' : TERRA} stroke="none" />
+      <rect x="8" y="10.5" width="8" height="3" rx="1.5" fill="currentColor" stroke="none" className={dark ? 'text-[#ff9a70]' : 'text-[#d95829]'} />
     </GlassTile>
   );
 }
@@ -68,7 +66,7 @@ function EmbedIcon({ dark }: GlyphProps) {
   return (
     <GlassTile dark={dark}>
       <path d="M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4" />
-      <path d="m13.5 6.5-3 11" stroke={dark ? '#ff9a70' : TERRA} strokeWidth="2" />
+      <path d="m13.5 6.5-3 11" stroke="currentColor" strokeWidth="2" className={dark ? 'text-[#ff9a70]' : 'text-[#d95829]'} />
     </GlassTile>
   );
 }
@@ -78,7 +76,7 @@ function StopIcon({ dark }: GlyphProps) {
   return (
     <GlassTile dark={dark}>
       <path d="M12 3 19 6v5.5c0 4.4-2.9 7.4-7 9.5-4.1-2.1-7-5.1-7-9.5V6l7-3Z" />
-      <rect x="8" y="11" width="8" height="2.2" rx="1.1" fill={dark ? '#ff9a70' : TERRA} stroke="none" />
+      <rect x="8" y="11" width="8" height="2.2" rx="1.1" fill="currentColor" stroke="none" className={dark ? 'text-[#ff9a70]' : 'text-[#d95829]'} />
     </GlassTile>
   );
 }
@@ -144,7 +142,7 @@ function LinesArt() {
   return (
     <div className="relative w-[216px]" aria-hidden="true">
       <div className={`overflow-hidden rounded-2xl ${glass(true)}`}>
-        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[11px] text-white/60">
+        <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-xs text-white/60">
           <span className="font-mono">auth/session.ts</span>
           <span>Lines 42–44</span>
         </div>
@@ -156,7 +154,7 @@ function LinesArt() {
                 r.hit ? 'border-[#d95829] bg-[#d95829]/25' : 'border-transparent'
               }`}
             >
-              <span className={`w-5 text-right font-mono text-[10px] tabular-nums ${r.hit ? 'text-white/90' : 'text-white/35'}`}>
+              <span className={`w-5 text-right font-mono text-xs tabular-nums ${r.hit ? 'text-white/90' : 'text-white/35'}`}>
                 {r.n}
               </span>
               <Bar w={r.w} dark strong={r.hit} />
@@ -186,8 +184,8 @@ function EmbedArt() {
           <Bar w="82%" dark={false} />
           <Bar w="64%" dark={false} />
         </div>
-        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#d95829]/12 px-2.5 py-1 text-[10px] font-medium text-[#b94518] shadow-[inset_0_0_0_1px_rgba(217,88,41,0.2)]">
-          <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#d95829] text-[9px] text-white">1</span>
+        <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#d95829]/12 px-2.5 py-1 text-xs font-medium text-[#b94518] shadow-[inset_0_0_0_1px_rgba(217,88,41,0.2)]">
+          <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#d95829] text-[11px] font-medium text-white">1</span>
           <span className="font-mono">auth/session.ts</span>
         </div>
       </div>
@@ -214,7 +212,7 @@ function StopArt() {
         </div>
         <div className="mt-3 flex items-center gap-2">
           <span className="h-[3px] flex-1 rounded-full bg-[#d95829]" />
-          <span className="text-[10px] font-medium text-white/80">No exact source</span>
+          <span className="text-xs font-medium text-white/80">No exact source</span>
           <span className="h-[3px] w-4 rounded-full bg-[#d95829]" />
         </div>
       </div>
@@ -313,9 +311,9 @@ export function KodorFeatureSection() {
                 <Art />
               </div>
 
-              <div className="relative min-h-[176px] space-y-2.5">
-                <h3 className="font-serif text-[22px] font-normal leading-snug tracking-[-0.01em]">{title}</h3>
-                <p className={`font-sans text-sm leading-relaxed ${dark ? 'text-neutral-300' : 'text-neutral-600'}`}>
+              <div className="relative min-h-[184px] space-y-3">
+                <h3 className="font-serif text-2xl font-normal leading-[1.2] tracking-[-0.015em] text-balance">{title}</h3>
+                <p className={`font-sans text-[15px] leading-[1.55] text-pretty ${dark ? 'text-neutral-300' : 'text-neutral-600'}`}>
                   {body}
                 </p>
               </div>
