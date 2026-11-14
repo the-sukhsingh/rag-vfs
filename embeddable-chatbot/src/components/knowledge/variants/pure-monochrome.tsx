@@ -13,7 +13,6 @@ import { KnowledgeSidebar } from '../knowledge-sidebar';
 import { DocumentDetailView } from '../views/document-detail-view';
 import { GroupDetailView, GroupTab } from '../views/group-detail-view';
 import { DashboardOverviewView } from '../views/dashboard-overview-view';
-import { toast } from 'sonner';
 
 export interface VariantProps {
   documents: DocumentItem[];
@@ -152,7 +151,6 @@ export function PureMonochrome({
       ],
     };
     onAddDocument(newDoc);
-    toast.success(`Imported "${file.name}" into knowledge store`);
     onSelectDoc(newDoc.id);
   };
 

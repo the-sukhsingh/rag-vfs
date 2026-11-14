@@ -34,7 +34,6 @@ import {
   GLOBAL_TRAFFIC,
 } from '../knowledge-data';
 import { VariantProps } from './pure-monochrome';
-import { toast } from 'sonner';
 
 export function StructuredStudio({
   documents,
@@ -111,7 +110,6 @@ export function StructuredStudio({
         content: `# ${file.name}\n\nIngestion timestamp: ${new Date().toISOString()}\n\nVFS Chunk verification: PASSED\nPOSIX hash index generated. Ready for retrieval.`,
       };
       onAddDocument(newDoc);
-      toast.success(`Ingested ${file.name}`);
       onSelectDoc(newDoc.id);
     }
   };
@@ -171,7 +169,6 @@ export function StructuredStudio({
               content: `# ${file.name}\n\nIngested into Studio index.`,
             };
             onAddDocument(newDoc);
-            toast.success(`Uploaded ${file.name}`);
             onSelectDoc(newDoc.id);
           }
         }}
@@ -590,7 +587,6 @@ export function StructuredStudio({
                     <button
                       onClick={() => {
                         navigator.clipboard.writeText(activeDoc.content);
-                        toast.success('Copied text');
                       }}
                       className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-200"
                     >
@@ -676,7 +672,7 @@ export function StructuredStudio({
 
                 <div className="space-y-2 pt-4">
                   <button
-                    onClick={() => toast.success(`Re-indexed ${activeDoc.name}`)}
+                    onClick={() => {}}
                     className="flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
                   >
                     <RefreshCw className="h-3 w-3" strokeWidth={1.5} />
@@ -685,7 +681,6 @@ export function StructuredStudio({
                   <button
                     onClick={() => {
                       onDeleteDoc(activeDoc.id);
-                      toast.success(`Deleted ${activeDoc.name}`);
                     }}
                     className="flex w-full items-center justify-center gap-1.5 rounded-full bg-neutral-900 py-2 text-xs font-medium text-white hover:bg-neutral-800"
                   >
@@ -766,7 +761,6 @@ export function StructuredStudio({
                               <button
                                 onClick={() => {
                                   onDeleteDoc(d.id);
-                                  toast.success(`Removed ${d.name}`);
                                 }}
                                 className="rounded-full p-1 hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900"
                               >
@@ -815,7 +809,6 @@ export function StructuredStudio({
                               <button
                                 onClick={() => {
                                   navigator.clipboard.writeText(k.prefix);
-                                  toast.success('Copied');
                                 }}
                                 className="rounded-full p-1 hover:bg-neutral-200 text-neutral-500"
                               >
@@ -824,7 +817,6 @@ export function StructuredStudio({
                               <button
                                 onClick={() => {
                                   onDeleteKey(k.id);
-                                  toast.success('Revoked');
                                 }}
                                 className="rounded-full p-1 hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900"
                               >
@@ -877,7 +869,6 @@ export function StructuredStudio({
                             <button
                               onClick={() => {
                                 onDeleteChat(c.id);
-                                toast.success('Deleted chat');
                               }}
                               className="rounded-full p-1 hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900"
                             >

@@ -31,7 +31,6 @@ import {
   GLOBAL_TRAFFIC,
 } from '../knowledge-data';
 import { VariantProps } from './pure-monochrome';
-import { toast } from 'sonner';
 
 export function IslandCanvas({
   documents,
@@ -107,7 +106,6 @@ export function IslandCanvas({
         content: `# ${file.name}\n\nIngested on ${new Date().toLocaleDateString()}.\n\nReady for retrieval queries in Island Canvas.`,
       };
       onAddDocument(newDoc);
-      toast.success(`Dropped ${file.name} into Knowledge Base`);
       onSelectDoc(newDoc.id);
     }
   };
@@ -167,7 +165,6 @@ export function IslandCanvas({
               content: `# ${file.name}\n\nIngested into Island Canvas.`,
             };
             onAddDocument(newDoc);
-            toast.success(`Imported ${file.name}`);
             onSelectDoc(newDoc.id);
           }
         }}
@@ -503,7 +500,6 @@ export function IslandCanvas({
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(activeDoc.content);
-                      toast.success('Document copied');
                     }}
                     className="rounded-full bg-neutral-100 px-4 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200"
                   >
@@ -600,7 +596,7 @@ export function IslandCanvas({
 
               <div className="pt-6 space-y-2">
                 <button
-                  onClick={() => toast.success(`Re-indexing ${activeDoc.name}`)}
+                  onClick={() => {}}
                   className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-100 py-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200"
                 >
                   <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -609,7 +605,6 @@ export function IslandCanvas({
                 <button
                   onClick={() => {
                     onDeleteDoc(activeDoc.id);
-                    toast.success(`Deleted ${activeDoc.name}`);
                   }}
                   className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 py-2.5 text-xs font-medium text-white hover:bg-neutral-800"
                 >
@@ -696,7 +691,6 @@ export function IslandCanvas({
                               <button
                                 onClick={() => {
                                   onDeleteDoc(d.id);
-                                  toast.success(`Removed ${d.name}`);
                                 }}
                                 className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
                               >
@@ -746,7 +740,6 @@ export function IslandCanvas({
                               <button
                                 onClick={() => {
                                   navigator.clipboard.writeText(k.prefix);
-                                  toast.success('Copied');
                                 }}
                                 className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200"
                               >
@@ -755,7 +748,6 @@ export function IslandCanvas({
                               <button
                                 onClick={() => {
                                   onDeleteKey(k.id);
-                                  toast.success('Revoked');
                                 }}
                                 className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900"
                               >
@@ -797,7 +789,6 @@ export function IslandCanvas({
                     <button
                       onClick={() => {
                         onDeleteGroup(activeGroup.id);
-                        toast.success(`Deleted ${activeGroup.name}`);
                       }}
                       className="rounded-full bg-neutral-900 px-5 py-2 text-xs font-medium text-white hover:bg-neutral-800"
                     >
@@ -828,7 +819,6 @@ export function IslandCanvas({
                             <button
                               onClick={() => {
                                 onDeleteChat(c.id);
-                                toast.success('Deleted chat');
                               }}
                               className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-900"
                             >
