@@ -24,15 +24,64 @@ const DEFAULT_HEADINGS: Record<string, TocHeading[]> = {
   ],
   quickstart: [
     { id: 'quickstart', title: 'Quickstart Guide', level: 2 },
+    { id: 'capabilities', title: 'Key Options', level: 2 },
     { id: 'snippets', title: 'Widget Snippets', level: 2 },
     { id: 'pipeline', title: '4-Step Verification', level: 2 },
     { id: 'api-reference', title: 'REST Query Testing', level: 2 },
+  ],
+  'caliper-auditing': [
+    { id: 'overview', title: 'Line-Level Caliper Auditing', level: 2 },
+    { id: 'pipeline', title: 'Microsecond Search Engine', level: 2 },
+    { id: 'snippets', title: 'POSIX Grep Examples', level: 2 },
+    { id: 'tester', title: 'Live Line Verification', level: 3 },
+  ],
+  'posix-vfs': [
+    { id: 'overview', title: 'Virtual Partition Mounts', level: 2 },
+    { id: 'pipeline', title: 'In-Memory Pipeline', level: 2 },
+    { id: 'whitelisting', title: 'SHA-256 Byte Sealing', level: 3 },
+    { id: 'snippets', title: 'Implementation Snippets', level: 2 },
+  ],
+  'gemini-vectors': [
+    { id: 'overview', title: 'Gemini 768d Embeddings', level: 2 },
+    { id: 'pipeline', title: 'text-embedding-004 Indexing', level: 2 },
+    { id: 'snippets', title: 'Vector Query Code', level: 2 },
+    { id: 'tester', title: 'Live Query Assertion', level: 2 },
+  ],
+  'widget-embed': [
+    { id: 'overview', title: 'Embeddable Script Tag', level: 2 },
+    { id: 'snippets', title: 'HTML & Script Tag', level: 2 },
+    { id: 'whitelisting', title: 'CORS Configuration', level: 3 },
+    { id: 'pipeline', title: 'Widget Initialization', level: 2 },
+  ],
+  nextjs: [
+    { id: 'overview', title: 'Next.js Integration', level: 2 },
+    { id: 'snippets', title: 'App Router Code', level: 2 },
+    { id: 'whitelisting', title: 'Domain Whitelist', level: 3 },
+    { id: 'tester', title: 'Live Verification', level: 2 },
+  ],
+  'react-vite': [
+    { id: 'overview', title: 'React & Vite Component', level: 2 },
+    { id: 'snippets', title: 'useEffect Hook Pattern', level: 2 },
+    { id: 'whitelisting', title: 'Client Key Security', level: 3 },
+    { id: 'tester', title: 'Live Query Sandbox', level: 2 },
   ],
   'api-query': [
     { id: 'api-reference', title: 'POST /api/v1/query', level: 2 },
     { id: 'params', title: 'Request Body Schema', level: 3 },
     { id: 'tester', title: 'Interactive Tester', level: 3 },
     { id: 'snippets', title: 'cURL & Python Examples', level: 2 },
+  ],
+  'api-overview': [
+    { id: 'api-reference', title: 'REST API Authentication', level: 2 },
+    { id: 'whitelisting', title: 'CORS & Origin Validation', level: 3 },
+    { id: 'params', title: 'Standard JSON Payload', level: 2 },
+    { id: 'tester', title: 'Try Live Endpoint', level: 2 },
+  ],
+  'security-cors': [
+    { id: 'whitelisting', title: 'Origin CORS Whitelisting', level: 2 },
+    { id: 'params', title: 'Security Architecture', level: 2 },
+    { id: 'pipeline', title: 'Request Rejection Rules', level: 3 },
+    { id: 'snippets', title: 'Safe Integration Code', level: 2 },
   ],
 };
 

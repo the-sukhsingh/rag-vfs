@@ -39,6 +39,15 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
   const [activeCodeTab, setActiveCodeTab] = useState<'html' | 'nextjs' | 'react' | 'curl' | 'python'>('html');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  // Sync active code tab with selected documentation topic
+  React.useEffect(() => {
+    if (activeDocId === 'nextjs') setActiveCodeTab('nextjs');
+    else if (activeDocId === 'react-vite') setActiveCodeTab('react');
+    else if (activeDocId === 'widget-embed' || activeDocId === 'overview') setActiveCodeTab('html');
+    else if (activeDocId === 'api-query' || activeDocId === 'sdk-curl' || activeDocId === 'api-overview') setActiveCodeTab('curl');
+    else if (activeDocId === 'sdk-python') setActiveCodeTab('python');
+  }, [activeDocId]);
+
   // Live Interactive API Tester State
   const [testQuery, setTestQuery] = useState('What is the caliper threshold SLA and refund policy?');
   const [isQuerying, setIsQuerying] = useState(false);
@@ -150,7 +159,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
 
       {/* 3. Supabase-Style Feature Quick Jump Cards (shown on overview / quickstart) */}
       {(activeDocId === 'overview' || activeDocId === 'quickstart') && (
-        <section className="space-y-4">
+        <section id="capabilities" className="space-y-4">
           <h2 className="text-sm font-semibold tracking-wide uppercase text-neutral-400 dark:text-neutral-500 font-mono">
             Explore Capabilities
           </h2>
@@ -231,7 +240,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
       )}
 
       {/* 4. Supabase-Style Multi-Tab Code Walkthrough */}
-      <section className="space-y-4">
+      <section id="snippets" className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <h2 className="text-lg font-serif font-medium text-neutral-900 dark:text-neutral-50">
@@ -339,7 +348,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
       </section>
 
       {/* 5. Supabase-Style Callout Boxes (Note, Tip, Warning) */}
-      <section className="space-y-4">
+      <section id="whitelisting" className="space-y-4">
         <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border-l-4 border-amber-500 border-t border-r border-b border-amber-200/60 dark:border-amber-900/40 text-xs space-y-1.5">
           <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
             <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
@@ -362,7 +371,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
       </section>
 
       {/* 6. Step-by-Step Stepper (Numbered Walkthrough) */}
-      <section className="space-y-6">
+      <section id="pipeline" className="space-y-6">
         <div className="space-y-1">
           <h2 className="text-lg font-serif font-medium text-neutral-900 dark:text-neutral-50">
             How Deterministic Verification Works
@@ -436,7 +445,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
       </section>
 
       {/* 7. Supabase-Style API Reference & Interactive Tester */}
-      <section className="space-y-6 pt-4 border-t border-neutral-200/80 dark:border-neutral-800">
+      <section id="api-reference" className="space-y-6 pt-4 border-t border-neutral-200/80 dark:border-neutral-800">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
@@ -452,7 +461,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
         </div>
 
         {/* Parameter Table */}
-        <div className="space-y-2">
+        <div id="params" className="space-y-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">
             Request Body Parameters (JSON)
           </h3>
@@ -497,7 +506,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
         </div>
 
         {/* Live Interactive Query Tester Sandbox */}
-        <div className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 p-5 space-y-4 shadow-sm">
+        <div id="tester" className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Play className="w-4 h-4 text-[#d95a2b]" />
