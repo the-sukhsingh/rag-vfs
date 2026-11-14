@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth/auth-context';
-import { toast } from 'sonner';
 import { Eye, EyeOff, ArrowLeft, Loader2, Sparkles, CheckCircle2, ShieldCheck } from 'lucide-react';
 
 export const Route = createFileRoute('/login')({
@@ -46,9 +45,6 @@ function LoginPage() {
       if (mode === 'signin') {
         const res = await login(email, password);
         if (res.success) {
-          toast.success('Signed in successfully', {
-            description: `Welcome back to Docket.`,
-          });
           navigate({ to: '/knowledge' });
         } else {
           setErrorMessage(res.error || 'Invalid credentials. Please verify and try again.');
@@ -56,9 +52,6 @@ function LoginPage() {
       } else {
         const res = await signup(email, password, name || undefined);
         if (res.success) {
-          toast.success('Account created successfully', {
-            description: 'Your workspace has been seeded with $25.00 free credits.',
-          });
           navigate({ to: '/knowledge' });
         } else {
           setErrorMessage(res.error || 'Failed to create account. Please try another email.');
@@ -76,9 +69,6 @@ function LoginPage() {
     setEmail('demo@docket.ai');
     setPassword('docket2026');
     setErrorMessage(null);
-    toast.info('Demo credentials populated', {
-      description: 'demo@docket.ai / docket2026',
-    });
   };
 
   return (

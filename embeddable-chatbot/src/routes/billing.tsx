@@ -13,7 +13,6 @@ import {
   TableBody,
   TableCell,
 } from '@/components/ui/table';
-import { toast } from 'sonner';
 
 export const Route = createFileRoute('/billing')({
   component: BillingPage,
@@ -39,9 +38,6 @@ function BillingPage() {
   // Protect route
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      toast.error('Authentication required', {
-        description: 'Please sign in to view billing and manage credits.',
-      });
       navigate({ to: '/login' });
     }
   }, [isLoading, isAuthenticated, navigate]);
@@ -102,7 +98,6 @@ function BillingPage() {
 
       const data = await res.json();
       if (data.success) {
-        toast.success(`Deposited $${amount.toFixed(2)} USD to credit balance.`);
         setBalanceUSD(data.newBalanceUSD);
         setTransactions((prev) => [
           {
@@ -116,10 +111,8 @@ function BillingPage() {
           ...prev,
         ]);
       } else {
-        toast.error(data.error || 'Failed to top up balance');
       }
     } catch (err: any) {
-      toast.error(err.message);
     }
   };
 

@@ -16,7 +16,6 @@ import {
 } from '@/components/knowledge/knowledge-data';
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
 import { GroupTab } from '@/components/knowledge/views/group-detail-view';
-import { toast } from 'sonner';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
@@ -30,9 +29,6 @@ function KnowledgeRoute() {
   // 1. Auth Protection Gate: Redirect unauthenticated users immediately
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      toast.error('Authentication required', {
-        description: 'Please sign in to access the Knowledge Studio.',
-      });
       navigate({ to: '/login' });
     }
   }, [isLoading, isAuthenticated, navigate]);
@@ -201,7 +197,6 @@ function KnowledgeRoute() {
     }
     try {
       await fetch(`/api/documents?id=${id}`, { method: 'DELETE' });
-      toast.success('Document removed from knowledge store');
     } catch {}
   };
 
@@ -233,9 +228,7 @@ function KnowledgeRoute() {
           documentId: docId,
         }),
       });
-      toast.success(`Unlinked document from ${groupName} (preserved in library)`);
     } catch {
-      toast.success(`Unlinked document from ${groupName}`);
     }
   };
 
@@ -250,7 +243,6 @@ function KnowledgeRoute() {
     setApiKeys((prev) => prev.filter((k) => k.id !== id));
     try {
       await fetch(`/api/keys?id=${id}`, { method: 'DELETE' });
-      toast.success('API key revoked successfully');
     } catch {}
   };
 
@@ -281,7 +273,6 @@ function KnowledgeRoute() {
         if (selectedDocId === newDoc.id) {
           setSelectedDocId(data.documentId);
         }
-        toast.success(`Indexed "${newDoc.name}" with Gemini 768d vector partition`);
       }
     } catch (err) {
       console.warn('Backend sync failed, stored in local session:', err);
@@ -351,7 +342,6 @@ function KnowledgeRoute() {
           status: 'active',
         };
         setApiKeys((prev) => [newKey, ...prev]);
-        toast.success(`Generated API key: ${data.rawKey}`);
       }
     } catch (err) {
       const fallbackKey: ApiKeyItem = {
@@ -365,7 +355,6 @@ function KnowledgeRoute() {
         status: 'active',
       };
       setApiKeys((prev) => [fallbackKey, ...prev]);
-      toast.success('Generated local prototype API key');
     }
   };
 
