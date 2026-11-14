@@ -7,7 +7,6 @@ import {
   useLocation,
 } from '@tanstack/react-router';
 import { useState, useEffect, type ReactNode } from 'react';
-import { Toaster } from '@/components/ui/sonner';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AuthProvider } from '@/lib/auth/auth-context';
@@ -128,7 +127,6 @@ function RootComponent() {
               </footer>
             </div>
           )}
-          <Toaster position="top-right" />
         </AuthProvider>
       </ThemeProvider>
     </RootDocument>
