@@ -151,17 +151,16 @@ export function KnowledgeSidebar({
                 onSelectDoc(null);
                 onSelectGroup(null);
               }}
-              className="flex items-center gap-2.5 cursor-pointer group hover:opacity-85 transition-opacity"
+              className="flex items-center gap-2.5 cursor-pointer group hover:opacity-80 transition-opacity"
+              title="Docket"
             >
-              {/* Docket Origami Emblem in dark squircle */}
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-xs">
-                <svg
-                  className="h-4 w-4 text-white fill-current"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
-                </svg>
-              </div>
+              {/* Docket Emblem - Just Icon */}
+              <svg
+                className="h-5 w-5 text-neutral-900 fill-current shrink-0"
+                viewBox="0 0 24 24"
+              >
+                <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
+              </svg>
               <span className="font-serif font-medium text-lg tracking-tight text-neutral-900 leading-none">
                 Docket
               </span>
@@ -185,11 +184,11 @@ export function KnowledgeSidebar({
                 onSelectDoc(null);
                 onSelectGroup(null);
               }}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-neutral-900 text-white shadow-xs cursor-pointer hover:opacity-85 transition-opacity"
+              className="flex h-7 w-7 items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
               title="Docket"
             >
               <svg
-                className="h-4 w-4 text-white fill-current"
+                className="h-5 w-5 text-neutral-900 fill-current"
                 viewBox="0 0 24 24"
               >
                 <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
