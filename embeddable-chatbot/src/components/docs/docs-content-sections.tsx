@@ -22,6 +22,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import {
   DOC_CATEGORIES,
   CODE_SNIPPETS,
@@ -37,7 +38,6 @@ interface DocsContentSectionsProps {
 
 export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentSectionsProps) {
   const [activeCodeTab, setActiveCodeTab] = useState<'html' | 'nextjs' | 'react' | 'curl' | 'python'>('html');
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Sync active code tab with selected documentation topic
   React.useEffect(() => {
@@ -52,13 +52,6 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
   const [testQuery, setTestQuery] = useState('What is the caliper threshold SLA and refund policy?');
   const [isQuerying, setIsQuerying] = useState(false);
   const [testResponse, setTestResponse] = useState<any>(null);
-
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    toast.success('Snippet copied to clipboard');
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
 
   const handleRunTestQuery = async () => {
     setIsQuerying(true);
@@ -321,22 +314,11 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
               </span>
             </div>
 
-            <button
-              onClick={() => handleCopy(CODE_SNIPPETS[activeCodeTab], `snippet_${activeCodeTab}`)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-neutral-800/80 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors cursor-pointer text-[11px]"
-            >
-              {copiedKey === `snippet_${activeCodeTab}` ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
+            <MorphCopyButton
+              textToCopy={CODE_SNIPPETS[activeCodeTab]}
+              variant="terminal"
+              size="xs"
+            />
           </div>
 
           <div className="p-4 sm:p-5 overflow-x-auto font-mono text-xs leading-relaxed text-neutral-200">

@@ -4,13 +4,12 @@ import {
   MessageSquare,
   Sparkles,
   ExternalLink,
-  Github,
   HelpCircle,
   FileEdit,
   ArrowUpRight,
   ShieldAlert,
 } from 'lucide-react';
-import { toast } from 'sonner';
+import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 
 export interface TocHeading {
   id: string;
@@ -31,12 +30,7 @@ export function DocsToc({
   onSelectHeading,
   className = '',
 }: DocsTocProps) {
-  const handleCopyUrl = () => {
-    if (typeof window !== 'undefined') {
-      navigator.clipboard.writeText(window.location.href);
-      toast.success('Documentation URL copied to clipboard');
-    }
-  };
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : 'https://docket.ai/docs';
 
   return (
     <aside
@@ -73,13 +67,14 @@ export function DocsToc({
 
         {/* Quick Utilities */}
         <div className="space-y-2 pt-4 border-t border-neutral-100 dark:border-neutral-900">
-          <button
-            onClick={handleCopyUrl}
-            className="flex items-center gap-2 text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 text-xs transition-colors cursor-pointer"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-neutral-400" />
-            <span>Copy documentation link</span>
-          </button>
+          <MorphCopyButton
+            textToCopy={currentUrl}
+            label="Copy documentation link"
+            copiedLabel="Copied link!"
+            variant="ghost"
+            size="xs"
+            className="w-full justify-start px-0 border-0 h-auto hover:bg-transparent text-neutral-500 dark:text-neutral-400"
+          />
 
           <a
             href="https://github.com"
