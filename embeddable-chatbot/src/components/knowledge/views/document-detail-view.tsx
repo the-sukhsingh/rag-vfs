@@ -246,7 +246,7 @@ export function DocumentDetailView({
             <MorphCopyButton
               textToCopy={activeDoc.content}
               label="Copy"
-              copiedLabel="Copied Document!"
+              copiedLabel="Copied"
               size="sm"
               title="Copy markdown content"
             />

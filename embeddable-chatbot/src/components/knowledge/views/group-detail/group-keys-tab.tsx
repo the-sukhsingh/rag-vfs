@@ -560,7 +560,10 @@ console.log(data.reply, data.citations);`}
                       <td className="py-3 px-4 text-right">
                         <MorphCopyButton
                           textToCopy={key.prefix}
+                          iconOnly
                           size="xs"
+                          variant="ghost"
+                          title="Copy Key Prefix"
                         />
                       </td>
                     </tr>
