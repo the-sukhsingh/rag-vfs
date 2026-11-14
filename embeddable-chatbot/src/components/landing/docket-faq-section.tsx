@@ -1,93 +1,58 @@
 import React, { useState } from 'react';
-import { Link } from '@tanstack/react-router';
 
 interface FaqItem {
   id: string;
-  category: 'verification' | 'architecture' | 'security' | 'integration';
   num: string;
   question: string;
   answer: string;
-  proofLabel?: string;
-  proofSnippet?: string;
 }
 
-const FAQ_DATA: FaqItem[] = [
+const FAQS: FaqItem[] = [
   {
     id: 'hallucination',
-    category: 'verification',
     num: '01',
-    question: 'How does Docket mathematically prevent semantic hallucination?',
+    question: 'How does Docket prevent hallucinations?',
     answer:
-      'Traditional RAG relies on vector cosine proximity, feeding loose paragraph chunks into the LLM and trusting it to synthesize facts without verification. Docket takes the opposite approach: every document is compiled into an immutable in-memory POSIX virtual partition. Responses are treated as executable assertions. If a generated claim cannot be traced to an audited byte-offset and line span (e.g. lines 42–68), the assertion fails and the query is safely rejected.',
-    proofLabel: 'Virtual Partition Assertion Check',
-    proofSnippet: 'assert(query.claim).mapsToRange("/mnt/vfs/auth.ts", 42, 68) === true',
+      'Docket compiles documentation into an immutable, in-memory virtual file partition. Every generated assertion must cite an audited line span (e.g. lines 42–68). If a statement cannot be proved directly from the virtual file tree, the engine rejects the response instead of guessing.',
   },
   {
-    id: 'memory-overhead',
-    category: 'architecture',
+    id: 'memory',
     num: '02',
-    question: 'Does mounting documentation into RAM consume excessive memory?',
+    question: 'Does mounting documentation in RAM consume high server memory?',
     answer:
-      'No. Docket utilizes a memory-mapped, zero-copy binary partition format. Ten thousand pages of dense technical documentation compress into approximately 38MB of RAM. Because searches run as sandboxed grep operations over byte offsets rather than recurring vector index scans, latency budgets stay under 110ms with zero cold-start penalties.',
-    proofLabel: 'Memory Profile',
-    proofSnippet: '10,000 pages -> 38.4 MB RAM · Latency: 84ms avg',
+      'No. Docket uses a zero-copy virtual partition format. Ten thousand documentation pages compress into roughly 38MB of memory. Searches execute as microsecond grep operations over memory-mapped pointers, keeping response latency under 110ms.',
   },
   {
-    id: 'hot-reload',
-    category: 'architecture',
+    id: 'updates',
     num: '03',
-    question: 'What happens when documentation changes or new versions deploy?',
+    question: 'What happens when documentation updates?',
     answer:
-      'Docket supports atomic zero-downtime hot reloading. When your CI/CD pipeline commits new documentation, Docket re-indexes the virtual file partition and computes new cryptographic line hashes in under 2 seconds. Existing customer sessions gracefully drain while new requests immediately route to the updated partition.',
-    proofLabel: 'CI/CD Invalidation Hook',
-    proofSnippet: 'POST /v1/partitions/reload -> 200 OK (re-indexed in 1.4s)',
+      'Updates are atomic and zero-downtime. When a commit lands on your documentation repository, a webhook triggers Docket to re-index the virtual partition and compute line offsets in under two seconds. In-flight chats transition seamlessly.',
   },
   {
-    id: 'privacy-security',
-    category: 'security',
+    id: 'privacy',
     num: '04',
-    question: 'Is customer conversation data or proprietary code used to train models?',
+    question: 'Is customer data used to train AI models?',
     answer:
-      'Never. Docket enforces zero data retention. Your documentation partitions live strictly in tenant-isolated memory spaces. Queries and chat transcripts are never logged to external model training pipelines, ensuring strict compliance with SOC2 Type II, HIPAA, and GDPR requirements.',
-    proofLabel: 'Zero-Retention Guarantee',
-    proofSnippet: 'data_use_policy: { training: false, telemetry: "anonymized_audit_only" }',
+      'Never. Docket operates under strict zero-retention policies. Documentation partitions reside in tenant-isolated memory spaces, and zero customer conversations or source documents are ever stored or forwarded for model training.',
   },
   {
     id: 'integration',
-    category: 'integration',
     num: '05',
-    question: 'How does Docket embed into existing web applications and docs sites?',
+    question: 'How does the embeddable chatbot integrate into our product?',
     answer:
-      'Integration requires a single script tag: `<script src="https://cdn.docket.dev/widget.js" data-docket-id="..." />`. For bespoke interfaces, Docket provides a headless React SDK with pre-built primitives for embedded search inputs, modal drawers, and floating trigger buttons under 18kB gzip.',
-    proofLabel: 'Zero-Dependency Embed Script',
-    proofSnippet: '<script src="https://cdn.docket.dev/widget.js" data-docket-id="dkt_live_01" async />',
-  },
-  {
-    id: 'audit-export',
-    category: 'security',
-    num: '06',
-    question: 'Can compliance teams export cryptographic audit trails for verification?',
-    answer:
-      'Yes. Every answer generated by Docket produces an immutable cryptographic receipt containing the SHA-256 hash of the exact source lines cited, execution timestamp, and latency metrics. Audit logs can be streamed via Webhooks or exported directly in JSONL format from the dashboard.',
-    proofLabel: 'Immutable Audit Hash Receipt',
-    proofSnippet: 'sha256: 0x8f2d4e61b9a2c3d5e7f8a1b2c3d4e5f6a7b8c9d0',
+      'Integration requires a single script tag or our lightweight React component. The client widget weighs under 18kB gzip, respects your existing CSS themes, and communicates over secure, encrypted WebSockets.',
   },
 ];
 
 export function DocketFaqSection() {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [expandedIds, setExpandedIds] = useState<string[]>(['hallucination', 'memory-overhead']);
+  const [openIds, setOpenIds] = useState<string[]>(['hallucination']);
 
-  const toggleExpand = (id: string) => {
-    setExpandedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+  const toggle = (id: string) => {
+    setOpenIds((prev) =>
+      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
   };
-
-  const filteredFaqs =
-    selectedCategory === 'all'
-      ? FAQ_DATA
-      : FAQ_DATA.filter((f) => f.category === selectedCategory);
 
   return (
     <section
@@ -95,128 +60,48 @@ export function DocketFaqSection() {
       className="w-full bg-[#fbfaf8] px-4 sm:px-8 lg:px-12 py-20 sm:py-28 border-t border-neutral-200/60"
     >
       <div className="max-w-6xl mx-auto">
-        {/* Asymmetric 2-Column Split: Sticky Head Block Left, Interactive Ledger Rows Right */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        {/* Hallmark Composition: Pinned Head on Columns 1-4 beside Hairline Rows on 5-12 */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
           
-          {/* ================================================================ */}
-          {/* LEFT COLUMN: STICKY EDITORIAL MASTHEAD & CATEGORY SELECTOR       */}
-          {/* ================================================================ */}
-          <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-8 text-left">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#d95829]" />
-                <span className="text-xs font-mono text-neutral-500 uppercase tracking-wider">
-                  Technical Clarifications
-                </span>
-              </div>
-
-              <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-neutral-900 tracking-[-0.02em] leading-[1.12]">
-                Answers to hard questions.
-              </h2>
-
-              <p className="text-xs sm:text-sm text-neutral-600 font-sans leading-relaxed pt-1">
-                How Docket replaces probabilistic vector drift with deterministic memory-mapped POSIX verification.
-              </p>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap gap-2 pt-2">
-              {[
-                { key: 'all', label: 'All Topics' },
-                { key: 'verification', label: 'Verification' },
-                { key: 'architecture', label: 'Architecture' },
-                { key: 'security', label: 'Security' },
-                { key: 'integration', label: 'Integration' },
-              ].map((cat) => {
-                const isActive = selectedCategory === cat.key;
-                return (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.key)}
-                    className={`h-7 px-3 rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-[#1c1917] text-white shadow-xs'
-                        : 'bg-white text-neutral-600 hover:text-neutral-900 border border-neutral-200/80 hover:bg-neutral-50'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Direct Support Card */}
-            <div className="p-4 rounded-2xl bg-white border border-neutral-200/80 space-y-2 mt-4 text-xs">
-              <span className="font-medium text-neutral-900 block">
-                Have an unusual documentation setup?
-              </span>
-              <p className="text-neutral-500 leading-relaxed text-[11px]">
-                Our engineers can inspect your repository schema and run a benchmark test partition for your team.
-              </p>
-              <Link
-                to="/docs"
-                className="inline-flex items-center gap-1.5 text-[#d95829] font-medium hover:underline pt-1 text-[11px]"
-              >
-                <span>Read the architecture docs</span>
-                <span>→</span>
-              </Link>
-            </div>
+          {/* Left Head Block */}
+          <div className="lg:col-span-4 space-y-3 text-left lg:sticky lg:top-12">
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[42px] font-normal text-neutral-900 tracking-[-0.02em] leading-[1.12]">
+              Frequently asked questions.
+            </h2>
+            <p className="text-xs sm:text-sm text-neutral-600 font-sans leading-relaxed pt-1">
+              Common questions about Docket's in-memory virtual filesystem and line verification.
+            </p>
           </div>
 
-          {/* ================================================================ */}
-          {/* RIGHT COLUMN: TECHNICAL LEDGER ROWS (CLICKABLE WITH PROOF CARDS) */}
-          {/* ================================================================ */}
-          <div className="lg:col-span-8 space-y-4 text-left">
-            {filteredFaqs.map((faq) => {
-              const isExpanded = expandedIds.includes(faq.id);
+          {/* Right Hairline Rows (Zero Disturbance, Clean & To The Point) */}
+          <div className="lg:col-span-8 divide-y divide-neutral-200/70 border-t border-b border-neutral-200/70 text-left">
+            {FAQS.map((faq) => {
+              const isOpen = openIds.includes(faq.id);
 
               return (
-                <div
-                  key={faq.id}
-                  className="rounded-2xl bg-white border border-neutral-200/80 p-5 sm:p-6 transition-all duration-200 hover:border-neutral-300"
-                >
-                  {/* Row Header Button */}
+                <div key={faq.id} className="py-6 sm:py-7">
                   <button
                     type="button"
-                    onClick={() => toggleExpand(faq.id)}
-                    className="w-full flex items-start justify-between gap-4 text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#d95829] rounded-lg"
+                    onClick={() => toggle(faq.id)}
+                    className="w-full flex items-start justify-between gap-4 text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-[#d95829]"
                   >
-                    <div className="flex items-baseline gap-3.5 sm:gap-4 min-w-0">
-                      <span className="font-mono text-xs text-[#d95829] font-semibold shrink-0">
+                    <div className="flex items-baseline gap-4 min-w-0">
+                      <span className="font-mono text-xs text-[#d95829] font-medium shrink-0">
                         {faq.num}
                       </span>
-                      <h3 className="font-serif text-base sm:text-lg font-medium text-neutral-900 tracking-tight leading-snug group-hover:text-[#d95829] transition-colors">
+                      <h3 className="font-serif text-lg sm:text-xl font-medium text-neutral-900 tracking-tight leading-snug group-hover:text-[#d95829] transition-colors">
                         {faq.question}
                       </h3>
                     </div>
 
-                    {/* Toggle Icon (+ / -) */}
-                    <span className="h-6 w-6 rounded-full bg-[#f4f2ee] group-hover:bg-[#ebe8e2] text-neutral-700 flex items-center justify-center shrink-0 text-xs font-mono transition-colors">
-                      {isExpanded ? '−' : '+'}
+                    <span className="text-sm font-mono text-neutral-400 group-hover:text-neutral-900 transition-colors shrink-0 pt-0.5">
+                      {isOpen ? '−' : '+'}
                     </span>
                   </button>
 
-                  {/* Expanded Body Content */}
-                  {isExpanded && (
-                    <div className="pt-4 pl-7 sm:pl-8 space-y-3.5 text-xs text-neutral-600 leading-relaxed font-sans border-t border-neutral-100 mt-4">
+                  {isOpen && (
+                    <div className="pt-3 pl-8 sm:pl-9 pr-4 text-xs sm:text-sm text-neutral-600 font-sans leading-relaxed">
                       <p>{faq.answer}</p>
-
-                      {/* Embedded Proof Card */}
-                      {faq.proofSnippet && (
-                        <div className="rounded-xl bg-[#fbfaf8] border border-neutral-200/70 p-3 space-y-1.5 font-mono text-[11px]">
-                          <div className="flex items-center justify-between text-[10px] text-neutral-400">
-                            <span className="flex items-center gap-1.5">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                              <span>{faq.proofLabel}</span>
-                            </span>
-                            <span className="text-[#d95829]">verified</span>
-                          </div>
-                          <div className="bg-white p-2 rounded-lg border border-neutral-200/50 text-neutral-800 overflow-x-auto text-[10px] sm:text-[11px]">
-                            <code>{faq.proofSnippet}</code>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>
