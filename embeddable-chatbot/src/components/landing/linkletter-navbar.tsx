@@ -27,25 +27,25 @@ export function LinkletterNavbar() {
             href="#mockup"
             className="hover:text-neutral-900 transition-colors"
           >
-            On paper
+            Overview
+          </a>
+          <a
+            href="#workflow"
+            className="hover:text-neutral-900 transition-colors"
+          >
+            How it works
           </a>
           <a
             href="#features"
             className="hover:text-neutral-900 transition-colors"
           >
-            How it works
+            Architecture
           </a>
           <Link
             to="/docs"
             className="hover:text-neutral-900 transition-colors"
           >
-            About
-          </Link>
-          <Link
-            to="/knowledge"
-            className="hover:text-neutral-900 transition-colors"
-          >
-            FAQs
+            Documentation
           </Link>
         </nav>
 
