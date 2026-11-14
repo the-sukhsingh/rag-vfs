@@ -24,7 +24,6 @@ import {
   SubgroupChatHistoryIcon,
   SubgroupUsageIcon,
 } from './knowledge-icons';
-import { toast } from 'sonner';
 import { cn } from 'cn';
 
 export interface KnowledgeSidebarProps {
@@ -586,7 +585,6 @@ export function KnowledgeSidebar({
                   <button
                     onClick={async () => {
                       await logout();
-                      toast.success('Signed out successfully');
                       navigate({ to: '/login' });
                     }}
                     title="Sign out"
@@ -612,7 +610,6 @@ export function KnowledgeSidebar({
               <button
                 onClick={async () => {
                   await logout();
-                  toast.success('Signed out successfully');
                   navigate({ to: '/login' });
                 }}
                 title={`Sign out (${user?.name || user?.email || 'User'})`}

@@ -20,7 +20,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { toast } from 'sonner';
 
 export interface DocFile {
   id?: string;
@@ -99,7 +98,6 @@ export function DocumentsSection() {
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFileName.trim() || !newFileContent.trim()) {
-      toast.error('Please provide both file name and document content.');
       return;
     }
 
@@ -117,16 +115,13 @@ export function DocumentsSection() {
 
       const data = await res.json();
       if (data.success) {
-        toast.success(`Mounted "${newFileName}" into VFS knowledge store.`);
         setNewFileName('');
         setNewFileContent('');
         setIsUploadOpen(false);
         fetchDocuments();
       } else {
-        toast.error(data.error || 'Failed to upload document');
       }
     } catch (err: any) {
-      toast.error(err.message);
     } finally {
       setIsUploading(false);
     }
@@ -138,11 +133,9 @@ export function DocumentsSection() {
       const res = await fetch(`/api/documents?id=${docId}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
-        toast.success(`Removed "${docName}" from VFS.`);
         fetchDocuments();
       }
     } catch (err: any) {
-      toast.error(err.message);
     }
   };
 

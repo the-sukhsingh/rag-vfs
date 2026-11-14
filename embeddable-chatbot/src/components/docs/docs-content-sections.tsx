@@ -21,7 +21,6 @@ import {
   Database,
   Lock,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import {
   DOC_CATEGORIES,
@@ -76,9 +75,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
       const data = await res.json();
       setTestResponse(data);
       if (data.success) {
-        toast.success(`Query verified in ${data.latencyMs || 42}ms with 100% line assertion`);
       } else {
-        toast.error('Query returned an error response');
       }
     } catch (err: any) {
       setTestResponse({
