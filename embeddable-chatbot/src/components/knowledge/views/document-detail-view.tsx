@@ -4,6 +4,7 @@ import {
   Copy,
   Trash2,
   RefreshCw,
+  ArrowLeft,
   Pencil,
   Check,
   X,
@@ -151,103 +152,124 @@ export function DocumentDetailView({
   };
 
   return (
-    <div className="flex h-full w-full bg-white select-text">
-      {/* ==================================================================== */}
-      {/* COLUMN 1: DOCUMENT CONTENT VIEWER (CLEAN, MINIMAL, NO CHUNKS/CLOSE) */}
-      {/* ==================================================================== */}
-      <div className="flex-1 flex flex-col h-full overflow-y-auto p-8 lg:p-10 border-r border-neutral-100">
-        {/* Header Breadcrumb & Document Actions */}
-        <div className="flex items-center justify-between pb-8 gap-4">
-          {/* Breadcrumb with Editable Document Title */}
+    <div className="w-full min-w-0 p-6 sm:p-8 max-w-6xl mx-auto space-y-8 select-text">
+        {/* Header: same structure as the group header (breadcrumb, title row, actions) */}
+        <div className="flex flex-col gap-4 pb-6 border-b border-neutral-100">
+          {/* Top row: Breadcrumb */}
           <div className="flex items-center gap-2 text-xs text-neutral-400 min-w-0">
             <button
               onClick={onClose}
-              className="hover:text-neutral-900 transition-colors duration-100 font-medium shrink-0 cursor-pointer"
+              className="flex items-center gap-1.5 hover:text-neutral-900 transition-colors font-medium cursor-pointer shrink-0"
+              title="Back to Knowledge"
             >
-              Knowledge
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Knowledge</span>
             </button>
-            <span className="shrink-0 text-neutral-300">/</span>
-
-            {isEditingTitle ? (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <input
-                  ref={titleInputRef}
-                  type="text"
-                  value={titleInput}
-                  onChange={(e) => setTitleInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleSaveTitle();
-                    if (e.key === 'Escape') handleCancelEditTitle();
-                  }}
-                  className="rounded-lg bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-900 border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 w-64 max-w-full"
-                />
-                <button
-                  onClick={handleSaveTitle}
-                  title="Save title (Enter)"
-                  className="rounded-full p-1 text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
-                >
-                  <Check className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={handleCancelEditTitle}
-                  title="Cancel (Esc)"
-                  className="rounded-full p-1 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <div
-                onClick={() => {
-                  setTitleInput(activeDoc.name);
-                  setIsEditingTitle(true);
-                }}
-                className="flex items-center gap-1.5 group cursor-pointer truncate rounded px-1.5 py-0.5 -mx-1.5 hover:bg-neutral-100 transition-colors"
-                title="Click to rename document"
-              >
-                <span className="text-neutral-900 font-medium truncate">{activeDoc.name}</span>
-                <Pencil className="h-3 w-3 text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" strokeWidth={1.5} />
-              </div>
-            )}
+            <span className="text-neutral-300 shrink-0">/</span>
+            <span className="font-medium text-neutral-900 truncate">{activeDoc.name}</span>
           </div>
 
-          {/* Right Header Controls: Search & Copy (Zero Chunks Switcher, Zero Close Button) */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Live Document Text Search */}
-            <div className="flex items-center gap-2 rounded-full bg-neutral-100 h-9 px-3.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
-              <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
-              <input
-                type="text"
-                placeholder="Search text..."
-                value={docSearchQuery}
-                onChange={(e) => setDocSearchQuery(e.target.value)}
-                className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-36 sm:w-48"
-              />
-              {docSearchQuery && (
-                <button
-                  onClick={() => setDocSearchQuery('')}
-                  aria-label="Clear document text search"
-                  className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
+          {/* Title, details & actions */}
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 min-w-0">
+                {isEditingTitle ? (
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <input
+                      ref={titleInputRef}
+                      type="text"
+                      value={titleInput}
+                      onChange={(e) => setTitleInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveTitle();
+                        if (e.key === 'Escape') handleCancelEditTitle();
+                      }}
+                      aria-label="Document title"
+                      className="rounded-lg bg-neutral-100 px-2.5 py-1 text-2xl font-semibold tracking-tight text-neutral-900 border border-neutral-300 focus:outline-none focus:ring-2 focus:ring-neutral-900 w-72 max-w-full"
+                    />
+                    <button
+                      onClick={handleSaveTitle}
+                      title="Save title (Enter)"
+                      className="rounded-full p-1 text-emerald-600 hover:bg-emerald-50 transition-colors cursor-pointer"
+                    >
+                      <Check className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={handleCancelEditTitle}
+                      title="Cancel (Esc)"
+                      className="rounded-full p-1 text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => {
+                      setTitleInput(activeDoc.name);
+                      setIsEditingTitle(true);
+                    }}
+                    className="group flex items-center gap-2 min-w-0 text-left cursor-pointer"
+                    title="Click to rename document"
+                  >
+                    <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 truncate">
+                      {activeDoc.name}
+                    </h1>
+                    <Pencil
+                      className="h-3.5 w-3.5 text-neutral-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                      strokeWidth={1.5}
+                    />
+                  </button>
+                )}
+                <span className="rounded-full bg-neutral-100 border border-neutral-200/60 px-2.5 py-0.5 text-[11px] font-mono text-neutral-600 shrink-0">
+                  .{activeDoc.format}
+                </span>
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-neutral-500 leading-relaxed">
+                <span>{activeDoc.sizeFormatted}</span>
+                <span>{activeDoc.lineCount} lines</span>
+                <span>Indexed {activeDoc.uploadedAt}</span>
+              </p>
             </div>
 
-            {/* Copy Content Button */}
-            <MorphCopyButton
-              textToCopy={activeDoc.content}
-              label="Copy"
-              copiedLabel="Copied"
-              size="sm"
-              title="Copy markdown content"
-            />
+            {/* Actions: search and copy, in the slot the group header uses for its tabs */}
+            <div className="flex items-center gap-2.5 shrink-0 self-start">
+              <div className="flex items-center gap-2 rounded-full bg-neutral-100/90 border border-neutral-200/60 h-10 px-3.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
+                <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
+                <input
+                  type="text"
+                  placeholder="Search text..."
+                  value={docSearchQuery}
+                  onChange={(e) => setDocSearchQuery(e.target.value)}
+                  className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-36 sm:w-44"
+                />
+                {docSearchQuery && (
+                  <button
+                    onClick={() => setDocSearchQuery('')}
+                    aria-label="Clear document text search"
+                    className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <MorphCopyButton
+                textToCopy={activeDoc.content}
+                label="Copy"
+                copiedLabel="Copied"
+                size="sm"
+                title="Copy markdown content"
+              />
+            </div>
           </div>
         </div>
+      {/* Body: document and its details side by side */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_288px] gap-8 items-start">
 
         {/* Document Content Paper Card */}
-        <div className="max-w-3xl mx-auto w-full flex-1 pb-16">
+        <div className="min-w-0">
           <div className="rounded-3xl bg-neutral-50/70 border border-neutral-200/60 p-8 sm:p-12 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-200">
+           <div className="max-w-3xl mx-auto">
             {docSearchQuery ? (
               activeDoc.content
                 .split(new RegExp(`(${docSearchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
@@ -266,14 +288,12 @@ export function DocumentDetailView({
             ) : (
               activeDoc.content
             )}
+           </div>
           </div>
         </div>
-      </div>
 
-      {/* ==================================================================== */}
-      {/* COLUMN 2: REDESIGNED METADATA SIDEBAR (CLEAN, STRUCTURED & INTERACTIVE) */}
-      {/* ==================================================================== */}
-      <div className="w-80 shrink-0 bg-neutral-50/40 flex flex-col justify-between p-6 sm:p-7 overflow-y-auto">
+        {/* Details sidebar, beside the document */}
+        <aside className="lg:sticky lg:top-8 flex flex-col justify-between rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
         <div className="space-y-6">
           {/* Header Title with Format Badge */}
           <div className="flex items-center justify-between pb-3 border-b border-neutral-200/60">
@@ -492,6 +512,7 @@ export function DocumentDetailView({
             </button>
           )}
         </div>
+        </aside>
       </div>
     </div>
   );

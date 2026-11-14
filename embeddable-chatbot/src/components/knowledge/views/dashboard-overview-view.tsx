@@ -294,7 +294,7 @@ export function DashboardOverviewView({
   const previewChats = processedChats.slice(0, 4);
 
   return (
-    <div className="p-8 max-w-6xl mx-auto space-y-10">
+    <div className="p-6 sm:p-8 max-w-6xl mx-auto space-y-10">
       {/* Top Header & Filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
