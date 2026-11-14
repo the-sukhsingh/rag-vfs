@@ -1,5 +1,8 @@
-import React from 'react';
+'use client';
+
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { GroupItem } from '../../knowledge-data';
 import { GroupTab } from '../group-detail-view';
 
@@ -18,12 +21,65 @@ const TABS = [
   { id: 'settings', label: 'Settings' },
 ] as const;
 
+type TabId = (typeof TABS)[number]['id'];
+
+// How far (px) the pill's leading edge leans toward a hovered tab. Small on
+// purpose: enough to read as "pulled", never reaching the hovered label.
+const STRETCH_PX = 6;
+
+// Heavier, slightly underdamped spring (damping ratio ~0.65): a little
+// overshoot when the pill lands, and it keeps velocity if interrupted mid-move.
+const PILL_SPRING = { type: 'spring', mass: 1.2, stiffness: 380, damping: 28 } as const;
+
 export function GroupDetailHeader({
   activeGroup,
   currentTab,
   onSelectGroupTab,
   onBackToDashboard,
 }: GroupDetailHeaderProps) {
+  const reduceMotion = useReducedMotion();
+  const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  const [hoveredTab, setHoveredTab] = useState<TabId | null>(null);
+  const [rects, setRects] = useState<Partial<Record<TabId, { left: number; width: number }>>>({});
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  // Measure every tab so the pill can animate between exact widths.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next: Partial<Record<TabId, { left: number; width: number }>> = {};
+      for (const t of TABS) {
+        const el = tabRefs.current[t.id];
+        if (el) next[t.id] = { left: el.offsetLeft, width: el.offsetWidth };
+      }
+      setRects(next);
+      if (trackRef.current) setTrackWidth(trackRef.current.clientWidth);
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    for (const t of TABS) {
+      const el = tabRefs.current[t.id];
+      if (el) observer.observe(el);
+    }
+    return () => observer.disconnect();
+  }, []);
+
+  const activeRect = rects[currentTab];
+  const hoverRect = hoveredTab && hoveredTab !== currentTab ? rects[hoveredTab] : undefined;
+
+  // Pill geometry as two independent edges. Only the edge facing the hovered
+  // tab changes, so the opposite edge's value (and spring) is never touched.
+  let pillLeft = activeRect?.left ?? 0;
+  let pillRightGap = activeRect ? trackWidth - (activeRect.left + activeRect.width) : 0;
+  if (activeRect && hoverRect) {
+    if (hoverRect.left > activeRect.left) {
+      pillRightGap -= STRETCH_PX;
+    } else {
+      pillLeft -= STRETCH_PX;
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4 pb-6 border-b border-neutral-100">
       {/* Top row: Breadcrumb */}
@@ -57,15 +113,42 @@ export function GroupDetailHeader({
         </div>
 
         {/* Tab Switcher Pills - Fixed h-10 container & h-8 buttons with zero layout shift */}
-        <div className="h-10 inline-flex items-center gap-1 rounded-full bg-neutral-100/90 p-1 border border-neutral-200/60 shrink-0 self-start">
+        <div
+          ref={trackRef}
+          role="tablist"
+          aria-label="Group sections"
+          className="relative h-10 inline-flex items-center gap-1 rounded-full bg-neutral-100/90 p-1 border border-neutral-200/60 shrink-0 self-start"
+          onPointerLeave={() => setHoveredTab(null)}
+        >
+          {/* Sliding pill: left/right edges spring independently; only the edge facing the hovered tab leans */}
+          {activeRect && (
+            <motion.div
+              aria-hidden
+              className="absolute top-1 h-8 rounded-full bg-neutral-900 shadow-xs pointer-events-none"
+              initial={false}
+              animate={{ left: pillLeft, right: pillRightGap }}
+              transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
+            />
+          )}
+
           {TABS.map((t) => (
             <button
               key={t.id}
+              ref={(el) => {
+                tabRefs.current[t.id] = el;
+              }}
+              role="tab"
+              aria-selected={currentTab === t.id}
               onClick={() => onSelectGroupTab(t.id)}
-              className={`h-8 inline-flex items-center justify-center rounded-full px-4 text-xs font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 ${
+              // Mouse only: touch fires synthetic hover on tap, and keyboard
+              // navigation shouldn't be animated.
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') setHoveredTab(t.id);
+              }}
+              className={`relative z-10 h-8 inline-flex items-center justify-center rounded-full px-4 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 ${
                 currentTab === t.id
-                  ? 'bg-neutral-900 text-white shadow-xs'
-                  : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200/50'
+                  ? 'text-white'
+                  : 'text-neutral-600 hover:text-neutral-900'
               }`}
             >
               {t.label}

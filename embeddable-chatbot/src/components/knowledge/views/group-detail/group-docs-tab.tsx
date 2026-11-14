@@ -4,7 +4,9 @@ import {
   Search,
   Plus,
   Maximize2,
-  ArrowUpDown,
+  ChevronUp,
+  ChevronDown,
+  ChevronsUpDown,
   Trash2,
   Unlink,
   X,
@@ -19,6 +21,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+
+type DocSortCol = 'name' | 'format' | 'size' | 'queries' | 'accuracy';
+
+const SORT_COLUMNS: { col: DocSortCol; label: string }[] = [
+  { col: 'name', label: 'Document Name' },
+  { col: 'format', label: 'Format' },
+  { col: 'size', label: 'Size' },
+  { col: 'queries', label: 'Total Queries' },
+  { col: 'accuracy', label: 'Accuracy' },
+];
 
 export interface GroupDocsTabProps {
   activeGroup: GroupItem;
@@ -41,7 +53,7 @@ export function GroupDocsTab({
 }: GroupDocsTabProps) {
   const [docSearch, setDocSearch] = useState('');
   const [docFormatFilter, setDocFormatFilter] = useState<string>('all');
-  const [docSortCol, setDocSortCol] = useState<'name' | 'format' | 'size' | 'queries' | 'accuracy'>('name');
+  const [docSortCol, setDocSortCol] = useState<DocSortCol>('name');
   const [docSortDir, setDocSortDir] = useState<'asc' | 'desc'>('asc');
   const [isDocsModalOpen, setIsDocsModalOpen] = useState(false);
   const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<string | null>(null);
@@ -82,6 +94,15 @@ export function GroupDocsTab({
       };
     }
   }, [isDocsModalOpen]);
+
+  const toggleDocSort = (col: DocSortCol) => {
+    if (docSortCol === col) {
+      setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setDocSortCol(col);
+      setDocSortDir('desc');
+    }
+  };
 
   // Processed docs: filter & sort
   const processedDocs = useMemo(() => {
@@ -188,71 +209,40 @@ export function GroupDocsTab({
       </div>
 
       {/* Sleek Minimal Table Design */}
-      <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
+      <div className="w-full min-w-0 rounded-2xl border border-neutral-100 bg-white overflow-x-auto shadow-xs">
         <table className="w-full min-w-[650px] text-left text-xs">
-          <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
+          <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
             <tr>
-              <th
-                onClick={() => {
-                  if (docSortCol === 'name') setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setDocSortCol('name'); setDocSortDir('asc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Document Name</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (docSortCol === 'format') setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setDocSortCol('format'); setDocSortDir('asc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Format</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (docSortCol === 'size') setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setDocSortCol('size'); setDocSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Size</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (docSortCol === 'queries') setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setDocSortCol('queries'); setDocSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Total Queries</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (docSortCol === 'accuracy') setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setDocSortCol('accuracy'); setDocSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Accuracy</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th className="py-3 px-4 text-right font-medium text-neutral-500">Actions</th>
+              {SORT_COLUMNS.map(({ col, label }) => (
+                <th
+                  key={col}
+                  tabIndex={0}
+                  role="columnheader"
+                  aria-sort={docSortCol === col ? (docSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+                  onClick={() => toggleDocSort(col)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      toggleDocSort(col);
+                    }
+                  }}
+                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
+                >
+                  <div className="flex items-center gap-1">
+                    <span>{label}</span>
+                    {docSortCol === col ? (
+                      docSortDir === 'asc' ? (
+                        <ChevronUp className="h-3 w-3 text-neutral-900" />
+                      ) : (
+                        <ChevronDown className="h-3 w-3 text-neutral-900" />
+                      )
+                    ) : (
+                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
+                    )}
+                  </div>
+                </th>
+              ))}
+              <th className="w-36 py-3 px-4 text-right font-medium text-neutral-500">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 text-neutral-800">
@@ -296,12 +286,6 @@ export function GroupDocsTab({
                     className="inline-flex items-center gap-1.5 justify-end"
                     ref={confirmDeleteDocId === doc.id ? deleteDocBtnRef : undefined}
                   >
-                    <button
-                      onClick={() => onSelectDoc(doc.id)}
-                      className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-[11px] font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      View Doc
-                    </button>
                     {confirmDeleteDocId === doc.id ? (
                       <button
                         onClick={() => {
