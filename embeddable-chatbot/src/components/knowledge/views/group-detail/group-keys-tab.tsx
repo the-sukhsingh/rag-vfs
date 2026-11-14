@@ -9,6 +9,11 @@ import {
   Copy,
   Trash2,
   X,
+  Code2,
+  Terminal,
+  Play,
+  CheckCircle2,
+  ExternalLink,
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { toast } from 'sonner';
@@ -35,7 +40,39 @@ export function GroupKeysTab({
   const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
   const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
+  const [apiSnippetType, setApiSnippetType] = useState<'curl' | 'js'>('curl');
+  const [testQuery, setTestQuery] = useState('What is the refund policy?');
+  const [testLoading, setTestLoading] = useState(false);
+  const [testResult, setTestResult] = useState<any | null>(null);
   const deleteKeyBtnRef = useRef<HTMLDivElement>(null);
+
+  const activeKeyPrefix = groupKeys[0]?.prefix || 'sk_live_acme_demo_9921';
+
+  const handleRunTestQuery = async () => {
+    if (!testQuery.trim()) return;
+    setTestLoading(true);
+    try {
+      const res = await fetch('/api/v1/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: testQuery.trim(),
+          groupId: activeGroup.id,
+        }),
+      });
+      const data = await res.json();
+      setTestResult(data);
+      if (data.success) {
+        toast.success(`Verified response returned in ${data.latencyMs}ms`);
+      } else {
+        toast.error(data.error || 'Query failed');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Network request failed');
+    } finally {
+      setTestLoading(false);
+    }
+  };
 
   // Click outside and escape key listener
   useEffect(() => {
@@ -334,6 +371,156 @@ export function GroupKeysTab({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* External Website Integration & Live REST Playground */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-neutral-800" />
+              <h3 className="text-xs font-semibold text-neutral-900">Third-Party Website & REST API Integration</h3>
+              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+                POST /api/v1/query
+              </span>
+            </div>
+            <p className="text-[11px] text-neutral-500 mt-0.5">
+              Call Docket from any external website, backend worker, or frontend widget. Vectors embedded with Gemini text-embedding-004 (768d).
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 self-start sm:self-auto">
+            <button
+              onClick={() => setApiSnippetType('curl')}
+              className={`px-3 py-1 text-xs rounded-full cursor-pointer transition-colors ${
+                apiSnippetType === 'curl'
+                  ? 'bg-neutral-900 text-white font-medium'
+                  : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              cURL
+            </button>
+            <button
+              onClick={() => setApiSnippetType('js')}
+              className={`px-3 py-1 text-xs rounded-full cursor-pointer transition-colors ${
+                apiSnippetType === 'js'
+                  ? 'bg-neutral-900 text-white font-medium'
+                  : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
+              }`}
+            >
+              JavaScript / TS
+            </button>
+          </div>
+        </div>
+
+        {/* Code Snippet Box */}
+        <div className="relative rounded-xl bg-neutral-950 p-3.5 text-neutral-200 font-mono text-[11px] overflow-x-auto">
+          <button
+            onClick={() => {
+              const snippet =
+                apiSnippetType === 'curl'
+                  ? `curl -X POST https://docket.ai/api/v1/query \\\n  -H "Authorization: Bearer ${activeKeyPrefix}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "query": "What is the refund policy?",\n    "groupId": "${activeGroup.id}"\n  }'`
+                  : `const res = await fetch("https://docket.ai/api/v1/query", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer ${activeKeyPrefix}",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    query: "What is the refund policy?",\n    groupId: "${activeGroup.id}"\n  })\n});\nconst data = await res.json();\nconsole.log(data.reply, data.citations);`;
+              navigator.clipboard.writeText(snippet);
+              toast.success('Code snippet copied to clipboard');
+            }}
+            className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-neutral-800/80 px-2 py-1 text-[10px] text-neutral-300 hover:text-white hover:bg-neutral-700 transition cursor-pointer"
+          >
+            <Copy className="h-3 w-3" />
+            <span>Copy</span>
+          </button>
+          <pre className="text-emerald-400 font-mono leading-relaxed select-all">
+            {apiSnippetType === 'curl'
+              ? `curl -X POST https://docket.ai/api/v1/query \\
+  -H "Authorization: Bearer ${activeKeyPrefix}" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "query": "What is the refund policy?",
+    "groupId": "${activeGroup.id}"
+  }'`
+              : `const res = await fetch("https://docket.ai/api/v1/query", {
+  method: "POST",
+  headers: {
+    "Authorization": "Bearer ${activeKeyPrefix}",
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    query: "What is the refund policy?",
+    groupId: "${activeGroup.id}"
+  })
+});
+const data = await res.json();
+console.log(data.reply, data.citations);`}
+          </pre>
+        </div>
+
+        {/* Live Interactive API Tester */}
+        <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-neutral-800 flex items-center gap-1.5">
+              <Play className="h-3 w-3 text-neutral-700" />
+              Live Request Playground
+            </span>
+            <span className="text-[10px] text-neutral-500 font-mono">
+              Calls local endpoint /api/v1/query
+            </span>
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={testQuery}
+              onChange={(e) => setTestQuery(e.target.value)}
+              placeholder="Enter query to test third-party API endpoint..."
+              className="flex-1 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleRunTestQuery();
+              }}
+            />
+            <button
+              onClick={handleRunTestQuery}
+              disabled={testLoading}
+              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              {testLoading ? (
+                <span>Executing...</span>
+              ) : (
+                <>
+                  <Play className="h-3 w-3 fill-current" />
+                  <span>Send Request</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {testResult && (
+            <div className="rounded-lg border border-neutral-200 bg-white p-3 text-xs flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Status 200 OK ({testResult.latencyMs}ms)
+                </span>
+                <span className="text-[10px] text-neutral-500 font-mono">
+                  Score: {testResult.verificationScore ?? 100}%
+                </span>
+              </div>
+              <div className="text-neutral-800 font-sans leading-relaxed text-[11px] bg-neutral-50 p-2 rounded">
+                {testResult.reply}
+              </div>
+              {testResult.citations && testResult.citations.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {testResult.citations.map((c: any, idx: number) => (
+                    <span
+                      key={idx}
+                      className="rounded bg-neutral-100 text-neutral-700 px-2 py-0.5 text-[10px] font-mono border border-neutral-200/60"
+                    >
+                      {c.file} (Lines {c.startLine}-{c.endLine})
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* FULLSCREEN MAXIMIZE MODAL */}

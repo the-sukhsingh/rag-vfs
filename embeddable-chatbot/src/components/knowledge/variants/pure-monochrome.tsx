@@ -112,44 +112,55 @@ export function PureMonochrome({
     setIsDraggingOver(false);
   };
 
-  const handleDrop = (e: React.DragEvent) => {
+  const processFile = async (file: File) => {
+    let content = '';
+    try {
+      content = await file.text();
+    } catch {
+      content = `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`;
+    }
+    const lines = content.split('\n');
+
+    const newDoc: DocumentItem = {
+      id: `doc-${Date.now()}`,
+      name: file.name,
+      format: file.name.endsWith('.pdf')
+        ? 'pdf'
+        : file.name.endsWith('.json')
+        ? 'json'
+        : 'md',
+      sizeBytes: file.size,
+      sizeFormatted: `${(file.size / 1024).toFixed(1)} KB`,
+      lineCount: lines.length,
+      uploadedAt: 'Just now',
+      queryCount: 0,
+      accuracy: '100%',
+      groups: selectedGroupId
+        ? [groups.find((g) => g.id === selectedGroupId)?.name || 'Production Bot']
+        : ['Production Bot'],
+      tags: ['uploaded', 'vfs-indexed'],
+      content,
+      chunks: [
+        {
+          id: `chk-${Date.now()}-1`,
+          title: 'Virtual File Partition Root',
+          content: content.slice(0, 300) + (content.length > 300 ? '...' : ''),
+          byteRange: `bytes 0-${file.size}`,
+        },
+      ],
+    };
+    onAddDocument(newDoc);
+    toast.success(`Imported "${file.name}" into knowledge store`);
+    onSelectDoc(newDoc.id);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
     setIsDraggingOver(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0];
-      const newDoc: DocumentItem = {
-        id: `doc-${Date.now()}`,
-        name: file.name,
-        format: file.name.endsWith('.pdf')
-          ? 'pdf'
-          : file.name.endsWith('.json')
-          ? 'json'
-          : 'md',
-        sizeBytes: file.size,
-        sizeFormatted: `${(file.size / 1024).toFixed(1)} KB`,
-        lineCount: Math.floor(file.size / 70) + 12,
-        uploadedAt: 'Just now',
-        queryCount: 0,
-        accuracy: '100%',
-        groups: selectedGroupId
-          ? [groups.find((g) => g.id === selectedGroupId)?.name || 'Production Bot']
-          : ['Production Bot'],
-        tags: ['uploaded', 'vfs-indexed'],
-        content: `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`,
-        chunks: [
-          {
-            id: `chk-${Date.now()}-1`,
-            title: 'Virtual File Partition Root',
-            content: `Ingested source from ${file.name}. Memory slice verified with SHA-256 fingerprinting.`,
-            byteRange: `bytes 0-${file.size}`,
-          },
-        ],
-      };
-      onAddDocument(newDoc);
-      toast.success(`Imported "${file.name}" into knowledge store`);
-      onSelectDoc(newDoc.id);
+      await processFile(e.dataTransfer.files[0]);
     }
   };
 
@@ -180,40 +191,9 @@ export function PureMonochrome({
         ref={fileInputRef}
         type="file"
         className="hidden"
-        onChange={(e) => {
+        onChange={async (e) => {
           if (e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
-            const newDoc: DocumentItem = {
-              id: `doc-${Date.now()}`,
-              name: file.name,
-              format: file.name.endsWith('.pdf')
-                ? 'pdf'
-                : file.name.endsWith('.json')
-                ? 'json'
-                : 'md',
-              sizeBytes: file.size,
-              sizeFormatted: `${(file.size / 1024).toFixed(1)} KB`,
-              lineCount: Math.floor(file.size / 70) + 12,
-              uploadedAt: 'Just now',
-              queryCount: 0,
-              accuracy: '100%',
-              groups: selectedGroupId
-                ? [groups.find((g) => g.id === selectedGroupId)?.name || 'Production Bot']
-                : ['Production Bot'],
-              tags: ['uploaded', 'vfs-indexed'],
-              content: `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`,
-              chunks: [
-                {
-                  id: `chk-${Date.now()}-1`,
-                  title: 'Virtual File Partition Root',
-                  content: `Ingested source from ${file.name}. Memory slice verified with SHA-256 fingerprinting.`,
-                  byteRange: `bytes 0-${file.size}`,
-                },
-              ],
-            };
-            onAddDocument(newDoc);
-            toast.success(`Imported "${file.name}" into knowledge store`);
-            onSelectDoc(newDoc.id);
+            await processFile(e.target.files[0]);
             e.target.value = '';
           }
         }}

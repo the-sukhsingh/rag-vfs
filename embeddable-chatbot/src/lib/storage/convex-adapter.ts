@@ -201,11 +201,14 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     };
 
     this.docsMap.set(id, record);
+    // Index document chunks with Gemini 768-dimensional embeddings
+    await this.indexDocumentChunks(id, doc.name, doc.content);
     return id;
   }
 
   async deleteDocument(documentId: string): Promise<void> {
     this.docsMap.delete(documentId);
+    this.docChunksMap.delete(documentId);
     for (const groupSet of this.groupDocsMap.values()) {
       groupSet.delete(documentId);
     }
