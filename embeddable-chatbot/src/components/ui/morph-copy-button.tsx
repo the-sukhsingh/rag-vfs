@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Copy, Check } from 'lucide-react';
+import { TextMorph } from 'torph/react';
 import { cn } from '@/lib/utils';
 
 export interface MorphCopyButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -51,11 +52,11 @@ export function MorphCopyButton({
     }
   };
 
-  // Base sizing
+  // Base sizing with increased comfortable height
   const sizeClasses = {
-    xs: iconOnly ? 'h-6 w-6 p-1 text-[11px]' : 'h-6 px-2.5 text-[11px] gap-1.5',
-    sm: iconOnly ? 'h-7.5 w-7.5 p-1.5 text-xs' : 'h-7.5 px-3 text-xs gap-1.5',
-    default: iconOnly ? 'h-8.5 w-8.5 p-2 text-xs' : 'h-8.5 px-3.5 text-xs gap-2',
+    xs: iconOnly ? 'h-7.5 w-7.5 p-1 text-[11px]' : 'h-7.5 px-3 text-[11px] gap-1.5',
+    sm: iconOnly ? 'h-9 w-9 p-1.5 text-xs' : 'h-9 px-3.5 text-xs gap-2',
+    default: iconOnly ? 'h-10 w-10 p-2 text-xs' : 'h-10 px-4 text-xs gap-2.5',
   }[size];
 
   // Refined variant styling with clean, subtle colors and transitions
@@ -87,7 +88,7 @@ export function MorphCopyButton({
       title={copied ? copiedLabel : label}
       className={cn(
         'relative inline-flex items-center justify-center rounded-full font-medium border select-none cursor-pointer',
-        'transition-all duration-200 ease-out active:scale-[0.97]',
+        'transition-colors duration-200 ease-out active:scale-[0.97]',
         sizeClasses,
         variantClasses,
         className
@@ -95,11 +96,11 @@ export function MorphCopyButton({
       {...props}
     >
       {/* Icon Morph Container */}
-      <div className="relative h-3.5 w-3.5 shrink-0 flex items-center justify-center">
+      <div className="relative h-4 w-4 shrink-0 flex items-center justify-center">
         {/* Copy Icon (scales down and fades out on copy) */}
         <Copy
           className={cn(
-            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0',
+            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0 m-auto',
             copied
               ? 'scale-75 opacity-0 -rotate-12 pointer-events-none'
               : 'scale-100 opacity-100 rotate-0'
@@ -110,7 +111,7 @@ export function MorphCopyButton({
         {/* Check Tick Mark Icon (scales up and rotates into view on copy) */}
         <Check
           className={cn(
-            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0 text-emerald-600 dark:text-emerald-400',
+            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0 m-auto text-emerald-600 dark:text-emerald-400',
             copied
               ? 'scale-100 opacity-100 rotate-0'
               : 'scale-75 opacity-0 rotate-12 pointer-events-none'
@@ -119,35 +120,30 @@ export function MorphCopyButton({
         />
       </div>
 
-      {/* Text Morph Container (inline-grid stack: container naturally sizes to max(label, copiedLabel) without clipping) */}
+      {/* Text Morph Container using torph: stable intrinsic sizing eliminates horizontal slipping */}
       {!iconOnly && (
-        <span className="inline-grid [grid-template-areas:'stack'] items-center overflow-hidden leading-none">
-          {/* Idle label */}
+        <span className="relative inline-flex flex-col items-center justify-center">
+          {/* Invisible sizer: guarantees button width is always max(label, copiedLabel) to eliminate horizontal shift */}
           <span
-            style={{ gridArea: 'stack' }}
-            className={cn(
-              'transition-all duration-200 ease-out whitespace-nowrap text-center font-medium',
-              copied
-                ? '-translate-y-full opacity-0 pointer-events-none'
-                : 'translate-y-0 opacity-100'
-            )}
+            className="invisible h-0 overflow-hidden flex flex-col pointer-events-none select-none font-medium leading-none"
+            aria-hidden="true"
           >
-            {label}
+            <span className="whitespace-nowrap">{label}</span>
+            <span className="whitespace-nowrap">{copiedLabel}</span>
           </span>
 
-          {/* Copied label */}
-          <span
-            style={{ gridArea: 'stack' }}
-            aria-hidden={!copied}
+          {/* torph TextMorph for character-level animated morphing */}
+          <TextMorph
+            as="span"
+            duration={220}
+            ease="cubic-bezier(0.19, 1, 0.22, 1)"
             className={cn(
-              'transition-all duration-200 ease-out whitespace-nowrap text-center font-medium',
-              copied
-                ? 'translate-y-0 opacity-100 text-emerald-600 dark:text-emerald-400'
-                : 'translate-y-full opacity-0 pointer-events-none'
+              'inline-block whitespace-nowrap text-center font-medium leading-none transition-colors duration-200',
+              copied ? 'text-emerald-700 dark:text-emerald-300' : ''
             )}
           >
-            {copiedLabel}
-          </span>
+            {copied ? copiedLabel : label}
+          </TextMorph>
         </span>
       )}
     </button>

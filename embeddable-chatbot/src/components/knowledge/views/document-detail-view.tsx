@@ -222,7 +222,7 @@ export function DocumentDetailView({
           {/* Right Header Controls: Search & Copy (Zero Chunks Switcher, Zero Close Button) */}
           <div className="flex items-center gap-2.5 shrink-0">
             {/* Live Document Text Search */}
-            <div className="flex items-center gap-2 rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
+            <div className="flex items-center gap-2 rounded-full bg-neutral-100 h-9 px-3.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
               <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
               <input
                 type="text"
