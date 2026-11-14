@@ -65,7 +65,7 @@ export function LinkletterHero() {
           className="relative flex w-full max-w-3xl items-end justify-center pt-10 sm:pt-12 select-none"
         >
           {/* Horizon arch: a flat terracotta semicircle the panel rises from */}
-          <div className="pointer-events-none absolute bottom-0 left-1/2 z-0 h-[150px] w-[92%] max-w-[680px] -translate-x-1/2 rounded-t-[180px] bg-[#d95829] sm:h-[185px] sm:w-[86%] sm:rounded-t-[220px]" />
+          <div className="pointer-events-none absolute bottom-0 left-1/2 z-0 h-[360px] w-[92%] max-w-[680px] -translate-x-1/2 rounded-t-[180px] bg-[#d95829] sm:h-[185px] sm:w-[86%] sm:rounded-t-[220px]" />
 
           <div className="relative z-10 w-full max-w-[560px] overflow-hidden rounded-t-2xl border border-b-0 border-neutral-200 bg-white text-left shadow-[0_24px_48px_-24px_rgba(28,25,23,0.16)]">
             {/* Question and answer */}
