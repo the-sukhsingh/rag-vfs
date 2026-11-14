@@ -57,94 +57,70 @@ export function LinkletterHero() {
         </div>
 
         {/* ================================================================== */}
-        {/* 3. HERO ILLUSTRATION: ARCHITECTURAL DOCKET FOLIO & VERIFICATION    */}
-        {/* (HALLMARK CRAFT: CALM, EDITORIAL, RESTRAINED, ZERO CHAT SLOP)      */}
+        {/* 3. HERO ILLUSTRATION: ONE ANSWER, TRACED TO THE LINES IT CAME FROM */}
+        {/* Quiet surface; terracotta appears only where the answer is cited.  */}
         {/* ================================================================== */}
-        <div className="relative pt-8 sm:pt-10 pb-0 w-full max-w-3xl flex justify-center items-end select-none">
-          
-          {/* Grounding Terracotta Horizon Arch (LinkLetter artistic heritage) */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[92%] sm:w-[86%] max-w-[680px] h-[150px] sm:h-[185px] bg-[#d95829] rounded-t-[180px] sm:rounded-t-[220px] pointer-events-none z-0 overflow-hidden">
-            {/* Delicate Handcrafted Linocut Rays (Right edge detail) */}
-            <svg
-              className="absolute right-4 top-2 w-48 sm:w-60 h-36 sm:h-44 pointer-events-none"
-              viewBox="0 0 240 180"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M 160 20 C 190 48, 215 85, 230 130" stroke="white" strokeWidth="2.4" strokeLinecap="round" opacity="0.8" />
-              <path d="M 135 38 C 165 68, 190 105, 205 150" stroke="white" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
-              <path d="M 115 60 C 142 90, 168 126, 180 170" stroke="white" strokeWidth="1.8" strokeLinecap="round" opacity="0.65" />
-            </svg>
-          </div>
+        <div
+          aria-hidden="true"
+          className="relative w-full max-w-[560px] pt-10 sm:pt-12 select-none"
+        >
+          <div className="overflow-hidden rounded-t-2xl border border-b-0 border-neutral-200 bg-white text-left shadow-[0_24px_48px_-24px_rgba(28,25,23,0.16)]">
+            {/* Question and answer */}
+            <div className="px-6 pt-6 pb-5 sm:px-7 sm:pt-7">
+              <p className="font-sans text-xs text-neutral-500">Question</p>
+              <p className="mt-1 font-serif text-[17px] leading-snug text-neutral-900 sm:text-lg">
+                Where is the session token validated?
+              </p>
 
-          {/* Centered Typeset Docket Folio Sheet */}
-          <div className="relative z-10 w-full max-w-[480px] sm:max-w-[530px]">
-            <div className="w-full bg-[#faf9f6] rounded-t-[24px] sm:rounded-t-[28px] border border-neutral-200/90 border-b-0 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] p-6 sm:p-7 text-left space-y-4">
-              
-              {/* Folio Masthead */}
-              <div className="flex items-center justify-between border-b border-neutral-200/70 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <svg className="h-4 w-4 text-[#d95829] fill-current" viewBox="0 0 24 24">
-                    <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
-                  </svg>
-                  <span className="font-serif font-medium text-lg sm:text-xl tracking-tight text-neutral-900">
-                    Docket Folio
+              <p className="mt-4 font-sans text-[13px] leading-6 text-neutral-700 sm:text-sm">
+                The token is verified and checked for expiry in{' '}
+                <span className="font-mono text-[12px] text-neutral-900">validateSession</span>
+                , before any tenant data is loaded.
+                <span className="ml-1.5 inline-flex h-4 w-4 translate-y-[-1px] items-center justify-center rounded-full bg-[#d95829]/10 align-middle font-sans text-[10px] font-medium text-[#b94518]">
+                  1
+                </span>
+              </p>
+            </div>
+
+            {/* Source */}
+            <div className="border-t border-neutral-200 bg-[#faf9f6]">
+              <div className="flex items-center justify-between px-6 py-2.5 font-sans text-xs text-neutral-500 sm:px-7">
+                <span className="flex items-center gap-2">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#d95829]/10 text-[10px] font-medium text-[#b94518]">
+                    1
                   </span>
-                </div>
-                
-                <div className="flex items-center gap-2 font-mono text-[10px] text-neutral-400">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>№ 042 // Spec Partition</span>
-                </div>
+                  <span className="font-mono text-neutral-700">auth/session.ts</span>
+                </span>
+                <span>Lines 42–45</span>
               </div>
 
-              {/* Inquiry & Finding (Calm, Literary Editorial Record) */}
-              <div className="space-y-2">
-                <div className="text-[11px] sm:text-xs text-neutral-500 font-serif italic">
-                  Inquiry: Can tenant authentication partitions be deterministically asserted in memory?
-                </div>
-                <p className="text-xs sm:text-[13px] text-neutral-800 font-sans leading-relaxed">
-                  Confirmed. Line ranges 42–68 in <span className="font-mono text-[11px] text-neutral-900 bg-neutral-200/50 px-1 py-0.5 rounded">/auth/session.ts</span> are asserted in memory with zero semantic drift.
-                </p>
-              </div>
-
-              {/* Typeset Line-Level Ledger */}
-              <div className="rounded-xl bg-white border border-neutral-200/80 p-3 sm:p-3.5 space-y-1.5 font-mono text-[10px] sm:text-[11px] text-neutral-600">
-                <div className="flex items-center justify-between text-[9px] sm:text-[10px] text-neutral-400 border-b border-neutral-100 pb-1 mb-1">
-                  <span>SOURCE INSPECTION</span>
-                  <span className="text-[#d95829] font-semibold">LINES 42–68</span>
-                </div>
-                <div className="flex items-center gap-3 text-neutral-500">
-                  <span className="text-neutral-400 w-4 text-right">42</span>
-                  <span>const vfs = await mountPartition("auth-spec");</span>
-                </div>
-                <div className="flex items-center gap-3 bg-[#d95829]/6 -mx-1.5 px-1.5 py-0.5 rounded text-neutral-900 font-medium">
-                  <span className="text-[#d95829] font-bold w-4 text-right">43</span>
-                  <span className="truncate">return vfs.assertLineRange(42, 68, query.hash);</span>
-                </div>
-                <div className="flex items-center gap-3 text-neutral-400">
-                  <span className="w-4 text-right">44</span>
-                  <span>// Latency budget: &lt;110ms · In-Memory VFS</span>
-                </div>
-              </div>
-
-              {/* Audit Stamp & Certification */}
-              <div className="flex items-center justify-between pt-1 text-[10px] sm:text-[11px] text-neutral-500 font-sans border-t border-neutral-200/50">
-                <div className="flex items-center gap-1.5">
-                  <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  <span className="font-medium text-neutral-700">100% Deterministic Verification</span>
-                </div>
-
-                <div className="font-mono text-[9px] text-[#d95829] bg-[#d95829]/10 px-2 py-0.5 rounded-full font-medium">
-                  84ms RAM hit
-                </div>
-              </div>
-
+              <pre className="overflow-hidden pb-5 font-mono text-[11px] leading-6 text-neutral-500 sm:text-xs">
+                {[
+                  { n: 41, code: 'export async function validateSession(token: string) {', cited: false },
+                  { n: 42, code: '  const claims = await verifyJwt(token, publicKey);', cited: true },
+                  { n: 43, code: '  if (claims.exp < Date.now() / 1000) {', cited: true },
+                  { n: 44, code: '    throw new SessionExpired();', cited: true },
+                  { n: 45, code: '  }', cited: true },
+                  { n: 46, code: '  return loadTenant(claims.tenantId);', cited: false },
+                  { n: 47, code: '}', cited: false },
+                ].map(({ n, code, cited }) => (
+                  <div
+                    key={n}
+                    className={`flex border-l-2 pr-6 ${
+                      cited
+                        ? 'border-[#d95829] bg-[#d95829]/[0.07] text-neutral-900'
+                        : 'border-transparent'
+                    }`}
+                  >
+                    <span className="w-12 shrink-0 select-none pr-4 text-right tabular-nums text-neutral-400 sm:w-14 sm:pr-5">
+                      {n}
+                    </span>
+                    <code className="whitespace-pre">{code}</code>
+                  </div>
+                ))}
+              </pre>
             </div>
           </div>
-
         </div>
 
       </div>
