@@ -3,6 +3,7 @@ import { LinkletterNavbar } from '@/components/landing/linkletter-navbar';
 import { LinkletterHero } from '@/components/landing/linkletter-hero';
 import { DocketWorkflowSection } from '@/components/landing/docket-workflow-section';
 import { KodorFeatureSection } from '@/components/landing/kodor-feature-section';
+import { DocketFaqSection } from '@/components/landing/docket-faq-section';
 import { OpnestFooter } from '@/components/landing/opnest-footer';
 
 export const Route = createFileRoute('/')({
@@ -25,9 +26,12 @@ function HomePage() {
 
         {/* 4. Kodor 4-Card Feature Section */}
         <KodorFeatureSection />
+
+        {/* 5. Docket Technical FAQ Section (Split Editorial Ledger) */}
+        <DocketFaqSection />
       </main>
 
-      {/* 5. Multi-Column Footer with Giant Watermark */}
+      {/* 6. Multi-Column Footer with Giant Watermark */}
       <OpnestFooter />
     </div>
   );

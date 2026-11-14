@@ -21,7 +21,7 @@ export function LinkletterNavbar() {
           </span>
         </Link>
 
-        {/* Center Navigation Links (Matching LinkLetter: On paper, How it works, About, FAQs) */}
+        {/* Center Navigation Links */}
         <nav className="hidden md:flex items-center gap-7 text-xs font-normal text-neutral-600">
           <a
             href="#mockup"
@@ -41,11 +41,17 @@ export function LinkletterNavbar() {
           >
             Architecture
           </a>
+          <a
+            href="#faq"
+            className="hover:text-neutral-900 transition-colors"
+          >
+            FAQs
+          </a>
           <Link
             to="/docs"
             className="hover:text-neutral-900 transition-colors"
           >
-            Documentation
+            Docs
           </Link>
         </nav>
 
