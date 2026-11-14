@@ -107,47 +107,30 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
 
   return (
     <article className="space-y-12 pb-20 font-sans">
-      {/* 1. Supabase-Style Breadcrumb Bar */}
-      <nav className="flex items-center gap-2 text-xs text-neutral-400 dark:text-neutral-500 font-mono">
-        <Link to="/docs" className="hover:text-neutral-700 dark:hover:text-neutral-300">
+      {/* Breadcrumb */}
+      <nav className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500">
+        <Link to="/docs" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
           Docs
         </Link>
-        <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
+        <ChevronRight className="w-3 h-3" />
         <span className="capitalize">{currentItem.category.replace('-', ' ')}</span>
-        <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-        <span className="text-neutral-800 dark:text-neutral-200 font-medium">{currentItem.title}</span>
       </nav>
 
-      {/* 2. Page Title Header (Hallmark & Supabase editorial style) */}
-      <header className="space-y-3 pb-6 border-b border-neutral-200/80 dark:border-neutral-800">
-        <div className="flex items-center gap-2.5">
+      {/* Page title */}
+      <header className="space-y-3 -mt-6">
+        <div className="flex items-center gap-3">
           <h1 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-neutral-900 dark:text-neutral-50">
             {currentItem.title}
           </h1>
           {currentItem.badge && (
-            <span className="px-2 py-0.5 rounded-full text-xs font-mono font-medium bg-[#d95a2b]/10 text-[#d95a2b] dark:bg-[#d95a2b]/20 dark:text-[#f48a60]">
+            <span className="rounded-full bg-neutral-100 dark:bg-neutral-900 px-2.5 py-0.5 text-xs text-neutral-500 dark:text-neutral-400">
               {currentItem.badge}
             </span>
           )}
         </div>
-        <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-3xl">
+        <p className="text-base text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-2xl">
           {currentItem.description}
         </p>
-
-        {/* Metadata pill bar */}
-        <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-neutral-400 dark:text-neutral-500 font-mono">
-          <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>Updated for v2.1</span>
-          </div>
-          <span>•</span>
-          <div>3 min read</div>
-          <span>•</span>
-          <div className="flex items-center gap-1 text-[#d95a2b]">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Zero-Hallucination Verified</span>
-          </div>
-        </div>
       </header>
 
       {/* 3. Supabase-Style Feature Quick Jump Cards (shown on overview / quickstart) */}

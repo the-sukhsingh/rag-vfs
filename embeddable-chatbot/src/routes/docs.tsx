@@ -125,54 +125,79 @@ function DocsPage() {
   const currentHeadings =
     DEFAULT_HEADINGS[activeDocId] || DEFAULT_HEADINGS['overview'];
 
+  const activeCategoryId = DOC_CATEGORIES.find((c) =>
+    c.items.some((i) => i.id === activeDocId)
+  )?.id;
+
+  // Scroll-spy: mark the heading nearest the top of the viewport as active.
+  useEffect(() => {
+    setActiveHeadingId(currentHeadings[0]?.id ?? '');
+    const targets = currentHeadings
+      .map((h) => document.getElementById(h.id))
+      .filter((el): el is HTMLElement => el !== null);
+    if (targets.length === 0) return;
+
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target.id);
+          else visible.delete(entry.target.id);
+        }
+        const first = currentHeadings.find((h) => visible.has(h.id));
+        if (first) setActiveHeadingId(first.id);
+      },
+      { rootMargin: '-96px 0px -60% 0px' }
+    );
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [activeDocId]);
+
   return (
     <div className="min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-50 selection:bg-[#d95a2b] selection:text-white flex flex-col font-sans transition-colors">
-      {/* 1. Supabase-Style Sticky Docs Header */}
       <DocsHeader
         onOpenSearch={() => setSearchOpen(true)}
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
+        activeCategoryId={activeCategoryId}
         onSelectCategory={(categoryId) => {
           const firstItem = DOC_CATEGORIES.find((c) => c.id === categoryId)?.items[0];
           if (firstItem) handleSelectDoc(firstItem.id);
         }}
       />
 
-      {/* 2. Mobile Drawer Navigation Overlay */}
+      {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-40 md:hidden flex">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-50 w-72 max-w-[80vw] bg-white dark:bg-neutral-950 h-full p-4 overflow-y-auto border-r border-neutral-200 dark:border-neutral-800 shadow-2xl">
+          <div className="relative z-50 w-72 max-w-[80vw] bg-white dark:bg-neutral-950 h-full px-4 overflow-y-auto shadow-2xl">
             <DocsSidebar
               activeDocId={activeDocId}
               onSelectDoc={handleSelectDoc}
-              className="w-full border-r-0 py-0 pr-0"
+              className="w-full"
             />
           </div>
         </div>
       )}
 
-      {/* 3. Main 3-Column Supabase Documentation Layout */}
-      <div className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 flex gap-8">
-        {/* Left Column: Navigation Tree (Sticky) */}
+      {/* Three columns: navigation, content, on this page */}
+      <div className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 flex gap-10">
         <DocsSidebar
           activeDocId={activeDocId}
           onSelectDoc={handleSelectDoc}
           className="hidden md:flex sticky top-14 h-[calc(100vh-3.5rem)]"
         />
 
-        {/* Center Column: Main Content */}
-        <main className="flex-1 max-w-4xl min-w-0 py-8 px-0 sm:px-4">
+        <main className="flex-1 max-w-3xl min-w-0 py-10">
           <DocsContentSections
             activeDocId={activeDocId}
             onNavigateDoc={handleSelectDoc}
           />
         </main>
 
-        {/* Right Column: On This Page Table of Contents (Sticky) */}
         <DocsToc
           headings={currentHeadings}
           activeHeadingId={activeHeadingId}
@@ -180,14 +205,14 @@ function DocsPage() {
             setActiveHeadingId(id);
             const el = document.getElementById(id);
             if (el) {
-              el.scrollIntoView({ behavior: 'smooth' });
+              const top = el.getBoundingClientRect().top + window.scrollY - 88;
+              window.scrollTo({ top, behavior: 'smooth' });
             }
           }}
           className="sticky top-14 h-[calc(100vh-3.5rem)]"
         />
       </div>
 
-      {/* 4. Supabase-Style Quick Search Command Palette (⌘K) */}
       <DocsSearchModal
         open={searchOpen}
         onOpenChange={setSearchOpen}
