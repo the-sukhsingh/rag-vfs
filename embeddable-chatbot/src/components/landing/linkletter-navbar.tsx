@@ -26,31 +26,13 @@ export function LinkletterNavbar() {
         </Link>
 
         {/* Center Navigation Links */}
-        <nav className="hidden md:flex items-center gap-7 text-xs font-normal text-neutral-600">
-          <a
-            href="#mockup"
+        <nav className="hidden sm:flex items-center gap-8 text-xs font-medium text-neutral-600">
+          <Link
+            to="/knowledge"
             className="hover:text-neutral-900 transition-colors"
           >
-            Overview
-          </a>
-          <a
-            href="#workflow"
-            className="hover:text-neutral-900 transition-colors"
-          >
-            How it works
-          </a>
-          <a
-            href="#features"
-            className="hover:text-neutral-900 transition-colors"
-          >
-            Architecture
-          </a>
-          <a
-            href="#faq"
-            className="hover:text-neutral-900 transition-colors"
-          >
-            FAQs
-          </a>
+            Knowledge
+          </Link>
           <Link
             to="/docs"
             className="hover:text-neutral-900 transition-colors"
