@@ -7,8 +7,23 @@ import {
 } from './adapter';
 import { hashSecretKey } from '../auth/key-generator';
 import { isOriginAllowed } from '../auth/origin-guard';
-import { VectorStore } from '@core/rag-vfs-engine';
 import { getOrCreateGroupVfsSession } from '../engine/vfs-session';
+import {
+  getGeminiEmbedding,
+  getGeminiBatchEmbeddings,
+  cosineSimilarity,
+  generateDeterministic768dEmbedding,
+} from '../engine/gemini-embeddings';
+
+interface StoredChunk {
+  documentId: string;
+  fileName: string;
+  chunkIndex: number;
+  startLine: number;
+  endLine: number;
+  text: string;
+  embedding: number[];
+}
 
 /**
  * Universal Knowledge Store Adapter
@@ -21,7 +36,8 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
   private groupDocsMap = new Map<string, Set<string>>(); // groupId -> Set<docId>
   private apiKeysMap = new Map<string, any>(); // hashedSecret -> apiKey
   private userCreditsMap = new Map<string, { balanceUSD: number; totalSpentUSD: number }>();
-  private vectorStoreCache = new Map<string, VectorStore>();
+  private docChunksMap = new Map<string, StoredChunk[]>(); // docId -> StoredChunk[]
+  private queryLogsList: any[] = [];
 
   constructor() {
     this.seedDefaultData();
@@ -267,7 +283,7 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     }
   }
 
-  // Vector & Retrieval Operations
+  // Vector & Retrieval Operations (Powered by Gemini text-embedding-004 · 768 Dimensions)
   async searchChunksByGroup(params: {
     groupId: string;
     query: string;
@@ -276,25 +292,83 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     const docs = await this.getGroupDocuments(params.groupId);
     if (docs.length === 0) return [];
 
-    const session = getOrCreateGroupVfsSession(params.groupId, docs);
-    let vStore = this.vectorStoreCache.get(params.groupId);
-
-    if (!vStore) {
-      vStore = new VectorStore();
-      await vStore.indexVFS(session.vfs);
-      this.vectorStoreCache.set(params.groupId, vStore);
+    // Ensure all documents have chunk embeddings generated
+    for (const doc of docs) {
+      if (!this.docChunksMap.has(doc.id)) {
+        await this.indexDocumentChunks(doc.id, doc.name, doc.content);
+      }
     }
 
-    const matches = await vStore.search(params.query, params.topK);
-    return matches.map((m) => ({
-      documentId: m.chunk.filePath,
-      fileName: m.chunk.filePath.replace(/^\//, ''),
-      chunkIndex: 0,
+    // Generate query embedding via Gemini (768d)
+    const queryVector = await getGeminiEmbedding(params.query);
+
+    // Compute cosine similarity across all mounted document chunks
+    const matches: Array<{ chunk: StoredChunk; score: number }> = [];
+    for (const doc of docs) {
+      const chunks = this.docChunksMap.get(doc.id) || [];
+      for (const chunk of chunks) {
+        const score = cosineSimilarity(queryVector, chunk.embedding);
+        matches.push({ chunk, score });
+      }
+    }
+
+    // Sort by descending similarity score
+    matches.sort((a, b) => b.score - a.score);
+
+    return matches.slice(0, params.topK).map((m) => ({
+      documentId: m.chunk.documentId,
+      fileName: m.chunk.fileName,
+      chunkIndex: m.chunk.chunkIndex,
       startLine: m.chunk.startLine,
       endLine: m.chunk.endLine,
-      text: m.chunk.content,
-      score: m.similarity,
+      text: m.chunk.text,
+      score: Math.round(m.score * 100) / 100,
     }));
+  }
+
+  private async indexDocumentChunks(
+    documentId: string,
+    fileName: string,
+    content: string
+  ): Promise<void> {
+    const lines = content.split('\n');
+    const chunkSize = 25;
+    const overlap = 5;
+    const chunks: StoredChunk[] = [];
+    let chunkIndex = 0;
+
+    const textsToEmbed: string[] = [];
+    const chunkMetas: Array<{ startLine: number; endLine: number; text: string }> = [];
+
+    for (let i = 0; i < lines.length; i += chunkSize - overlap) {
+      const slice = lines.slice(i, i + chunkSize);
+      const text = slice.join('\n').trim();
+      if (!text) continue;
+
+      const startLine = i + 1;
+      const endLine = Math.min(i + slice.length, lines.length);
+
+      textsToEmbed.push(text);
+      chunkMetas.push({ startLine, endLine, text });
+    }
+
+    if (textsToEmbed.length > 0) {
+      const embeddings = await getGeminiBatchEmbeddings(textsToEmbed);
+      for (let j = 0; j < chunkMetas.length; j++) {
+        chunks.push({
+          documentId,
+          fileName,
+          chunkIndex,
+          startLine: chunkMetas[j].startLine,
+          endLine: chunkMetas[j].endLine,
+          text: chunkMetas[j].text,
+          embedding: embeddings[j] || generateDeterministic768dEmbedding(chunkMetas[j].text),
+        });
+        chunkIndex++;
+      }
+    }
+
+    this.docChunksMap.set(documentId, chunks);
   }
 
   // Key & Auth Operations
@@ -346,6 +420,10 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       }
     }
 
+    // Update lastUsed timestamp
+    record.lastUsedAt = Date.now();
+    record.requests = (record.requests || 0) + 1;
+
     return {
       valid: true,
       keyId: record.keyId,
@@ -357,6 +435,78 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       allowedOrigins: record.allowedOrigins,
       group,
     };
+  }
+
+  async listApiKeys(groupId: string): Promise<any[]> {
+    const keys: any[] = [];
+    for (const record of this.apiKeysMap.values()) {
+      if (record.groupId === groupId) {
+        keys.push({
+          id: record.keyId,
+          groupId: record.groupId,
+          name: record.name,
+          prefix: record.rawKey
+            ? `${record.rawKey.slice(0, 12)}...${record.rawKey.slice(-4)}`
+            : `${record.keyPrefix || 'pk_live_'}...`,
+          keyType: record.keyType,
+          createdAt: record.createdAt ? new Date(record.createdAt).toLocaleDateString() : 'Active',
+          lastUsed: record.lastUsedAt ? new Date(record.lastUsedAt).toLocaleTimeString() : 'Never',
+          requests: record.requests || 0,
+          status: record.isActive ? 'active' : 'revoked',
+          allowedOrigins: record.allowedOrigins || ['*'],
+        });
+      }
+    }
+    return keys;
+  }
+
+  async createApiKey(params: {
+    groupId: string;
+    userId: string;
+    name: string;
+    keyType: 'publishable' | 'secret';
+    allowedOrigins?: string[];
+  }): Promise<{ keyId: string; rawKey: string }> {
+    const randPart = Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10);
+    const prefix = params.keyType === 'publishable' ? 'pk_live_dkt_' : 'sk_live_dkt_';
+    const rawKey = `${prefix}${randPart}`;
+    const keyId = `key_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+
+    let hashed = `hash_${rawKey}`;
+    try {
+      hashed = await hashSecretKey(rawKey);
+    } catch {}
+
+    const record = {
+      keyId,
+      groupId: params.groupId,
+      userId: params.userId,
+      name: params.name,
+      keyType: params.keyType,
+      keyPrefix: prefix,
+      rawKey,
+      hashedSecret: hashed,
+      isActive: true,
+      allowedOrigins: params.allowedOrigins || ['*'],
+      requests: 0,
+      createdAt: Date.now(),
+      lastUsedAt: null,
+    };
+
+    this.apiKeysMap.set(hashed, record);
+    this.apiKeysMap.set(`hash_${rawKey}`, record);
+
+    return { keyId, rawKey };
+  }
+
+  async revokeApiKey(keyId: string): Promise<boolean> {
+    for (const record of this.apiKeysMap.values()) {
+      if (record.keyId === keyId) {
+        record.isActive = false;
+        return true;
+      }
+    }
+    return false;
   }
 
   // Credit Operations
@@ -391,9 +541,25 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     return { success: true, balanceUSD: acc.balanceUSD };
   }
 
-  // Telemetry
+  // Telemetry & Logs
   async recordQueryLog(log: any): Promise<void> {
-    // Audit telemetry logged
+    const entry = {
+      id: `log_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: Date.now(),
+      ...log,
+    };
+    this.queryLogsList.unshift(entry);
+    if (this.queryLogsList.length > 500) {
+      this.queryLogsList.pop();
+    }
+  }
+
+  async listQueryLogs(groupId?: string, limit: number = 50): Promise<any[]> {
+    let results = this.queryLogsList;
+    if (groupId) {
+      results = results.filter((l) => l.groupId === groupId);
+    }
+    return results.slice(0, limit);
   }
 }
 

@@ -74,3 +74,11 @@ export const deleteDocument = mutation({
   },
 });
 
+export const getChunkById = query({
+  args: { chunkId: v.id('documentChunks') },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.chunkId);
+  },
+});
+
+

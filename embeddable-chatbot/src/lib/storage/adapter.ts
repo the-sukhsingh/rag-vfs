@@ -74,6 +74,15 @@ export interface IKnowledgeStoreAdapter {
 
   // Key & Auth Operations
   validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
+  listApiKeys(groupId: string): Promise<any[]>;
+  createApiKey(params: {
+    groupId: string;
+    userId: string;
+    name: string;
+    keyType: 'publishable' | 'secret';
+    allowedOrigins?: string[];
+  }): Promise<{ keyId: string; rawKey: string }>;
+  revokeApiKey(keyId: string): Promise<boolean>;
 
   // Credit & Billing Operations
   getUserBalanceUSD(userId: string): Promise<number>;
@@ -99,5 +108,6 @@ export interface IKnowledgeStoreAdapter {
     costUSD: number;
     citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
   }): Promise<void>;
+  listQueryLogs(groupId?: string, limit?: number): Promise<any[]>;
 }
 
