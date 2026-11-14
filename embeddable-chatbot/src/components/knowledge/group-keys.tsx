@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Copy, Check, Plus, Trash2, Key } from 'lucide-react';
+import { Plus, Trash2, Key } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import {
   Dialog,
   DialogContent,
@@ -22,7 +23,6 @@ interface GroupKeysProps {
 }
 
 export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [origins, setOrigins] = useState(
     (group.allowedOrigins && group.allowedOrigins.join(', ')) || 'https://example.com, localhost:3000'
   );
@@ -35,13 +35,6 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
 
   const publishableKey = `pk_live_${group.slug}_demo99`;
   const secretKey = `sk_live_${group.slug}_sec77`;
-
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(id);
-    toast.success('Copied to clipboard');
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
 
   const handleSaveOrigins = async () => {
     setIsSavingOrigins(true);
@@ -118,18 +111,13 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
             <code className="text-xs font-mono truncate text-muted-foreground">
               {publishableKey}
             </code>
-            <Button
+            <MorphCopyButton
+              textToCopy={publishableKey}
+              iconOnly
+              size="xs"
               variant="ghost"
-              size="icon"
-              onClick={() => copyToClipboard(publishableKey, 'pk')}
               className="h-6 w-6 shrink-0"
-            >
-              {copiedKey === 'pk' ? (
-                <Check className="w-3.5 h-3.5" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </Button>
+            />
           </div>
           <p className="text-[11px] text-muted-foreground">
             Safe to expose on client-side websites. Enforces domain whitelist below.
@@ -146,18 +134,13 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
             <code className="text-xs font-mono truncate text-muted-foreground">
               {secretKey}
             </code>
-            <Button
+            <MorphCopyButton
+              textToCopy={secretKey}
+              iconOnly
+              size="xs"
               variant="ghost"
-              size="icon"
-              onClick={() => copyToClipboard(secretKey, 'sk')}
               className="h-6 w-6 shrink-0"
-            >
-              {copiedKey === 'sk' ? (
-                <Check className="w-3.5 h-3.5" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
-            </Button>
+            />
           </div>
           <p className="text-[11px] text-muted-foreground">
             For backend REST API requests. Keep this key strictly confidential.
@@ -214,14 +197,13 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
                 <div className="text-[11px] text-muted-foreground">Your generated token:</div>
                 <div className="flex items-center justify-between font-mono text-xs p-1.5 rounded bg-background border border-border">
                   <span className="truncate">{generatedKey}</span>
-                  <Button
+                  <MorphCopyButton
+                    textToCopy={generatedKey}
+                    iconOnly
+                    size="xs"
                     variant="ghost"
-                    size="icon"
-                    onClick={() => copyToClipboard(generatedKey, 'gen')}
                     className="h-5 w-5"
-                  >
-                    <Copy className="w-3 h-3" />
-                  </Button>
+                  />
                 </div>
               </div>
             )}

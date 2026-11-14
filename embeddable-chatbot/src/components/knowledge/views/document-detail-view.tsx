@@ -15,6 +15,7 @@ import {
   Hash,
 } from 'lucide-react';
 import { DocumentItem } from '../knowledge-data';
+import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import { toast } from 'sonner';
 
 export interface DocumentDetailViewProps {
@@ -242,17 +243,13 @@ export function DocumentDetailView({
             </div>
 
             {/* Copy Content Button */}
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(activeDoc.content);
-                toast.success('Document copied to clipboard');
-              }}
-              className="flex items-center gap-1.5 rounded-full bg-neutral-100 hover:bg-neutral-200/80 px-3.5 py-1.5 text-xs font-medium text-neutral-700 transition-colors cursor-pointer"
+            <MorphCopyButton
+              textToCopy={activeDoc.content}
+              label="Copy"
+              copiedLabel="Copied Document!"
+              size="sm"
               title="Copy markdown content"
-            >
-              <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Copy</span>
-            </button>
+            />
           </div>
         </div>
 

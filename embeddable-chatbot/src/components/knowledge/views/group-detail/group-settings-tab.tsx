@@ -6,7 +6,6 @@ import {
   Globe,
   AlertTriangle,
   Trash2,
-  Copy,
   Plus,
   X,
   Check,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { toast } from 'sonner';
+import { MorphCopyButton } from '../../../ui/morph-copy-button';
 
 export interface GroupSettingsTabProps {
   activeGroup: GroupItem;
@@ -68,6 +68,7 @@ export function GroupSettingsTab({
   onDeleteGroup,
   onBackToDashboard,
 }: GroupSettingsTabProps) {
+  const [isJustSaved, setIsJustSaved] = useState(false);
   // 1. General Identity
   const [name, setName] = useState(activeGroup.name || '');
   const [slug, setSlug] = useState(activeGroup.slug || '');
@@ -239,7 +240,8 @@ export function GroupSettingsTab({
     };
 
     onUpdateGroup?.(updated);
-    toast.success(`Saved all settings for ${updated.name}`);
+    setIsJustSaved(true);
+    setTimeout(() => setIsJustSaved(false), 2000);
   };
 
   // Banned keyword actions
@@ -327,15 +329,44 @@ export function GroupSettingsTab({
           )}
           <button
             onClick={handleSave}
-            disabled={!isDirty}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer shadow-xs ${
-              isDirty
+            disabled={!isDirty && !isJustSaved}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium cursor-pointer shadow-xs transition-all duration-200 ease-out active:scale-[0.98] ${
+              isJustSaved
+                ? 'bg-emerald-600 text-white shadow-emerald-500/20'
+                : isDirty
                 ? 'bg-neutral-900 text-white hover:bg-neutral-800'
                 : 'bg-neutral-200/60 text-neutral-400 cursor-not-allowed'
             }`}
           >
-            <Save className="h-3.5 w-3.5" />
-            <span>{isDirty ? 'Save Changes' : 'Saved'}</span>
+            <div className="relative w-3.5 h-3.5 flex items-center justify-center">
+              <Save
+                className={`h-3.5 w-3.5 transition-all duration-200 ease-out absolute ${
+                  isJustSaved ? 'opacity-0 scale-75 -rotate-12' : 'opacity-100 scale-100 rotate-0'
+                }`}
+              />
+              <Check
+                className={`h-3.5 w-3.5 transition-all duration-200 ease-out absolute ${
+                  isJustSaved ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-75 rotate-12'
+                }`}
+              />
+            </div>
+            <span className="relative overflow-hidden inline-flex">
+              <span
+                className={`transition-all duration-200 ease-out ${
+                  isJustSaved ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
+                }`}
+              >
+                {isDirty ? 'Save Changes' : 'Saved'}
+              </span>
+              <span
+                aria-hidden={!isJustSaved}
+                className={`absolute left-0 top-0 transition-all duration-200 ease-out ${
+                  isJustSaved ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
+                }`}
+              >
+                Saved!
+              </span>
+            </span>
           </button>
         </div>
       </div>
@@ -359,9 +390,13 @@ export function GroupSettingsTab({
             </button>
             <button
               onClick={handleSave}
-              className="rounded-full bg-white text-neutral-950 px-3.5 py-1 text-xs font-semibold hover:bg-neutral-100 transition cursor-pointer"
+              className={`rounded-full px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] ${
+                isJustSaved
+                  ? 'bg-emerald-500 text-white'
+                  : 'bg-white text-neutral-950 hover:bg-neutral-100'
+              }`}
             >
-              Save Now
+              {isJustSaved ? 'Saved!' : 'Save Now'}
             </button>
           </div>
         </div>
@@ -417,17 +452,14 @@ export function GroupSettingsTab({
                 placeholder="acme-saas"
                 className="bg-transparent font-mono text-neutral-900 focus:outline-none flex-1 ml-0.5"
               />
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(`https://docket.ai/api/v1/query?groupId=${slug}`);
-                  toast.success('Endpoint URL copied to clipboard');
-                }}
-                className="text-neutral-400 hover:text-neutral-900 ml-1 transition cursor-pointer"
+              <MorphCopyButton
+                textToCopy={`https://docket.ai/api/v1/query?groupId=${slug}`}
+                iconOnly
+                size="xs"
+                variant="ghost"
                 title="Copy Full Endpoint URL"
-              >
-                <Copy className="h-3.5 w-3.5" />
-              </button>
+                className="ml-1"
+              />
             </div>
             <p className="text-[11px] text-neutral-400 mt-1">
               Used in API calls as <code className="font-mono text-neutral-600">groupId</code> or URL routing.

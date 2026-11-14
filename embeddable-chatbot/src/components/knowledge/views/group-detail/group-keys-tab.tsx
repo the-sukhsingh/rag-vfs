@@ -16,6 +16,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
+import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import { toast } from 'sonner';
 
 export interface GroupKeysTabProps {
@@ -328,16 +329,13 @@ export function GroupKeysTab({
                     className="inline-flex items-center gap-1.5 justify-end"
                     ref={confirmDeleteKeyId === key.id ? deleteKeyBtnRef : undefined}
                   >
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(key.prefix);
-                        toast.success('Key prefix copied to clipboard');
-                      }}
-                      className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
+                    <MorphCopyButton
+                      textToCopy={key.prefix}
+                      iconOnly
+                      size="sm"
+                      variant="ghost"
                       title="Copy Key Prefix"
-                    >
-                      <Copy className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                    </button>
+                    />
                     {confirmDeleteKeyId === key.id ? (
                       <button
                         onClick={() => {
@@ -414,20 +412,16 @@ export function GroupKeysTab({
 
         {/* Code Snippet Box */}
         <div className="relative rounded-xl bg-neutral-950 p-3.5 text-neutral-200 font-mono text-[11px] overflow-x-auto">
-          <button
-            onClick={() => {
-              const snippet =
-                apiSnippetType === 'curl'
-                  ? `curl -X POST https://docket.ai/api/v1/query \\\n  -H "Authorization: Bearer ${activeKeyPrefix}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "query": "What is the refund policy?",\n    "groupId": "${activeGroup.id}"\n  }'`
-                  : `const res = await fetch("https://docket.ai/api/v1/query", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer ${activeKeyPrefix}",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    query: "What is the refund policy?",\n    groupId: "${activeGroup.id}"\n  })\n});\nconst data = await res.json();\nconsole.log(data.reply, data.citations);`;
-              navigator.clipboard.writeText(snippet);
-              toast.success('Code snippet copied to clipboard');
-            }}
-            className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-md bg-neutral-800/80 px-2 py-1 text-[10px] text-neutral-300 hover:text-white hover:bg-neutral-700 transition cursor-pointer"
-          >
-            <Copy className="h-3 w-3" />
-            <span>Copy</span>
-          </button>
+          <MorphCopyButton
+            textToCopy={
+              apiSnippetType === 'curl'
+                ? `curl -X POST https://docket.ai/api/v1/query \\\n  -H "Authorization: Bearer ${activeKeyPrefix}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "query": "What is the refund policy?",\n    "groupId": "${activeGroup.id}"\n  }'`
+                : `const res = await fetch("https://docket.ai/api/v1/query", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer ${activeKeyPrefix}",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    query: "What is the refund policy?",\n    groupId: "${activeGroup.id}"\n  })\n});\nconst data = await res.json();\nconsole.log(data.reply, data.citations);`
+            }
+            variant="terminal"
+            size="xs"
+            className="absolute top-2.5 right-2.5"
+          />
           <pre className="text-emerald-400 font-mono leading-relaxed select-all">
             {apiSnippetType === 'curl'
               ? `curl -X POST https://docket.ai/api/v1/query \\
@@ -564,15 +558,10 @@ console.log(data.reply, data.citations);`}
                       <td className="py-3 px-4 text-neutral-500">{key.lastUsed}</td>
                       <td className="py-3 px-4 font-mono font-medium">{key.requests.toLocaleString()}</td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(key.prefix);
-                            toast.success('Key prefix copied');
-                          }}
-                          className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-xs text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          Copy
-                        </button>
+                        <MorphCopyButton
+                          textToCopy={key.prefix}
+                          size="xs"
+                        />
                       </td>
                     </tr>
                   ))}
