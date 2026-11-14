@@ -17,11 +17,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'RAG-VFS Chatbot Platform' },
+      { title: 'Docket · Verifiable AI Support Platform' },
       {
         name: 'description',
         content:
-          'Embeddable Managed Chatbot Engine with Zero-Hallucination VFS Verification',
+          'Embeddable AI chatbot engine with zero-hallucination line-level audit trails and in-memory VFS verification.',
       },
     ],
     links: [{ rel: 'stylesheet', href: appCss }],

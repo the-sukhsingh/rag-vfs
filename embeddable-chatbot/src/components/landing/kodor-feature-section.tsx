@@ -53,7 +53,7 @@ export function KodorFeatureSection() {
                   <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
                     <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
                   </svg>
-                  RAG<span className="text-orange-500 font-bold">·</span>VFS
+                  Docket
                 </span>
               </div>
               <p className="text-[11px] text-neutral-500 leading-relaxed font-sans px-1">
@@ -72,7 +72,7 @@ export function KodorFeatureSection() {
                 <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
                   <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
                 </svg>
-                <span>RAG<span className="text-orange-400">·</span>VFS</span>
+                <span>Docket</span>
               </div>
               <p className="text-xs text-neutral-300 font-medium leading-relaxed max-w-[210px] mx-auto">
                 Bringing the useful in-memory virtual filesystem to the world
@@ -111,7 +111,7 @@ export function KodorFeatureSection() {
                 <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
                   <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
                 </svg>
-                <span>RAG<span className="text-orange-500">·</span>VFS</span>
+                <span>Docket</span>
               </div>
               <p className="text-xs text-neutral-700 font-medium leading-relaxed max-w-[210px] mx-auto">
                 Designed to explore the intricate relationship and interplay of virtual files and conversational tokens.
@@ -169,7 +169,7 @@ export function KodorFeatureSection() {
                     <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
                       <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
                     </svg>
-                    <span>RAG<span className="text-orange-400">·</span>VFS</span>
+                    <span>Docket</span>
                   </div>
                 </div>
               </div>
@@ -185,7 +185,7 @@ export function KodorFeatureSection() {
                   <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
                     <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
                   </svg>
-                  RAG<span className="text-orange-400">·</span>VFS
+                  Docket
                 </span>
               </div>
             </div>

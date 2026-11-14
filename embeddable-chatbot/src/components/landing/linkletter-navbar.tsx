@@ -17,7 +17,7 @@ export function LinkletterNavbar() {
             <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
           </svg>
           <span className="font-serif font-medium text-lg sm:text-xl tracking-tight text-neutral-900">
-            RAG·VFS
+            Docket
           </span>
         </Link>
 

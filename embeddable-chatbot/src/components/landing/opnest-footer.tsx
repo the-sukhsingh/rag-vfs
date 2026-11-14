@@ -18,7 +18,7 @@ export function OpnestFooter() {
                 <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
               </svg>
               <span className="font-semibold text-lg tracking-tight text-neutral-900">
-                RAG<span className="text-orange-500 font-bold">·</span>VFS
+                Docket
               </span>
             </Link>
 
@@ -190,7 +190,7 @@ export function OpnestFooter() {
 
         {/* Copyright notice - Opnest exact formatting */}
         <div className="text-center text-xs text-neutral-400 pt-4">
-          © 2026 RAG-VFS Platform.
+          © 2026 Docket Technologies Inc. All rights reserved.
         </div>
       </div>
 
@@ -199,7 +199,7 @@ export function OpnestFooter() {
       {/* ==================================================================== */}
       <div className="w-full flex justify-center items-center pointer-events-none select-none overflow-hidden -mb-10 sm:-mb-16 md:-mb-24 pt-8">
         <span className="text-[8rem] sm:text-[14rem] md:text-[20rem] font-bold tracking-tighter text-orange-500/20 blur-[2px] leading-none select-none">
-          rag-vfs
+          docket
         </span>
       </div>
     </footer>

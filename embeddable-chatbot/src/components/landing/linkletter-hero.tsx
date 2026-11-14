@@ -28,7 +28,7 @@ export function LinkletterHero() {
 
           {/* Centered Calm Subtitle */}
           <p className="text-[13px] sm:text-[14px] text-neutral-600 max-w-md mx-auto leading-relaxed font-sans pt-0.5">
-            RAG-VFS turns your documentation into a beautifully typeset virtual file system — ready to verify every answer down to the line.
+            Docket turns your documentation into an audited virtual file system — ready to verify every answer down to the line.
           </p>
         </div>
 
@@ -47,12 +47,12 @@ export function LinkletterHero() {
             >
               <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
             </svg>
-            <span>Build your first bot</span>
+            <span>Build your first Docket</span>
           </Link>
 
           {/* Microcopy below button */}
           <p className="text-[11px] text-neutral-500 font-sans block">
-            First one's on us — no sign-up, 2 minutes.
+            First Docket on us — no credit card, 2 minutes.
           </p>
         </div>
 
@@ -109,8 +109,8 @@ export function LinkletterHero() {
                 {/* Centered Breadcrumb / Virtual Mount */}
                 <div className="flex items-center gap-1.5 text-[11px] font-mono text-neutral-600">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-neutral-400">vfs://</span>
-                  <span className="font-medium text-neutral-800">production-docs</span>
+                  <span className="text-neutral-400">docket://</span>
+                  <span className="font-medium text-neutral-800">workspace-docs</span>
                   <span className="text-neutral-400">/partition.bin</span>
                 </div>
 
