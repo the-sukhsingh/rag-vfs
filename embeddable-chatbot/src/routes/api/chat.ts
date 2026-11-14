@@ -2,12 +2,29 @@ import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
 
+function corsHeaders(origin: string | null = '*') {
+  return {
+    'Access-Control-Allow-Origin': origin || '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin, Accept',
+  };
+}
+
 export const Route = createFileRoute('/api/chat')({
   server: {
     handlers: {
+      OPTIONS: async ({ request }) => {
+        const origin = request.headers.get('origin');
+        return new Response(null, {
+          status: 204,
+          headers: corsHeaders(origin),
+        });
+      },
       POST: async ({ request }) => {
+        const origin = request.headers.get('origin') || request.headers.get('referer');
+        const cors = corsHeaders(origin);
+
         try {
-          const origin = request.headers.get('origin') || request.headers.get('referer');
           const authHeader = request.headers.get('authorization');
           let bearerToken = authHeader?.replace(/^Bearer\s+/i, '');
 
@@ -17,13 +34,13 @@ export const Route = createFileRoute('/api/chat')({
           if (!message || typeof message !== 'string') {
             return Response.json(
               { success: false, error: 'Query message string is required.' },
-              { status: 400 }
+              { status: 400, headers: cors }
             );
           }
 
           // Resolve credential
           const tokenToValidate = bearerToken || apiKey || workspaceId || 'acme-saas';
-          const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin);
+          const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin || undefined);
 
           if (!validation.valid || !validation.groupId) {
             return Response.json(
@@ -31,7 +48,7 @@ export const Route = createFileRoute('/api/chat')({
                 success: false,
                 error: validation.error || 'Unauthorized: Invalid API key or domain origin.',
               },
-              { status: 401 }
+              { status: 401, headers: cors }
             );
           }
 
@@ -46,22 +63,25 @@ export const Route = createFileRoute('/api/chat')({
             additionalRules: validation.additionalRules,
           });
 
-          return Response.json({
-            success: true,
-            groupId: validation.groupId,
-            reply: result.reply,
-            verified: result.verified,
-            score: result.score,
-            citations: result.citations,
-            latencyMs: result.latencyMs,
-            costUSD: result.costUSD,
-            remainingBalanceUSD: result.remainingBalanceUSD,
-            blockedByGuardrail: result.blockedByGuardrail,
-          });
+          return Response.json(
+            {
+              success: true,
+              groupId: validation.groupId,
+              reply: result.reply,
+              verified: result.verified,
+              score: result.score,
+              citations: result.citations,
+              latencyMs: result.latencyMs,
+              costUSD: result.costUSD,
+              remainingBalanceUSD: result.remainingBalanceUSD,
+              blockedByGuardrail: result.blockedByGuardrail,
+            },
+            { headers: cors }
+          );
         } catch (err: any) {
           return Response.json(
             { success: false, error: err.message || 'Internal server error' },
-            { status: 500 }
+            { status: 500, headers: cors }
           );
         }
       },

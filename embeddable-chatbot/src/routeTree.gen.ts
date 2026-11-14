@@ -20,8 +20,11 @@ import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCreditsRouteImport } from './routes/api/credits'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiGroupsRouteImport } from './routes/api/groups'
+import { Route as ApiKeysRouteImport } from './routes/api/keys'
+import { Route as ApiQueryLogsRouteImport } from './routes/api/query-logs'
 import { Route as ApiVfsRouteImport } from './routes/api/vfs'
 import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
+import { Route as ApiV1QueryRouteImport } from './routes/api/v1/query'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,6 +81,16 @@ const ApiGroupsRoute = ApiGroupsRouteImport.update({
   path: '/api/groups',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKeysRoute = ApiKeysRouteImport.update({
+  id: '/api/keys',
+  path: '/api/keys',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQueryLogsRoute = ApiQueryLogsRouteImport.update({
+  id: '/api/query-logs',
+  path: '/api/query-logs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVfsRoute = ApiVfsRouteImport.update({
   id: '/api/vfs',
   path: '/api/vfs',
@@ -86,6 +99,11 @@ const ApiVfsRoute = ApiVfsRouteImport.update({
 const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
   id: '/api/workspaces',
   path: '/api/workspaces',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiV1QueryRoute = ApiV1QueryRouteImport.update({
+  id: '/api/v1/query',
+  path: '/api/v1/query',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -101,8 +119,11 @@ export interface FileRoutesByFullPath {
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/groups': typeof ApiGroupsRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -116,8 +137,11 @@ export interface FileRoutesByTo {
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/groups': typeof ApiGroupsRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,8 +156,11 @@ export interface FileRoutesById {
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/groups': typeof ApiGroupsRoute
+  '/api/keys': typeof ApiKeysRoute
+  '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/vfs': typeof ApiVfsRoute
   '/api/workspaces': typeof ApiWorkspacesRoute
+  '/api/v1/query': typeof ApiV1QueryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -149,8 +176,11 @@ export interface FileRouteTypes {
     | '/api/credits'
     | '/api/documents'
     | '/api/groups'
+    | '/api/keys'
+    | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/v1/query'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -164,8 +194,11 @@ export interface FileRouteTypes {
     | '/api/credits'
     | '/api/documents'
     | '/api/groups'
+    | '/api/keys'
+    | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/v1/query'
   id:
     | '__root__'
     | '/'
@@ -179,8 +212,11 @@ export interface FileRouteTypes {
     | '/api/credits'
     | '/api/documents'
     | '/api/groups'
+    | '/api/keys'
+    | '/api/query-logs'
     | '/api/vfs'
     | '/api/workspaces'
+    | '/api/v1/query'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -195,8 +231,11 @@ export interface RootRouteChildren {
   ApiCreditsRoute: typeof ApiCreditsRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiGroupsRoute: typeof ApiGroupsRoute
+  ApiKeysRoute: typeof ApiKeysRoute
+  ApiQueryLogsRoute: typeof ApiQueryLogsRoute
   ApiVfsRoute: typeof ApiVfsRoute
   ApiWorkspacesRoute: typeof ApiWorkspacesRoute
+  ApiV1QueryRoute: typeof ApiV1QueryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -278,6 +317,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGroupsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/keys': {
+      id: '/api/keys'
+      path: '/api/keys'
+      fullPath: '/api/keys'
+      preLoaderRoute: typeof ApiKeysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/query-logs': {
+      id: '/api/query-logs'
+      path: '/api/query-logs'
+      fullPath: '/api/query-logs'
+      preLoaderRoute: typeof ApiQueryLogsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/vfs': {
       id: '/api/vfs'
       path: '/api/vfs'
@@ -290,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/api/workspaces'
       fullPath: '/api/workspaces'
       preLoaderRoute: typeof ApiWorkspacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/v1/query': {
+      id: '/api/v1/query'
+      path: '/api/v1/query'
+      fullPath: '/api/v1/query'
+      preLoaderRoute: typeof ApiV1QueryRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -307,8 +367,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCreditsRoute: ApiCreditsRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiGroupsRoute: ApiGroupsRoute,
+  ApiKeysRoute: ApiKeysRoute,
+  ApiQueryLogsRoute: ApiQueryLogsRoute,
   ApiVfsRoute: ApiVfsRoute,
   ApiWorkspacesRoute: ApiWorkspacesRoute,
+  ApiV1QueryRoute: ApiV1QueryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
