@@ -1,92 +1,115 @@
-import { query, mutation } from './_generated/server';
+import { mutation, query } from './_generated/server';
 import { v } from 'convex/values';
+import type { Doc } from './_generated/dataModel';
+import { assertServer } from './lib/serverAuth';
+import { getOwnedGroup } from './lib/ownership';
+
+const MAX_LIST = 500;
+const REPLY_SNIPPET_CHARS = 2000;
+
+const citation = v.object({
+  file: v.string(),
+  startLine: v.number(),
+  endLine: v.number(),
+  verified: v.boolean(),
+});
+
+function logOut(l: Doc<'queryLogs'>) {
+  return {
+    id: l._id,
+    groupId: l.groupId,
+    userId: l.userId,
+    apiKeyId: l.apiKeyId ?? null,
+    query: l.query,
+    reply: l.replySnippet,
+    verified: l.verified,
+    verificationScore: l.verificationScore,
+    latencyMs: l.latencyMs,
+    inputTokens: l.inputTokens,
+    outputTokens: l.outputTokens,
+    costUSD: l.costUSD,
+    citations: l.citations,
+    region: l.region ?? null,
+    channel: l.channel ?? null,
+    timestamp: l.timestamp,
+  };
+}
 
 export const log = mutation({
   args: {
-    groupId: v.id('groups'),
+    secret: v.string(),
+    groupId: v.string(),
     userId: v.string(),
-    apiKeyId: v.optional(v.id('apiKeys')),
+    apiKeyId: v.optional(v.string()),
     query: v.string(),
-    replySnippet: v.string(),
+    reply: v.string(),
     verified: v.boolean(),
     verificationScore: v.number(),
     latencyMs: v.number(),
     inputTokens: v.number(),
     outputTokens: v.number(),
-    costUSD: v.float64(),
-    citationsCount: v.number(),
-    citations: v.array(
-      v.object({
-        file: v.string(),
-        startLine: v.number(),
-        endLine: v.number(),
-        verified: v.boolean(),
-      })
+    costUSD: v.number(),
+    citations: v.array(citation),
+    region: v.optional(v.union(v.literal('NA'), v.literal('EU'), v.literal('APAC'), v.literal('OTH'))),
+    channel: v.optional(
+      v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
     ),
   },
-  handler: async (ctx, args) => {
-    return await ctx.db.insert('queryLogs', {
-      ...args,
+  handler: async (ctx, { secret, groupId, apiKeyId, reply, citations, ...rest }) => {
+    assertServer(secret);
+    const group = ctx.db.normalizeId('groups', groupId);
+    if (!group) return null;
+    await ctx.db.insert('queryLogs', {
+      ...rest,
+      groupId: group,
+      apiKeyId: apiKeyId ? (ctx.db.normalizeId('apiKeys', apiKeyId) ?? undefined) : undefined,
+      replySnippet: reply.slice(0, REPLY_SNIPPET_CHARS),
+      citations: citations.slice(0, 50),
+      citationsCount: citations.length,
       timestamp: Date.now(),
     });
+    return null;
   },
 });
 
-export const getGroupTelemetry = query({
-  args: { groupId: v.id('groups') },
-  handler: async (ctx, args) => {
-    const logs = await ctx.db
-      .query('queryLogs')
-      .withIndex('by_group_timestamp', (q) => q.eq('groupId', args.groupId))
-      .order('desc')
-      .take(100);
-
-    const totalQueries = logs.length;
-    if (totalQueries === 0) {
-      return {
-        totalQueries: 0,
-        verificationRate: 100,
-        avgLatencyMs: 0,
-        totalCostUSD: 0,
-      };
-    }
-
-    const verifiedCount = logs.filter((l) => l.verified).length;
-    const totalLatency = logs.reduce((acc, l) => acc + l.latencyMs, 0);
-    const totalCost = logs.reduce((acc, l) => acc + l.costUSD, 0);
-
-    return {
-      totalQueries,
-      verificationRate: Math.round((verifiedCount / totalQueries) * 100),
-      avgLatencyMs: Math.round(totalLatency / totalQueries),
-      totalCostUSD: Math.round(totalCost * 100000) / 100000,
-    };
-  },
-});
-
-export const listRecent = query({
+/** Newest first. Logs belong to the group owner, so a user sees traffic for all their groups. */
+export const list = query({
   args: {
-    groupId: v.optional(v.id('groups')),
-    userId: v.optional(v.string()),
+    secret: v.string(),
+    userId: v.string(),
+    groupId: v.optional(v.string()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const max = args.limit || 50;
+    assertServer(args.secret);
+    const limit = Math.max(1, Math.min(args.limit ?? 50, MAX_LIST));
     if (args.groupId) {
-      return await ctx.db
+      const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+      if (!group) return [];
+      const logs = await ctx.db
         .query('queryLogs')
-        .withIndex('by_group_timestamp', (q) => q.eq('groupId', args.groupId!))
+        .withIndex('by_group_timestamp', (q) => q.eq('groupId', group._id))
         .order('desc')
-        .take(max);
+        .take(limit);
+      return logs.map(logOut);
     }
-    if (args.userId) {
-      return await ctx.db
-        .query('queryLogs')
-        .withIndex('by_user_timestamp', (q) => q.eq('userId', args.userId!))
-        .order('desc')
-        .take(max);
-    }
-    return [];
+    const logs = await ctx.db
+      .query('queryLogs')
+      .withIndex('by_user_timestamp', (q) => q.eq('userId', args.userId))
+      .order('desc')
+      .take(limit);
+    return logs.map(logOut);
   },
 });
 
+export const remove = mutation({
+  args: { secret: v.string(), userId: v.string(), logId: v.string() },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const id = ctx.db.normalizeId('queryLogs', args.logId);
+    const entry = id ? await ctx.db.get(id) : null;
+    if (!entry || entry.userId !== args.userId) return false;
+    await ctx.db.delete(entry._id);
+    return true;
+  },
+});

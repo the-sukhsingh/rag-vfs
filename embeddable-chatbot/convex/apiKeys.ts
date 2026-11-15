@@ -1,99 +1,102 @@
-import { query, mutation } from './_generated/server';
-import { v } from 'convex/values';
+import { mutation, query } from './_generated/server';
+import { ConvexError, v } from 'convex/values';
+import { assertServer } from './lib/serverAuth';
+import { apiKeyOut, getGroupById, getOwnedGroup, groupOut } from './lib/ownership';
 
-export const listByGroup = query({
-  args: { groupId: v.id('groups') },
+const LIST_LIMIT = 200;
+
+/** All of a user's keys, or only those for one of their groups. */
+export const list = query({
+  args: { secret: v.string(), userId: v.string(), groupId: v.optional(v.string()) },
   handler: async (ctx, args) => {
-    return await ctx.db
+    assertServer(args.secret);
+    if (args.groupId) {
+      const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+      if (!group) return [];
+      const keys = await ctx.db
+        .query('apiKeys')
+        .withIndex('by_group', (q) => q.eq('groupId', group._id))
+        .order('desc')
+        .take(LIST_LIMIT);
+      return keys.map(apiKeyOut);
+    }
+    const keys = await ctx.db
       .query('apiKeys')
-      .withIndex('by_group', (q) => q.eq('groupId', args.groupId))
+      .withIndex('by_user', (q) => q.eq('userId', args.userId))
       .order('desc')
-      .collect();
+      .take(LIST_LIMIT);
+    return keys.map(apiKeyOut);
   },
 });
 
-export const createKey = mutation({
+/** The app server generates the key and sends only its SHA-256; the raw key is never stored. */
+export const create = mutation({
   args: {
-    groupId: v.id('groups'),
+    secret: v.string(),
     userId: v.string(),
+    groupId: v.string(),
     name: v.string(),
     keyType: v.union(v.literal('publishable'), v.literal('secret')),
+    keyPrefix: v.string(),
     hashedSecret: v.string(),
     displayKey: v.string(),
-    overrideSystemPrompt: v.optional(v.string()),
-    additionalRules: v.optional(v.array(v.string())),
     allowedOrigins: v.optional(v.array(v.string())),
   },
-  handler: async (ctx, args) => {
-    const keyPrefix = args.keyType === 'publishable' ? 'pk_live_' : 'sk_live_';
-    const now = Date.now();
-
-    const keyId = await ctx.db.insert('apiKeys', {
-      groupId: args.groupId,
-      userId: args.userId,
-      name: args.name,
-      keyType: args.keyType,
-      keyPrefix,
-      hashedSecret: args.hashedSecret,
-      displayKey: args.displayKey,
+  handler: async (ctx, { secret, userId, groupId, ...fields }) => {
+    assertServer(secret);
+    const group = await getOwnedGroup(ctx, userId, groupId);
+    if (!group) throw new ConvexError('Group not found.');
+    const id = await ctx.db.insert('apiKeys', {
+      ...fields,
+      name: fields.name.trim() || 'API Key',
+      groupId: group._id,
+      userId,
       isActive: true,
-      overrideSystemPrompt: args.overrideSystemPrompt,
-      additionalRules: args.additionalRules,
-      allowedOrigins: args.allowedOrigins,
-      createdAt: now,
+      requestCount: 0,
+      createdAt: Date.now(),
     });
-
-    return { keyId, displayKey: args.displayKey };
+    return apiKeyOut((await ctx.db.get(id))!);
   },
 });
 
-export const revokeKey = mutation({
-  args: { keyId: v.id('apiKeys') },
+export const remove = mutation({
+  args: { secret: v.string(), userId: v.string(), keyId: v.string() },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.keyId, {
-      isActive: false,
-    });
-    return { success: true };
+    assertServer(args.secret);
+    const keyId = ctx.db.normalizeId('apiKeys', args.keyId);
+    const key = keyId ? await ctx.db.get(keyId) : null;
+    if (!key || key.userId !== args.userId) return false;
+    await ctx.db.delete(key._id);
+    return true;
   },
 });
 
-export const validateKey = query({
-  args: { hashedSecret: v.string() },
+/** Looks up an active key by hash, with its group. */
+export const resolve = query({
+  args: { secret: v.string(), hashedSecret: v.string() },
   handler: async (ctx, args) => {
+    assertServer(args.secret);
     const key = await ctx.db
       .query('apiKeys')
       .withIndex('by_hashed_secret', (q) => q.eq('hashedSecret', args.hashedSecret))
       .first();
-
-    if (!key || !key.isActive) {
-      return { valid: false, error: 'Invalid or inactive API key' };
-    }
-
-    const group = await ctx.db.get(key.groupId);
-    if (!group) {
-      return { valid: false, error: 'Associated knowledge group not found' };
-    }
-
-    return {
-      valid: true,
-      keyId: key._id,
-      groupId: key.groupId,
-      userId: key.userId,
-      keyType: key.keyType,
-      overrideSystemPrompt: key.overrideSystemPrompt,
-      additionalRules: key.additionalRules,
-      allowedOrigins: key.allowedOrigins || group.allowedOrigins,
-      group,
-    };
+    if (!key) return null;
+    const group = await getGroupById(ctx, key.groupId);
+    return { key: apiKeyOut(key), group: group ? groupOut(group) : null };
   },
 });
 
-export const markKeyUsed = mutation({
-  args: { keyId: v.id('apiKeys') },
+export const markUsed = mutation({
+  args: { secret: v.string(), keyId: v.string() },
   handler: async (ctx, args) => {
-    await ctx.db.patch(args.keyId, {
+    assertServer(args.secret);
+    const keyId = ctx.db.normalizeId('apiKeys', args.keyId);
+    const key = keyId ? await ctx.db.get(keyId) : null;
+    if (!key) return null;
+    await ctx.db.patch('apiKeys', key._id, {
       lastUsedAt: Date.now(),
+      requestCount: (key.requestCount ?? 0) + 1,
     });
+    return null;
   },
 });
-

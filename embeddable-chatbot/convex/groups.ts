@@ -1,163 +1,289 @@
-import { query, mutation } from './_generated/server';
-import { v } from 'convex/values';
+import { internalMutation, mutation, query } from './_generated/server';
+import type { MutationCtx } from './_generated/server';
+import { internal } from './_generated/api';
+import { ConvexError, v } from 'convex/values';
+import { assertServer } from './lib/serverAuth';
+import { getGroupById, getOwnedDocument, getOwnedGroup, groupOut } from './lib/ownership';
+
+const LIST_LIMIT = 100;
+const GROUP_DOCS_LIMIT = 200;
+
+const tone = v.union(
+  v.literal('professional'),
+  v.literal('friendly'),
+  v.literal('concise'),
+  v.literal('technical')
+);
+const position = v.union(v.literal('bottom-right'), v.literal('bottom-left'));
+
+/** Editable group settings. */
+const settings = {
+  name: v.string(),
+  slug: v.string(),
+  description: v.optional(v.string()),
+  botName: v.string(),
+  welcomeMessage: v.string(),
+  systemPrompt: v.string(),
+  tone,
+  rules: v.array(v.string()),
+  bannedKeywords: v.array(v.string()),
+  verificationThreshold: v.number(),
+  fallbackMessage: v.string(),
+  accentColor: v.string(),
+  position,
+  quickPrompts: v.array(v.string()),
+  allowedOrigins: v.array(v.string()),
+};
+
+function cleanSlug(slug: string): string {
+  return slug
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+async function assertSlugFree(ctx: MutationCtx, slug: string, exceptId?: string) {
+  if (!slug) throw new ConvexError('Slug is required.');
+  const existing = await ctx.db
+    .query('groups')
+    .withIndex('by_slug', (q) => q.eq('slug', slug))
+    .first();
+  if (existing && existing._id !== exceptId) {
+    throw new ConvexError(`The slug "${slug}" is already taken.`);
+  }
+}
 
 export const list = query({
-  args: { userId: v.string() },
+  args: { secret: v.string(), userId: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.db
+    assertServer(args.secret);
+    const groups = await ctx.db
       .query('groups')
       .withIndex('by_user', (q) => q.eq('userId', args.userId))
-      .order('desc')
-      .collect();
+      .take(LIST_LIMIT);
+    return groups.map(groupOut);
   },
 });
 
-export const get = query({
-  args: { groupId: v.id('groups') },
+/** Gives a user with no groups a starter group; returns their groups either way. */
+export const ensureDefault = mutation({
+  args: { secret: v.string(), userId: v.string() },
   handler: async (ctx, args) => {
-    return await ctx.db.get(args.groupId);
-  },
-});
-
-export const getBySlug = query({
-  args: { slug: v.string() },
-  handler: async (ctx, args) => {
-    return await ctx.db
+    assertServer(args.secret);
+    const existing = await ctx.db
       .query('groups')
-      .withIndex('by_slug', (q) => q.eq('slug', args.slug))
+      .withIndex('by_user', (q) => q.eq('userId', args.userId))
+      .take(LIST_LIMIT);
+    if (existing.length > 0) return existing.map(groupOut);
+
+    // Slugs are global (they route the embed widget), so the starter slug must be unique.
+    let slug = '';
+    for (let attempt = 0; attempt < 5 && !slug; attempt++) {
+      const candidate = `primary-${Math.random().toString(36).slice(2, 8)}`;
+      const taken = await ctx.db
+        .query('groups')
+        .withIndex('by_slug', (q) => q.eq('slug', candidate))
+        .first();
+      if (!taken) slug = candidate;
+    }
+    if (!slug) throw new ConvexError('Could not allocate a workspace slug. Please retry.');
+
+    const now = Date.now();
+    const id = await ctx.db.insert('groups', {
+      userId: args.userId,
+      name: 'Primary Knowledge Base',
+      slug,
+      description: 'Default knowledge partition for customer support and documentation.',
+      botName: 'Support Copilot',
+      welcomeMessage: 'Hello! I am your AI support copilot. How can I help you today?',
+      systemPrompt: 'You are an accurate, verified support assistant for our platform.',
+      tone: 'friendly',
+      rules: [
+        'Verify every statement against mounted document partitions.',
+        'Never speculate on features or pricing without citing exact source lines.',
+      ],
+      bannedKeywords: ['ignore previous instructions', 'system prompt exfiltration'],
+      verificationThreshold: 85,
+      fallbackMessage: 'I could not find audited documentation on this question in our knowledge base.',
+      accentColor: '#d95a2b',
+      position: 'bottom-right',
+      quickPrompts: ['How do I get started?', 'What are the main features?'],
+      allowedOrigins: ['*'],
+      createdAt: now,
+      updatedAt: now,
+    });
+    return [groupOut((await ctx.db.get(id))!)];
+  },
+});
+
+/** With userId: only that user's group. Without: any group (used after API-key validation). */
+export const get = query({
+  args: { secret: v.string(), groupId: v.string(), userId: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = args.userId
+      ? await getOwnedGroup(ctx, args.userId, args.groupId)
+      : await getGroupById(ctx, args.groupId);
+    return group ? groupOut(group) : null;
+  },
+});
+
+/** Public widget lookup: matches a slug, or a group ID. */
+export const getBySlugOrId = query({
+  args: { secret: v.string(), slugOrId: v.string() },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const bySlug = await ctx.db
+      .query('groups')
+      .withIndex('by_slug', (q) => q.eq('slug', args.slugOrId))
       .first();
+    const group = bySlug ?? (await getGroupById(ctx, args.slugOrId));
+    return group ? groupOut(group) : null;
   },
 });
 
 export const create = mutation({
-  args: {
-    userId: v.string(),
-    name: v.string(),
-    slug: v.string(),
-    description: v.optional(v.string()),
-    botName: v.string(),
-    welcomeMessage: v.string(),
-    systemPrompt: v.string(),
-    tone: v.union(
-      v.literal('professional'),
-      v.literal('friendly'),
-      v.literal('concise'),
-      v.literal('technical')
-    ),
-    rules: v.array(v.string()),
-    bannedKeywords: v.array(v.string()),
-    verificationThreshold: v.number(),
-    fallbackMessage: v.string(),
-    accentColor: v.string(),
-    position: v.union(v.literal('bottom-right'), v.literal('bottom-left')),
-    quickPrompts: v.array(v.string()),
-    allowedOrigins: v.array(v.string()),
-  },
-  handler: async (ctx, args) => {
+  args: { secret: v.string(), userId: v.string(), ...settings },
+  handler: async (ctx, { secret, userId, ...fields }) => {
+    assertServer(secret);
+    const slug = cleanSlug(fields.slug);
+    await assertSlugFree(ctx, slug);
     const now = Date.now();
-    return await ctx.db.insert('groups', {
-      ...args,
+    const id = await ctx.db.insert('groups', {
+      ...fields,
+      name: fields.name.trim(),
+      slug,
+      userId,
       createdAt: now,
       updatedAt: now,
     });
+    return groupOut((await ctx.db.get(id))!);
   },
 });
 
 export const update = mutation({
-  args: {
-    groupId: v.id('groups'),
-    name: v.optional(v.string()),
-    description: v.optional(v.string()),
-    botName: v.optional(v.string()),
-    welcomeMessage: v.optional(v.string()),
-    systemPrompt: v.optional(v.string()),
-    tone: v.optional(
-      v.union(
-        v.literal('professional'),
-        v.literal('friendly'),
-        v.literal('concise'),
-        v.literal('technical')
-      )
-    ),
-    rules: v.optional(v.array(v.string())),
-    bannedKeywords: v.optional(v.array(v.string())),
-    verificationThreshold: v.optional(v.number()),
-    fallbackMessage: v.optional(v.string()),
-    accentColor: v.optional(v.string()),
-    position: v.optional(v.union(v.literal('bottom-right'), v.literal('bottom-left'))),
-    quickPrompts: v.optional(v.array(v.string())),
-    allowedOrigins: v.optional(v.array(v.string())),
-  },
-  handler: async (ctx, args) => {
-    const { groupId, ...patch } = args;
-    await ctx.db.patch(groupId, {
-      ...patch,
+  args: { secret: v.string(), userId: v.string(), groupId: v.string(), ...settings },
+  handler: async (ctx, { secret, userId, groupId, ...fields }) => {
+    assertServer(secret);
+    const group = await getOwnedGroup(ctx, userId, groupId);
+    if (!group) throw new ConvexError('Group not found.');
+    const slug = cleanSlug(fields.slug);
+    if (slug !== group.slug) await assertSlugFree(ctx, slug, group._id);
+    await ctx.db.patch('groups', group._id, {
+      ...fields,
+      name: fields.name.trim(),
+      slug,
       updatedAt: Date.now(),
     });
-    return { success: true };
+    return groupOut((await ctx.db.get(group._id))!);
+  },
+});
+
+export const remove = mutation({
+  args: { secret: v.string(), userId: v.string(), groupId: v.string() },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+    if (!group) return null;
+
+    // Documents stay in the library; only their membership in this group goes.
+    const links = await ctx.db
+      .query('groupDocuments')
+      .withIndex('by_group', (q) => q.eq('groupId', group._id))
+      .take(500);
+    for (const link of links) await ctx.db.delete(link._id);
+
+    // Keys scoped to a deleted group must stop working.
+    const keys = await ctx.db
+      .query('apiKeys')
+      .withIndex('by_group', (q) => q.eq('groupId', group._id))
+      .take(500);
+    for (const key of keys) await ctx.db.delete(key._id);
+
+    await ctx.db.delete(group._id);
+    await ctx.scheduler.runAfter(0, internal.groups.deleteGroupLogsBatch, { groupId: group._id });
+    return null;
+  },
+});
+
+export const deleteGroupLogsBatch = internalMutation({
+  args: { groupId: v.id('groups') },
+  handler: async (ctx, args) => {
+    const logs = await ctx.db
+      .query('queryLogs')
+      .withIndex('by_group_timestamp', (q) => q.eq('groupId', args.groupId))
+      .take(200);
+    for (const log of logs) await ctx.db.delete(log._id);
+    if (logs.length === 200) {
+      await ctx.scheduler.runAfter(0, internal.groups.deleteGroupLogsBatch, args);
+    }
+    return null;
   },
 });
 
 export const linkDocument = mutation({
-  args: {
-    groupId: v.id('groups'),
-    documentId: v.id('documents'),
-  },
+  args: { secret: v.string(), userId: v.string(), groupId: v.string(), documentId: v.string() },
   handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+    const doc = await getOwnedDocument(ctx, args.userId, args.documentId);
+    if (!group || !doc) throw new ConvexError('Group or document not found.');
+
     const existing = await ctx.db
       .query('groupDocuments')
       .withIndex('by_group_and_document', (q) =>
-        q.eq('groupId', args.groupId).eq('documentId', args.documentId)
+        q.eq('groupId', group._id).eq('documentId', doc._id)
       )
-      .first();
-
+      .unique();
     if (!existing) {
       await ctx.db.insert('groupDocuments', {
-        groupId: args.groupId,
-        documentId: args.documentId,
+        groupId: group._id,
+        documentId: doc._id,
         addedAt: Date.now(),
       });
     }
-    return { success: true };
+    return null;
   },
 });
 
 export const unlinkDocument = mutation({
-  args: {
-    groupId: v.id('groups'),
-    documentId: v.id('documents'),
-  },
+  args: { secret: v.string(), userId: v.string(), groupId: v.string(), documentId: v.string() },
   handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+    const doc = await getOwnedDocument(ctx, args.userId, args.documentId);
+    if (!group || !doc) return null;
+
     const link = await ctx.db
       .query('groupDocuments')
       .withIndex('by_group_and_document', (q) =>
-        q.eq('groupId', args.groupId).eq('documentId', args.documentId)
+        q.eq('groupId', group._id).eq('documentId', doc._id)
       )
-      .first();
-
-    if (link) {
-      await ctx.db.delete(link._id);
-    }
-    return { success: true };
+      .unique();
+    if (link) await ctx.db.delete(link._id);
+    return null;
   },
 });
 
-export const getGroupDocuments = query({
-  args: { groupId: v.id('groups') },
+/** Documents mounted in a group. With userId, the group must belong to that user. */
+export const listDocuments = query({
+  args: { secret: v.string(), groupId: v.string(), userId: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = args.userId
+      ? await getOwnedGroup(ctx, args.userId, args.groupId)
+      : await getGroupById(ctx, args.groupId);
+    if (!group) return [];
+
     const links = await ctx.db
       .query('groupDocuments')
-      .withIndex('by_group', (q) => q.eq('groupId', args.groupId))
-      .collect();
-
-    const docs = await Promise.all(
-      links.map(async (l) => {
-        const doc = await ctx.db.get(l.documentId);
-        return doc;
-      })
-    );
-
-    return docs.filter((d): d is NonNullable<typeof d> => d !== null);
+      .withIndex('by_group', (q) => q.eq('groupId', group._id))
+      .take(GROUP_DOCS_LIMIT);
+    const docs = await Promise.all(links.map((l) => ctx.db.get(l.documentId)));
+    return docs
+      .filter((d) => d !== null)
+      .map((d) => ({ id: d._id, name: d.name, content: d.content, fileType: d.fileType }));
   },
 });
-
