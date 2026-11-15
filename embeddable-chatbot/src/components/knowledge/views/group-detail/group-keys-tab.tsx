@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Search,
@@ -7,7 +7,6 @@ import {
   ArrowUpDown,
   Key,
   Copy,
-  Trash2,
   X,
   Code2,
   Terminal,
@@ -18,6 +17,7 @@ import {
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import { CreateApiKeyModal, type ApiKeyType, type CreateApiKeyResult } from './create-api-key-modal';
+import { ConfirmDeleteButton } from './confirm-delete-button';
 
 export interface GroupKeysTabProps {
   activeGroup: GroupItem;
@@ -39,12 +39,10 @@ export function GroupKeysTab({
   const [keySortDir, setKeySortDir] = useState<'asc' | 'desc'>('asc');
   const [isKeysModalOpen, setIsKeysModalOpen] = useState(false);
   const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
-  const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
   const [apiSnippetType, setApiSnippetType] = useState<'curl' | 'js'>('curl');
   const [testQuery, setTestQuery] = useState('What is the refund policy?');
   const [testLoading, setTestLoading] = useState(false);
   const [testResult, setTestResult] = useState<any | null>(null);
-  const deleteKeyBtnRef = useRef<HTMLDivElement>(null);
 
   // Keys are never readable after creation, so snippets use a placeholder.
   const activeKeyPrefix = 'YOUR_API_KEY';
@@ -72,31 +70,15 @@ export function GroupKeysTab({
     }
   };
 
-  // Click outside and escape key listener
+  // Escape closes the maximized table (the create-key modal and the delete
+  // confirmation handle their own Escape).
   useEffect(() => {
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      const target = e.target as Node;
-      if (confirmDeleteKeyId && deleteKeyBtnRef.current && !deleteKeyBtnRef.current.contains(target)) {
-        setConfirmDeleteKeyId(null);
-      }
-    };
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setConfirmDeleteKeyId(null);
-        // The create-key modal handles its own Escape (never on the reveal step).
-        if (!isCreateKeyOpen) setIsKeysModalOpen(false);
-      }
+      if (e.key === 'Escape' && !isCreateKeyOpen) setIsKeysModalOpen(false);
     };
-
-    window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [confirmDeleteKeyId, isCreateKeyOpen]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCreateKeyOpen]);
 
   // Lock scroll when modal is open
   useEffect(() => {
@@ -285,30 +267,7 @@ export function GroupKeysTab({
                   </span>
                 </td>
                 <td className="py-3 px-4 text-right">
-                  <div
-                    className="inline-flex items-center gap-1.5 justify-end"
-                    ref={confirmDeleteKeyId === key.id ? deleteKeyBtnRef : undefined}
-                  >
-                    {confirmDeleteKeyId === key.id ? (
-                      <button
-                        onClick={() => {
-                          onDeleteKey(key.id);
-                          setConfirmDeleteKeyId(null);
-                        }}
-                        className="h-7 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                      >
-                        Confirm Revoke
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => setConfirmDeleteKeyId(key.id)}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer shrink-0"
-                        title="Revoke / Delete Key"
-                      >
-                        <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                      </button>
-                    )}
-                  </div>
+                  <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
                 </td>
               </tr>
             ))}
@@ -510,14 +469,7 @@ console.log(data.reply, data.citations);`}
                       <td className="py-3 px-4 text-neutral-500">{key.lastUsed}</td>
                       <td className="py-3 px-4 font-mono font-medium">{key.requests.toLocaleString()}</td>
                       <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => onDeleteKey(key.id)}
-                          className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer"
-                          title="Delete key"
-                          aria-label={`Delete key ${key.name}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        </button>
+                        <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
                       </td>
                     </tr>
                   ))}
