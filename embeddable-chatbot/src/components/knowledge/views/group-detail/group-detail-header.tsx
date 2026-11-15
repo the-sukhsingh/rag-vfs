@@ -23,9 +23,14 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
-// How far (px) the pill's leading edge leans toward a hovered tab. Small on
-// purpose: enough to read as "pulled", never reaching the hovered label.
-const STRETCH_PX = 6;
+// The pill's edge facing the mouse stretches in proportion to how far the
+// mouse is from the pill, measured anywhere across the whole tab track.
+// Small on purpose: STRETCH_PER_PX is gentle and STRETCH_MAX_PX caps it so the
+// pill reads as "pulled", never as detached from its tab.
+const STRETCH_PER_PX = 0.06;
+const STRETCH_MAX_PX = 14;
+
+type Stretch = { side: 'left' | 'right'; px: number } | null;
 
 // Heavier, slightly underdamped spring (damping ratio ~0.65): a little
 // overshoot when the pill lands, and it keeps velocity if interrupted mid-move.
@@ -39,7 +44,7 @@ export function GroupDetailHeader({
 }: GroupDetailHeaderProps) {
   const reduceMotion = useReducedMotion();
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
-  const [hoveredTab, setHoveredTab] = useState<TabId | null>(null);
+  const [stretch, setStretch] = useState<Stretch>(null);
   const [rects, setRects] = useState<Partial<Record<TabId, { left: number; width: number }>>>({});
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackWidth, setTrackWidth] = useState(0);
@@ -66,19 +71,35 @@ export function GroupDetailHeader({
   }, []);
 
   const activeRect = rects[currentTab];
-  const hoverRect = hoveredTab && hoveredTab !== currentTab ? rects[hoveredTab] : undefined;
 
-  // Pill geometry as two independent edges. Only the edge facing the hovered
-  // tab changes, so the opposite edge's value (and spring) is never touched.
+  // Pill geometry as two independent edges. Only the edge facing the mouse
+  // changes, so the opposite edge's value (and spring) is never touched.
   let pillLeft = activeRect?.left ?? 0;
   let pillRightGap = activeRect ? trackWidth - (activeRect.left + activeRect.width) : 0;
-  if (activeRect && hoverRect) {
-    if (hoverRect.left > activeRect.left) {
-      pillRightGap -= STRETCH_PX;
-    } else {
-      pillLeft -= STRETCH_PX;
-    }
+  if (activeRect && stretch) {
+    if (stretch.side === 'right') pillRightGap -= stretch.px;
+    else pillLeft -= stretch.px;
   }
+
+  const handleTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Mouse only: touch has no hover and keyboard navigation shouldn't animate.
+    if (e.pointerType !== 'mouse' || reduceMotion || !activeRect || !trackRef.current) return;
+    const track = trackRef.current;
+    const x = e.clientX - track.getBoundingClientRect().left - track.clientLeft;
+    const distRight = x - (activeRect.left + activeRect.width);
+    const distLeft = activeRect.left - x;
+
+    let next: Stretch = null;
+    if (distRight > 0) {
+      next = { side: 'right', px: Math.min(STRETCH_MAX_PX, Math.round(distRight * STRETCH_PER_PX)) };
+    } else if (distLeft > 0) {
+      next = { side: 'left', px: Math.min(STRETCH_MAX_PX, Math.round(distLeft * STRETCH_PER_PX)) };
+    }
+    // Rounded to whole px so we only re-render when the target actually changes.
+    setStretch((prev) =>
+      prev?.side === next?.side && prev?.px === next?.px ? prev : next
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4 pb-6 border-b border-neutral-100">
@@ -118,9 +139,10 @@ export function GroupDetailHeader({
           role="tablist"
           aria-label="Group sections"
           className="relative h-10 inline-flex items-center gap-1 rounded-full bg-neutral-100/90 p-1 border border-neutral-200/60 shrink-0 self-start"
-          onPointerLeave={() => setHoveredTab(null)}
+          onPointerMove={handleTrackPointerMove}
+          onPointerLeave={() => setStretch(null)}
         >
-          {/* Sliding pill: left/right edges spring independently; only the edge facing the hovered tab leans */}
+          {/* Sliding pill: left/right edges spring independently; only the edge facing the mouse stretches */}
           {activeRect && (
             <motion.div
               aria-hidden
@@ -140,11 +162,6 @@ export function GroupDetailHeader({
               role="tab"
               aria-selected={currentTab === t.id}
               onClick={() => onSelectGroupTab(t.id)}
-              // Mouse only: touch fires synthetic hover on tap, and keyboard
-              // navigation shouldn't be animated.
-              onPointerEnter={(e) => {
-                if (e.pointerType === 'mouse') setHoveredTab(t.id);
-              }}
               className={`relative z-10 h-8 inline-flex items-center justify-center rounded-full px-4 text-xs font-medium transition-[color,transform] duration-150 ease-out active:scale-[0.97] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-1 ${
                 currentTab === t.id
                   ? 'text-white'
