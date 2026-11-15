@@ -403,7 +403,8 @@ function KnowledgeRoute() {
     }
   };
 
-  const handleUpdateGroup = async (updated: GroupItem) => {
+  /** Resolves true once the server has stored the settings. */
+  const handleUpdateGroup = async (updated: GroupItem): Promise<boolean> => {
     const data = await persist(
       authFetch('/api/groups', {
         method: 'PATCH',
@@ -413,7 +414,9 @@ function KnowledgeRoute() {
     );
     if (data.success && data.group) {
       setGroupRecords((prev) => prev.map((g) => (g.id === updated.id ? data.group : g)));
+      return true;
     }
+    return false;
   };
 
   const handleDeleteGroup = async (id: string) => {

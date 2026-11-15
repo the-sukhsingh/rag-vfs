@@ -41,7 +41,8 @@ export interface VariantProps {
   /** Per-group retrieval analytics; falls back to sample data when omitted. */
   analytics?: GroupAnalyticsMetric[];
   onUpdateDoc?: (doc: DocumentItem) => void;
-  onUpdateGroup?: (group: GroupItem) => void;
+  /** May resolve to false when the save fails; the settings tab waits for it. */
+  onUpdateGroup?: (group: GroupItem) => void | Promise<boolean>;
   onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
   /** Attach existing library documents to a group. */
   onAttachDocs?: (groupId: string, documentIds: string[]) => Promise<AttachDocumentsResult>;

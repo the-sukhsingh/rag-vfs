@@ -49,7 +49,7 @@ export interface GroupDetailViewProps {
   groupChats: ChatHistoryItem[];
   onDeleteChat: (chatId: string) => void;
   groupUsage: UsageItem[];
-  onUpdateGroup?: (updated: GroupItem) => void;
+  onUpdateGroup?: (updated: GroupItem) => void | Promise<boolean>;
 }
 
 export function GroupDetailView({
