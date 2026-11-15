@@ -1,13 +1,19 @@
 export interface DocumentRecord {
   id: string;
-  userId?: string;
+  userId: string;
   name: string;
   fileType: string;
   content: string;
   sizeBytes: number;
   lineCount: number;
   status: 'pending' | 'indexed' | 'error';
+  tags: string[];
+  chunkCount: number;
+  errorMessage: string | null;
+  /** Groups this document is mounted in. */
+  groupIds: string[];
   createdAt: number;
+  updatedAt: number;
 }
 
 export interface ChunkRecord {
@@ -20,9 +26,7 @@ export interface ChunkRecord {
   score: number;
 }
 
-export interface GroupRecord {
-  id: string;
-  userId?: string;
+export interface GroupSettings {
   name: string;
   slug: string;
   description?: string;
@@ -38,8 +42,49 @@ export interface GroupRecord {
   position: 'bottom-right' | 'bottom-left';
   quickPrompts: string[];
   allowedOrigins: string[];
+}
+
+export interface GroupRecord extends GroupSettings {
+  id: string;
+  userId: string;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface ApiKeyRecord {
+  id: string;
+  groupId: string;
+  userId: string;
+  name: string;
+  keyType: 'publishable' | 'secret';
+  keyPrefix: string;
+  displayKey: string;
+  isActive: boolean;
+  allowedOrigins: string[] | null;
+  overrideSystemPrompt: string | null;
+  additionalRules: string[] | null;
+  lastUsedAt: number | null;
+  requestCount: number;
+  createdAt: number;
+}
+
+export interface QueryLogRecord {
+  id: string;
+  groupId: string;
+  userId: string;
+  apiKeyId: string | null;
+  query: string;
+  reply: string;
+  verified: boolean;
+  verificationScore: number;
+  latencyMs: number;
+  inputTokens: number;
+  outputTokens: number;
+  costUSD: number;
+  citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
+  region: 'NA' | 'EU' | 'APAC' | 'OTH' | null;
+  channel: 'web-embed' | 'api-request' | 'sdk-widget' | null;
+  timestamp: number;
 }
 
 export interface KeyValidationResult {
@@ -55,38 +100,58 @@ export interface KeyValidationResult {
   error?: string;
 }
 
+/**
+ * Storage contract. Every user-facing operation takes the server-verified
+ * userId and only touches that user's data. Methods without a userId are for
+ * the public query pipeline, after an API key or workspace has been validated.
+ */
 export interface IKnowledgeStoreAdapter {
-  // Document Operations
-  createDocument(doc: { userId: string; name: string; content: string; fileType: string }): Promise<string>;
-  deleteDocument(documentId: string): Promise<void>;
-  listDocuments(userId: string): Promise<DocumentRecord[]>;
-  getDocumentContent(documentId: string): Promise<{ name: string; content: string } | null>;
-
-  // Group Operations
-  createGroup(group: Omit<GroupRecord, 'id' | 'createdAt' | 'updatedAt'> & { userId: string }): Promise<string>;
-  getGroup(groupId: string): Promise<GroupRecord | null>;
-  getGroupBySlug(slug: string): Promise<GroupRecord | null>;
-  listGroups(userId: string): Promise<GroupRecord[]>;
-  getGroupDocuments(groupId: string): Promise<Array<{ id: string; name: string; content: string }>>;
-  linkDocumentToGroup(groupId: string, documentId: string): Promise<void>;
-  unlinkDocumentFromGroup(groupId: string, documentId: string): Promise<void>;
-
-  // Vector & Retrieval Operations
-  searchChunksByGroup(params: { groupId: string; query: string; topK: number }): Promise<ChunkRecord[]>;
-
-  // Key & Auth Operations
-  validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
-  listApiKeys(groupId: string): Promise<any[]>;
-  createApiKey(params: {
-    groupId: string;
+  // Documents
+  createDocument(doc: {
     userId: string;
     name: string;
-    keyType: 'publishable' | 'secret';
-    allowedOrigins?: string[];
-  }): Promise<{ keyId: string; rawKey: string }>;
-  revokeApiKey(keyId: string): Promise<boolean>;
+    content: string;
+    fileType: string;
+    groupId?: string;
+  }): Promise<DocumentRecord>;
+  getDocument(userId: string, documentId: string): Promise<DocumentRecord | null>;
+  updateDocument(userId: string, documentId: string, patch: { name?: string; tags?: string[] }): Promise<void>;
+  deleteDocument(userId: string, documentId: string): Promise<void>;
+  reindexDocument(userId: string, documentId: string): Promise<boolean>;
+  listDocuments(userId: string): Promise<DocumentRecord[]>;
 
-  // Credit & Billing Operations
+  // Groups
+  createGroup(userId: string, settings: GroupSettings): Promise<GroupRecord>;
+  updateGroup(userId: string, groupId: string, settings: GroupSettings): Promise<GroupRecord>;
+  deleteGroup(userId: string, groupId: string): Promise<void>;
+  getGroup(groupId: string, userId?: string): Promise<GroupRecord | null>;
+  getGroupBySlug(slugOrId: string): Promise<GroupRecord | null>;
+  listGroups(userId: string): Promise<GroupRecord[]>;
+  getGroupDocuments(
+    groupId: string,
+    userId?: string
+  ): Promise<Array<{ id: string; name: string; content: string; fileType: string }>>;
+  linkDocumentToGroup(userId: string, groupId: string, documentId: string): Promise<void>;
+  unlinkDocumentFromGroup(userId: string, groupId: string, documentId: string): Promise<void>;
+
+  // Retrieval
+  searchChunksByGroup(params: { groupId: string; query: string; topK: number }): Promise<ChunkRecord[]>;
+
+  // API keys
+  validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
+  listApiKeys(userId: string, groupId?: string): Promise<ApiKeyRecord[]>;
+  createApiKey(
+    userId: string,
+    params: {
+      groupId: string;
+      name: string;
+      keyType: 'publishable' | 'secret';
+      allowedOrigins?: string[];
+    }
+  ): Promise<{ key: ApiKeyRecord; rawKey: string }>;
+  deleteApiKey(userId: string, keyId: string): Promise<boolean>;
+
+  // Credits
   getUserBalanceUSD(userId: string): Promise<number>;
   deductQueryCredits(params: {
     userId: string;
@@ -94,8 +159,9 @@ export interface IKnowledgeStoreAdapter {
     costUSD: number;
     querySnippet: string;
   }): Promise<{ success: boolean; balanceUSD: number; error?: string }>;
+  topUpCredits(userId: string, amountUSD: number): Promise<number>;
 
-  // Telemetry Operations
+  // Telemetry
   recordQueryLog(log: {
     groupId: string;
     userId: string;
@@ -112,19 +178,12 @@ export interface IKnowledgeStoreAdapter {
     region?: 'NA' | 'EU' | 'APAC' | 'OTH';
     channel?: 'web-embed' | 'api-request' | 'sdk-widget';
   }): Promise<void>;
-  listQueryLogs(groupId?: string, limit?: number): Promise<any[]>;
+  listQueryLogs(userId: string, options?: { groupId?: string; limit?: number }): Promise<QueryLogRecord[]>;
+  deleteQueryLog(userId: string, logId: string): Promise<boolean>;
 
-  // User & Authentication Operations
-  createUser(params: {
-    name: string;
-    email: string;
-    password: string;
-  }): Promise<{ user: any; token: string }>;
-  verifyUserLogin(params: {
-    email: string;
-    password: string;
-  }): Promise<{ user: any; token: string } | null>;
+  // Users & sessions
+  createUser(params: { name: string; email: string; password: string }): Promise<{ user: any; token: string }>;
+  verifyUserLogin(params: { email: string; password: string }): Promise<{ user: any; token: string } | null>;
   getUserByToken(token: string): Promise<any | null>;
   logout(token: string): Promise<boolean>;
 }
-
