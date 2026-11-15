@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { useState, useEffect } from 'react';
 import { Plus, Check, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function GroupsSection() {
 
   const fetchGroups = async () => {
     try {
-      const res = await fetch('/api/groups');
+      const res = await authFetch('/api/groups');
       const data = await res.json();
       if (data.success && data.groups && data.groups.length > 0) {
         setGroups(data.groups);
@@ -54,7 +55,7 @@ export function GroupsSection() {
 
   const fetchDocs = async () => {
     try {
-      const res = await fetch('/api/documents');
+      const res = await authFetch('/api/documents');
       const data = await res.json();
       if (data.success && data.documents) {
         setAllDocs(data.documents);
@@ -86,7 +87,7 @@ export function GroupsSection() {
 
     setIsCreating(true);
     try {
-      const res = await fetch('/api/groups', {
+      const res = await authFetch('/api/groups', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

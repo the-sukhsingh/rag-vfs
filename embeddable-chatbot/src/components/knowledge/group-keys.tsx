@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { useState } from 'react';
 import { Plus, Trash2, Key } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,8 +44,8 @@ export function GroupKeysSection({ group, onUpdateOrigins }: GroupKeysProps) {
       .filter(Boolean);
 
     try {
-      const res = await fetch('/api/groups', {
-        method: 'POST',
+      const res = await authFetch('/api/groups', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'update',

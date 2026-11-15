@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { useState, useEffect } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -71,7 +72,7 @@ function BillingPage() {
   const fetchCredits = async () => {
     if (!currentUserId) return;
     try {
-      const res = await fetch(`/api/credits?userId=${encodeURIComponent(currentUserId)}`);
+      const res = await authFetch(`/api/credits?userId=${encodeURIComponent(currentUserId)}`);
       const data = await res.json();
       if (data.success && typeof data.balanceUSD === 'number') {
         setBalanceUSD(data.balanceUSD);
@@ -87,7 +88,7 @@ function BillingPage() {
 
   const handleTopUp = async (amount: number) => {
     try {
-      const res = await fetch('/api/credits', {
+      const res = await authFetch('/api/credits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { useState } from 'react';
 import { Plus, Trash2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -52,8 +53,8 @@ export function GroupPromptSection({ group, onUpdate }: GroupPromptProps) {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const res = await fetch('/api/groups', {
-        method: 'POST',
+      const res = await authFetch('/api/groups', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'update',

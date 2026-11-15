@@ -1,3 +1,4 @@
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { useState, useEffect } from 'react';
 import {
   FileText,
@@ -51,7 +52,7 @@ export function DocumentsSection() {
 
   const fetchDocuments = async () => {
     try {
-      const res = await fetch('/api/documents');
+      const res = await authFetch('/api/documents');
       const data = await res.json();
       if (data.success && data.documents) {
         setDocuments(data.documents);
@@ -110,9 +111,9 @@ export function DocumentsSection() {
         const form = new FormData();
         form.append('file', pdfFile);
         form.append('name', newFileName);
-        res = await fetch('/api/documents', { method: 'POST', body: form });
+        res = await authFetch('/api/documents', { method: 'POST', body: form });
       } else {
-        res = await fetch('/api/documents', {
+        res = await authFetch('/api/documents', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -141,7 +142,7 @@ export function DocumentsSection() {
   const handleDelete = async (docId?: string, docName?: string) => {
     if (!docId) return;
     try {
-      const res = await fetch(`/api/documents?id=${docId}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/documents?id=${docId}`, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
         fetchDocuments();
