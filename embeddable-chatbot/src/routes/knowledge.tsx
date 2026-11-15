@@ -23,6 +23,7 @@ import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome'
 import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 import type { ApiKeyType, CreateApiKeyResult } from '@/components/knowledge/views/group-detail/create-api-key-modal';
 import type { AttachDocumentsResult } from '@/components/knowledge/views/group-detail/attach-documents-modal';
+import type { CreateGroupResult } from '@/components/knowledge/create-group-modal';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
@@ -381,6 +382,27 @@ function KnowledgeRoute() {
     }
   };
 
+  /** New group with default settings; opens it once the server has created it. */
+  const handleCreateGroup = async (name: string, slug: string): Promise<CreateGroupResult> => {
+    try {
+      const data = await readJson(
+        await authFetch('/api/groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, slug }),
+        })
+      );
+      if (!data.success || !data.group) {
+        return { ok: false, error: data.error || 'Could not create the group.' };
+      }
+      setGroupRecords((prev) => [...prev, data.group]);
+      handleSelectGroup(data.group.id, 'docs');
+      return { ok: true, groupId: data.group.id };
+    } catch {
+      return { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
+    }
+  };
+
   const handleUpdateGroup = async (updated: GroupItem) => {
     const data = await persist(
       authFetch('/api/groups', {
@@ -502,6 +524,7 @@ function KnowledgeRoute() {
         onUpdateGroup={handleUpdateGroup}
         onAddApiKey={handleAddApiKey}
         onAttachDocs={handleAttachDocs}
+        onCreateGroup={handleCreateGroup}
       />
     </div>
   );

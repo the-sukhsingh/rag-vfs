@@ -15,6 +15,7 @@ import { GroupDetailView, GroupTab } from '../views/group-detail-view';
 import { DashboardOverviewView } from '../views/dashboard-overview-view';
 import type { ApiKeyType, CreateApiKeyResult } from '../views/group-detail/create-api-key-modal';
 import type { AttachDocumentsResult } from '../views/group-detail/attach-documents-modal';
+import type { CreateGroupResult } from '../create-group-modal';
 
 export interface VariantProps {
   documents: DocumentItem[];
@@ -44,6 +45,8 @@ export interface VariantProps {
   onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
   /** Attach existing library documents to a group. */
   onAttachDocs?: (groupId: string, documentIds: string[]) => Promise<AttachDocumentsResult>;
+  /** Create a new group from the sidebar. */
+  onCreateGroup?: (name: string, slug: string) => Promise<CreateGroupResult>;
 }
 
 /**
@@ -83,6 +86,7 @@ export function PureMonochrome({
   onUpdateGroup,
   onAddApiKey,
   onAttachDocs,
+  onCreateGroup,
 }: VariantProps) {
   // Drag and drop overlay state
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -232,6 +236,7 @@ export function PureMonochrome({
         onSelectDoc={onSelectDoc}
         onSelectGroup={onSelectGroup}
         onTriggerUpload={() => fileInputRef.current?.click()}
+        onCreateGroup={onCreateGroup}
       />
 
       {/* ======================================================== */}
