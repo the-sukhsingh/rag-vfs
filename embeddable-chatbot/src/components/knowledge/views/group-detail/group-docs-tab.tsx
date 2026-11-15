@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DocumentItem, GroupItem } from '../../knowledge-data';
 import { GenericDocIcon } from '../../knowledge-icons';
+import { AttachDocumentsModal, type AttachDocumentsResult } from './attach-documents-modal';
 import {
   Select,
   SelectContent,
@@ -38,6 +39,9 @@ export interface GroupDocsTabProps {
   onUnlinkDoc?: (id: string) => void;
   onDeleteDoc?: (id: string) => void;
   onAttachDocClick: () => void;
+  /** The whole library, for picking existing documents to attach. */
+  allDocuments?: DocumentItem[];
+  onAttachDocs?: (documentIds: string[]) => Promise<AttachDocumentsResult>;
   mounted: boolean;
 }
 
@@ -48,8 +52,12 @@ export function GroupDocsTab({
   onUnlinkDoc,
   onDeleteDoc,
   onAttachDocClick,
+  allDocuments,
+  onAttachDocs,
   mounted,
 }: GroupDocsTabProps) {
+  const [isAttachOpen, setIsAttachOpen] = useState(false);
+  const attachedIds = useMemo(() => new Set(groupDocs.map((d) => d.id)), [groupDocs]);
   const [docSearch, setDocSearch] = useState('');
   const [docFormatFilter, setDocFormatFilter] = useState<string>('all');
   const [docSortCol, setDocSortCol] = useState<DocSortCol>('name');
@@ -144,6 +152,17 @@ export function GroupDocsTab({
 
   return (
     <div className="space-y-4">
+      {mounted && isAttachOpen && onAttachDocs && allDocuments && (
+        <AttachDocumentsModal
+          groupName={activeGroup.name}
+          documents={allDocuments}
+          attachedIds={attachedIds}
+          onAttach={onAttachDocs}
+          onUploadNew={onAttachDocClick}
+          onClose={() => setIsAttachOpen(false)}
+        />
+      )}
+
       {/* Table Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -187,9 +206,9 @@ export function GroupDocsTab({
             </SelectContent>
           </Select>
 
-          {/* Attach Document Button */}
+          {/* Attach Document Button: pick from the library (upload is offered inside) */}
           <button
-            onClick={onAttachDocClick}
+            onClick={() => (onAttachDocs && allDocuments ? setIsAttachOpen(true) : onAttachDocClick())}
             className="h-8 inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
