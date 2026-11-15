@@ -115,9 +115,24 @@ export function PureMonochrome({
 
   const processFile = async (file: File) => {
     let content = '';
+    const isPdfFile = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     try {
-      content = await file.text();
-    } catch {
+      if (isPdfFile) {
+        // Server extracts the PDF text and indexes it.
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch('/api/documents', { method: 'POST', body: form });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || 'PDF extraction failed');
+        content = data.content;
+      } else {
+        content = await file.text();
+      }
+    } catch (err) {
+      if (isPdfFile) {
+        window.alert(err instanceof Error ? err.message : 'Failed to process PDF.');
+        return;
+      }
       content = `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`;
     }
     const lines = content.split('\n');

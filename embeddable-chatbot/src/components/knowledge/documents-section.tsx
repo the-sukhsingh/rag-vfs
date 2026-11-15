@@ -47,6 +47,7 @@ export function DocumentsSection() {
   const [newFileName, setNewFileName] = useState('');
   const [newFileContent, setNewFileContent] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
 
   const fetchDocuments = async () => {
     try {
@@ -97,26 +98,36 @@ export function DocumentsSection() {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFileName.trim() || !newFileContent.trim()) {
+    if (!newFileName.trim() || (!pdfFile && !newFileContent.trim())) {
       return;
     }
 
     setIsUploading(true);
     try {
-      const res = await fetch('/api/documents', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newFileName.endsWith('.md') ? newFileName : `${newFileName}.md`,
-          content: newFileContent,
-          fileType: 'text/markdown',
-        }),
-      });
+      let res: Response;
+      if (pdfFile) {
+        // Server extracts the PDF text and indexes it.
+        const form = new FormData();
+        form.append('file', pdfFile);
+        form.append('name', newFileName);
+        res = await fetch('/api/documents', { method: 'POST', body: form });
+      } else {
+        res = await fetch('/api/documents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: newFileName.endsWith('.md') ? newFileName : `${newFileName}.md`,
+            content: newFileContent,
+            fileType: 'text/markdown',
+          }),
+        });
+      }
 
       const data = await res.json();
       if (data.success) {
         setNewFileName('');
         setNewFileContent('');
+        setPdfFile(null);
         setIsUploadOpen(false);
         fetchDocuments();
       } else {
@@ -361,15 +372,43 @@ export function DocumentsSection() {
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground block mb-1">Markdown Content</label>
-              <Textarea
-                value={newFileContent}
-                onChange={(e) => setNewFileContent(e.target.value)}
-                rows={8}
-                placeholder="# Policy Clauses&#10;Write terms here..."
-                className="text-xs font-mono"
+              <label className="text-xs text-muted-foreground block mb-1">
+                Upload file (PDF or text)
+              </label>
+              <Input
+                type="file"
+                accept=".pdf,application/pdf,.md,.txt,.json,.csv"
+                className="text-xs h-8"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setNewFileName(file.name);
+                  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+                    setPdfFile(file);
+                    setNewFileContent('');
+                  } else {
+                    setPdfFile(null);
+                    setNewFileContent(await file.text());
+                  }
+                }}
               />
             </div>
+            {pdfFile ? (
+              <p className="text-xs text-muted-foreground">
+                Text will be extracted from <span className="font-mono">{pdfFile.name}</span> and indexed on upload.
+              </p>
+            ) : (
+              <div>
+                <label className="text-xs text-muted-foreground block mb-1">Markdown Content</label>
+                <Textarea
+                  value={newFileContent}
+                  onChange={(e) => setNewFileContent(e.target.value)}
+                  rows={8}
+                  placeholder="# Policy Clauses&#10;Write terms here..."
+                  className="text-xs font-mono"
+                />
+              </div>
+            )}
             <div className="flex justify-end gap-2 pt-2">
               <Button
                 type="button"
@@ -383,7 +422,7 @@ export function DocumentsSection() {
               <Button
                 type="submit"
                 size="sm"
-                disabled={isUploading || !newFileName || !newFileContent}
+                disabled={isUploading || !newFileName || (!pdfFile && !newFileContent)}
                 className="text-xs h-8"
               >
                 {isUploading ? 'Mounting...' : 'Mount into VFS'}
