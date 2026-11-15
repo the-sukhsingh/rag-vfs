@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
+import { getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 
 /**
  * Helper to construct standard CORS headers for cross-origin requests
@@ -116,6 +117,8 @@ export const Route = createFileRoute('/api/v1/query')({
             apiKeyId: validation.keyId,
             overrideSystemPrompt: validation.overrideSystemPrompt,
             additionalRules: validation.additionalRules,
+            region: getRequestRegion(request.headers),
+            channel: getRequestChannel(request.headers),
           });
 
           return Response.json(

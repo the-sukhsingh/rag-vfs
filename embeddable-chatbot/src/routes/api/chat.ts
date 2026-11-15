@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
+import { getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 
 function corsHeaders(origin: string | null = '*') {
   return {
@@ -61,6 +62,8 @@ export const Route = createFileRoute('/api/chat')({
             apiKeyId: validation.keyId,
             overrideSystemPrompt: validation.overrideSystemPrompt,
             additionalRules: validation.additionalRules,
+            region: getRequestRegion(request.headers),
+            channel: getRequestChannel(request.headers),
           });
 
           return Response.json(
