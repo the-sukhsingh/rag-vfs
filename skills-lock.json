@@ -169,6 +169,12 @@
       "skillPath": "skills/review-animations/SKILL.md",
       "computedHash": "bb706e42e29a74fe8acf1e3c6ef10f066d2ccc58eb8cff5ab89dd21876231ea3"
     },
+    "stageshow": {
+      "source": "benjitaylor/skills",
+      "sourceType": "github",
+      "skillPath": "stageshow/SKILL.md",
+      "computedHash": "e61d752c729645bd4b96fb8dd6e31769aaaf0c4b409fd4bfc7ef8be79af84774"
+    },
     "state-machine": {
       "source": "jakubkrehel/skills",
       "sourceType": "github",

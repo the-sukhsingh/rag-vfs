@@ -162,7 +162,7 @@ export function LinkletterHero() {
         {/* ================================================================ */}
         <div
           aria-hidden="true"
-          className="relative mt-10 h-[500px] w-full max-w-3xl select-none overflow-hidden rounded-t-[28px] bg-[#d95829] sm:mt-12 md:h-[400px] md:rounded-t-[40px]"
+          className="relative mt-10 h-[500px] w-full max-w-3xl select-none overflow-hidden rounded-t-[28px] bg-[#d95829] sm:mt-12 md:h-[400px] md:rounded-t-full md:overflow-visible"
         >
           {/* Window + its satellite share one box so the satellite lands on the rail's edge */}
           <div className="absolute inset-x-5 bottom-0 top-6 md:inset-x-auto md:left-[7%] md:top-11 md:w-[68%]">
