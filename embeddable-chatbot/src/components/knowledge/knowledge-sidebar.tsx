@@ -172,7 +172,7 @@ function SectionHeader({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="group flex items-center gap-1.5 rounded-md py-0.5 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900"
+        className="group flex items-center gap-1.5 rounded-md px-1 py-0.5 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
       >
         <ChevronRight
           className={`h-3 w-3 text-neutral-400 group-hover:text-neutral-700 transition-transform duration-150 ${
@@ -210,8 +210,8 @@ function NavItem({
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center rounded-xl text-xs transition-colors duration-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900',
-        collapsed ? 'h-8 w-8 justify-center mx-auto' : 'w-full gap-2.5 px-2.5 py-1.5 text-left',
+        'flex items-center rounded-full text-xs transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+        collapsed ? 'h-8 w-8 justify-center mx-auto' : 'w-full gap-2.5 px-3 py-1.5 text-left',
         active
           ? 'bg-neutral-200/70 text-neutral-900 font-medium'
           : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -377,7 +377,7 @@ export function KnowledgeSidebar({
             <button
               type="button"
               onClick={goHome}
-              className="flex items-center gap-2.5 rounded-md hover:opacity-80 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900"
+              className="flex items-center gap-2.5 rounded-lg px-1.5 py-0.5 hover:opacity-80 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
               title="Docket home"
             >
               <DocketMark />
@@ -390,7 +390,7 @@ export function KnowledgeSidebar({
               onClick={() => setSidebarOpen(false)}
               title="Collapse sidebar"
               aria-label="Collapse sidebar"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
             >
               <SidebarIcon className="h-4 w-4" strokeWidth={1.5} />
             </button>
@@ -402,7 +402,7 @@ export function KnowledgeSidebar({
               onClick={() => setSidebarOpen(true)}
               title="Expand sidebar"
               aria-label="Expand sidebar"
-              className="group relative flex h-8 w-8 items-center justify-center rounded-full hover:bg-neutral-200 transition-colors duration-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900"
+              className="group relative flex h-8 w-8 items-center justify-center rounded-full hover:bg-neutral-200 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
             >
               <DocketMark className="absolute transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0" />
               <SidebarIcon
@@ -415,7 +415,7 @@ export function KnowledgeSidebar({
 
         {/* Search */}
         {sidebarOpen ? (
-          <div data-stagger className="relative flex items-center rounded-xl bg-neutral-200/60 px-2.5 py-1.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-200/90 focus-within:ring-2 focus-within:ring-neutral-900">
+          <div data-stagger className="relative flex items-center rounded-full bg-neutral-200/60 px-3 py-1.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-200/90 focus-within:ring-2 focus-within:ring-inset focus-within:ring-neutral-900">
             <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
             <input
               type="text"
@@ -431,7 +431,7 @@ export function KnowledgeSidebar({
               tabIndex={isSearching ? 0 : -1}
               aria-hidden={!isSearching}
               className={cn(
-                'shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-opacity cursor-pointer',
+                'shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-opacity cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900',
                 isSearching ? 'opacity-100' : 'opacity-0 pointer-events-none'
               )}
               title="Clear search"
@@ -463,7 +463,7 @@ export function KnowledgeSidebar({
 
           {(documentsOpen || collapsed) && (
             <>
-              <div className="max-h-[24vh] overflow-y-auto space-y-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="max-h-[24vh] overflow-y-auto space-y-0.5 px-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {displayedSidebarDocs.map((doc) => {
                   const isSelected = selectedDocId === doc.id;
                   if (collapsed) {
@@ -475,7 +475,7 @@ export function KnowledgeSidebar({
                         onClick={() => onSelectDoc(doc.id)}
                         title={doc.name}
                         aria-label={doc.name}
-                        className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 cursor-pointer ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                           isSelected ? 'bg-neutral-200/70 text-neutral-900' : 'text-neutral-600 hover:bg-neutral-200/40 hover:text-neutral-900'
                         }`}
                       >
@@ -489,7 +489,7 @@ export function KnowledgeSidebar({
                       type="button"
                       data-stagger
                       onClick={() => onSelectDoc(doc.id)}
-                      className={`group flex w-full items-center rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 cursor-pointer ${
+                      className={`group flex w-full items-center rounded-full px-3 py-1.5 text-xs text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                         isSelected
                           ? 'bg-neutral-200/70 text-neutral-900 font-medium'
                           : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -523,7 +523,7 @@ export function KnowledgeSidebar({
                   type="button"
                   data-stagger
                   onClick={onTriggerUpload}
-                  className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer"
+                  className="mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
                 >
                   <Plus className="h-3 w-3" strokeWidth={1.5} />
                   <span>Upload document</span>
@@ -545,7 +545,7 @@ export function KnowledgeSidebar({
 
           {(groupsOpen || collapsed) && (
             <>
-              <div className="max-h-[40vh] overflow-y-auto space-y-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+              <div className="max-h-[40vh] overflow-y-auto space-y-1 px-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {displayedGroups.map(({ group, containsMatchingDoc }, idx) => {
                   const isGroupActive = selectedGroupId === group.id && !selectedDocId;
                   // While searching, groups start collapsed so the results stay scannable; the
@@ -562,7 +562,7 @@ export function KnowledgeSidebar({
                         onClick={() => handleGroupClick(group.id)}
                         title={group.name}
                         aria-label={group.name}
-                        className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 cursor-pointer ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-full mx-auto transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                           isGroupActive ? 'bg-neutral-200/70 text-neutral-900' : 'text-neutral-600 hover:bg-neutral-200/40 hover:text-neutral-900'
                         }`}
                       >
@@ -575,7 +575,7 @@ export function KnowledgeSidebar({
                     <div key={group.id} data-stagger className="flex flex-col">
                       <div
                         onClick={() => handleGroupClick(group.id)}
-                        className={`group flex items-center rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
+                        className={`group flex items-center rounded-full px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                           isGroupActive
                             ? 'text-neutral-900 font-medium hover:bg-neutral-200/40'
                             : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -587,7 +587,7 @@ export function KnowledgeSidebar({
                             onClick={(e) => toggleGroupExpand(group.id, e)}
                             aria-label={isExpanded ? `Collapse ${group.name}` : `Expand ${group.name}`}
                             aria-expanded={isExpanded}
-                            className={`p-0.5 rounded cursor-pointer ${
+                            className={`p-0.5 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
                               isGroupActive ? 'text-neutral-700 hover:text-neutral-900' : 'text-neutral-400 hover:text-neutral-700'
                             }`}
                           >
@@ -631,7 +631,7 @@ export function KnowledgeSidebar({
                                       variants={reduceMotion ? groupPageItemReducedVariants : groupPageItemVariants}
                                       onClick={() => onSelectGroup(group.id, tab)}
                                       aria-current={active ? 'page' : undefined}
-                                      className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 cursor-pointer ${
+                                      className={`flex w-full items-center gap-2 rounded-full px-2.5 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                                         active
                                           ? 'bg-neutral-200/70 text-neutral-900'
                                           : 'text-neutral-500 hover:bg-neutral-200/40 hover:text-neutral-800'
@@ -666,7 +666,7 @@ export function KnowledgeSidebar({
                     type="button"
                     data-stagger
                     onClick={() => setIsCreateGroupOpen(true)}
-                    className="mt-1 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer"
+                    className="mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
                   >
                     <Plus className="h-3 w-3" strokeWidth={1.5} />
                     <span>New group</span>
@@ -687,8 +687,8 @@ export function KnowledgeSidebar({
           title={collapsed ? 'Docs' : undefined}
           aria-label={collapsed ? 'Docs' : undefined}
           className={cn(
-            'flex items-center rounded-xl text-xs text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900',
-            collapsed ? 'h-8 w-8 justify-center mx-auto' : 'gap-2.5 px-2.5 py-1.5'
+            'flex items-center rounded-full text-xs text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+            collapsed ? 'h-8 w-8 justify-center mx-auto' : 'gap-2.5 px-3 py-1.5'
           )}
         >
           <BookOpen className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.5} />
@@ -718,7 +718,7 @@ export function KnowledgeSidebar({
             aria-expanded={accountOpen}
             aria-label={`Account: ${user?.name || user?.email || 'not signed in'}`}
             title={user?.name || user?.email || 'Account'}
-            className="rounded-full transition-transform duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+            className="rounded-full transition-transform duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-neutral-900"
           >
             <DitherAvatar size={32} />
             <span className="sr-only">{userInitial}</span>
@@ -771,8 +771,8 @@ export function KnowledgeSidebar({
             title={collapsed ? `Credits: ${balanceText}` : 'Manage credits'}
             aria-label={`Credits: ${balanceText}${isLow ? ', low balance' : ''}. Manage credits`}
             className={cn(
-              'group flex items-center rounded-xl transition-colors duration-100 hover:bg-neutral-200/40 focus-visible:outline-2 focus-visible:outline-neutral-900',
-              collapsed ? 'justify-center px-1 py-0.5' : 'flex-col items-end px-2 py-1'
+              'group flex items-center rounded-full transition-colors duration-100 hover:bg-neutral-200/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+              collapsed ? 'justify-center px-1 py-0.5' : 'flex-col items-end px-3 py-1'
             )}
           >
             {!collapsed && (
