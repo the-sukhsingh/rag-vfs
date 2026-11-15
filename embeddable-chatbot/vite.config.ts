@@ -60,6 +60,7 @@ export default defineConfig(({ mode }) => {
         'torph',
         'lucide-react',
         'sonner',
+        'prism-react-renderer',
       ],
     },
     plugins: [
