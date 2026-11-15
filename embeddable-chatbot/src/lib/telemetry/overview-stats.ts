@@ -9,6 +9,7 @@ export interface LogLike {
   outputTokens?: number;
   latencyMs?: number;
   verificationScore?: number;
+  verified?: boolean;
   region?: TrafficRegion;
 }
 
@@ -18,6 +19,14 @@ export interface TrendPoint {
   value: number;
   /** Bar height, 0-100, relative to the largest bucket. */
   pct: number;
+}
+
+/** Share of verified answers in one bucket; rate is null when the bucket had no queries. */
+export interface RatePoint {
+  start: number;
+  verified: number;
+  total: number;
+  rate: number | null;
 }
 
 export interface TrafficRow {
@@ -39,6 +48,12 @@ export interface OverviewStats {
   totalSpendUSD: number;
   spendTrend: TrendPoint[];
   avgVerificationScore: number | null;
+  /** % of answers that passed verification in the window (null: no queries). */
+  verifiedRate: number | null;
+  verifiedTrend: RatePoint[];
+  avgLatencyMs: number | null;
+  /** Same-length window just before this one; null for "all time". */
+  previous: { totalQueries: number; totalSpendUSD: number } | null;
   traffic: TrafficRow[];
   vectors: {
     files: number;
@@ -98,11 +113,14 @@ export function computeOverviewStats(
 
   const queries = new Array<number>(p.count).fill(0);
   const spend = new Array<number>(p.count).fill(0);
+  const verifiedPerBucket = new Array<number>(p.count).fill(0);
   let inputTokens = 0;
   let outputTokens = 0;
   let totalSpend = 0;
   let scoreSum = 0;
   let scoreCount = 0;
+  let verifiedTotal = 0;
+  let latencySum = 0;
 
   const byRegion = new Map<TrafficRegion, { n: number; latency: number }>();
 
@@ -113,6 +131,11 @@ export function computeOverviewStats(
     totalSpend += l.costUSD ?? 0;
     inputTokens += l.inputTokens ?? 0;
     outputTokens += l.outputTokens ?? 0;
+    latencySum += l.latencyMs ?? 0;
+    if (l.verified) {
+      verifiedPerBucket[idx] += 1;
+      verifiedTotal += 1;
+    }
     if (typeof l.verificationScore === 'number') {
       scoreSum += l.verificationScore;
       scoreCount += 1;
@@ -136,6 +159,17 @@ export function computeOverviewStats(
     };
   });
 
+  // The equal-length window just before this one, for "vs previous period".
+  let previous: OverviewStats['previous'] = null;
+  if (range !== 'all') {
+    const span = p.count * p.size;
+    const prior = logs.filter((l) => l.timestamp >= p.start - span && l.timestamp < p.start);
+    previous = {
+      totalQueries: prior.length,
+      totalSpendUSD: prior.reduce((sum, l) => sum + (l.costUSD ?? 0), 0),
+    };
+  }
+
   return {
     range,
     periodLabel: p.label,
@@ -147,6 +181,15 @@ export function computeOverviewStats(
     totalSpendUSD: totalSpend,
     spendTrend: trend(spend, p.start, p.size),
     avgVerificationScore: scoreCount > 0 ? Math.round(scoreSum / scoreCount) : null,
+    verifiedRate: total > 0 ? Math.round((verifiedTotal / total) * 100) : null,
+    verifiedTrend: queries.map((n, i) => ({
+      start: p.start + i * p.size,
+      verified: verifiedPerBucket[i],
+      total: n,
+      rate: n > 0 ? Math.round((verifiedPerBucket[i] / n) * 100) : null,
+    })),
+    avgLatencyMs: total > 0 ? Math.round(latencySum / total) : null,
+    previous,
     traffic,
   };
 }
@@ -163,6 +206,10 @@ export const EMPTY_OVERVIEW_STATS: OverviewStats = {
   totalSpendUSD: 0,
   spendTrend: Array.from({ length: 8 }, (_, i) => ({ start: i, value: 0, pct: 0 })),
   avgVerificationScore: null,
+  verifiedRate: null,
+  verifiedTrend: Array.from({ length: 8 }, (_, i) => ({ start: i, verified: 0, total: 0, rate: null })),
+  avgLatencyMs: null,
+  previous: null,
   traffic: REGION_ORDER.map((code) => ({
     code,
     region: REGION_NAMES[code],
