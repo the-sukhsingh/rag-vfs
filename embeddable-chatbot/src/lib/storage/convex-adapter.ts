@@ -6,6 +6,12 @@ import {
   KeyValidationResult,
 } from './adapter';
 import { hashSecretKey } from '../auth/key-generator';
+import { getConvexClient, convexErrorMessage } from '../convex/server-client';
+import { api } from '../../../convex/_generated/api';
+
+const DEMO_EMAIL = 'demo@docket.ai';
+const DEMO_PASSWORD = 'docket2026';
+const DEMO_SESSION_TOKEN = 'dkt_sess_demo_alex_vance_2026';
 import { isOriginAllowed } from '../auth/origin-guard';
 import { getOrCreateGroupVfsSession } from '../engine/vfs-session';
 import {
@@ -14,11 +20,6 @@ import {
   cosineSimilarity,
   generateDeterministic768dEmbedding,
 } from '../engine/gemini-embeddings';
-import {
-  hashPassword,
-  verifyPassword,
-  generateSessionToken,
-} from '../auth/password';
 
 interface StoredChunk {
   documentId: string;
@@ -193,19 +194,19 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     const demoUser = {
       id: 'default-user',
       name: 'Alex Vance',
-      email: 'demo@docket.ai',
+      email: DEMO_EMAIL,
       role: 'admin',
       salt: demoSalt,
       passwordHash: '8f7a6c9d1e2b3c4a5b6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b',
       createdAt: Date.now() - 86400000 * 10,
     };
-    this.usersMap.set('demo@docket.ai', demoUser);
+    this.usersMap.set(DEMO_EMAIL, demoUser);
 
-    const demoSessionToken = 'dkt_sess_demo_alex_vance_2026';
-    this.sessionsMap.set(demoSessionToken, {
+    // Fixed token + far-future expiry so a demo login survives server restarts.
+    this.sessionsMap.set(DEMO_SESSION_TOKEN, {
       userId: demoUser.id,
-      token: demoSessionToken,
-      expiresAt: Date.now() + 30 * 86400 * 1000,
+      token: DEMO_SESSION_TOKEN,
+      expiresAt: Number.MAX_SAFE_INTEGER,
       user: demoUser,
     });
   }
@@ -693,6 +694,9 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
   }
 
   // User & Authentication Operations
+  // Real accounts and sessions are persisted in Convex (convex/auth.ts).
+  // Only the seeded demo account (demo@docket.ai) stays in memory, because all
+  // of its demo data lives in this in-memory store.
   async createUser(params: {
     name: string;
     email: string;
@@ -703,44 +707,19 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       throw new Error('An account with this email address already exists.');
     }
 
-    const { hash, salt } = await hashPassword(params.password);
-    const userId = `user_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-
-    const user = {
-      id: userId,
-      name: params.name.trim(),
-      email: cleanEmail,
-      passwordHash: hash,
-      salt,
-      role: 'admin',
-      createdAt: Date.now(),
-    };
-
-    this.usersMap.set(cleanEmail, user);
-
-    // Initialize credits ($25.00)
-    this.userCreditsMap.set(userId, {
-      balanceUSD: 25.0,
-      totalSpentUSD: 0,
-    });
-
-    const token = generateSessionToken();
-    this.sessionsMap.set(token, {
-      userId,
-      token,
-      expiresAt: Date.now() + 30 * 86400 * 1000,
-      user,
-    });
-
-    return {
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      token,
-    };
+    try {
+      const result = await getConvexClient().action(api.auth.signUp, {
+        name: params.name,
+        email: cleanEmail,
+        password: params.password,
+      });
+      if (!this.userCreditsMap.has(result.user.id)) {
+        this.userCreditsMap.set(result.user.id, { balanceUSD: 25.0, totalSpentUSD: 0 });
+      }
+      return { user: result.user, token: result.token };
+    } catch (err) {
+      throw new Error(convexErrorMessage(err) ?? 'Could not create the account. Please try again.');
+    }
   }
 
   async verifyUserLogin(params: {
@@ -748,63 +727,48 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     password: string;
   }): Promise<{ user: any; token: string } | null> {
     const cleanEmail = params.email.trim().toLowerCase();
-    const user = this.usersMap.get(cleanEmail);
-    if (!user) return null;
 
-    // Special allowance for demo credentials
-    if (cleanEmail === 'demo@docket.ai' && params.password === 'docket2026') {
-      const token = generateSessionToken();
-      this.sessionsMap.set(token, {
-        userId: user.id,
-        token,
-        expiresAt: Date.now() + 30 * 86400 * 1000,
-        user,
-      });
+    // Seeded demo account: hand back the fixed demo session so it survives restarts.
+    const demoUser = this.usersMap.get(cleanEmail);
+    if (demoUser) {
+      if (cleanEmail !== DEMO_EMAIL || params.password !== DEMO_PASSWORD) return null;
       return {
-        user: { id: user.id, name: user.name, email: user.email, role: user.role },
-        token,
+        user: { id: demoUser.id, name: demoUser.name, email: demoUser.email, role: demoUser.role },
+        token: DEMO_SESSION_TOKEN,
       };
     }
 
-    const isValid = await verifyPassword(params.password, user.salt, user.passwordHash);
-    if (!isValid) return null;
-
-    const token = generateSessionToken();
-    this.sessionsMap.set(token, {
-      userId: user.id,
-      token,
-      expiresAt: Date.now() + 30 * 86400 * 1000,
-      user,
-    });
-
-    return {
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-      token,
-    };
+    try {
+      const result = await getConvexClient().action(api.auth.signIn, {
+        email: cleanEmail,
+        password: params.password,
+      });
+      return { user: result.user, token: result.token };
+    } catch (err) {
+      // Wrong email/password comes back as a ConvexError; anything else is an outage.
+      if (convexErrorMessage(err)) return null;
+      throw new Error('Sign-in is temporarily unavailable. Please try again.');
+    }
   }
 
   async getUserByToken(token: string): Promise<any | null> {
     const session = this.sessionsMap.get(token);
-    if (!session || session.expiresAt < Date.now()) {
-      return null;
+    if (session) {
+      if (session.expiresAt < Date.now()) return null;
+      const user = session.user;
+      return { id: user.id, name: user.name, email: user.email, role: user.role };
     }
-    const user = session.user || Array.from(this.usersMap.values()).find((u: any) => u.id === session.userId);
-    if (!user) return null;
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-    };
+    // Throws on network/Convex errors so callers can tell "invalid" from "unavailable".
+    return await getConvexClient().action(api.auth.validateSession, { token });
   }
 
   async logout(token: string): Promise<boolean> {
-    return this.sessionsMap.delete(token);
+    if (this.sessionsMap.has(token)) {
+      // The demo session is shared and fixed; signing out only clears the client.
+      return true;
+    }
+    await getConvexClient().action(api.auth.signOut, { token });
+    return true;
   }
 }
 
