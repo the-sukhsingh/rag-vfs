@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Trash2 } from 'lucide-react';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-// Closed: the 28px trash button. Open: a pill that grows leftward out of it.
-// The 36px open height fits inside a table row, and the 28px slot never changes
-// size, so opening the confirmation never shifts the table layout.
-const CLOSED = { width: 28, height: 28, borderRadius: 14 };
-const OPEN = { width: 236, height: 36, borderRadius: 18 };
-const OPEN_SHADOW = '0 0 0 1px rgba(0,0,0,0.06), 0 6px 16px -4px rgba(0,0,0,0.14)';
+// The card grows out of the 28px trash button, down and to the left. Its top-right
+// corner stays on the button, so the trash icon never moves: the question sits on
+// the icon's row and the buttons go underneath.
+const BUTTON = 28;
+const CLOSED = { width: BUTTON, height: BUTTON, borderRadius: 14 };
+const OPEN = { width: 216, height: 72, borderRadius: 14 };
+const OPEN_SHADOW = '0 0 0 1px rgba(0,0,0,0.06), 0 8px 20px -6px rgba(0,0,0,0.16)';
 const CLOSED_SHADOW = '0 0 0 0px rgba(0,0,0,0), 0 0px 0px 0px rgba(0,0,0,0)';
 
 export interface ConfirmDeleteButtonProps {
@@ -22,8 +24,9 @@ export interface ConfirmDeleteButtonProps {
 }
 
 /**
- * A trash button that morphs in place into a "Delete this?" confirmation with
- * Cancel and Delete. The pill is absolutely positioned over its 28px slot.
+ * A trash button that morphs into a "Delete this?" card with Cancel and Delete.
+ * The card is portalled with fixed positioning over the button, so it neither
+ * shifts the surrounding layout nor gets clipped by a scrolling table.
  */
 export function ConfirmDeleteButton({
   itemName,
@@ -31,110 +34,144 @@ export function ConfirmDeleteButton({
   confirmLabel = 'Delete',
   onConfirm,
 }: ConfirmDeleteButtonProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
+  const open = anchor !== null;
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const reduceMotion = useReducedMotion();
+  // The portal renders only on the client, after hydration.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  // Close on outside click.
+  const openCard = () => {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) setAnchor({ top: rect.top, right: window.innerWidth - rect.right });
+  };
+
+  const close = (restoreFocus: boolean) => {
+    setAnchor(null);
+    if (restoreFocus) triggerRef.current?.focus();
+  };
+
+  // Close on outside click, and on scroll or resize since the card is fixed-position.
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (!cardRef.current?.contains(target) && !triggerRef.current?.contains(target)) setAnchor(null);
     };
+    const onMove = () => setAnchor(null);
     window.addEventListener('pointerdown', onPointerDown);
-    return () => window.removeEventListener('pointerdown', onPointerDown);
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
   }, [open]);
 
-  // Move focus into the confirmation, on Cancel so Enter can't delete by accident.
+  // Move focus into the card, on Cancel so Enter can't delete by accident.
   useEffect(() => {
     if (open) cancelRef.current?.focus();
   }, [open]);
 
-  const close = (restoreFocus: boolean) => {
-    setOpen(false);
-    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
-  };
-
   const morph = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_OUT };
-  const fade = { duration: reduceMotion ? 0.12 : 0.16, ease: EASE_OUT };
-  const blurIn = reduceMotion ? {} : { filter: 'blur(2px)' };
+  const contentIn = reduceMotion
+    ? { opacity: 1, transition: { duration: 0.12 } }
+    : { opacity: 1, filter: 'blur(0px)', transition: { duration: 0.16, ease: EASE_OUT, delay: 0.05 } };
+  const contentOut = reduceMotion ? { opacity: 0 } : { opacity: 0, filter: 'blur(2px)' };
 
   return (
-    <div ref={rootRef} className="relative inline-flex h-7 w-7 align-middle">
-      <motion.div
-        initial={false}
-        animate={{
-          ...(open ? OPEN : CLOSED),
-          backgroundColor: open ? 'rgb(255,255,255)' : 'rgba(255,255,255,0)',
-          boxShadow: open ? OPEN_SHADOW : CLOSED_SHADOW,
-        }}
-        transition={morph}
-        style={{ y: '-50%' }}
-        className={`absolute right-0 top-1/2 overflow-hidden ${open ? 'z-20' : 'z-0'}`}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape' && open) {
-            // Keep Escape from also closing a surrounding modal.
-            e.stopPropagation();
-            close(true);
-          }
-        }}
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        onClick={() => (open ? close(false) : openCard())}
+        title={`Delete ${itemName}`}
+        aria-label={`Delete ${itemName}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={`h-7 w-7 inline-flex items-center justify-center rounded-full align-middle text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900 ${
+          open ? 'invisible' : ''
+        }`}
       >
-        <AnimatePresence initial={false}>
-          {open ? (
-            <motion.div
-              key="confirm"
-              role="group"
-              aria-label={`Delete ${itemName}?`}
-              initial={{ opacity: 0, ...blurIn }}
-              animate={{ opacity: 1, filter: 'blur(0px)', transition: { ...fade, delay: reduceMotion ? 0 : 0.04 } }}
-              exit={{ opacity: 0, ...blurIn, transition: { duration: 0.1 } }}
-              // Fixed width, pinned right: the growing pill reveals it instead of reflowing it.
-              style={{ width: OPEN.width }}
-              className="absolute inset-y-0 right-0 flex items-center justify-between gap-2 pl-3.5 pr-1"
-            >
-              <span className="text-[11px] font-medium text-neutral-800 whitespace-nowrap">{prompt}</span>
-              <span className="flex items-center gap-1">
-                <button
-                  ref={cancelRef}
-                  type="button"
-                  onClick={() => close(true)}
-                  className="h-7 rounded-full px-3 text-[11px] font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-neutral-900"
+        <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+      </button>
+
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {anchor && (
+              <motion.div
+                ref={cardRef}
+                role="dialog"
+                aria-label={`Delete ${itemName}?`}
+                initial={{ ...CLOSED, backgroundColor: 'rgba(255,255,255,0)', boxShadow: CLOSED_SHADOW }}
+                animate={{ ...OPEN, backgroundColor: 'rgb(255,255,255)', boxShadow: OPEN_SHADOW }}
+                exit={{
+                  ...CLOSED,
+                  backgroundColor: 'rgba(255,255,255,0)',
+                  boxShadow: CLOSED_SHADOW,
+                  transition: reduceMotion ? { duration: 0 } : { duration: 0.16, ease: EASE_OUT },
+                }}
+                transition={morph}
+                style={{ position: 'fixed', top: anchor.top, right: anchor.right }}
+                className="z-[60] overflow-hidden"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    // Keep Escape from also closing a surrounding modal.
+                    e.stopPropagation();
+                    close(true);
+                  }
+                }}
+              >
+                {/* The trash icon, pinned exactly where the button is. */}
+                <span
+                  aria-hidden
+                  className="absolute right-0 top-0 h-7 w-7 inline-flex items-center justify-center text-red-600"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onConfirm();
-                  }}
-                  className="h-7 rounded-full bg-red-600 px-3 text-[11px] font-medium text-white hover:bg-red-700 transition-colors cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                </span>
+
+                {/* Fixed size, pinned top-right: the growing card reveals the content instead of reflowing it. */}
+                <motion.div
+                  initial={contentOut}
+                  animate={contentIn}
+                  exit={{ ...contentOut, transition: { duration: 0.08 } }}
+                  style={{ width: OPEN.width, height: OPEN.height }}
+                  className="absolute right-0 top-0 flex flex-col"
                 >
-                  {confirmLabel}
-                </button>
-              </span>
-            </motion.div>
-          ) : (
-            <motion.button
-              key="trigger"
-              ref={triggerRef}
-              type="button"
-              onClick={() => setOpen(true)}
-              title={`Delete ${itemName}`}
-              aria-label={`Delete ${itemName}`}
-              aria-haspopup="true"
-              initial={{ opacity: 0, ...blurIn }}
-              animate={{ opacity: 1, filter: 'blur(0px)', transition: fade }}
-              exit={{ opacity: 0, ...blurIn, transition: { duration: 0.08 } }}
-              className="absolute inset-0 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900"
-            >
-              <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </div>
+                  <p className="h-7 flex items-center pl-3 pr-8 text-[11px] font-medium text-neutral-800 whitespace-nowrap">
+                    {prompt}
+                  </p>
+                  <div className="mt-1 flex items-center justify-end gap-1 px-1.5">
+                    <button
+                      ref={cancelRef}
+                      type="button"
+                      onClick={() => close(true)}
+                      className="h-7 rounded-full px-3 text-[11px] font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-neutral-900"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAnchor(null);
+                        onConfirm();
+                      }}
+                      className="h-7 rounded-full bg-red-600 px-3 text-[11px] font-medium text-white hover:bg-red-700 transition-colors cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                    >
+                      {confirmLabel}
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
+    </>
   );
 }
