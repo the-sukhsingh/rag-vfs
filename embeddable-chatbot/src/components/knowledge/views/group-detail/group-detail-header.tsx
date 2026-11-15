@@ -44,7 +44,11 @@ export function GroupDetailHeader({
 }: GroupDetailHeaderProps) {
   const reduceMotion = useReducedMotion();
   const tabRefs = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
-  const [stretch, setStretch] = useState<Stretch>(null);
+  // Last mouse x inside the track (null when outside). The stretch is derived
+  // from this and the *current* active tab on every render, so when a click
+  // moves the pill, the stretch is recomputed against the new tab right away
+  // instead of keeping the value measured against the old one.
+  const [pointerX, setPointerX] = useState<number | null>(null);
   const [rects, setRects] = useState<Partial<Record<TabId, { left: number; width: number }>>>({});
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackWidth, setTrackWidth] = useState(0);
@@ -72,33 +76,33 @@ export function GroupDetailHeader({
 
   const activeRect = rects[currentTab];
 
+  let stretch: Stretch = null;
+  if (activeRect && pointerX !== null && !reduceMotion) {
+    const distRight = pointerX - (activeRect.left + activeRect.width);
+    const distLeft = activeRect.left - pointerX;
+    if (distRight > 0) {
+      stretch = { side: 'right', px: Math.min(STRETCH_MAX_PX, distRight * STRETCH_PER_PX) };
+    } else if (distLeft > 0) {
+      stretch = { side: 'left', px: Math.min(STRETCH_MAX_PX, distLeft * STRETCH_PER_PX) };
+    }
+  }
+
   // Pill geometry as two independent edges. Only the edge facing the mouse
   // changes, so the opposite edge's value (and spring) is never touched.
   let pillLeft = activeRect?.left ?? 0;
   let pillRightGap = activeRect ? trackWidth - (activeRect.left + activeRect.width) : 0;
-  if (activeRect && stretch) {
+  if (stretch) {
     if (stretch.side === 'right') pillRightGap -= stretch.px;
     else pillLeft -= stretch.px;
   }
 
   const handleTrackPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     // Mouse only: touch has no hover and keyboard navigation shouldn't animate.
-    if (e.pointerType !== 'mouse' || reduceMotion || !activeRect || !trackRef.current) return;
+    if (e.pointerType !== 'mouse' || !trackRef.current) return;
     const track = trackRef.current;
-    const x = e.clientX - track.getBoundingClientRect().left - track.clientLeft;
-    const distRight = x - (activeRect.left + activeRect.width);
-    const distLeft = activeRect.left - x;
-
-    let next: Stretch = null;
-    if (distRight > 0) {
-      next = { side: 'right', px: Math.min(STRETCH_MAX_PX, Math.round(distRight * STRETCH_PER_PX)) };
-    } else if (distLeft > 0) {
-      next = { side: 'left', px: Math.min(STRETCH_MAX_PX, Math.round(distLeft * STRETCH_PER_PX)) };
-    }
-    // Rounded to whole px so we only re-render when the target actually changes.
-    setStretch((prev) =>
-      prev?.side === next?.side && prev?.px === next?.px ? prev : next
-    );
+    // Whole px is plenty of precision and avoids re-rendering on sub-pixel moves.
+    const x = Math.round(e.clientX - track.getBoundingClientRect().left - track.clientLeft);
+    setPointerX((prev) => (prev === x ? prev : x));
   };
 
   return (
@@ -140,7 +144,7 @@ export function GroupDetailHeader({
           aria-label="Group sections"
           className="relative h-10 inline-flex items-center gap-1 rounded-full bg-neutral-100/90 p-1 border border-neutral-200/60 shrink-0 self-start"
           onPointerMove={handleTrackPointerMove}
-          onPointerLeave={() => setStretch(null)}
+          onPointerLeave={() => setPointerX(null)}
         >
           {/* Sliding pill: left/right edges spring independently; only the edge facing the mouse stretches */}
           {activeRect && (

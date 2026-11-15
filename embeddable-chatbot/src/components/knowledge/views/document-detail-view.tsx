@@ -17,6 +17,14 @@ import {
 } from 'lucide-react';
 import { DocumentItem } from '../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
+import { Skeleton } from '@/components/ui/skeleton';
+
+// Pulsing placeholder used while an upload is still being processed.
+function Shimmer({ className = '' }: { className?: string }) {
+  return <Skeleton aria-hidden className={`bg-neutral-200/80 ${className}`} />;
+}
+
+const CONTENT_SKELETON_WIDTHS = ['w-2/5', 'w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-0', 'w-1/3', 'w-full', 'w-10/12', 'w-3/4', 'w-full', 'w-2/3'];
 
 export interface DocumentDetailViewProps {
   activeDoc: DocumentItem;
@@ -50,6 +58,12 @@ export function DocumentDetailView({
 
   // Re-indexing state
   const [isReindexing, setIsReindexing] = useState(false);
+
+  // Upload lifecycle (missing status = ready)
+  const isExtracting = activeDoc.status === 'extracting';
+  const isIndexing = activeDoc.status === 'indexing';
+  const isError = activeDoc.status === 'error';
+  const isProcessing = isExtracting || isIndexing;
 
   // Keep title input in sync when activeDoc changes
   useEffect(() => {
@@ -208,8 +222,9 @@ export function DocumentDetailView({
                       setTitleInput(activeDoc.name);
                       setIsEditingTitle(true);
                     }}
-                    className="group flex items-center gap-2 min-w-0 text-left cursor-pointer"
-                    title="Click to rename document"
+                    disabled={isExtracting}
+                    className="group flex items-center gap-2 min-w-0 text-left cursor-pointer disabled:cursor-default"
+                    title={isExtracting ? activeDoc.name : 'Click to rename document'}
                   >
                     <h1 className="text-2xl font-semibold tracking-tight text-neutral-900 truncate">
                       {activeDoc.name}
@@ -226,8 +241,23 @@ export function DocumentDetailView({
               </div>
               <p className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-neutral-500 leading-relaxed">
                 <span>{activeDoc.sizeFormatted}</span>
-                <span>{activeDoc.lineCount} lines</span>
-                <span>Indexed {activeDoc.uploadedAt}</span>
+                {isExtracting ? (
+                  <>
+                    <Shimmer className="h-3 w-14" />
+                    <span className="text-neutral-400">Extracting text…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{activeDoc.lineCount} lines</span>
+                    {isIndexing ? (
+                      <span className="text-neutral-400">Indexing vectors…</span>
+                    ) : isError ? (
+                      <span className="text-red-600">Failed</span>
+                    ) : (
+                      <span>Indexed {activeDoc.uploadedAt}</span>
+                    )}
+                  </>
+                )}
               </p>
             </div>
 
@@ -239,8 +269,9 @@ export function DocumentDetailView({
                   type="text"
                   placeholder="Search text..."
                   value={docSearchQuery}
+                  disabled={isExtracting || isError}
                   onChange={(e) => setDocSearchQuery(e.target.value)}
-                  className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-36 sm:w-44"
+                  className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-36 sm:w-44 disabled:cursor-not-allowed"
                 />
                 {docSearchQuery && (
                   <button
@@ -253,13 +284,17 @@ export function DocumentDetailView({
                 )}
               </div>
 
-              <MorphCopyButton
-                textToCopy={activeDoc.content}
-                label="Copy"
-                copiedLabel="Copied"
-                size="sm"
-                title="Copy markdown content"
-              />
+              {isExtracting ? (
+                <Shimmer className="h-8 w-20 rounded-full" />
+              ) : (
+                <MorphCopyButton
+                  textToCopy={activeDoc.content}
+                  label="Copy"
+                  copiedLabel="Copied"
+                  size="sm"
+                  title="Copy markdown content"
+                />
+              )}
             </div>
           </div>
         </div>
@@ -270,7 +305,18 @@ export function DocumentDetailView({
         <div className="min-w-0">
           <div className="rounded-3xl bg-neutral-50/70 border border-neutral-200/60 p-8 sm:p-12 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-200">
            <div className="max-w-3xl mx-auto">
-            {docSearchQuery ? (
+            {isExtracting ? (
+              <div role="status" aria-label="Extracting document text" className="space-y-3 whitespace-normal">
+                {CONTENT_SKELETON_WIDTHS.map((w, i) =>
+                  w === 'w-0' ? <div key={i} className="h-3" /> : <Shimmer key={i} className={`h-3.5 ${w}`} />
+                )}
+              </div>
+            ) : isError && !activeDoc.content ? (
+              <div role="alert" className="whitespace-normal text-center py-10 space-y-1.5">
+                <p className="text-sm font-medium text-neutral-900">Couldn't process this file</p>
+                <p className="text-xs text-neutral-500">{activeDoc.error || 'Upload failed.'}</p>
+              </div>
+            ) : docSearchQuery ? (
               activeDoc.content
                 .split(new RegExp(`(${docSearchQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
                 .map((part, i) =>
@@ -320,18 +366,42 @@ export function DocumentDetailView({
               </div>
               <div className="flex items-center justify-between py-0.5">
                 <span className="text-neutral-500">Total Lines</span>
-                <span className="font-mono font-medium text-neutral-900">{activeDoc.lineCount} lines</span>
+                {isExtracting ? (
+                  <Shimmer className="h-3.5 w-16" />
+                ) : (
+                  <span className="font-mono font-medium text-neutral-900">{activeDoc.lineCount} lines</span>
+                )}
               </div>
+              {(isProcessing || activeDoc.chunkCount !== undefined) && (
+                <div className="flex items-center justify-between py-0.5">
+                  <span className="text-neutral-500">Vector Chunks</span>
+                  {isProcessing ? (
+                    <Shimmer className="h-3.5 w-10" />
+                  ) : (
+                    <span className="font-mono font-medium text-neutral-900">{activeDoc.chunkCount}</span>
+                  )}
+                </div>
+              )}
               <div className="flex items-center justify-between py-0.5">
                 <span className="text-neutral-500">Indexed</span>
-                <span className="text-neutral-700 font-mono text-[11px]">{activeDoc.uploadedAt}</span>
+                {isProcessing ? (
+                  <Shimmer className="h-3.5 w-20" />
+                ) : isError ? (
+                  <span className="text-red-600 font-mono text-[11px]">Failed</span>
+                ) : (
+                  <span className="text-neutral-700 font-mono text-[11px]">{activeDoc.uploadedAt}</span>
+                )}
               </div>
               <div className="flex items-center justify-between py-0.5 border-t border-neutral-100 pt-1.5">
                 <span className="text-neutral-500">Integrity</span>
-                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700">
-                  <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                  Verified SHA-256
-                </span>
+                {isProcessing ? (
+                  <Shimmer className="h-3.5 w-24" />
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700">
+                    <ShieldCheck className="h-3 w-3 text-emerald-600" />
+                    Verified SHA-256
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -351,6 +421,9 @@ export function DocumentDetailView({
                   <span>{g}</span>
                 </span>
               ))}
+              {activeDoc.groups.length === 0 && (
+                <span className="text-xs text-neutral-400 italic">Not linked to any group</span>
+              )}
             </div>
           </div>
 
@@ -360,7 +433,7 @@ export function DocumentDetailView({
               <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400">
                 Tags ({activeDoc.tags.length})
               </span>
-              {!isAddingTag && (
+              {!isAddingTag && !isExtracting && (
                 <button
                   onClick={() => setIsAddingTag(true)}
                   className="inline-flex items-center gap-1 text-[11px] text-neutral-600 hover:text-neutral-900 font-medium transition-colors cursor-pointer"
@@ -443,6 +516,22 @@ export function DocumentDetailView({
               Retrieval Telemetry
             </span>
             <div className="rounded-2xl bg-white border border-neutral-200/70 p-3.5 space-y-3 shadow-xs">
+              {isProcessing ? (
+                <div className="space-y-3" aria-hidden>
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-1.5">
+                      <Shimmer className="h-2.5 w-20" />
+                      <Shimmer className="h-5 w-10" />
+                    </div>
+                    <div className="space-y-1.5 flex flex-col items-end">
+                      <Shimmer className="h-2.5 w-16" />
+                      <Shimmer className="h-3.5 w-12" />
+                    </div>
+                  </div>
+                  <Shimmer className="h-1.5 w-full rounded-full" />
+                </div>
+              ) : (
+              <>
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Queries Matched</span>
@@ -469,6 +558,8 @@ export function DocumentDetailView({
                   />
                 </div>
               </div>
+              </>
+              )}
             </div>
           </div>
         </div>
@@ -480,11 +571,19 @@ export function DocumentDetailView({
           {/* Re-index Vectors Button */}
           <button
             onClick={handleReindex}
-            disabled={isReindexing}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-white hover:bg-neutral-100 border border-neutral-200/80 text-neutral-800 px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+            disabled={isReindexing || isProcessing || isError}
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-white hover:bg-neutral-100 border border-neutral-200/80 text-neutral-800 px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-neutral-600 ${isReindexing ? 'animate-spin text-neutral-900' : ''}`} strokeWidth={1.5} />
-            <span>{isReindexing ? 'Syncing...' : 'Re-index Vectors'}</span>
+            <RefreshCw className={`h-3.5 w-3.5 text-neutral-600 ${isReindexing || isProcessing ? 'animate-spin text-neutral-900' : ''}`} strokeWidth={1.5} />
+            <span>
+              {isExtracting
+                ? 'Extracting text...'
+                : isIndexing
+                ? 'Indexing vectors...'
+                : isReindexing
+                ? 'Syncing...'
+                : 'Re-index Vectors'}
+            </span>
           </button>
 
           {/* IN-PLACE CONFIRM DELETE BUTTON: Changes in-place to red on 1st click; clicks anywhere else revert */}
