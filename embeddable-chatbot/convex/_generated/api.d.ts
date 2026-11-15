@@ -14,8 +14,10 @@ import type * as credits from "../credits.js";
 import type * as documents from "../documents.js";
 import type * as embeddings from "../embeddings.js";
 import type * as groups from "../groups.js";
-import type * as http from "../http.js";
+import type * as lib_ownership from "../lib/ownership.js";
+import type * as lib_serverAuth from "../lib/serverAuth.js";
 import type * as queryLogs from "../queryLogs.js";
+import type * as seed from "../seed.js";
 
 import type {
   ApiFromModules,
@@ -30,8 +32,10 @@ declare const fullApi: ApiFromModules<{
   documents: typeof documents;
   embeddings: typeof embeddings;
   groups: typeof groups;
-  http: typeof http;
+  "lib/ownership": typeof lib_ownership;
+  "lib/serverAuth": typeof lib_serverAuth;
   queryLogs: typeof queryLogs;
+  seed: typeof seed;
 }>;
 
 /**
