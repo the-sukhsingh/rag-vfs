@@ -29,7 +29,45 @@ import {
 } from './knowledge-icons';
 import { DitherAvatar } from '@/components/ui/dither-avatar';
 import { CreateGroupModal, type CreateGroupResult } from './create-group-modal';
+import { authFetch } from '@/lib/auth/auth-fetch';
+import { formatUSD } from '@/lib/telemetry/overview-stats';
+import { TextMorph } from 'torph/react';
 import { cn } from 'cn';
+
+// Below this the balance is flagged, since queries stop at $0.
+const LOW_BALANCE_USD = 1;
+
+/**
+ * Current credit balance from /api/credits. Refreshed when the window regains
+ * focus (e.g. after topping up in another tab) and every minute while visible,
+ * so spend from live widget traffic shows up without a reload.
+ */
+function useCreditBalance(enabled: boolean): number | null {
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const load = () =>
+      authFetch('/api/credits')
+        .then((res) => res.json())
+        .then((data) => {
+          if (!cancelled && data.success && typeof data.balanceUSD === 'number') setBalance(data.balanceUSD);
+        })
+        .catch(() => {});
+    load();
+    const onFocus = () => load();
+    window.addEventListener('focus', onFocus);
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 60_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', onFocus);
+      clearInterval(timer);
+    };
+  }, [enabled]);
+  return balance;
+}
 
 export interface KnowledgeSidebarProps {
   documents: DocumentItem[];
@@ -237,6 +275,9 @@ export function KnowledgeSidebar({
     .filter((item) => item.isMatch);
 
   const userInitial = (user?.name?.[0] || user?.email?.[0] || '?').toUpperCase();
+  const balance = useCreditBalance(isAuthenticated);
+  const isLow = balance !== null && balance < LOW_BALANCE_USD;
+  const balanceText = balance === null ? '—' : formatUSD(balance);
 
   return (
     <aside
@@ -547,8 +588,8 @@ export function KnowledgeSidebar({
         </Link>
       </div>
 
-      {/* Account: a single avatar; details and sign-out live in its menu. */}
-      <div className={cn('p-3', collapsed && 'flex justify-center')}>
+      {/* Account: avatar (menu with details and sign-out) and the credit balance. */}
+      <div className={cn('p-3', collapsed ? 'flex flex-col items-center gap-2' : 'flex items-center justify-between gap-2')}>
         <div ref={accountRef} className="relative inline-flex">
           <button
             ref={avatarRef}
@@ -613,6 +654,38 @@ export function KnowledgeSidebar({
               document.body
             )}
         </div>
+
+        {/* Credits: links to billing for top-ups. */}
+        {isAuthenticated && (
+          <Link
+            to="/billing"
+            title={collapsed ? `Credits: ${balanceText}` : 'Manage credits'}
+            aria-label={`Credits: ${balanceText}${isLow ? ', low balance' : ''}. Manage credits`}
+            className={cn(
+              'group flex items-center rounded-xl transition-colors duration-100 hover:bg-neutral-200/40 focus-visible:outline-2 focus-visible:outline-neutral-900',
+              collapsed ? 'justify-center px-1 py-0.5' : 'flex-col items-end px-2 py-1'
+            )}
+          >
+            {!collapsed && (
+              <span className="flex items-center gap-1.5 text-[10px] text-neutral-400 leading-none">
+                {isLow && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
+                Credits
+              </span>
+            )}
+            <TextMorph
+              as="span"
+              duration={220}
+              ease="cubic-bezier(0.23, 1, 0.32, 1)"
+              className={cn(
+                'inline-block whitespace-nowrap tabular-nums font-medium leading-tight',
+                collapsed ? 'text-[10px]' : 'mt-0.5 text-xs',
+                isLow ? 'text-amber-700' : 'text-neutral-900'
+              )}
+            >
+              {balanceText}
+            </TextMorph>
+          </Link>
+        )}
       </div>
 
       {isCreateGroupOpen && onCreateGroup && (
