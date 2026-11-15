@@ -1,44 +1,48 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
+import { errorResponse, requireUser } from '@/lib/auth/require-user';
 import { extractPdfText, isPdf } from '@/lib/pdf/extract-text';
 
 export const Route = createFileRoute('/api/documents')({
   server: {
     handlers: {
+      /** ?id=<doc> one document · ?groupId=<group> a group's documents · otherwise the whole library. */
       GET: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
           const url = new URL(request.url);
-          const userId = url.searchParams.get('userId') || 'default-user';
-          const groupId = url.searchParams.get('groupId');
           const id = url.searchParams.get('id');
+          const groupId = url.searchParams.get('groupId');
 
           if (id) {
-            const doc = knowledgeStore.getDocument(id);
-            if (!doc) {
+            const document = await knowledgeStore.getDocument(user.id, id);
+            if (!document) {
               return Response.json({ success: false, error: 'Document not found.' }, { status: 404 });
             }
-            return Response.json({ success: true, document: doc });
-          }
-          if (groupId) {
-            const groupDocs = await knowledgeStore.getGroupDocuments(groupId);
-            return Response.json({ success: true, documents: groupDocs });
+            return Response.json({ success: true, document });
           }
 
-          const docs = await knowledgeStore.listDocuments(userId);
-          return Response.json({ success: true, documents: docs });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500 }
-          );
+          if (groupId) {
+            const documents = await knowledgeStore.getGroupDocuments(groupId, user.id);
+            return Response.json({ success: true, documents });
+          }
+
+          const documents = await knowledgeStore.listDocuments(user.id);
+          return Response.json({ success: true, documents });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
+
+      /** multipart/form-data with `file` (PDFs are text-extracted here), or JSON { name, content }. */
       POST: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
           let name: string | undefined;
           let content: string | undefined;
           let fileType = 'text/markdown';
-          let userId = 'default-user';
           let groupId: string | undefined;
 
           const contentType = request.headers.get('content-type') || '';
@@ -46,13 +50,9 @@ export const Route = createFileRoute('/api/documents')({
             const form = await request.formData();
             const file = form.get('file');
             if (!(file instanceof File)) {
-              return Response.json(
-                { success: false, error: 'A file is required.' },
-                { status: 400 }
-              );
+              return Response.json({ success: false, error: 'A file is required.' }, { status: 400 });
             }
             name = (form.get('name') as string) || file.name;
-            userId = (form.get('userId') as string) || userId;
             groupId = (form.get('groupId') as string) || undefined;
 
             if (isPdf(file)) {
@@ -76,10 +76,11 @@ export const Route = createFileRoute('/api/documents')({
               content = await file.text();
             }
           } else {
-            const body = await request.json();
-            ({ name, content, groupId } = body);
-            fileType = body.fileType ?? fileType;
-            userId = body.userId ?? userId;
+            const body = await request.json().catch(() => ({}));
+            name = typeof body.name === 'string' ? body.name : undefined;
+            content = typeof body.content === 'string' ? body.content : undefined;
+            groupId = typeof body.groupId === 'string' ? body.groupId : undefined;
+            if (typeof body.fileType === 'string') fileType = body.fileType;
           }
 
           if (!name || !content) {
@@ -89,50 +90,59 @@ export const Route = createFileRoute('/api/documents')({
             );
           }
 
-          const docId = await knowledgeStore.createDocument({
-            userId,
+          // Stored and linked in one transaction; indexing is scheduled in Convex.
+          // Poll GET ?id= for status.
+          const document = await knowledgeStore.createDocument({
+            userId: user.id,
             name,
             content,
             fileType,
+            groupId,
           });
-
-          // Link only when the caller explicitly asks for a group.
-          if (groupId) {
-            await knowledgeStore.linkDocumentToGroup(groupId, docId);
-          }
-
-          // Indexing continues in the background; poll GET ?id= for status.
-          return Response.json({
-            success: true,
-            documentId: docId,
-            document: knowledgeStore.getDocument(docId),
-          });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500 }
-          );
+          return Response.json({ success: true, documentId: document.id, document }, { status: 201 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
-      DELETE: async ({ request }) => {
+
+      /** { id, name?, tags? } to edit · { id, action: 'reindex' } to rebuild its vectors. */
+      PATCH: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
-          const url = new URL(request.url);
-          const documentId = url.searchParams.get('id');
-
-          if (!documentId) {
-            return Response.json(
-              { success: false, error: 'Document ID is required.' },
-              { status: 400 }
-            );
+          const body = await request.json().catch(() => ({}));
+          if (typeof body.id !== 'string') {
+            return Response.json({ success: false, error: 'Document ID is required.' }, { status: 400 });
           }
-
-          await knowledgeStore.deleteDocument(documentId);
+          if (body.action === 'reindex') {
+            const ok = await knowledgeStore.reindexDocument(user.id, body.id);
+            return ok
+              ? Response.json({ success: true })
+              : Response.json({ success: false, error: 'Document not found.' }, { status: 404 });
+          }
+          const tags = Array.isArray(body.tags) ? body.tags.filter((t: unknown) => typeof t === 'string') : undefined;
+          await knowledgeStore.updateDocument(user.id, body.id, {
+            name: typeof body.name === 'string' ? body.name : undefined,
+            tags,
+          });
           return Response.json({ success: true });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500 }
-          );
+        } catch (err) {
+          return errorResponse(err);
+        }
+      },
+
+      DELETE: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
+        try {
+          const documentId = new URL(request.url).searchParams.get('id');
+          if (!documentId) {
+            return Response.json({ success: false, error: 'Document ID is required.' }, { status: 400 });
+          }
+          await knowledgeStore.deleteDocument(user.id, documentId);
+          return Response.json({ success: true });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },
