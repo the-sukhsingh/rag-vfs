@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth/auth-context';
 import { Loader2 } from 'lucide-react';
@@ -20,6 +20,47 @@ import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
 });
+
+function formatOf(name: string, fileType?: string): DocumentItem['format'] {
+  const n = name.toLowerCase();
+  if (fileType === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
+  if (fileType?.includes('json') || n.endsWith('.json')) return 'json';
+  if (fileType === 'text/markdown' || n.endsWith('.md')) return 'md';
+  return 'txt';
+}
+
+function formatSize(bytes: number): string {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+/** Map a server DocumentRecord to the UI item. */
+function recordToDocumentItem(d: any, groups: string[]): DocumentItem {
+  const content: string = d.content || '';
+  const status: DocumentItem['status'] =
+    d.status === 'pending' ? 'indexing' : d.status === 'error' ? 'error' : 'ready';
+  return {
+    id: d.id,
+    name: d.name,
+    format: formatOf(d.name, d.fileType),
+    sizeBytes: d.sizeBytes ?? 0,
+    sizeFormatted: formatSize(d.sizeBytes ?? 0),
+    lineCount: d.lineCount ?? content.split('\n').length,
+    uploadedAt: d.createdAt ? new Date(d.createdAt).toLocaleDateString() : 'Just now',
+    queryCount: 0,
+    accuracy: '100%',
+    groups,
+    tags: [],
+    content,
+    status,
+    error: status === 'error' ? 'Indexing failed. Try re-uploading the file.' : undefined,
+    chunkCount: d.chunkCount,
+  };
+}
+
+const INDEX_POLL_MS = 1500;
+const INDEX_POLL_MAX_TRIES = 80; // ~2 minutes
 
 function KnowledgeRoute() {
   const navigate = useNavigate();
@@ -90,40 +131,32 @@ function KnowledgeRoute() {
         if (isCancelled) return;
 
         if (docData.success && Array.isArray(docData.documents)) {
-          const groupNames = loadedGroups.map((g) => g.name);
-          const mappedDocs: DocumentItem[] = docData.documents.map((d: any) => ({
-            id: d.id,
-            name: d.name,
-            format:
-              d.fileType === 'application/pdf' || d.name.toLowerCase().endsWith('.pdf')
-                ? 'pdf'
-                : d.fileType === 'text/markdown' || d.name.endsWith('.md')
-                ? 'md'
-                : 'txt',
-            sizeBytes: d.sizeBytes || 500,
-            sizeFormatted: `${((d.sizeBytes || 500) / 1024).toFixed(1)} KB`,
-            lineCount: d.lineCount || 20,
-            uploadedAt: d.createdAt ? new Date(d.createdAt).toLocaleDateString() : 'Active',
-            queryCount: 0,
-            accuracy: '100%',
-            groups: groupNames.length > 0 ? [groupNames[0]] : ['Primary Knowledge Base'],
-            tags: ['verified', 'vfs-partition'],
-            content: d.content || '',
-            chunks: [
-              {
-                id: `chunk_${d.id}`,
-                title: 'Indexed Vector Partition (Gemini 768d)',
-                content: (d.content || '').slice(0, 200) + '...',
-                byteRange: `bytes 0-${d.sizeBytes || 500}`,
-              },
-            ],
-          }));
+          // Real group membership: ask each group which documents it contains.
+          const groupNamesByDoc = new Map<string, string[]>();
+          const docCountByGroup = new Map<string, number>();
+          await Promise.all(
+            loadedGroups.map(async (g) => {
+              try {
+                const res = await fetch(`/api/documents?groupId=${encodeURIComponent(g.id)}`);
+                const data = await res.json();
+                const linked: any[] = data.success && Array.isArray(data.documents) ? data.documents : [];
+                docCountByGroup.set(g.id, linked.length);
+                for (const d of linked) {
+                  groupNamesByDoc.set(d.id, [...(groupNamesByDoc.get(d.id) ?? []), g.name]);
+                }
+              } catch {}
+            })
+          );
+          if (isCancelled) return;
+
+          const mappedDocs: DocumentItem[] = docData.documents.map((d: any) =>
+            recordToDocumentItem(d, groupNamesByDoc.get(d.id) ?? [])
+          );
           setDocuments(mappedDocs);
 
-          // Update document count on groups
           if (loadedGroups.length > 0) {
             setGroups((prev) =>
-              prev.map((g, idx) => (idx === 0 ? { ...g, documentCount: mappedDocs.length } : g))
+              prev.map((g) => ({ ...g, documentCount: docCountByGroup.get(g.id) ?? g.documentCount }))
             );
           }
         }
@@ -280,9 +313,7 @@ function KnowledgeRoute() {
         setDocuments((prev) =>
           prev.map((d) => (d.id === newDoc.id ? { ...d, id: data.documentId } : d))
         );
-        if (selectedDocId === newDoc.id) {
-          setSelectedDocId(data.documentId);
-        }
+        setSelectedDocId((prev) => (prev === newDoc.id ? data.documentId : prev));
       }
     } catch (err) {
       console.warn('Backend sync failed, stored in local session:', err);
@@ -293,6 +324,112 @@ function KnowledgeRoute() {
     setDocuments((prev) =>
       prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d))
     );
+  };
+
+  // Upload flow: show and select a placeholder immediately, then let the server
+  // extract text (PDF) and store it. Indexing finishes in the background.
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const patchDoc = (id: string, patch: Partial<DocumentItem>) => {
+    setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  };
+
+  const pollIndexing = async (docId: string) => {
+    for (let i = 0; i < INDEX_POLL_MAX_TRIES; i++) {
+      await new Promise((r) => setTimeout(r, INDEX_POLL_MS));
+      if (!isMountedRef.current) return;
+      try {
+        const res = await fetch(`/api/documents?id=${encodeURIComponent(docId)}`);
+        if (res.status === 404) return; // deleted meanwhile
+        const data = await res.json();
+        if (!data.success) continue;
+        if (data.document.status === 'indexed') {
+          patchDoc(docId, { status: 'ready', chunkCount: data.document.chunkCount });
+          return;
+        }
+        if (data.document.status === 'error') {
+          patchDoc(docId, { status: 'error', error: 'Indexing failed. Try re-uploading the file.' });
+          return;
+        }
+      } catch {}
+    }
+  };
+
+  const handleUploadFile = async (file: File) => {
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    // PDFs are never linked to a group automatically; other files keep the old behaviour.
+    const targetGroup = isPdf
+      ? undefined
+      : groups.find((g) => g.id === selectedGroupId) ?? groups[0];
+
+    const tempId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const placeholder: DocumentItem = {
+      id: tempId,
+      name: file.name,
+      format: formatOf(file.name, file.type),
+      sizeBytes: file.size,
+      sizeFormatted: formatSize(file.size),
+      lineCount: 0,
+      uploadedAt: 'Just now',
+      queryCount: 0,
+      accuracy: '—',
+      groups: targetGroup ? [targetGroup.name] : [],
+      tags: [],
+      content: '',
+      status: 'extracting',
+    };
+    setDocuments((prev) => [placeholder, ...prev]);
+    handleSelectDoc(tempId);
+
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('userId', currentUserId);
+      if (targetGroup) form.append('groupId', targetGroup.id);
+
+      const res = await fetch('/api/documents', { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({ success: false, error: `Upload failed (${res.status}).` }));
+      if (!isMountedRef.current) return;
+      if (!data.success || !data.document) {
+        patchDoc(tempId, { status: 'error', error: data.error || 'Upload failed.' });
+        return;
+      }
+
+      const realId: string = data.document.id;
+      const stored = recordToDocumentItem(data.document, placeholder.groups);
+      setDocuments((prev) => prev.map((d) => (d.id === tempId ? stored : d)));
+      // Functional update: keep the selection on the uploaded doc even though its id changed.
+      setSelectedDocId((prev) => (prev === tempId ? realId : prev));
+      if (targetGroup) {
+        setGroups((prev) =>
+          prev.map((g) => (g.id === targetGroup.id ? { ...g, documentCount: g.documentCount + 1 } : g))
+        );
+      }
+
+      if (stored.status === 'indexing') pollIndexing(realId);
+    } catch (err) {
+      if (!isMountedRef.current) return;
+      patchDoc(tempId, {
+        status: 'error',
+        error: err instanceof Error ? err.message : 'Upload failed. Check your connection and try again.',
+      });
+    }
+  };
+
+  const handleDeleteUpload = (id: string) => {
+    // Placeholders that never reached the server only need local removal.
+    if (id.startsWith('upload-')) {
+      setDocuments((prev) => prev.filter((d) => d.id !== id));
+      if (selectedDocId === id) setSelectedDocId(null);
+      return;
+    }
+    handleDeleteDoc(id);
   };
 
   const handleUpdateGroup = async (updatedGroup: GroupItem) => {
@@ -399,12 +536,13 @@ function KnowledgeRoute() {
     activeGroupTab,
     onSelectDoc: handleSelectDoc,
     onSelectGroup: handleSelectGroup,
-    onDeleteDoc: handleDeleteDoc,
+    onDeleteDoc: handleDeleteUpload,
     onUnlinkDoc: handleUnlinkDoc,
     onDeleteGroup: handleDeleteGroup,
     onDeleteKey: handleDeleteKey,
     onDeleteChat: handleDeleteChat,
     onAddDocument: handleAddDocument,
+    onUploadFile: handleUploadFile,
     onUpdateDoc: handleUpdateDoc,
     onUpdateGroup: handleUpdateGroup,
     onAddApiKey: handleAddApiKey,

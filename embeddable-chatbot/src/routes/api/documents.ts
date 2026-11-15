@@ -10,7 +10,15 @@ export const Route = createFileRoute('/api/documents')({
           const url = new URL(request.url);
           const userId = url.searchParams.get('userId') || 'default-user';
           const groupId = url.searchParams.get('groupId');
+          const id = url.searchParams.get('id');
 
+          if (id) {
+            const doc = knowledgeStore.getDocument(id);
+            if (!doc) {
+              return Response.json({ success: false, error: 'Document not found.' }, { status: 404 });
+            }
+            return Response.json({ success: true, document: doc });
+          }
           if (groupId) {
             const groupDocs = await knowledgeStore.getGroupDocuments(groupId);
             return Response.json({ success: true, documents: groupDocs });
@@ -32,7 +40,6 @@ export const Route = createFileRoute('/api/documents')({
           let fileType = 'text/markdown';
           let userId = 'default-user';
           let groupId: string | undefined;
-          let extractOnly = false;
 
           const contentType = request.headers.get('content-type') || '';
           if (contentType.includes('multipart/form-data')) {
@@ -47,7 +54,6 @@ export const Route = createFileRoute('/api/documents')({
             name = (form.get('name') as string) || file.name;
             userId = (form.get('userId') as string) || userId;
             groupId = (form.get('groupId') as string) || undefined;
-            extractOnly = form.get('extractOnly') === 'true';
 
             if (isPdf(file)) {
               fileType = 'application/pdf';
@@ -83,11 +89,6 @@ export const Route = createFileRoute('/api/documents')({
             );
           }
 
-          // Preview mode: return the extracted text without storing or indexing it.
-          if (extractOnly) {
-            return Response.json({ success: true, name, content });
-          }
-
           const docId = await knowledgeStore.createDocument({
             userId,
             name,
@@ -95,16 +96,16 @@ export const Route = createFileRoute('/api/documents')({
             fileType,
           });
 
-          // If groupId provided, link immediately
+          // Link only when the caller explicitly asks for a group.
           if (groupId) {
             await knowledgeStore.linkDocumentToGroup(groupId, docId);
           }
 
+          // Indexing continues in the background; poll GET ?id= for status.
           return Response.json({
             success: true,
             documentId: docId,
-            name,
-            content,
+            document: knowledgeStore.getDocument(docId),
           });
         } catch (err: any) {
           return Response.json(
