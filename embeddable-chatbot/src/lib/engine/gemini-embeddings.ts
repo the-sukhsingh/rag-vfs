@@ -10,6 +10,9 @@
 export const GEMINI_EMBEDDING_DIMENSIONS = 768;
 export const GEMINI_MODEL_NAME = 'models/text-embedding-004';
 
+/** Abort a hung embedding request; callers fall back to the deterministic vector. */
+const EMBEDDING_TIMEOUT_MS = 15_000;
+
 /**
  * High-accuracy deterministic 768-dimensional vectorizer
  * Guarantees zero runtime failures if Gemini API key is missing or rate-limited.
@@ -121,6 +124,7 @@ export async function getGeminiEmbedding(text: string, customApiKey?: string): P
     const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`;
     const response = await fetch(url, {
       method: 'POST',
+      signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
       headers: {
         'Content-Type': 'application/json',
       },
@@ -175,6 +179,7 @@ export async function getGeminiBatchEmbeddings(
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
       body: JSON.stringify({ requests }),
     });
 

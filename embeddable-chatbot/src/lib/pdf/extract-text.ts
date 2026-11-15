@@ -9,7 +9,8 @@ export function isPdf(file: { name?: string; type?: string }): boolean {
  * line-based chunker in the indexer keeps page boundaries visible.
  */
 export async function extractPdfText(data: ArrayBuffer | Uint8Array): Promise<string> {
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+  // Always hand pdf.js a plain Uint8Array: it rejects Node Buffers (a Uint8Array subclass).
+  const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : Uint8Array.from(data);
   const pdf = await getDocumentProxy(bytes);
   const { text } = await extractText(pdf, { mergePages: false });
   const pages = Array.isArray(text) ? text : [text];

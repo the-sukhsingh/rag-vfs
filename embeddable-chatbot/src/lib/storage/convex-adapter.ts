@@ -229,14 +229,47 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
       content: doc.content,
       sizeBytes,
       lineCount,
-      status: 'indexed',
+      status: 'pending',
       createdAt: Date.now(),
     };
 
     this.docsMap.set(id, record);
-    // Index document chunks with Gemini 768-dimensional embeddings
-    await this.indexDocumentChunks(id, doc.name, doc.content);
+    // Index chunks with Gemini 768-d embeddings in the background so the upload
+    // returns as soon as the text is stored. Status moves pending -> indexed/error.
+    this.ensureIndexed(id).catch(() => {});
     return id;
+  }
+
+  getDocument(documentId: string): (DocumentRecord & { chunkCount: number }) | null {
+    const doc = this.docsMap.get(documentId);
+    if (!doc) return null;
+    return { ...doc, chunkCount: this.docChunksMap.get(documentId)?.length ?? 0 };
+  }
+
+  private indexingJobs = new Map<string, Promise<void>>();
+
+  /** Index a document once; concurrent callers share the same in-flight job. */
+  private ensureIndexed(documentId: string): Promise<void> {
+    if (this.docChunksMap.has(documentId)) return Promise.resolve();
+    const running = this.indexingJobs.get(documentId);
+    if (running) return running;
+
+    const doc = this.docsMap.get(documentId);
+    if (!doc) return Promise.resolve();
+
+    const job = this.indexDocumentChunks(documentId, doc.name, doc.content)
+      .then(() => {
+        const current = this.docsMap.get(documentId);
+        if (current) current.status = 'indexed';
+      })
+      .catch((err) => {
+        const current = this.docsMap.get(documentId);
+        if (current) current.status = 'error';
+        throw err;
+      })
+      .finally(() => this.indexingJobs.delete(documentId));
+    this.indexingJobs.set(documentId, job);
+    return job;
   }
 
   async deleteDocument(documentId: string): Promise<void> {
@@ -379,9 +412,7 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
 
     // Ensure all documents have chunk embeddings generated
     for (const doc of docs) {
-      if (!this.docChunksMap.has(doc.id)) {
-        await this.indexDocumentChunks(doc.id, doc.name, doc.content);
-      }
+      await this.ensureIndexed(doc.id).catch(() => {});
     }
 
     // Generate query embedding via Gemini (768d)
@@ -654,11 +685,8 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
   async getDocumentChunkCounts(documentIds: string[]): Promise<Map<string, number>> {
     const counts = new Map<string, number>();
     for (const id of documentIds) {
-      const doc = this.docsMap.get(id);
-      if (!doc) continue;
-      if (!this.docChunksMap.has(id)) {
-        await this.indexDocumentChunks(id, doc.name, doc.content);
-      }
+      if (!this.docsMap.has(id)) continue;
+      await this.ensureIndexed(id).catch(() => {});
       counts.set(id, this.docChunksMap.get(id)?.length ?? 0);
     }
     return counts;
