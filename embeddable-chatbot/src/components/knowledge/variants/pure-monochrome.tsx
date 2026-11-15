@@ -33,6 +33,10 @@ export interface VariantProps {
   onAddDocument: (doc: DocumentItem) => void;
   /** Full upload flow (extraction, storage, indexing). Preferred over onAddDocument. */
   onUploadFile?: (file: File) => void | Promise<void>;
+  /** Rebuild a document's vectors. */
+  onReindexDoc?: (docId: string) => void | Promise<void>;
+  /** Per-group retrieval analytics; falls back to sample data when omitted. */
+  analytics?: GroupAnalyticsMetric[];
   onUpdateDoc?: (doc: DocumentItem) => void;
   onUpdateGroup?: (group: GroupItem) => void;
   onAddApiKey: (groupId: string, name: string) => void;
@@ -69,6 +73,8 @@ export function PureMonochrome({
   onDeleteChat,
   onAddDocument,
   onUploadFile,
+  onReindexDoc,
+  analytics,
   onUpdateDoc,
   onUpdateGroup,
   onAddApiKey,
@@ -77,8 +83,8 @@ export function PureMonochrome({
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Group analytics store
-  const [groupAnalytics] = useState<GroupAnalyticsMetric[]>(INITIAL_GROUP_ANALYTICS);
+  // Group analytics: real data from the route when provided.
+  const groupAnalytics: GroupAnalyticsMetric[] = analytics ?? INITIAL_GROUP_ANALYTICS;
 
   // Active items lookup
   const activeDoc = documents.find((d) => d.id === selectedDocId) || null;
@@ -232,6 +238,7 @@ export function PureMonochrome({
             onClose={() => onSelectDoc(null)}
             onDeleteDoc={onDeleteDoc}
             onUpdateDoc={onUpdateDoc}
+            onReindexDoc={onReindexDoc}
           />
         ) : activeGroup ? (
           /* CASE 3: WHEN ANY GROUP IS SELECTED FROM THE LEFT SIDEBAR */

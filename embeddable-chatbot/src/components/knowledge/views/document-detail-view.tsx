@@ -31,6 +31,7 @@ export interface DocumentDetailViewProps {
   onClose: () => void;
   onDeleteDoc: (id: string) => void;
   onUpdateDoc?: (doc: DocumentItem) => void;
+  onReindexDoc?: (id: string) => void | Promise<void>;
 }
 
 export function DocumentDetailView({
@@ -38,6 +39,7 @@ export function DocumentDetailView({
   onClose,
   onDeleteDoc,
   onUpdateDoc,
+  onReindexDoc,
 }: DocumentDetailViewProps) {
   // Search query within the document content
   const [docSearchQuery, setDocSearchQuery] = useState('');
@@ -157,8 +159,12 @@ export function DocumentDetailView({
     onUpdateDoc?.(updated);
   };
 
-  // Trigger Re-indexing simulation
-  const handleReindex = () => {
+  // Re-index: real rebuild when wired; the status then shows "Indexing vectors…".
+  const handleReindex = async () => {
+    if (onReindexDoc) {
+      await onReindexDoc(activeDoc.id);
+      return;
+    }
     setIsReindexing(true);
     setTimeout(() => {
       setIsReindexing(false);
@@ -573,7 +579,7 @@ export function DocumentDetailView({
           {/* Re-index Vectors Button */}
           <button
             onClick={handleReindex}
-            disabled={isReindexing || isProcessing || isError}
+            disabled={isReindexing || isProcessing || (isError && !onReindexDoc) || activeDoc.id.startsWith('upload-')}
             className="flex w-full items-center justify-center gap-2 rounded-full bg-white hover:bg-neutral-100 border border-neutral-200/80 text-neutral-800 px-4 py-2.5 text-xs font-medium transition-colors cursor-pointer shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <RefreshCw className={`h-3.5 w-3.5 text-neutral-600 ${isReindexing || isProcessing ? 'animate-spin text-neutral-900' : ''}`} strokeWidth={1.5} />

@@ -28,6 +28,7 @@ import { GlobeView } from '../globe-view';
 import { ElegantFolderIcon } from '../knowledge-icons';
 import { GroupTab } from './group-detail-view';
 import { useAuth } from '@/lib/auth/auth-context';
+import { authFetch } from '@/lib/auth/auth-fetch';
 import {
   EMPTY_OVERVIEW_STATS,
   formatBucketLabel,
@@ -67,8 +68,8 @@ export function DashboardOverviewView({
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    const params = new URLSearchParams({ userId, groupId: filterGroup, range: filterTimespan });
-    fetch(`/api/stats?${params}`)
+    const params = new URLSearchParams({ groupId: filterGroup, range: filterTimespan });
+    authFetch(`/api/stats?${params}`)
       .then((res) => res.json())
       .then((data) => {
         if (!cancelled && data.success) setStats(data.stats);
