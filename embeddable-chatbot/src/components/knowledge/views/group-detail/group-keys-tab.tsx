@@ -17,11 +17,12 @@ import {
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
+import { CreateApiKeyModal, type ApiKeyType, type CreateApiKeyResult } from './create-api-key-modal';
 
 export interface GroupKeysTabProps {
   activeGroup: GroupItem;
   groupKeys: ApiKeyItem[];
-  onAddApiKey: (groupId: string, name: string) => void;
+  onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
   onDeleteKey: (keyId: string) => void;
   mounted: boolean;
 }
@@ -38,7 +39,6 @@ export function GroupKeysTab({
   const [keySortDir, setKeySortDir] = useState<'asc' | 'desc'>('asc');
   const [isKeysModalOpen, setIsKeysModalOpen] = useState(false);
   const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
-  const [newKeyName, setNewKeyName] = useState('');
   const [confirmDeleteKeyId, setConfirmDeleteKeyId] = useState<string | null>(null);
   const [apiSnippetType, setApiSnippetType] = useState<'curl' | 'js'>('curl');
   const [testQuery, setTestQuery] = useState('What is the refund policy?');
@@ -46,7 +46,8 @@ export function GroupKeysTab({
   const [testResult, setTestResult] = useState<any | null>(null);
   const deleteKeyBtnRef = useRef<HTMLDivElement>(null);
 
-  const activeKeyPrefix = groupKeys[0]?.prefix || 'sk_live_acme_demo_9921';
+  // Keys are never readable after creation, so snippets use a placeholder.
+  const activeKeyPrefix = 'YOUR_API_KEY';
 
   const handleRunTestQuery = async () => {
     if (!testQuery.trim()) return;
@@ -83,8 +84,8 @@ export function GroupKeysTab({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setConfirmDeleteKeyId(null);
-        setIsCreateKeyOpen(false);
-        setIsKeysModalOpen(false);
+        // The create-key modal handles its own Escape (never on the reveal step).
+        if (!isCreateKeyOpen) setIsKeysModalOpen(false);
       }
     };
 
@@ -95,7 +96,7 @@ export function GroupKeysTab({
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [confirmDeleteKeyId]);
+  }, [confirmDeleteKeyId, isCreateKeyOpen]);
 
   // Lock scroll when modal is open
   useEffect(() => {
@@ -192,48 +193,13 @@ export function GroupKeysTab({
         </div>
       </div>
 
-      {/* Inline Key Generator Form */}
-      {isCreateKeyOpen && (
-        <div className="rounded-2xl border border-neutral-200/80 bg-neutral-50/70 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-          <div className="flex-1 flex items-center gap-2.5">
-            <span className="text-xs text-neutral-700 font-medium whitespace-nowrap shrink-0">Key Label:</span>
-            <input
-              type="text"
-              placeholder="e.g. Production Client Edge Token"
-              value={newKeyName}
-              onChange={(e) => setNewKeyName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newKeyName.trim()) {
-                  onAddApiKey(activeGroup.id, newKeyName.trim());
-                  setNewKeyName('');
-                  setIsCreateKeyOpen(false);
-                }
-              }}
-              autoFocus
-              className="flex-1 rounded-full bg-white px-3.5 py-1.5 text-xs text-neutral-900 border border-neutral-200 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-            />
-          </div>
-          <div className="flex items-center gap-2 justify-end shrink-0">
-            <button
-              onClick={() => {
-                if (newKeyName.trim()) {
-                  onAddApiKey(activeGroup.id, newKeyName.trim());
-                  setNewKeyName('');
-                  setIsCreateKeyOpen(false);
-                }
-              }}
-              className="h-8 inline-flex items-center rounded-full bg-neutral-900 px-4 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Create Key
-            </button>
-            <button
-              onClick={() => setIsCreateKeyOpen(false)}
-              className="h-8 inline-flex items-center rounded-full bg-neutral-200/80 px-3.5 text-xs text-neutral-700 hover:bg-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
+      {/* Generate Key Modal: name the key, then reveal it once */}
+      {mounted && isCreateKeyOpen && (
+        <CreateApiKeyModal
+          groupName={activeGroup.name}
+          onCreate={(name, keyType) => onAddApiKey(activeGroup.id, name, keyType)}
+          onClose={() => setIsCreateKeyOpen(false)}
+        />
       )}
 
       {/* Sleek Minimal Table Design */}
@@ -253,7 +219,7 @@ export function GroupKeysTab({
                   <ArrowUpDown className="h-3 w-3 opacity-40" />
                 </div>
               </th>
-              <th className="py-3 px-4 font-medium text-neutral-500">Secret Prefix</th>
+              <th className="py-3 px-4 font-medium text-neutral-500">Key</th>
               <th
                 onClick={() => {
                   if (keySortCol === 'createdAt') setKeySortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -323,13 +289,6 @@ export function GroupKeysTab({
                     className="inline-flex items-center gap-1.5 justify-end"
                     ref={confirmDeleteKeyId === key.id ? deleteKeyBtnRef : undefined}
                   >
-                    <MorphCopyButton
-                      textToCopy={key.prefix}
-                      iconOnly
-                      size="sm"
-                      variant="ghost"
-                      title="Copy Key Prefix"
-                    />
                     {confirmDeleteKeyId === key.id ? (
                       <button
                         onClick={() => {
@@ -551,13 +510,14 @@ console.log(data.reply, data.citations);`}
                       <td className="py-3 px-4 text-neutral-500">{key.lastUsed}</td>
                       <td className="py-3 px-4 font-mono font-medium">{key.requests.toLocaleString()}</td>
                       <td className="py-3 px-4 text-right">
-                        <MorphCopyButton
-                          textToCopy={key.prefix}
-                          iconOnly
-                          size="xs"
-                          variant="ghost"
-                          title="Copy Key Prefix"
-                        />
+                        <button
+                          onClick={() => onDeleteKey(key.id)}
+                          className="h-7 w-7 inline-flex items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-red-600 transition-colors cursor-pointer"
+                          title="Delete key"
+                          aria-label={`Delete key ${key.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        </button>
                       </td>
                     </tr>
                   ))}

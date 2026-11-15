@@ -47,7 +47,7 @@ const CHECK_COLOR = {
 } as const;
 
 /** Clipboard API first; falls back to execCommand where it's unavailable (plain-http previews, older browsers). */
-async function writeClipboard(text: string): Promise<boolean> {
+export async function writeClipboard(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
