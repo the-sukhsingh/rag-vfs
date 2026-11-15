@@ -1,19 +1,24 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth/auth-context';
+import { authFetch } from '@/lib/auth/auth-fetch';
 import { Loader2 } from 'lucide-react';
+import type { DocumentItem, GroupItem } from '@/components/knowledge/knowledge-data';
 import {
-  INITIAL_DOCUMENTS,
-  INITIAL_GROUPS,
-  INITIAL_API_KEYS,
-  INITIAL_CHATS,
-  INITIAL_USAGE,
-  DocumentItem,
-  GroupItem,
-  ApiKeyItem,
-  ChatHistoryItem,
-  UsageItem,
-} from '@/components/knowledge/knowledge-data';
+  analyticsFromLogs,
+  apiKeyFromWire,
+  chatFromLog,
+  citationStatsByFile,
+  documentFromWire,
+  formatOf,
+  formatSize,
+  groupFromWire,
+  usageFromLogs,
+  type ApiKeyWire,
+  type DocumentWire,
+  type GroupWire,
+  type QueryLogWire,
+} from '@/components/knowledge/knowledge-mappers';
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
 import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 
@@ -21,313 +26,57 @@ export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
 });
 
-function formatOf(name: string, fileType?: string): DocumentItem['format'] {
-  const n = name.toLowerCase();
-  if (fileType === 'application/pdf' || n.endsWith('.pdf')) return 'pdf';
-  if (fileType?.includes('json') || n.endsWith('.json')) return 'json';
-  if (fileType === 'text/markdown' || n.endsWith('.md')) return 'md';
-  return 'txt';
+const INDEX_POLL_MS = 1500;
+const INDEX_POLL_MAX_TRIES = 80; // ~2 minutes
+const LOG_LIMIT = 500;
+
+async function readJson(res: Response): Promise<any> {
+  return res.json().catch(() => ({ success: false, error: `Request failed (${res.status}).` }));
 }
 
-function formatSize(bytes: number): string {
-  return bytes >= 1024 * 1024
-    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-    : `${(bytes / 1024).toFixed(1)} KB`;
-}
-
-/** Map a server DocumentRecord to the UI item. */
-function recordToDocumentItem(d: any, groups: string[]): DocumentItem {
-  const content: string = d.content || '';
-  const status: DocumentItem['status'] =
-    d.status === 'pending' ? 'indexing' : d.status === 'error' ? 'error' : 'ready';
+/** Body for PATCH /api/groups from a UI group item. */
+function groupSettingsBody(g: GroupItem) {
   return {
-    id: d.id,
-    name: d.name,
-    format: formatOf(d.name, d.fileType),
-    sizeBytes: d.sizeBytes ?? 0,
-    sizeFormatted: formatSize(d.sizeBytes ?? 0),
-    lineCount: d.lineCount ?? content.split('\n').length,
-    uploadedAt: d.createdAt ? new Date(d.createdAt).toLocaleDateString() : 'Just now',
-    queryCount: 0,
-    accuracy: '100%',
-    groups,
-    tags: [],
-    content,
-    status,
-    error: status === 'error' ? 'Indexing failed. Try re-uploading the file.' : undefined,
-    chunkCount: d.chunkCount,
+    id: g.id,
+    name: g.name,
+    slug: g.slug,
+    description: g.description,
+    botName: g.botName,
+    welcomeMessage: g.welcomeMessage,
+    systemPrompt: g.systemPrompt,
+    tone: g.tone,
+    rules: g.rules,
+    bannedKeywords: g.bannedKeywords,
+    verificationThreshold: g.verificationThreshold,
+    fallbackMessage: g.fallbackMessage,
+    accentColor: g.accentColor,
+    position: g.position,
+    quickPrompts: g.quickPrompts,
+    allowedOrigins: g.allowedOrigins,
   };
 }
 
-const INDEX_POLL_MS = 1500;
-const INDEX_POLL_MAX_TRIES = 80; // ~2 minutes
-
 function KnowledgeRoute() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const currentUserId = user?.id || '';
+  const { isAuthenticated, isLoading } = useAuth();
 
-  // 1. Auth Protection Gate: Redirect unauthenticated users immediately
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      navigate({ to: '/login' });
-    }
+    if (!isLoading && !isAuthenticated) navigate({ to: '/login' });
   }, [isLoading, isAuthenticated, navigate]);
 
-  // State for data - demo user gets seeded demo data, new authenticated users get their own real data
-  const isDemo = currentUserId === 'default-user';
-  const [documents, setDocuments] = useState<DocumentItem[]>(isDemo ? INITIAL_DOCUMENTS : []);
-  const [groups, setGroups] = useState<GroupItem[]>(isDemo ? INITIAL_GROUPS : []);
-  const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>(isDemo ? INITIAL_API_KEYS : []);
-  const [chats, setChats] = useState<ChatHistoryItem[]>(isDemo ? INITIAL_CHATS : []);
-  const [usage, setUsage] = useState<UsageItem[]>(isDemo ? INITIAL_USAGE : []);
+  // Database records are the source of truth; everything shown is derived from them.
+  const [groupRecords, setGroupRecords] = useState<GroupWire[]>([]);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [keyRecords, setKeyRecords] = useState<ApiKeyWire[]>([]);
+  const [logs, setLogs] = useState<QueryLogWire[]>([]);
+  // Full keys created this session (the server only keeps a hash).
+  const [freshRawKeys, setFreshRawKeys] = useState<Record<string, string>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Selection states
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [activeGroupTab, setActiveGroupTab] = useState<GroupTab>('docs');
 
-  // Load real persistent data from Convex / REST API for the authenticated user
-  useEffect(() => {
-    if (!isAuthenticated || !currentUserId) return;
-
-    let isCancelled = false;
-
-    // 1. Fetch user groups first so we have the user's actual groups
-    fetch(`/api/groups?userId=${encodeURIComponent(currentUserId)}`)
-      .then((res) => res.json())
-      .then(async (groupData) => {
-        if (isCancelled) return;
-        let loadedGroups: GroupItem[] = [];
-        if (groupData.success && Array.isArray(groupData.groups) && groupData.groups.length > 0) {
-          loadedGroups = groupData.groups.map((g: any) => ({
-            id: g.id,
-            name: g.name,
-            description: g.description || 'Knowledge partition',
-            documentCount: 0,
-            slug: g.slug,
-            botName: g.botName || 'Verified Assistant',
-            welcomeMessage: g.welcomeMessage || 'Hello! How can I help you?',
-            systemPrompt: g.systemPrompt || '',
-            tone: g.tone || 'friendly',
-            rules: g.rules || [],
-            bannedKeywords: g.bannedKeywords || [],
-            verificationThreshold: g.verificationThreshold || 80,
-            fallbackMessage: g.fallbackMessage || '',
-            accentColor: g.accentColor || '#10b981',
-            position: g.position || 'bottom-right',
-            quickPrompts: g.quickPrompts || [],
-            allowedOrigins: g.allowedOrigins || ['*'],
-          }));
-          setGroups(loadedGroups);
-          if (!selectedGroupId && loadedGroups.length > 0) {
-            setSelectedGroupId(loadedGroups[0].id);
-          }
-        }
-
-        // 2. Fetch user documents
-        const docRes = await fetch(`/api/documents?userId=${encodeURIComponent(currentUserId)}`);
-        const docData = await docRes.json();
-        if (isCancelled) return;
-
-        if (docData.success && Array.isArray(docData.documents)) {
-          // Real group membership: ask each group which documents it contains.
-          const groupNamesByDoc = new Map<string, string[]>();
-          const docCountByGroup = new Map<string, number>();
-          await Promise.all(
-            loadedGroups.map(async (g) => {
-              try {
-                const res = await fetch(`/api/documents?groupId=${encodeURIComponent(g.id)}`);
-                const data = await res.json();
-                const linked: any[] = data.success && Array.isArray(data.documents) ? data.documents : [];
-                docCountByGroup.set(g.id, linked.length);
-                for (const d of linked) {
-                  groupNamesByDoc.set(d.id, [...(groupNamesByDoc.get(d.id) ?? []), g.name]);
-                }
-              } catch {}
-            })
-          );
-          if (isCancelled) return;
-
-          const mappedDocs: DocumentItem[] = docData.documents.map((d: any) =>
-            recordToDocumentItem(d, groupNamesByDoc.get(d.id) ?? [])
-          );
-          setDocuments(mappedDocs);
-
-          if (loadedGroups.length > 0) {
-            setGroups((prev) =>
-              prev.map((g) => ({ ...g, documentCount: docCountByGroup.get(g.id) ?? g.documentCount }))
-            );
-          }
-        }
-
-        // 3. Fetch API keys for user's primary group
-        const targetGroupId = loadedGroups[0]?.id || (selectedGroupId || 'group_acme');
-        const keyRes = await fetch(`/api/keys?groupId=${encodeURIComponent(targetGroupId)}`);
-        const keyData = await keyRes.json();
-        if (isCancelled) return;
-        if (keyData.success && Array.isArray(keyData.keys)) {
-          setApiKeys(keyData.keys);
-        } else if (!isDemo) {
-          setApiKeys([]);
-        }
-
-        // 4. Fetch query logs and filter for user's groups
-        const logRes = await fetch('/api/query-logs?limit=50');
-        const logData = await logRes.json();
-        if (isCancelled) return;
-        if (logData.success && Array.isArray(logData.logs)) {
-          const validGroupIds = new Set(loadedGroups.map((g) => g.id));
-          const userLogs = isDemo
-            ? logData.logs
-            : logData.logs.filter((l: any) => validGroupIds.has(l.groupId));
-
-          const mappedChats: ChatHistoryItem[] = userLogs.map((l: any) => ({
-            id: l.id || `chat_${l.timestamp}`,
-            groupId: l.groupId || 'group_acme',
-            name: l.query ? (l.query.length > 30 ? l.query.slice(0, 30) + '...' : l.query) : 'Verified Query',
-            userQuery: l.query || '',
-            botReply: l.reply || '',
-            date: l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : 'Just now',
-            duration: `${l.latencyMs || 42}ms`,
-            tokens: (l.inputTokens || 50) + (l.outputTokens || 20),
-            spend: `$${(l.costUSD || 0.00015).toFixed(5)}`,
-            type: l.channel || 'api-request',
-            status: l.verified ? 'verified' : 'completed',
-          }));
-          setChats(mappedChats);
-        } else if (!isDemo) {
-          setChats([]);
-        }
-      })
-      .catch((err) => {
-        console.error('Error fetching user data in Studio:', err);
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [isAuthenticated, currentUserId]);
-
-  // Selection actions
-  const handleSelectDoc = (id: string | null) => {
-    setSelectedDocId(id);
-    if (id) {
-      setSelectedGroupId(null);
-    }
-  };
-
-  const handleSelectGroup = (
-    id: string | null,
-    tab: GroupTab = 'docs'
-  ) => {
-    setSelectedGroupId(id);
-    setActiveGroupTab(tab);
-    if (id) {
-      setSelectedDocId(null);
-    }
-  };
-
-  const handleDeleteDoc = async (id: string) => {
-    setDocuments((prev) => prev.filter((d) => d.id !== id));
-    if (selectedDocId === id) {
-      setSelectedDocId(null);
-    }
-    try {
-      await fetch(`/api/documents?id=${id}`, { method: 'DELETE' });
-    } catch {}
-  };
-
-  const handleUnlinkDoc = async (groupId: string, docId: string) => {
-    const group = groups.find((g) => g.id === groupId);
-    const groupName = group?.name || groupId;
-
-    // 1. Optimistically unlink from group, preserving document in the library
-    setDocuments((prev) =>
-      prev.map((doc) => {
-        if (doc.id === docId) {
-          return {
-            ...doc,
-            groups: doc.groups.filter((g) => g !== groupName && g !== groupId),
-          };
-        }
-        return doc;
-      })
-    );
-
-    // 2. Persist unlink to backend / Convex
-    try {
-      await fetch('/api/groups', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'unlink',
-          groupId,
-          documentId: docId,
-        }),
-      });
-    } catch {
-    }
-  };
-
-  const handleDeleteGroup = (id: string) => {
-    setGroups((prev) => prev.filter((g) => g.id !== id));
-    if (selectedGroupId === id) {
-      setSelectedGroupId(null);
-    }
-  };
-
-  const handleDeleteKey = async (id: string) => {
-    setApiKeys((prev) => prev.filter((k) => k.id !== id));
-    try {
-      await fetch(`/api/keys?id=${id}`, { method: 'DELETE' });
-    } catch {}
-  };
-
-  const handleDeleteChat = (id: string) => {
-    setChats((prev) => prev.filter((c) => c.id !== id));
-  };
-
-  const handleAddDocument = async (newDoc: DocumentItem) => {
-    setDocuments((prev) => [newDoc, ...prev]);
-
-    try {
-      const res = await fetch('/api/documents', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: newDoc.name,
-          content: newDoc.content,
-          fileType:
-            newDoc.format === 'md'
-              ? 'text/markdown'
-              : newDoc.format === 'pdf'
-              ? 'application/pdf'
-              : 'text/plain',
-          userId: currentUserId,
-          groupId: selectedGroupId || (groups[0]?.id || 'group_acme'),
-        }),
-      });
-      const data = await res.json();
-      if (data.success && data.documentId) {
-        setDocuments((prev) =>
-          prev.map((d) => (d.id === newDoc.id ? { ...d, id: data.documentId } : d))
-        );
-        setSelectedDocId((prev) => (prev === newDoc.id ? data.documentId : prev));
-      }
-    } catch (err) {
-      console.warn('Backend sync failed, stored in local session:', err);
-    }
-  };
-
-  const handleUpdateDoc = (updatedDoc: DocumentItem) => {
-    setDocuments((prev) =>
-      prev.map((d) => (d.id === updatedDoc.id ? updatedDoc : d))
-    );
-  };
-
-  // Upload flow: show and select a placeholder immediately, then let the server
-  // extract text (PDF) and store it. Indexing finishes in the background.
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
@@ -336,83 +85,254 @@ function KnowledgeRoute() {
     };
   }, []);
 
-  const patchDoc = (id: string, patch: Partial<DocumentItem>) => {
+  // ---------------------------------------------------------------------------
+  // Loading
+  // ---------------------------------------------------------------------------
+
+  const loadAll = useCallback(async () => {
+    try {
+      const [groupsRes, docsRes, keysRes, logsRes] = await Promise.all([
+        authFetch('/api/groups').then(readJson),
+        authFetch('/api/documents').then(readJson),
+        authFetch('/api/keys').then(readJson),
+        authFetch(`/api/query-logs?limit=${LOG_LIMIT}`).then(readJson),
+      ]);
+      if (!isMountedRef.current) return;
+      const failed = [groupsRes, docsRes, keysRes, logsRes].find((r) => !r.success);
+      if (failed) {
+        setLoadError(failed.error || 'Could not load your workspace.');
+        return;
+      }
+      setLoadError(null);
+      setGroupRecords(groupsRes.groups);
+      setKeyRecords(keysRes.keys);
+      setLogs(logsRes.logs);
+      setDocuments((prev) => {
+        // Keep upload placeholders that haven't reached the server yet.
+        const pending = prev.filter((d) => d.id.startsWith('upload-'));
+        return [...pending, ...docsRes.documents.map((d: DocumentWire) => documentFromWire(d))];
+      });
+    } catch {
+      if (isMountedRef.current) setLoadError('Could not reach the server. Check your connection.');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) loadAll();
+  }, [isAuthenticated, loadAll]);
+
+  // Documents still indexing after a reload keep updating.
+  const pollingRef = useRef(new Set<string>());
+  const patchDoc = (id: string, patch: Partial<DocumentItem>) =>
     setDocuments((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+
+  const pollIndexing = useCallback(async (docId: string) => {
+    if (pollingRef.current.has(docId)) return;
+    pollingRef.current.add(docId);
+    try {
+      for (let i = 0; i < INDEX_POLL_MAX_TRIES; i++) {
+        await new Promise((r) => setTimeout(r, INDEX_POLL_MS));
+        if (!isMountedRef.current) return;
+        try {
+          const res = await authFetch(`/api/documents?id=${encodeURIComponent(docId)}`);
+          if (res.status === 404) return; // deleted meanwhile
+          const data = await readJson(res);
+          if (!data.success) continue;
+          const doc = documentFromWire(data.document);
+          if (doc.status !== 'indexing') {
+            patchDoc(docId, { status: doc.status, chunkCount: doc.chunkCount, error: doc.error });
+            return;
+          }
+        } catch {}
+      }
+    } finally {
+      pollingRef.current.delete(docId);
+    }
+  }, []);
+
+  useEffect(() => {
+    for (const d of documents) if (d.status === 'indexing') pollIndexing(d.id);
+  }, [documents, pollIndexing]);
+
+  // ---------------------------------------------------------------------------
+  // Derived view data
+  // ---------------------------------------------------------------------------
+
+  const groupNameById = useMemo(
+    () => new Map(groupRecords.map((g) => [g.id, g.name])),
+    [groupRecords]
+  );
+
+  const documentsView = useMemo(() => {
+    const cited = citationStatsByFile(logs);
+    return documents.map((d) => {
+      const s = cited.get(d.name);
+      return {
+        ...d,
+        groups: (d.groupIds ?? []).map((id) => groupNameById.get(id)).filter((n): n is string => !!n),
+        queryCount: s?.queries ?? 0,
+        accuracy: s && s.queries > 0 ? `${Math.round((s.verified / s.queries) * 100)}%` : '—',
+      };
+    });
+  }, [documents, logs, groupNameById]);
+
+  const groups = useMemo(
+    () =>
+      groupRecords.map((g) => {
+        const groupLogs = logs.filter((l) => l.groupId === g.id);
+        return groupFromWire(g, {
+          documentCount: documents.filter((d) => d.groupIds?.includes(g.id)).length,
+          apiKeyCount: keyRecords.filter((k) => k.groupId === g.id).length,
+          tokensUsed: groupLogs.reduce((sum, l) => sum + l.inputTokens + l.outputTokens, 0),
+          totalSpend: groupLogs.reduce((sum, l) => sum + l.costUSD, 0),
+        });
+      }),
+    [groupRecords, documents, keyRecords, logs]
+  );
+
+  const apiKeys = useMemo(
+    () => keyRecords.map((k) => apiKeyFromWire(k, freshRawKeys[k.id])),
+    [keyRecords, freshRawKeys]
+  );
+  const chats = useMemo(() => logs.map(chatFromLog), [logs]);
+  const usage = useMemo(() => usageFromLogs(logs), [logs]);
+  const analytics = useMemo(() => analyticsFromLogs(logs), [logs]);
+
+  // ---------------------------------------------------------------------------
+  // Selection
+  // ---------------------------------------------------------------------------
+
+  const handleSelectDoc = (id: string | null) => {
+    setSelectedDocId(id);
+    if (id) setSelectedGroupId(null);
   };
 
-  const pollIndexing = async (docId: string) => {
-    for (let i = 0; i < INDEX_POLL_MAX_TRIES; i++) {
-      await new Promise((r) => setTimeout(r, INDEX_POLL_MS));
-      if (!isMountedRef.current) return;
-      try {
-        const res = await fetch(`/api/documents?id=${encodeURIComponent(docId)}`);
-        if (res.status === 404) return; // deleted meanwhile
-        const data = await res.json();
-        if (!data.success) continue;
-        if (data.document.status === 'indexed') {
-          patchDoc(docId, { status: 'ready', chunkCount: data.document.chunkCount });
-          return;
-        }
-        if (data.document.status === 'error') {
-          patchDoc(docId, { status: 'error', error: 'Indexing failed. Try re-uploading the file.' });
-          return;
-        }
-      } catch {}
+  const handleSelectGroup = (id: string | null, tab: GroupTab = 'docs') => {
+    setSelectedGroupId(id);
+    setActiveGroupTab(tab);
+    if (id) setSelectedDocId(null);
+  };
+
+  /** Runs a write; if the server rejects it, re-sync the page from the database. */
+  const persist = async (request: Promise<Response>) => {
+    try {
+      const data = await readJson(await request);
+      if (!data.success) {
+        console.warn('Save failed:', data.error);
+        await loadAll();
+      }
+      return data;
+    } catch (err) {
+      console.warn('Save failed:', err);
+      await loadAll();
+      return { success: false };
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // Documents
+  // ---------------------------------------------------------------------------
+
+  const handleDeleteDoc = async (id: string) => {
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+    if (selectedDocId === id) setSelectedDocId(null);
+    // Placeholders that never reached the server only need local removal.
+    if (id.startsWith('upload-')) return;
+    await persist(authFetch(`/api/documents?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  };
+
+  const handleUpdateDoc = async (updated: DocumentItem) => {
+    const current = documents.find((d) => d.id === updated.id);
+    if (!current) return;
+    patchDoc(updated.id, { name: updated.name, tags: updated.tags });
+    await persist(
+      authFetch('/api/documents', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: updated.id, name: updated.name, tags: updated.tags }),
+      })
+    );
+  };
+
+  const handleReindexDoc = async (id: string) => {
+    patchDoc(id, { status: 'indexing', error: undefined });
+    const data = await persist(
+      authFetch('/api/documents', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, action: 'reindex' }),
+      })
+    );
+    if (data.success) pollIndexing(id);
+  };
+
+  /** Used by the alternate variants, which build the item themselves. */
+  const handleAddDocument = async (newDoc: DocumentItem) => {
+    setDocuments((prev) => [newDoc, ...prev]);
+    const data = await persist(
+      authFetch('/api/documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newDoc.name,
+          content: newDoc.content,
+          fileType: newDoc.format === 'md' ? 'text/markdown' : newDoc.format === 'pdf' ? 'application/pdf' : 'text/plain',
+          groupId: selectedGroupId ?? undefined,
+        }),
+      })
+    );
+    if (data.success && data.document) {
+      const stored = documentFromWire(data.document);
+      setDocuments((prev) => prev.map((d) => (d.id === newDoc.id ? stored : d)));
+      setSelectedDocId((prev) => (prev === newDoc.id ? stored.id : prev));
+    }
+  };
+
+  // Upload: show and select a placeholder immediately; the server extracts PDF
+  // text and stores the document, and Convex indexes it in the background.
   const handleUploadFile = async (file: File) => {
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-    // PDFs are never linked to a group automatically; other files keep the old behaviour.
-    const targetGroup = isPdf
-      ? undefined
-      : groups.find((g) => g.id === selectedGroupId) ?? groups[0];
+    // PDFs are never linked to a group automatically. Other files go into the
+    // group being viewed, if any.
+    const targetGroupId = !isPdf && selectedGroupId ? selectedGroupId : undefined;
 
     const tempId = `upload-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const placeholder: DocumentItem = {
-      id: tempId,
-      name: file.name,
-      format: formatOf(file.name, file.type),
-      sizeBytes: file.size,
-      sizeFormatted: formatSize(file.size),
-      lineCount: 0,
-      uploadedAt: 'Just now',
-      queryCount: 0,
-      accuracy: '—',
-      groups: targetGroup ? [targetGroup.name] : [],
-      tags: [],
-      content: '',
-      status: 'extracting',
-    };
-    setDocuments((prev) => [placeholder, ...prev]);
+    setDocuments((prev) => [
+      {
+        id: tempId,
+        name: file.name,
+        format: formatOf(file.name, file.type),
+        sizeBytes: file.size,
+        sizeFormatted: formatSize(file.size),
+        lineCount: 0,
+        uploadedAt: 'Just now',
+        queryCount: 0,
+        accuracy: '—',
+        groups: [],
+        groupIds: targetGroupId ? [targetGroupId] : [],
+        tags: [],
+        content: '',
+        status: 'extracting',
+      },
+      ...prev,
+    ]);
     handleSelectDoc(tempId);
 
     try {
       const form = new FormData();
       form.append('file', file);
-      form.append('userId', currentUserId);
-      if (targetGroup) form.append('groupId', targetGroup.id);
+      if (targetGroupId) form.append('groupId', targetGroupId);
 
-      const res = await fetch('/api/documents', { method: 'POST', body: form });
-      const data = await res.json().catch(() => ({ success: false, error: `Upload failed (${res.status}).` }));
+      const data = await readJson(await authFetch('/api/documents', { method: 'POST', body: form }));
       if (!isMountedRef.current) return;
       if (!data.success || !data.document) {
         patchDoc(tempId, { status: 'error', error: data.error || 'Upload failed.' });
         return;
       }
-
-      const realId: string = data.document.id;
-      const stored = recordToDocumentItem(data.document, placeholder.groups);
+      const stored = documentFromWire(data.document);
       setDocuments((prev) => prev.map((d) => (d.id === tempId ? stored : d)));
       // Functional update: keep the selection on the uploaded doc even though its id changed.
-      setSelectedDocId((prev) => (prev === tempId ? realId : prev));
-      if (targetGroup) {
-        setGroups((prev) =>
-          prev.map((g) => (g.id === targetGroup.id ? { ...g, documentCount: g.documentCount + 1 } : g))
-        );
-      }
-
-      if (stored.status === 'indexing') pollIndexing(realId);
+      setSelectedDocId((prev) => (prev === tempId ? stored.id : prev));
     } catch (err) {
       if (!isMountedRef.current) return;
       patchDoc(tempId, {
@@ -422,88 +342,76 @@ function KnowledgeRoute() {
     }
   };
 
-  const handleDeleteUpload = (id: string) => {
-    // Placeholders that never reached the server only need local removal.
-    if (id.startsWith('upload-')) {
-      setDocuments((prev) => prev.filter((d) => d.id !== id));
-      if (selectedDocId === id) setSelectedDocId(null);
-      return;
-    }
-    handleDeleteDoc(id);
-  };
+  // ---------------------------------------------------------------------------
+  // Groups
+  // ---------------------------------------------------------------------------
 
-  const handleUpdateGroup = async (updatedGroup: GroupItem) => {
-    setGroups((prev) =>
-      prev.map((g) => (g.id === updatedGroup.id ? updatedGroup : g))
+  const handleUnlinkDoc = async (groupId: string, docId: string) => {
+    setDocuments((prev) =>
+      prev.map((d) => (d.id === docId ? { ...d, groupIds: (d.groupIds ?? []).filter((id) => id !== groupId) } : d))
     );
-
-    try {
-      await fetch('/api/groups', {
-        method: 'POST',
+    await persist(
+      authFetch('/api/groups', {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: updatedGroup.name,
-          slug: updatedGroup.slug,
-          description: updatedGroup.description,
-          botName: updatedGroup.botName,
-          welcomeMessage: updatedGroup.welcomeMessage,
-          systemPrompt: updatedGroup.systemPrompt,
-          tone: updatedGroup.tone,
-          rules: updatedGroup.rules,
-          bannedKeywords: updatedGroup.bannedKeywords,
-          verificationThreshold: updatedGroup.verificationThreshold,
-          fallbackMessage: updatedGroup.fallbackMessage,
-          accentColor: updatedGroup.accentColor,
-          position: updatedGroup.position,
-          quickPrompts: updatedGroup.quickPrompts,
-          allowedOrigins: updatedGroup.allowedOrigins,
-          userId: currentUserId,
-        }),
-      });
-    } catch {}
+        body: JSON.stringify({ action: 'unlink', groupId, documentId: docId }),
+      })
+    );
   };
+
+  const handleUpdateGroup = async (updated: GroupItem) => {
+    const data = await persist(
+      authFetch('/api/groups', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(groupSettingsBody(updated)),
+      })
+    );
+    if (data.success && data.group) {
+      setGroupRecords((prev) => prev.map((g) => (g.id === updated.id ? data.group : g)));
+    }
+  };
+
+  const handleDeleteGroup = async (id: string) => {
+    setGroupRecords((prev) => prev.filter((g) => g.id !== id));
+    setKeyRecords((prev) => prev.filter((k) => k.groupId !== id));
+    setLogs((prev) => prev.filter((l) => l.groupId !== id));
+    setDocuments((prev) => prev.map((d) => ({ ...d, groupIds: (d.groupIds ?? []).filter((g) => g !== id) })));
+    if (selectedGroupId === id) setSelectedGroupId(null);
+    await persist(authFetch(`/api/groups?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  };
+
+  // ---------------------------------------------------------------------------
+  // Keys & chats
+  // ---------------------------------------------------------------------------
 
   const handleAddApiKey = async (groupId: string, name: string) => {
-    try {
-      const res = await fetch('/api/keys', {
+    const data = await persist(
+      authFetch('/api/keys', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          groupId,
-          userId: currentUserId,
-          name,
-          keyType: 'publishable',
-          allowedOrigins: ['*'],
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        const newKey: ApiKeyItem = {
-          id: data.keyId,
-          groupId,
-          name: data.name,
-          prefix: data.prefix,
-          createdAt: 'Just now',
-          lastUsed: 'Never',
-          requests: 0,
-          status: 'active',
-        };
-        setApiKeys((prev) => [newKey, ...prev]);
-      }
-    } catch (err) {
-      const fallbackKey: ApiKeyItem = {
-        id: `key-${Date.now()}`,
-        groupId,
-        name,
-        prefix: `pk_live_${Math.random().toString(36).substring(2, 6)}...`,
-        createdAt: 'Just now',
-        lastUsed: 'Never',
-        requests: 0,
-        status: 'active',
-      };
-      setApiKeys((prev) => [fallbackKey, ...prev]);
+        body: JSON.stringify({ groupId, name, keyType: 'publishable', allowedOrigins: ['*'] }),
+      })
+    );
+    if (data.success && data.key) {
+      setKeyRecords((prev) => [data.key, ...prev]);
+      setFreshRawKeys((prev) => ({ ...prev, [data.key.id]: data.rawKey }));
     }
   };
+
+  const handleDeleteKey = async (id: string) => {
+    setKeyRecords((prev) => prev.filter((k) => k.id !== id));
+    await persist(authFetch(`/api/keys?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  };
+
+  const handleDeleteChat = async (id: string) => {
+    setLogs((prev) => prev.filter((l) => l.id !== id));
+    await persist(authFetch(`/api/query-logs?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
+  };
+
+  // ---------------------------------------------------------------------------
+  // Render
+  // ---------------------------------------------------------------------------
 
   if (isLoading) {
     return (
@@ -521,36 +429,46 @@ function KnowledgeRoute() {
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
-
-  const commonProps = {
-    documents,
-    groups,
-    apiKeys,
-    chats,
-    usage,
-    selectedDocId,
-    selectedGroupId,
-    activeGroupTab,
-    onSelectDoc: handleSelectDoc,
-    onSelectGroup: handleSelectGroup,
-    onDeleteDoc: handleDeleteUpload,
-    onUnlinkDoc: handleUnlinkDoc,
-    onDeleteGroup: handleDeleteGroup,
-    onDeleteKey: handleDeleteKey,
-    onDeleteChat: handleDeleteChat,
-    onAddDocument: handleAddDocument,
-    onUploadFile: handleUploadFile,
-    onUpdateDoc: handleUpdateDoc,
-    onUpdateGroup: handleUpdateGroup,
-    onAddApiKey: handleAddApiKey,
-  };
+  if (!isAuthenticated) return null;
 
   return (
     <div className="relative w-full h-dvh overflow-hidden bg-neutral-100">
-      <PureMonochrome key="variant-0" {...commonProps} />
+      {loadError && (
+        <div
+          role="alert"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-full bg-neutral-900 text-white text-xs px-4 py-2 shadow-lg"
+        >
+          <span>{loadError}</span>
+          <button onClick={loadAll} className="font-medium underline underline-offset-2 cursor-pointer">
+            Retry
+          </button>
+        </div>
+      )}
+      <PureMonochrome
+        key="variant-0"
+        documents={documentsView}
+        groups={groups}
+        apiKeys={apiKeys}
+        chats={chats}
+        usage={usage}
+        analytics={analytics}
+        selectedDocId={selectedDocId}
+        selectedGroupId={selectedGroupId}
+        activeGroupTab={activeGroupTab}
+        onSelectDoc={handleSelectDoc}
+        onSelectGroup={handleSelectGroup}
+        onDeleteDoc={handleDeleteDoc}
+        onUnlinkDoc={handleUnlinkDoc}
+        onDeleteGroup={handleDeleteGroup}
+        onDeleteKey={handleDeleteKey}
+        onDeleteChat={handleDeleteChat}
+        onAddDocument={handleAddDocument}
+        onUploadFile={handleUploadFile}
+        onUpdateDoc={handleUpdateDoc}
+        onReindexDoc={handleReindexDoc}
+        onUpdateGroup={handleUpdateGroup}
+        onAddApiKey={handleAddApiKey}
+      />
     </div>
   );
 }

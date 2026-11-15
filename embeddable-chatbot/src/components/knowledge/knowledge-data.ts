@@ -26,6 +26,8 @@ export interface DocumentItem {
   status?: 'extracting' | 'indexing' | 'ready' | 'error';
   error?: string;
   chunkCount?: number;
+  /** IDs of the groups this document is mounted in (source of truth for `groups`). */
+  groupIds?: string[];
 }
 
 export interface GroupItem {
