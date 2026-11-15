@@ -13,6 +13,7 @@ import { KnowledgeSidebar } from '../knowledge-sidebar';
 import { DocumentDetailView } from '../views/document-detail-view';
 import { GroupDetailView, GroupTab } from '../views/group-detail-view';
 import { DashboardOverviewView } from '../views/dashboard-overview-view';
+import type { ApiKeyType, CreateApiKeyResult } from '../views/group-detail/create-api-key-modal';
 
 export interface VariantProps {
   documents: DocumentItem[];
@@ -39,7 +40,7 @@ export interface VariantProps {
   analytics?: GroupAnalyticsMetric[];
   onUpdateDoc?: (doc: DocumentItem) => void;
   onUpdateGroup?: (group: GroupItem) => void;
-  onAddApiKey: (groupId: string, name: string) => void;
+  onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
 }
 
 /**

@@ -15,6 +15,7 @@ import {
   GroupChatsTab,
   GroupSettingsTab,
 } from './group-detail';
+import type { ApiKeyType, CreateApiKeyResult } from './group-detail/create-api-key-modal';
 
 export type GroupTab =
   | 'docs'
@@ -38,7 +39,7 @@ export interface GroupDetailViewProps {
   onDeleteDoc: (id: string) => void;
   onAttachDocClick: () => void;
   groupKeys: ApiKeyItem[];
-  onAddApiKey: (groupId: string, name: string) => void;
+  onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
   onDeleteKey: (keyId: string) => void;
   activeGroupAnalytics: GroupAnalyticsMetric[];
   onDeleteGroup: (groupId: string) => void;

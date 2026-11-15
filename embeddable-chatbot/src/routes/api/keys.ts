@@ -38,7 +38,11 @@ export const Route = createFileRoute('/api/keys')({
             keyType,
             allowedOrigins,
           });
-          return Response.json({ success: true, key, rawKey }, { status: 201 });
+          // The only response that ever carries the raw key: don't let it be cached.
+          return Response.json(
+            { success: true, key, rawKey },
+            { status: 201, headers: { 'Cache-Control': 'no-store' } }
+          );
         } catch (err) {
           return errorResponse(err);
         }

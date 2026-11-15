@@ -122,14 +122,13 @@ export function documentFromWire(d: DocumentWire): DocumentItem {
   };
 }
 
-export function apiKeyFromWire(k: ApiKeyWire, rawKey?: string): ApiKeyItem {
+export function apiKeyFromWire(k: ApiKeyWire): ApiKeyItem {
   return {
     id: k.id,
     groupId: k.groupId,
     name: k.name,
-    // A key created in this session shows in full so it can be copied; after a
-    // reload only the masked form exists (the server stores a hash).
-    prefix: rawKey ?? k.displayKey,
+    // Masked only. The raw key is shown once by the create modal and never stored client-side.
+    prefix: k.displayKey,
     createdAt: formatDate(k.createdAt),
     lastUsed: k.lastUsedAt ? formatDateTime(k.lastUsedAt) : 'Never',
     requests: k.requestCount,

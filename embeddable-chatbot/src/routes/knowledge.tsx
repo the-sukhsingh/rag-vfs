@@ -21,6 +21,7 @@ import {
 } from '@/components/knowledge/knowledge-mappers';
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
 import { GroupTab } from '@/components/knowledge/views/group-detail-view';
+import type { ApiKeyType, CreateApiKeyResult } from '@/components/knowledge/views/group-detail/create-api-key-modal';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
@@ -69,8 +70,6 @@ function KnowledgeRoute() {
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [keyRecords, setKeyRecords] = useState<ApiKeyWire[]>([]);
   const [logs, setLogs] = useState<QueryLogWire[]>([]);
-  // Full keys created this session (the server only keeps a hash).
-  const [freshRawKeys, setFreshRawKeys] = useState<Record<string, string>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
@@ -190,10 +189,7 @@ function KnowledgeRoute() {
     [groupRecords, documents, keyRecords, logs]
   );
 
-  const apiKeys = useMemo(
-    () => keyRecords.map((k) => apiKeyFromWire(k, freshRawKeys[k.id])),
-    [keyRecords, freshRawKeys]
-  );
+  const apiKeys = useMemo(() => keyRecords.map((k) => apiKeyFromWire(k)), [keyRecords]);
   const chats = useMemo(() => logs.map(chatFromLog), [logs]);
   const usage = useMemo(() => usageFromLogs(logs), [logs]);
   const analytics = useMemo(() => analyticsFromLogs(logs), [logs]);
@@ -385,17 +381,28 @@ function KnowledgeRoute() {
   // Keys & chats
   // ---------------------------------------------------------------------------
 
-  const handleAddApiKey = async (groupId: string, name: string) => {
-    const data = await persist(
-      authFetch('/api/keys', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ groupId, name, keyType: 'publishable', allowedOrigins: ['*'] }),
-      })
-    );
-    if (data.success && data.key) {
+  const handleAddApiKey = async (
+    groupId: string,
+    name: string,
+    keyType: ApiKeyType = 'publishable'
+  ): Promise<CreateApiKeyResult> => {
+    try {
+      const data = await readJson(
+        await authFetch('/api/keys', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ groupId, name, keyType, allowedOrigins: ['*'] }),
+        })
+      );
+      if (!data.success || !data.key || typeof data.rawKey !== 'string') {
+        return { ok: false, error: data.error || 'Could not generate the key. Please try again.' };
+      }
+      // Only the masked record enters page state; the raw key goes straight to
+      // the one-time reveal modal and is never stored here.
       setKeyRecords((prev) => [data.key, ...prev]);
-      setFreshRawKeys((prev) => ({ ...prev, [data.key.id]: data.rawKey }));
+      return { ok: true, rawKey: data.rawKey, displayKey: data.key.displayKey };
+    } catch {
+      return { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
     }
   };
 
