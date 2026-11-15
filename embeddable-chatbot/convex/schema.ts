@@ -64,6 +64,10 @@ export default defineSchema({
     sizeBytes: v.number(),
     lineCount: v.number(),
     status: v.union(v.literal('pending'), v.literal('indexed'), v.literal('error')),
+    tags: v.optional(v.array(v.string())),
+    // Set when indexing finishes; avoids counting chunk rows at read time.
+    chunkCount: v.optional(v.number()),
+    errorMessage: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index('by_user', ['userId']),
@@ -147,9 +151,11 @@ export default defineSchema({
     allowedOrigins: v.optional(v.array(v.string())),
 
     lastUsedAt: v.optional(v.number()),
+    requestCount: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index('by_group', ['groupId'])
+    .index('by_user', ['userId'])
     .index('by_hashed_secret', ['hashedSecret']),
 
   // 8. Query Telemetry, Citation Proofs, & Cost Logs
@@ -173,6 +179,12 @@ export default defineSchema({
         endLine: v.number(),
         verified: v.boolean(),
       })
+    ),
+    region: v.optional(
+      v.union(v.literal('NA'), v.literal('EU'), v.literal('APAC'), v.literal('OTH'))
+    ),
+    channel: v.optional(
+      v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
     ),
     timestamp: v.number(),
   })
