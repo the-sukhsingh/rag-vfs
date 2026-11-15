@@ -321,7 +321,7 @@ export function DocumentDetailView({
           ref={contentScrollRef}
           className="min-w-0 pt-8 pb-6 sm:pb-8 lg:min-h-0 lg:overflow-y-auto [scrollbar-width:thin]"
         >
-          <div className="rounded-3xl bg-neutral-50/70 border border-neutral-200/60 p-8 sm:p-12 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-200">
+          <div className="rounded-3xl bg-neutral-50 p-8 sm:p-12 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-200">
            <div className="max-w-3xl mx-auto">
             {isExtracting ? (
               <div role="status" aria-label="Extracting document text" className="space-y-3 whitespace-normal">
@@ -359,7 +359,7 @@ export function DocumentDetailView({
         {/* Details column: fixed beside the document. The card shrinks to fit the screen;
             its middle scrolls if needed while the actions stay pinned at the bottom. */}
         <div className="lg:pt-8 pb-6 sm:pb-8 lg:min-h-0 flex flex-col">
-        <aside className="min-h-0 flex flex-col rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
+        <aside className="min-h-0 flex flex-col rounded-3xl bg-neutral-50 p-6">
         <div className="min-h-0 overflow-y-auto -mx-1 px-1 space-y-6 [scrollbar-width:thin]">
           {/* Header Title with Format Badge */}
           <div className="flex items-center justify-between pb-3 border-b border-neutral-200/60">
