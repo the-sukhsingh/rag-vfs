@@ -69,28 +69,28 @@ function CardShell({ title, aside, value, loaded, context, children, announcemen
   return (
     <section
       aria-label={title}
-      className="flex flex-col rounded-2xl border border-neutral-200/70 bg-white p-5"
+      className="flex flex-col rounded-2xl bg-neutral-50 p-4"
     >
       <header className="flex items-center justify-between gap-3 min-w-0">
         <h3 className="text-[13px] font-medium text-neutral-500 truncate">{title}</h3>
         <div className="text-xs text-neutral-400 tabular-nums shrink-0">{aside}</div>
       </header>
 
-      <div className="mt-3 h-8 flex items-center">
+      <div className="mt-2 h-7 flex items-center">
         {loaded ? (
-          <Morph className="text-[28px] leading-none font-semibold tracking-[-0.02em] text-neutral-950 tabular-nums">
+          <Morph className="text-2xl leading-none font-semibold tracking-[-0.02em] text-neutral-900 tabular-nums">
             {value}
           </Morph>
         ) : (
-          <Skeleton aria-hidden className="h-7 w-24 bg-neutral-100" />
+          <Skeleton aria-hidden className="h-6 w-20 bg-neutral-200/60" />
         )}
       </div>
 
-      <div className="mt-2 h-4 flex items-center gap-1.5 text-xs text-neutral-500 min-w-0">
-        {loaded ? context : <Skeleton aria-hidden className="h-3 w-36 bg-neutral-100" />}
+      <div className="mt-1 h-4 flex items-center gap-1.5 text-xs text-neutral-500 min-w-0">
+        {loaded ? context : <Skeleton aria-hidden className="h-3 w-32 bg-neutral-200/60" />}
       </div>
 
-      <div className="mt-5">{children}</div>
+      <div className="mt-4">{children}</div>
 
       <span className="sr-only" aria-live="polite">
         {announcement ?? ''}
@@ -150,6 +150,7 @@ function QueriesCard({ stats, loaded }: StatCardsProps) {
       }
     >
       <BarChart
+        tone="sky"
         label={`Queries, ${stats.periodLabel.toLowerCase()}`}
         activeIndex={active}
         onActiveChange={setActive}
@@ -189,6 +190,7 @@ function SpendCard({ stats, loaded }: StatCardsProps) {
       }
     >
       <BarChart
+        tone="amber"
         label={`Spend, ${stats.periodLabel.toLowerCase()}`}
         activeIndex={active}
         onActiveChange={setActive}
@@ -229,6 +231,7 @@ function VerifiedCard({ stats, loaded }: StatCardsProps) {
     >
       {/* Absolute scale: a full bar means every answer in that bucket was verified. */}
       <BarChart
+        tone="teal"
         label={`Share of verified answers, ${stats.periodLabel.toLowerCase()}`}
         activeIndex={active}
         onActiveChange={setActive}
@@ -272,11 +275,20 @@ function KnowledgeCard({ stats, loaded }: StatCardsProps) {
       }
     >
       {/* Same height as the charts so all four cards line up. */}
-      <dl className="grid h-12 grid-cols-3 divide-x divide-neutral-100 rounded-xl bg-neutral-50/80">
+      <dl className="grid h-9 grid-cols-3 gap-1.5">
         {breakdown.map((b) => (
-          <div key={b.label} className="flex flex-col justify-center px-3">
-            <dt className="text-[11px] text-neutral-400">{b.label}</dt>
-            <dd className="text-sm font-medium text-neutral-900 tabular-nums">
+          <div
+            key={b.label}
+            className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 min-w-0"
+          >
+            <dt className="flex items-center gap-1.5 text-[11px] text-neutral-500 truncate">
+              <span
+                aria-hidden
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${b.value > 0 ? 'bg-violet-400' : 'bg-violet-200'}`}
+              />
+              {b.label}
+            </dt>
+            <dd className="text-[13px] font-medium text-neutral-900 tabular-nums">
               <Morph>{formatCount(b.value)}</Morph>
             </dd>
           </div>

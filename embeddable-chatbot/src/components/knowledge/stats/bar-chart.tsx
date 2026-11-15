@@ -6,6 +6,17 @@ export interface BarDatum {
   height: number | null;
 }
 
+export type BarTone = 'sky' | 'amber' | 'teal' | 'violet';
+
+// Calm, low-saturation pairs: resting bars, and the emphasised bar (newest or inspected).
+// Full class strings so Tailwind can see them.
+const TONES: Record<BarTone, { rest: string; strong: string; empty: string }> = {
+  sky: { rest: 'bg-sky-200/70', strong: 'bg-sky-400', empty: 'bg-sky-100/70' },
+  amber: { rest: 'bg-amber-200/70', strong: 'bg-amber-400', empty: 'bg-amber-100/70' },
+  teal: { rest: 'bg-teal-200/70', strong: 'bg-teal-400', empty: 'bg-teal-100/70' },
+  violet: { rest: 'bg-violet-200/70', strong: 'bg-violet-400', empty: 'bg-violet-100/70' },
+};
+
 interface BarChartProps {
   data: BarDatum[];
   /** Highlighted bar (hover or keyboard), or null. */
@@ -13,6 +24,7 @@ interface BarChartProps {
   onActiveChange: (index: number | null) => void;
   /** Accessible name, e.g. "Queries per bucket, past 30 days". */
   label: string;
+  tone?: BarTone;
 }
 
 // Data changes animate the bar height (500ms, strong ease-out); hover only
@@ -25,7 +37,8 @@ const MIN_VISIBLE = 0.06;
  * pointer's x position, so moving across bars never flickers through gaps.
  * Focusable as a single control; ←/→/Home/End move between bars.
  */
-export function BarChart({ data, activeIndex, onActiveChange, label }: BarChartProps) {
+export function BarChart({ data, activeIndex, onActiveChange, label, tone = 'sky' }: BarChartProps) {
+  const colors = TONES[tone];
   const ref = useRef<HTMLDivElement>(null);
   const count = data.length;
   const lastIndex = count - 1;
@@ -66,7 +79,7 @@ export function BarChart({ data, activeIndex, onActiveChange, label }: BarChartP
       onFocus={() => onActiveChange(activeIndex ?? lastIndex)}
       onBlur={() => onActiveChange(null)}
       onKeyDown={onKeyDown}
-      className="relative flex h-12 w-full items-end gap-[3px] cursor-default rounded-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-4"
+      className="relative flex h-9 w-full items-end gap-[3px] cursor-default rounded-md outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-4 focus-visible:ring-offset-neutral-50"
     >
       {data.map((d, i) => {
         const empty = d.height === null || d.height === 0;
@@ -82,13 +95,7 @@ export function BarChart({ data, activeIndex, onActiveChange, label }: BarChartP
                 transition: `transform 500ms ${EASE_OUT}, background-color 150ms ease`,
               }}
               className={`h-full w-full origin-bottom rounded-[3px] motion-reduce:!transition-none ${
-                emphasised
-                  ? 'bg-neutral-900'
-                  : empty
-                  ? 'bg-neutral-100'
-                  : isActive
-                  ? 'bg-neutral-900'
-                  : 'bg-neutral-200'
+                emphasised || isActive ? colors.strong : empty ? colors.empty : colors.rest
               }`}
             />
           </div>
