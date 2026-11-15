@@ -1,197 +1,314 @@
-import { action, mutation, query } from './_generated/server';
+import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
+import { internal } from './_generated/api';
 import { v } from 'convex/values';
-import { api } from './_generated/api';
-
-const GEMINI_EMBEDDING_DIMENSIONS = 768;
-const GEMINI_MODEL_NAME = 'models/text-embedding-004';
+import type { Id } from './_generated/dataModel';
+import { assertServer } from './lib/serverAuth';
 
 /**
- * Deterministic fallback generator for 768d vectors if Gemini API key is unset
+ * Chunking, embedding and vector search for documents.
+ *
+ * Both document chunks and search queries are embedded here, so they always
+ * use the same model: Gemini text-embedding-004 (768-d) when GEMINI_API_KEY is
+ * set on the deployment, otherwise a deterministic local embedding.
  */
-function deterministic768d(text: string): number[] {
-  const dimensions = GEMINI_EMBEDDING_DIMENSIONS;
-  const vector = new Array(dimensions).fill(0);
-  const cleaned = text.toLowerCase().replace(/[^\w\s-]/g, ' ');
-  const tokens = cleaned.split(/\s+/).filter((t) => t.length >= 2);
+
+const DIMENSIONS = 768;
+const GEMINI_MODEL = 'models/text-embedding-004';
+const GEMINI_TIMEOUT_MS = 15_000;
+const GEMINI_BATCH = 100;
+const CHUNK_LINES = 25;
+const CHUNK_OVERLAP = 5;
+const INSERT_BATCH = 50;
+// Vector filters are expressions over filter fields; keep the OR list bounded.
+const MAX_FILTER_DOCS = 64;
+const MAX_VECTOR_RESULTS = 256;
+
+// ---------------------------------------------------------------------------
+// Embedding
+// ---------------------------------------------------------------------------
+
+function deterministicEmbedding(text: string): number[] {
+  const vector = new Array<number>(DIMENSIONS).fill(0);
+  const tokens = text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
   if (tokens.length === 0) return vector;
 
-  const hashString = (str: string): number => {
-    let hash = 5381;
-    for (let i = 0; i < str.length; i++) {
-      hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
-    }
-    return Math.abs(hash >>> 0);
+  const hash = (s: string): number => {
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h) ^ s.charCodeAt(i);
+    return Math.abs(h >>> 0);
   };
 
   tokens.forEach((token, pos) => {
-    const h1 = hashString(token);
-    vector[h1 % dimensions] += 3.0;
-
-    const h2 = hashString(`${token}_${pos}`);
-    vector[h2 % dimensions] += 1.5;
-
-    if (token.length >= 3) {
-      for (let i = 0; i <= token.length - 3; i++) {
-        const tri = token.slice(i, i + 3);
-        vector[hashString(tri) % dimensions] += 1.0;
-      }
+    vector[hash(token) % DIMENSIONS] += 3.0;
+    vector[hash(`${token}_${pos}`) % DIMENSIONS] += 1.5;
+    for (let i = 0; i + 3 <= token.length; i++) {
+      vector[hash(token.slice(i, i + 3)) % DIMENSIONS] += 1.0;
     }
   });
 
-  let sumSq = 0;
-  for (let i = 0; i < dimensions; i++) sumSq += vector[i] * vector[i];
-  const mag = Math.sqrt(sumSq);
-  if (mag > 0) {
-    for (let i = 0; i < dimensions; i++) {
-      vector[i] = Number((vector[i] / mag).toFixed(6));
-    }
-  }
-  return vector;
+  const magnitude = Math.sqrt(vector.reduce((sum, x) => sum + x * x, 0));
+  return magnitude > 0 ? vector.map((x) => x / magnitude) : vector;
 }
 
-/**
- * Action: Generate 768-dimensional embedding using Google Gemini
- */
-export const generateGeminiEmbedding = action({
-  args: { text: v.string() },
-  handler: async (_ctx, args): Promise<number[]> => {
-    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-
-    if (!apiKey) {
-      return deterministic768d(args.text);
-    }
-
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`;
-      const response = await fetch(url, {
+async function geminiBatch(texts: string[], apiKey: string): Promise<(number[] | null)[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/${GEMINI_MODEL}:batchEmbedContents?key=${apiKey}`,
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
-          model: GEMINI_MODEL_NAME,
-          content: { parts: [{ text: args.text }] },
-          outputDimensionality: GEMINI_EMBEDDING_DIMENSIONS,
+          requests: texts.map((text) => ({
+            model: GEMINI_MODEL,
+            content: { parts: [{ text }] },
+            outputDimensionality: DIMENSIONS,
+          })),
         }),
-      });
+      }
+    );
+    if (!res.ok) return texts.map(() => null);
+    const data = await res.json();
+    const embeddings: Array<{ values?: number[] }> = data.embeddings ?? [];
+    return texts.map((_, i) => {
+      const values = embeddings[i]?.values;
+      return Array.isArray(values) && values.length === DIMENSIONS ? values : null;
+    });
+  } catch {
+    return texts.map(() => null);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
-      if (!response.ok) {
-        return deterministic768d(args.text);
+/** Embeds texts with Gemini when configured; any text Gemini fails on falls back locally. */
+async function embedTexts(texts: string[]): Promise<number[][]> {
+  const apiKey = env.GEMINI_API_KEY;
+  const out: number[][] = [];
+  for (let i = 0; i < texts.length; i += GEMINI_BATCH) {
+    const batch = texts.slice(i, i + GEMINI_BATCH);
+    const remote = apiKey ? await geminiBatch(batch, apiKey) : batch.map(() => null);
+    batch.forEach((text, j) => out.push(remote[j] ?? deterministicEmbedding(text)));
+  }
+  return out;
+}
+
+function chunkLines(content: string) {
+  const lines = content.split('\n');
+  const chunks: Array<{ text: string; startLine: number; endLine: number }> = [];
+  for (let i = 0; i < lines.length; i += CHUNK_LINES - CHUNK_OVERLAP) {
+    const slice = lines.slice(i, i + CHUNK_LINES);
+    const text = slice.join('\n').trim();
+    if (text) chunks.push({ text, startLine: i + 1, endLine: Math.min(i + slice.length, lines.length) });
+    if (i + CHUNK_LINES >= lines.length) break;
+  }
+  return chunks;
+}
+
+// ---------------------------------------------------------------------------
+// Indexing
+// ---------------------------------------------------------------------------
+
+export const indexDocument = internalAction({
+  args: { documentId: v.id('documents') },
+  handler: async (ctx, args): Promise<null> => {
+    const doc: { name: string; content: string } | null = await ctx.runQuery(
+      internal.documents.getForIndexing,
+      { documentId: args.documentId }
+    );
+    if (!doc) return null;
+
+    try {
+      await ctx.runMutation(internal.embeddings.clearChunks, { documentId: args.documentId });
+
+      const chunks = chunkLines(doc.content);
+      const vectors = await embedTexts(chunks.map((c) => c.text));
+
+      for (let i = 0; i < chunks.length; i += INSERT_BATCH) {
+        await ctx.runMutation(internal.embeddings.insertChunks, {
+          documentId: args.documentId,
+          chunks: chunks.slice(i, i + INSERT_BATCH).map((c, j) => ({
+            chunkIndex: i + j,
+            text: c.text,
+            startLine: c.startLine,
+            endLine: c.endLine,
+            embedding: vectors[i + j],
+          })),
+        });
       }
 
-      const data = await response.json();
-      const values = data.embedding?.values;
-      if (Array.isArray(values) && values.length === GEMINI_EMBEDDING_DIMENSIONS) {
-        return values;
-      }
-      return deterministic768d(args.text);
-    } catch {
-      return deterministic768d(args.text);
-    }
-  },
-});
-
-/**
- * Mutation: Insert chunk into documentChunks table
- */
-export const insertChunk = mutation({
-  args: {
-    documentId: v.id('documents'),
-    chunkIndex: v.number(),
-    text: v.string(),
-    startLine: v.number(),
-    endLine: v.number(),
-    embedding: v.array(v.float64()),
-  },
-  handler: async (ctx, args) => {
-    return await ctx.db.insert('documentChunks', args);
-  },
-});
-
-/**
- * Action: Index document by chunking lines and generating Gemini embeddings
- */
-export const indexDocument = action({
-  args: {
-    documentId: v.id('documents'),
-  },
-  handler: async (ctx, args) => {
-    // 1. Fetch document
-    const doc = await ctx.runQuery(api.documents.get, { documentId: args.documentId });
-    if (!doc) throw new Error('Document not found');
-
-    const lines = doc.content.split('\n');
-    const chunkSize = 25; // lines per chunk
-    const overlap = 5;
-    let chunkIndex = 0;
-
-    for (let i = 0; i < lines.length; i += chunkSize - overlap) {
-      const chunkLines = lines.slice(i, i + chunkSize);
-      const text = chunkLines.join('\n').trim();
-      if (!text) continue;
-
-      const startLine = i + 1;
-      const endLine = Math.min(i + chunkLines.length, lines.length);
-
-      // 2. Generate 768d Gemini embedding
-      const embedding: number[] = await ctx.runAction(api.embeddings.generateGeminiEmbedding, {
-        text,
-      });
-
-      // 3. Store in documentChunks
-      await ctx.runMutation(api.embeddings.insertChunk, {
+      await ctx.runMutation(internal.documents.markIndexed, {
         documentId: args.documentId,
-        chunkIndex,
-        text,
-        startLine,
-        endLine,
-        embedding,
+        chunkCount: chunks.length,
       });
-
-      chunkIndex++;
+    } catch (err) {
+      await ctx.runMutation(internal.documents.markIndexError, {
+        documentId: args.documentId,
+        message: err instanceof Error ? err.message : 'Indexing failed.',
+      });
     }
-
-    return { success: true, chunksCount: chunkIndex };
+    return null;
   },
 });
 
-/**
- * Action: Vector search across document chunks with Gemini query embedding
- */
-export const searchDocumentChunks = action({
+export const clearChunks = internalMutation({
+  args: { documentId: v.id('documents') },
+  handler: async (ctx, args) => {
+    // Re-index path only; fresh documents have no chunks. Bounded per call.
+    const existing = await ctx.db
+      .query('documentChunks')
+      .withIndex('by_document', (q) => q.eq('documentId', args.documentId))
+      .take(500);
+    for (const chunk of existing) await ctx.db.delete(chunk._id);
+    return null;
+  },
+});
+
+export const insertChunks = internalMutation({
   args: {
-    query: v.string(),
-    documentId: v.optional(v.id('documents')),
-    limit: v.optional(v.number()),
+    documentId: v.id('documents'),
+    chunks: v.array(
+      v.object({
+        chunkIndex: v.number(),
+        text: v.string(),
+        startLine: v.number(),
+        endLine: v.number(),
+        embedding: v.array(v.float64()),
+      })
+    ),
   },
   handler: async (ctx, args) => {
-    // 1. Generate query embedding
-    const queryVector: number[] = await ctx.runAction(api.embeddings.generateGeminiEmbedding, {
-      text: args.query,
+    // The document may have been deleted while it was being embedded.
+    if (!(await ctx.db.get(args.documentId))) return null;
+    for (const chunk of args.chunks) {
+      await ctx.db.insert('documentChunks', { documentId: args.documentId, ...chunk });
+    }
+    return null;
+  },
+});
+
+/** Re-runs indexing for a document the caller owns (e.g. the "Re-index" button or a failed upload). */
+export const reindex = action({
+  args: { secret: v.string(), userId: v.string(), documentId: v.string() },
+  handler: async (ctx, args): Promise<{ ok: boolean }> => {
+    assertServer(args.secret);
+    const ok: boolean = await ctx.runMutation(internal.embeddings.markPendingIfOwned, {
+      userId: args.userId,
+      documentId: args.documentId,
     });
+    return { ok };
+  },
+});
 
-    const searchLimit = args.limit || 5;
+export const markPendingIfOwned = internalMutation({
+  args: { userId: v.string(), documentId: v.string() },
+  handler: async (ctx, args): Promise<boolean> => {
+    const id = ctx.db.normalizeId('documents', args.documentId);
+    const doc = id ? await ctx.db.get(id) : null;
+    if (!doc || doc.userId !== args.userId) return false;
+    await ctx.db.patch('documents', doc._id, { status: 'pending', updatedAt: Date.now() });
+    await ctx.scheduler.runAfter(0, internal.embeddings.indexDocument, { documentId: doc._id });
+    return true;
+  },
+});
 
-    // 2. Vector search in documentChunks
-    const filter = args.documentId
-      ? (q: any) => q.eq('documentId', args.documentId!)
-      : undefined;
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
 
-    const results = await ctx.vectorSearch('documentChunks', 'by_embedding', {
-      vector: queryVector,
-      limit: searchLimit,
-      filter,
+type ChunkHit = {
+  documentId: Id<'documents'>;
+  fileName: string;
+  chunkIndex: number;
+  startLine: number;
+  endLine: number;
+  text: string;
+  score: number;
+};
+
+export const searchGroup = action({
+  args: { secret: v.string(), groupId: v.string(), query: v.string(), topK: v.number() },
+  handler: async (ctx, args): Promise<ChunkHit[]> => {
+    assertServer(args.secret);
+    const docIds: Id<'documents'>[] = await ctx.runQuery(internal.embeddings.groupDocumentIds, {
+      groupId: args.groupId,
     });
+    if (docIds.length === 0) return [];
 
-    // 3. Resolve chunk documents
-    const chunks = await Promise.all(
-      results.map(async (r) => {
-        const chunk = await ctx.runQuery(api.documents.getChunkById, { chunkId: r._id as any });
+    const topK = Math.max(1, Math.min(args.topK, MAX_VECTOR_RESULTS));
+    const [vector] = await embedTexts([args.query]);
+    const allowed = new Set<string>(docIds);
+
+    // Small groups filter inside the index; large ones over-fetch and filter after.
+    const results =
+      docIds.length <= MAX_FILTER_DOCS
+        ? await ctx.vectorSearch('documentChunks', 'by_embedding', {
+            vector,
+            limit: topK,
+            filter: (q) => q.or(...docIds.map((id) => q.eq('documentId', id))),
+          })
+        : await ctx.vectorSearch('documentChunks', 'by_embedding', {
+            vector,
+            limit: MAX_VECTOR_RESULTS,
+          });
+
+    const hydrated: Array<Omit<ChunkHit, 'score'> | null> = await ctx.runQuery(
+      internal.embeddings.hydrateChunks,
+      { ids: results.map((r) => r._id) }
+    );
+
+    const hits: ChunkHit[] = [];
+    hydrated.forEach((chunk, i) => {
+      if (chunk && allowed.has(chunk.documentId)) {
+        hits.push({ ...chunk, score: Math.round(results[i]._score * 100) / 100 });
+      }
+    });
+    return hits.slice(0, topK);
+  },
+});
+
+export const groupDocumentIds = internalQuery({
+  args: { groupId: v.string() },
+  handler: async (ctx, args) => {
+    const groupId = ctx.db.normalizeId('groups', args.groupId);
+    if (!groupId) return [];
+    const links = await ctx.db
+      .query('groupDocuments')
+      .withIndex('by_group', (q) => q.eq('groupId', groupId))
+      .take(500);
+    return links.map((l) => l.documentId);
+  },
+});
+
+/** Loads chunks in search order; chunks of deleted documents come back as null. */
+export const hydrateChunks = internalQuery({
+  args: { ids: v.array(v.id('documentChunks')) },
+  handler: async (ctx, args) => {
+    const names = new Map<string, string | null>();
+    return await Promise.all(
+      args.ids.map(async (id) => {
+        const chunk = await ctx.db.get(id);
+        if (!chunk) return null;
+        if (!names.has(chunk.documentId)) {
+          names.set(chunk.documentId, (await ctx.db.get(chunk.documentId))?.name ?? null);
+        }
+        const fileName = names.get(chunk.documentId);
+        if (!fileName) return null;
         return {
-          ...chunk,
-          score: r._score,
+          documentId: chunk.documentId,
+          fileName,
+          chunkIndex: chunk.chunkIndex,
+          startLine: chunk.startLine,
+          endLine: chunk.endLine,
+          text: chunk.text,
         };
       })
     );
-
-    return chunks.filter(Boolean);
   },
 });
