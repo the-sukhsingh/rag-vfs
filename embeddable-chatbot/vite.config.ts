@@ -1,4 +1,6 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import viteReact from '@vitejs/plugin-react';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
@@ -8,10 +10,29 @@ import viteTsConfigPaths from 'vite-tsconfig-paths';
 // production, set these in the host's environment instead.
 const SERVER_ENV_KEYS = ['CONVEX_SERVER_SECRET'];
 
+/**
+ * Reads KEY=VALUE pairs straight from the env files (later files win, as in Vite).
+ * Vite's loadEnv can't be used here: it prefers values already in process.env,
+ * and Vite re-runs this config in the same process when .env files change, so
+ * it would keep returning the old secret after a rotation.
+ */
+function readEnvFiles(mode: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of ['.env', '.env.local', `.env.${mode}`, `.env.${mode}.local`]) {
+    const path = resolve(process.cwd(), name);
+    if (!existsSync(path)) continue;
+    for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/);
+      if (m) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    }
+  }
+  return out;
+}
+
 export default defineConfig(({ mode }) => {
-  const fileEnv = loadEnv(mode, process.cwd(), '');
+  const fileEnv = readEnvFiles(mode);
   for (const key of SERVER_ENV_KEYS) {
-    if (fileEnv[key] && !process.env[key]) process.env[key] = fileEnv[key];
+    if (fileEnv[key]) process.env[key] = fileEnv[key];
   }
 
   return {
