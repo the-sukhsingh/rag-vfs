@@ -9,14 +9,13 @@ import {
   Plus,
   X,
   Check,
-  RotateCcw,
-  Save,
   MessageSquare,
   Bot,
   ExternalLink,
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '../../../ui/morph-copy-button';
+import { UnsavedChangesBar } from './unsaved-changes-bar';
 
 export interface GroupSettingsTabProps {
   activeGroup: GroupItem;
@@ -60,6 +59,31 @@ const TONE_PRESETS: Array<{
   },
 ];
 
+/** What each settings field shows for a group, with defaults filled in for unset ones. */
+function settingsBaseline(group: GroupItem) {
+  return {
+    name: group.name || '',
+    slug: group.slug || '',
+    description: group.description || '',
+    botName: group.botName || `${group.name} Assistant`,
+    tone: (group.tone || 'friendly') as ToneOption,
+    welcomeMessage:
+      group.welcomeMessage || 'Hello! I am your verified support assistant. All answers are deterministically verified.',
+    systemPrompt:
+      group.systemPrompt ||
+      `You are the official ${group.name} assistant. Cite exact file names and audited line numbers for all assertions.`,
+    verificationThreshold: group.verificationThreshold ?? 80,
+    fallbackMessage:
+      group.fallbackMessage ||
+      'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.',
+    bannedKeywords: group.bannedKeywords || ['discount code', 'bypass', 'unlimited free'],
+    allowedOrigins: group.allowedOrigins || ['*'],
+    position: (group.position || 'bottom-right') as 'bottom-right' | 'bottom-left',
+    quickPrompts: group.quickPrompts || ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?'],
+  };
+}
+type SettingsBaseline = ReturnType<typeof settingsBaseline>;
+
 export function GroupSettingsTab({
   activeGroup,
   groupKeys,
@@ -68,47 +92,36 @@ export function GroupSettingsTab({
   onBackToDashboard,
 }: GroupSettingsTabProps) {
   const [isJustSaved, setIsJustSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+  }, []);
+  // Every field starts from, resets to, and is compared against the same baseline,
+  // so a group with unset fields isn't "dirty" the moment the tab opens.
+  const base = useMemo(() => settingsBaseline(activeGroup), [activeGroup]);
+
   // 1. General Identity
-  const [name, setName] = useState(activeGroup.name || '');
-  const [slug, setSlug] = useState(activeGroup.slug || '');
-  const [description, setDescription] = useState(activeGroup.description || '');
+  const [name, setName] = useState(base.name);
+  const [slug, setSlug] = useState(base.slug);
+  const [description, setDescription] = useState(base.description);
 
   // 2. Persona & Tone
-  const [botName, setBotName] = useState(activeGroup.botName || `${activeGroup.name} Assistant`);
-  const [tone, setTone] = useState<ToneOption>(activeGroup.tone || 'friendly');
-  const [welcomeMessage, setWelcomeMessage] = useState(
-    activeGroup.welcomeMessage ||
-      'Hello! I am your verified support assistant. All answers are deterministically verified.'
-  );
-  const [systemPrompt, setSystemPrompt] = useState(
-    activeGroup.systemPrompt ||
-      `You are the official ${activeGroup.name} assistant. Cite exact file names and audited line numbers for all assertions.`
-  );
+  const [botName, setBotName] = useState(base.botName);
+  const [tone, setTone] = useState<ToneOption>(base.tone);
+  const [welcomeMessage, setWelcomeMessage] = useState(base.welcomeMessage);
+  const [systemPrompt, setSystemPrompt] = useState(base.systemPrompt);
 
   // 3. Verification & Guardrails
-  const [verificationThreshold, setVerificationThreshold] = useState<number>(
-    activeGroup.verificationThreshold ?? 80
-  );
-  const [fallbackMessage, setFallbackMessage] = useState(
-    activeGroup.fallbackMessage ||
-      'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.'
-  );
-  const [bannedKeywords, setBannedKeywords] = useState<string[]>(
-    activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']
-  );
+  const [verificationThreshold, setVerificationThreshold] = useState<number>(base.verificationThreshold);
+  const [fallbackMessage, setFallbackMessage] = useState(base.fallbackMessage);
+  const [bannedKeywords, setBannedKeywords] = useState<string[]>(base.bannedKeywords);
   const [newKeywordInput, setNewKeywordInput] = useState('');
 
   // 4. Widget & Origins
-  const [allowedOrigins, setAllowedOrigins] = useState<string[]>(
-    activeGroup.allowedOrigins || ['*']
-  );
+  const [allowedOrigins, setAllowedOrigins] = useState<string[]>(base.allowedOrigins);
   const [newOriginInput, setNewOriginInput] = useState('');
-  const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>(
-    activeGroup.position || 'bottom-right'
-  );
-  const [quickPrompts, setQuickPrompts] = useState<string[]>(
-    activeGroup.quickPrompts || ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?']
-  );
+  const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>(base.position);
+  const [quickPrompts, setQuickPrompts] = useState<string[]>(base.quickPrompts);
   const [newPromptInput, setNewPromptInput] = useState('');
 
   // Danger zone state
@@ -116,54 +129,49 @@ export function GroupSettingsTab({
   const [deleteConfirmationSlug, setDeleteConfirmationSlug] = useState('');
   const deleteBtnRef = useRef<HTMLDivElement>(null);
 
+  const applyBaseline = (b: SettingsBaseline) => {
+    setName(b.name);
+    setSlug(b.slug);
+    setDescription(b.description);
+    setBotName(b.botName);
+    setTone(b.tone);
+    setWelcomeMessage(b.welcomeMessage);
+    setSystemPrompt(b.systemPrompt);
+    setVerificationThreshold(b.verificationThreshold);
+    setFallbackMessage(b.fallbackMessage);
+    setBannedKeywords(b.bannedKeywords);
+    setAllowedOrigins(b.allowedOrigins);
+    setPosition(b.position);
+    setQuickPrompts(b.quickPrompts);
+  };
+
   // Sync state when activeGroup changes
   useEffect(() => {
-    setName(activeGroup.name || '');
-    setSlug(activeGroup.slug || '');
-    setDescription(activeGroup.description || '');
-    setBotName(activeGroup.botName || `${activeGroup.name} Assistant`);
-    setTone(activeGroup.tone || 'friendly');
-    setWelcomeMessage(
-      activeGroup.welcomeMessage ||
-        'Hello! I am your verified support assistant. All answers are deterministically verified.'
-    );
-    setSystemPrompt(
-      activeGroup.systemPrompt ||
-        `You are the official ${activeGroup.name} assistant. Cite exact file names and audited line numbers for all assertions.`
-    );
-    setVerificationThreshold(activeGroup.verificationThreshold ?? 80);
-    setFallbackMessage(
-      activeGroup.fallbackMessage ||
-        'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.'
-    );
-    setBannedKeywords(activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']);
-    setAllowedOrigins(activeGroup.allowedOrigins || ['*']);
-    setPosition(activeGroup.position || 'bottom-right');
-    setQuickPrompts(
-      activeGroup.quickPrompts || ['What is the refund policy?', 'Show pricing tiers', 'Data encryption standards?']
-    );
+    applyBaseline(base);
     setConfirmDeleteGroup(false);
     setDeleteConfirmationSlug('');
-  }, [activeGroup]);
+  }, [base]);
 
   // Dirty state tracker
   const isDirty = useMemo(() => {
+    const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
     return (
-      name !== (activeGroup.name || '') ||
-      slug !== (activeGroup.slug || '') ||
-      description !== (activeGroup.description || '') ||
-      botName !== (activeGroup.botName || `${activeGroup.name} Assistant`) ||
-      tone !== (activeGroup.tone || 'friendly') ||
-      welcomeMessage !== (activeGroup.welcomeMessage || '') ||
-      systemPrompt !== (activeGroup.systemPrompt || '') ||
-      verificationThreshold !== (activeGroup.verificationThreshold ?? 80) ||
-      fallbackMessage !== (activeGroup.fallbackMessage || '') ||
-      position !== (activeGroup.position || 'bottom-right') ||
-      JSON.stringify(bannedKeywords) !== JSON.stringify(activeGroup.bannedKeywords || []) ||
-      JSON.stringify(allowedOrigins) !== JSON.stringify(activeGroup.allowedOrigins || []) ||
-      JSON.stringify(quickPrompts) !== JSON.stringify(activeGroup.quickPrompts || [])
+      name !== base.name ||
+      slug !== base.slug ||
+      description !== base.description ||
+      botName !== base.botName ||
+      tone !== base.tone ||
+      welcomeMessage !== base.welcomeMessage ||
+      systemPrompt !== base.systemPrompt ||
+      verificationThreshold !== base.verificationThreshold ||
+      fallbackMessage !== base.fallbackMessage ||
+      position !== base.position ||
+      !sameList(bannedKeywords, base.bannedKeywords) ||
+      !sameList(allowedOrigins, base.allowedOrigins) ||
+      !sameList(quickPrompts, base.quickPrompts)
     );
   }, [
+    base,
     name,
     slug,
     description,
@@ -177,7 +185,6 @@ export function GroupSettingsTab({
     allowedOrigins,
     position,
     quickPrompts,
-    activeGroup,
   ]);
 
   // Keyboard shortcut Ctrl+S / Cmd+S listener to save
@@ -194,22 +201,8 @@ export function GroupSettingsTab({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDirty, name, slug, description, botName, tone, welcomeMessage, systemPrompt, verificationThreshold, fallbackMessage, bannedKeywords, allowedOrigins, position, quickPrompts]);
 
-  // Reset handler
-  const handleReset = () => {
-    setName(activeGroup.name || '');
-    setSlug(activeGroup.slug || '');
-    setDescription(activeGroup.description || '');
-    setBotName(activeGroup.botName || `${activeGroup.name} Assistant`);
-    setTone(activeGroup.tone || 'friendly');
-    setWelcomeMessage(activeGroup.welcomeMessage || '');
-    setSystemPrompt(activeGroup.systemPrompt || '');
-    setVerificationThreshold(activeGroup.verificationThreshold ?? 80);
-    setFallbackMessage(activeGroup.fallbackMessage || '');
-    setBannedKeywords(activeGroup.bannedKeywords || ['discount code', 'bypass', 'unlimited free']);
-    setAllowedOrigins(activeGroup.allowedOrigins || ['*']);
-    setPosition(activeGroup.position || 'bottom-right');
-    setQuickPrompts(activeGroup.quickPrompts || []);
-  };
+  // Discard: back to exactly what the dirty check compares against.
+  const handleReset = () => applyBaseline(base);
 
   // Save handler
   const handleSave = () => {
@@ -237,8 +230,10 @@ export function GroupSettingsTab({
     };
 
     onUpdateGroup?.(updated);
+    // The bar shows "Changes saved" briefly, then slides away.
     setIsJustSaved(true);
-    setTimeout(() => setIsJustSaved(false), 2000);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setIsJustSaved(false), 1600);
   };
 
   // Banned keyword actions
@@ -311,92 +306,7 @@ export function GroupSettingsTab({
             Configure persona, deterministic assertion thresholds, guardrails, and client embed rules.
           </p>
         </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2.5">
-          {isDirty && (
-            <button
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-200/70 hover:bg-neutral-200 px-3.5 py-1.5 text-xs text-neutral-700 font-medium transition cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset</span>
-            </button>
-          )}
-          <button
-            onClick={handleSave}
-            disabled={!isDirty && !isJustSaved}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium cursor-pointer shadow-xs transition-all duration-200 ease-out active:scale-[0.98] ${
-              isJustSaved
-                ? 'bg-emerald-600 text-white shadow-emerald-500/20'
-                : isDirty
-                ? 'bg-neutral-900 text-white hover:bg-neutral-800'
-                : 'bg-neutral-200/60 text-neutral-400 cursor-not-allowed'
-            }`}
-          >
-            <div className="relative w-3.5 h-3.5 flex items-center justify-center">
-              <Save
-                className={`h-3.5 w-3.5 transition-all duration-200 ease-out absolute ${
-                  isJustSaved ? 'opacity-0 scale-75 -rotate-12' : 'opacity-100 scale-100 rotate-0'
-                }`}
-              />
-              <Check
-                className={`h-3.5 w-3.5 transition-all duration-200 ease-out absolute ${
-                  isJustSaved ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-75 rotate-12'
-                }`}
-              />
-            </div>
-            <span className="relative overflow-hidden inline-flex">
-              <span
-                className={`transition-all duration-200 ease-out ${
-                  isJustSaved ? '-translate-y-full opacity-0' : 'translate-y-0 opacity-100'
-                }`}
-              >
-                {isDirty ? 'Save Changes' : 'Saved'}
-              </span>
-              <span
-                aria-hidden={!isJustSaved}
-                className={`absolute left-0 top-0 transition-all duration-200 ease-out ${
-                  isJustSaved ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'
-                }`}
-              >
-                Saved!
-              </span>
-            </span>
-          </button>
-        </div>
       </div>
-
-      {/* Floating Save Reminder for long forms */}
-      {isDirty && (
-        <div className="sticky top-4 z-30 rounded-2xl border border-neutral-900/10 bg-neutral-900/95 text-white p-3 px-5 shadow-xl backdrop-blur-md flex items-center justify-between gap-4 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center gap-2.5 text-xs">
-            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-            <span className="font-medium">You have unsaved changes in this workspace.</span>
-            <span className="hidden md:inline text-neutral-400 text-[11px] font-mono">
-              Press Ctrl+S to save
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleReset}
-              className="text-xs text-neutral-400 hover:text-white px-2.5 py-1 transition cursor-pointer"
-            >
-              Discard
-            </button>
-            <button
-              onClick={handleSave}
-              className={`rounded-full px-3.5 py-1 text-xs font-semibold cursor-pointer transition-all duration-200 ease-out active:scale-[0.98] ${
-                isJustSaved
-                  ? 'bg-emerald-500 text-white'
-                  : 'bg-white text-neutral-950 hover:bg-neutral-100'
-              }`}
-            >
-              {isJustSaved ? 'Saved!' : 'Save Now'}
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* ========================================================================= */}
       {/* SECTION 1: IDENTITY & ENDPOINT SPECIFICATIONS */}
@@ -977,6 +887,8 @@ export function GroupSettingsTab({
           </div>
         </div>
       </div>
+
+      <UnsavedChangesBar dirty={isDirty} saved={isJustSaved} onDiscard={handleReset} onSave={handleSave} />
     </div>
   );
 }
