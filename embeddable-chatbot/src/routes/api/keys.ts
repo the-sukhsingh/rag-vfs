@@ -1,102 +1,63 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
-
-function corsHeaders(origin: string | null = '*') {
-  return {
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin',
-  };
-}
+import { errorResponse, requireUser } from '@/lib/auth/require-user';
 
 export const Route = createFileRoute('/api/keys')({
   server: {
     handlers: {
-      OPTIONS: async ({ request }) => {
-        const origin = request.headers.get('origin');
-        return new Response(null, {
-          status: 204,
-          headers: corsHeaders(origin),
-        });
-      },
-
+      /** The user's keys; ?groupId= narrows to one group. Raw keys are never returned here. */
       GET: async ({ request }) => {
-        const origin = request.headers.get('origin');
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
-          const url = new URL(request.url);
-          const groupId = url.searchParams.get('groupId') || 'group_acme';
-          const keys = await knowledgeStore.listApiKeys(groupId);
-          return Response.json({ success: true, keys }, { headers: corsHeaders(origin) });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500, headers: corsHeaders(origin) }
-          );
+          const groupId = new URL(request.url).searchParams.get('groupId') || undefined;
+          const keys = await knowledgeStore.listApiKeys(user.id, groupId);
+          return Response.json({ success: true, keys });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
 
+      /** Creates a key. The response is the only time the full key is available. */
       POST: async ({ request }) => {
-        const origin = request.headers.get('origin');
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
-          const body = await request.json();
-          const {
-            groupId = 'group_acme',
-            userId = 'default-user',
-            name = 'Production API Key',
-            keyType = 'publishable',
-            allowedOrigins = ['*'],
-          } = body;
+          const body = await request.json().catch(() => ({}));
+          if (typeof body.groupId !== 'string') {
+            return Response.json({ success: false, error: 'groupId is required.' }, { status: 400 });
+          }
+          const keyType = body.keyType === 'secret' ? 'secret' : 'publishable';
+          const allowedOrigins = Array.isArray(body.allowedOrigins)
+            ? body.allowedOrigins.filter((o: unknown) => typeof o === 'string')
+            : ['*'];
 
-          const created = await knowledgeStore.createApiKey({
-            groupId,
-            userId,
-            name,
+          const { key, rawKey } = await knowledgeStore.createApiKey(user.id, {
+            groupId: body.groupId,
+            name: typeof body.name === 'string' && body.name.trim() ? body.name.trim() : 'Production API Key',
             keyType,
             allowedOrigins,
           });
-
-          return Response.json(
-            {
-              success: true,
-              keyId: created.keyId,
-              rawKey: created.rawKey,
-              prefix: `${created.rawKey.slice(0, 12)}...${created.rawKey.slice(-4)}`,
-              name,
-              keyType,
-              createdAt: 'Just now',
-              lastUsed: 'Never',
-              requests: 0,
-              status: 'active',
-            },
-            { status: 201, headers: corsHeaders(origin) }
-          );
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500, headers: corsHeaders(origin) }
-          );
+          return Response.json({ success: true, key, rawKey }, { status: 201 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
 
       DELETE: async ({ request }) => {
-        const origin = request.headers.get('origin');
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
-          const url = new URL(request.url);
-          const keyId = url.searchParams.get('id');
+          const keyId = new URL(request.url).searchParams.get('id');
           if (!keyId) {
-            return Response.json(
-              { success: false, error: 'Key ID is required' },
-              { status: 400, headers: corsHeaders(origin) }
-            );
+            return Response.json({ success: false, error: 'Key ID is required.' }, { status: 400 });
           }
-
-          const success = await knowledgeStore.revokeApiKey(keyId);
-          return Response.json({ success }, { headers: corsHeaders(origin) });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500, headers: corsHeaders(origin) }
-          );
+          const deleted = await knowledgeStore.deleteApiKey(user.id, keyId);
+          return deleted
+            ? Response.json({ success: true })
+            : Response.json({ success: false, error: 'Key not found.' }, { status: 404 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

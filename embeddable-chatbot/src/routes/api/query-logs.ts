@@ -1,39 +1,42 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
-
-function corsHeaders(origin: string | null = '*') {
-  return {
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin',
-  };
-}
+import { errorResponse, requireUser } from '@/lib/auth/require-user';
 
 export const Route = createFileRoute('/api/query-logs')({
   server: {
     handlers: {
-      OPTIONS: async ({ request }) => {
-        const origin = request.headers.get('origin');
-        return new Response(null, {
-          status: 204,
-          headers: corsHeaders(origin),
-        });
-      },
-
+      /** Query traffic for the signed-in user's groups, newest first. */
       GET: async ({ request }) => {
-        const origin = request.headers.get('origin');
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
           const url = new URL(request.url);
           const groupId = url.searchParams.get('groupId') || undefined;
           const limit = parseInt(url.searchParams.get('limit') || '50', 10);
+          const logs = await knowledgeStore.listQueryLogs(user.id, {
+            groupId,
+            limit: Number.isFinite(limit) ? limit : 50,
+          });
+          return Response.json({ success: true, logs });
+        } catch (err) {
+          return errorResponse(err);
+        }
+      },
 
-          const logs = await knowledgeStore.listQueryLogs(groupId, limit);
-          return Response.json({ success: true, logs }, { headers: corsHeaders(origin) });
-        } catch (err: any) {
-          return Response.json(
-            { success: false, error: err.message },
-            { status: 500, headers: corsHeaders(origin) }
-          );
+      DELETE: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
+        try {
+          const logId = new URL(request.url).searchParams.get('id');
+          if (!logId) {
+            return Response.json({ success: false, error: 'Log ID is required.' }, { status: 400 });
+          }
+          const deleted = await knowledgeStore.deleteQueryLog(user.id, logId);
+          return deleted
+            ? Response.json({ success: true })
+            : Response.json({ success: false, error: 'Log entry not found.' }, { status: 404 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
+import { errorResponse, requireUser } from '@/lib/auth/require-user';
 import {
   computeOverviewStats,
   type OverviewStats,
@@ -7,6 +8,8 @@ import {
 } from '@/lib/telemetry/overview-stats';
 
 const RANGES: StatsRange[] = ['24h', '7d', '30d', 'all'];
+// The newest N logs feed the cards; plenty for the dashboard windows.
+const LOG_SAMPLE = 500;
 
 function categorize(name: string, fileType: string): 'docs' | 'pdf' | 'data' {
   const n = name.toLowerCase();
@@ -21,59 +24,44 @@ export const Route = createFileRoute('/api/stats')({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        const user = await requireUser(request);
+        if (user instanceof Response) return user;
         try {
           const url = new URL(request.url);
-          const userId = url.searchParams.get('userId') || 'default-user';
-          const groupId = url.searchParams.get('groupId');
+          const groupParam = url.searchParams.get('groupId');
           const rangeParam = url.searchParams.get('range') as StatsRange | null;
           const range: StatsRange = rangeParam && RANGES.includes(rangeParam) ? rangeParam : '30d';
+          const groupId = groupParam && groupParam !== 'all' ? groupParam : undefined;
 
-          // Scope everything to the caller's own groups.
-          const userGroups = await knowledgeStore.listGroups(userId);
-          const groupIds = new Set(userGroups.map((g) => g.id));
-          if (groupId && groupId !== 'all' && !groupIds.has(groupId)) {
+          if (groupId && !(await knowledgeStore.getGroup(groupId, user.id))) {
             return Response.json({ success: false, error: 'Group not found.' }, { status: 404 });
           }
-          const scopedGroupId = groupId && groupId !== 'all' ? groupId : null;
 
-          // Query telemetry (store keeps the most recent 500 entries)
-          const allLogs = await knowledgeStore.listQueryLogs(scopedGroupId || undefined, 500);
-          const logs = allLogs.filter((l) => groupIds.has(l.groupId));
-          const base = computeOverviewStats(logs, range);
-
-          // Vector index
-          const docs = scopedGroupId
-            ? await knowledgeStore.getGroupDocuments(scopedGroupId)
-            : await knowledgeStore.listDocuments(userId);
-          const metaById = new Map(
-            (await knowledgeStore.listDocuments(userId)).map((d) => [d.id, d])
-          );
-          const counts = await knowledgeStore.getDocumentChunkCounts(docs.map((d) => d.id));
+          const [logs, allDocs] = await Promise.all([
+            knowledgeStore.listQueryLogs(user.id, { groupId, limit: LOG_SAMPLE }),
+            knowledgeStore.listDocuments(user.id),
+          ]);
+          const docs = groupId ? allDocs.filter((d) => d.groupIds.includes(groupId)) : allDocs;
 
           const clusters = { docs: 0, pdf: 0, data: 0 };
           let chunks = 0;
           let indexedFiles = 0;
           for (const d of docs) {
-            const n = counts.get(d.id) ?? 0;
-            chunks += n;
-            if (n > 0) indexedFiles += 1;
-            clusters[categorize(d.name, metaById.get(d.id)?.fileType ?? '')] += n;
+            chunks += d.chunkCount;
+            if (d.status === 'indexed') indexedFiles += 1;
+            clusters[categorize(d.name, d.fileType)] += d.chunkCount;
           }
 
           const stats: OverviewStats = {
-            ...base,
-            vectors: {
-              files: docs.length,
-              indexedFiles,
-              chunks,
-              dimensions: 768,
-              clusters,
-            },
+            ...computeOverviewStats(
+              logs.map((l) => ({ ...l, region: l.region ?? undefined })),
+              range
+            ),
+            vectors: { files: docs.length, indexedFiles, chunks, dimensions: 768, clusters },
           };
-
           return Response.json({ success: true, stats });
-        } catch (err: any) {
-          return Response.json({ success: false, error: err.message }, { status: 500 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },
