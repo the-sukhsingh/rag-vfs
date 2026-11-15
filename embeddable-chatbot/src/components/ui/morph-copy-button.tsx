@@ -13,6 +13,65 @@ export interface MorphCopyButtonProps extends React.ButtonHTMLAttributes<HTMLBut
   onCopied?: () => void;
 }
 
+const COPIED_RESET_MS = 2000;
+
+// Strong ease-out: the press and the icon swap respond immediately.
+// Written as an arbitrary property because tailwindcss-animate takes over the
+// `ease-*` prefix here, so `ease-[cubic-bezier(...)]` would emit no CSS.
+const EASE_OUT = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
+
+const SIZES = {
+  xs: { text: 'h-7 px-2.5 gap-1.5 text-[11px]', icon: 'h-7 w-7' },
+  sm: { text: 'h-9 px-3.5 gap-2 text-xs', icon: 'h-9 w-9' },
+  default: { text: 'h-10 px-4 gap-2 text-xs', icon: 'h-10 w-10' },
+} as const;
+
+// The surface stays put when copied; only the icon and label change.
+// Repainting the whole button green read as an alert rather than a confirmation.
+const VARIANTS = {
+  default:
+    'border-neutral-200/60 bg-neutral-100 text-neutral-700 hover:bg-neutral-200/70 hover:text-neutral-900 focus-visible:ring-neutral-900 dark:border-neutral-700/60 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700/80 dark:hover:text-neutral-100',
+  ghost:
+    'border-transparent text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 focus-visible:ring-neutral-900 dark:hover:bg-neutral-800/80 dark:hover:text-neutral-100',
+  outline:
+    'border-neutral-200 bg-white text-neutral-700 shadow-sm hover:bg-neutral-50 hover:text-neutral-900 focus-visible:ring-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 dark:hover:text-neutral-100',
+  terminal:
+    'border-neutral-700/70 bg-neutral-800/80 text-neutral-300 hover:bg-neutral-700/80 hover:text-white focus-visible:ring-neutral-400 focus-visible:ring-offset-neutral-900',
+} as const;
+
+const CHECK_COLOR = {
+  default: 'text-emerald-600 dark:text-emerald-400',
+  ghost: 'text-emerald-600 dark:text-emerald-400',
+  outline: 'text-emerald-600 dark:text-emerald-400',
+  terminal: 'text-emerald-400',
+} as const;
+
+/** Clipboard API first; falls back to execCommand where it's unavailable (plain-http previews, older browsers). */
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Permission denied or insecure context: try the fallback below.
+  }
+  try {
+    const el = document.createElement('textarea');
+    el.value = text;
+    el.setAttribute('readonly', '');
+    el.style.position = 'fixed';
+    el.style.opacity = '0';
+    document.body.appendChild(el);
+    el.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(el);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function MorphCopyButton({
   textToCopy,
   label = 'Copy',
@@ -26,7 +85,7 @@ export function MorphCopyButton({
   ...props
 }: MorphCopyButtonProps) {
   const [copied, setCopied] = useState(false);
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -35,117 +94,80 @@ export function MorphCopyButton({
   }, []);
 
   const handleCopy = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (onClick) onClick(e);
+    onClick?.(e);
     if (e.defaultPrevented) return;
 
-    try {
-      await navigator.clipboard.writeText(textToCopy);
-      setCopied(true);
-      if (onCopied) onCopied();
-
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => {
-        setCopied(false);
-      }, 2000);
-    } catch (err) {
-      console.warn('Clipboard write error:', err);
+    if (!(await writeClipboard(textToCopy))) {
+      console.warn('Clipboard write failed');
+      return;
     }
+
+    setCopied(true);
+    onCopied?.();
+    // Copying again restarts the timer instead of flickering back early.
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+    timeoutRef.current = setTimeout(() => setCopied(false), COPIED_RESET_MS);
   };
 
-  // Base sizing with increased comfortable height
-  const sizeClasses = {
-    xs: iconOnly ? 'h-7.5 w-7.5 p-1 text-[11px]' : 'h-7.5 px-3 text-[11px] gap-1.5',
-    sm: iconOnly ? 'h-9 w-9 p-1.5 text-xs' : 'h-9 px-3.5 text-xs gap-2',
-    default: iconOnly ? 'h-10 w-10 p-2 text-xs' : 'h-10 px-4 text-xs gap-2.5',
-  }[size];
-
-  // Refined variant styling with clean, subtle colors and transitions
-  let variantClasses = '';
-  if (variant === 'terminal') {
-    variantClasses = copied
-      ? 'bg-emerald-950/70 text-emerald-300 border-emerald-600/50 shadow-2xs'
-      : 'bg-neutral-800/80 hover:bg-neutral-700/80 text-neutral-300 hover:text-white border-neutral-700/70';
-  } else if (variant === 'ghost') {
-    variantClasses = copied
-      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-transparent'
-      : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100/80 dark:hover:bg-neutral-800/80 border-transparent';
-  } else if (variant === 'outline') {
-    variantClasses = copied
-      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 shadow-2xs dark:border-emerald-500/40'
-      : 'bg-white hover:bg-neutral-50/90 text-neutral-700 dark:text-neutral-300 border-neutral-200/80 dark:border-neutral-800 shadow-2xs hover:text-neutral-900 dark:hover:text-neutral-100';
-  } else {
-    // default
-    variantClasses = copied
-      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25 dark:border-emerald-500/35'
-      : 'bg-neutral-100 hover:bg-neutral-200/70 text-neutral-700 hover:text-neutral-900 dark:bg-neutral-800/80 dark:hover:bg-neutral-700/80 dark:text-neutral-300 border-neutral-200/60 dark:border-neutral-700/60';
-  }
+  const iconSwap = cn(
+    'absolute inset-0 m-auto h-3.5 w-3.5',
+    'transition-[opacity,transform,filter] duration-200',
+    EASE_OUT,
+    'motion-reduce:transition-opacity motion-reduce:!transform-none motion-reduce:!filter-none'
+  );
+  const iconHidden = 'pointer-events-none scale-50 opacity-0 blur-[2px]';
+  const iconShown = 'scale-100 opacity-100 blur-0';
 
   return (
     <button
       type="button"
       onClick={handleCopy}
-      aria-label={copied ? copiedLabel : label}
-      title={copied ? copiedLabel : label}
+      // Text buttons are named by their visible label; icon-only ones need an explicit name.
+      aria-label={iconOnly ? label : undefined}
+      title={iconOnly ? label : undefined}
       className={cn(
-        'relative inline-flex items-center justify-center rounded-full font-medium border select-none cursor-pointer',
-        'transition-colors duration-200 ease-out active:scale-[0.97]',
-        sizeClasses,
-        variantClasses,
+        'relative inline-flex shrink-0 cursor-pointer select-none items-center justify-center whitespace-nowrap rounded-full border font-medium',
+        'transition-[color,background-color,border-color,transform] duration-150',
+        EASE_OUT,
+        'active:scale-[0.97] motion-reduce:active:scale-100',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
+        'disabled:pointer-events-none disabled:opacity-50',
+        iconOnly ? SIZES[size].icon : SIZES[size].text,
+        VARIANTS[variant],
         className
       )}
       {...props}
     >
-      {/* Icon Morph Container */}
-      <div className="relative h-4 w-4 shrink-0 flex items-center justify-center">
-        {/* Copy Icon (scales down and fades out on copy) */}
-        <Copy
-          className={cn(
-            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0 m-auto',
-            copied
-              ? 'scale-75 opacity-0 -rotate-12 pointer-events-none'
-              : 'scale-100 opacity-100 rotate-0'
-          )}
-          strokeWidth={1.75}
-        />
-
-        {/* Check Tick Mark Icon (scales up and rotates into view on copy) */}
+      {/* Icons share one box and crossfade with a slight blur, so the swap reads as one shape changing. */}
+      <span aria-hidden className="relative h-4 w-4 shrink-0">
+        <Copy className={cn(iconSwap, copied ? iconHidden : iconShown)} strokeWidth={1.75} />
         <Check
-          className={cn(
-            'w-3.5 h-3.5 transition-all duration-200 ease-out absolute inset-0 m-auto text-emerald-600 dark:text-emerald-400',
-            copied
-              ? 'scale-100 opacity-100 rotate-0'
-              : 'scale-75 opacity-0 rotate-12 pointer-events-none'
-          )}
+          className={cn(iconSwap, CHECK_COLOR[variant], copied ? iconShown : iconHidden)}
           strokeWidth={2}
         />
-      </div>
+      </span>
 
-      {/* Text Morph Container using torph: stable intrinsic sizing eliminates horizontal slipping */}
       {!iconOnly && (
-        <span className="relative inline-flex flex-col items-center justify-center">
-          {/* Invisible sizer: guarantees button width is always max(label, copiedLabel) to eliminate horizontal shift */}
-          <span
-            className="invisible h-0 overflow-hidden flex flex-col pointer-events-none select-none font-medium leading-none"
-            aria-hidden="true"
-          >
-            <span className="whitespace-nowrap">{label}</span>
-            <span className="whitespace-nowrap">{copiedLabel}</span>
-          </span>
-
-          {/* torph TextMorph for character-level animated morphing */}
+        // Both labels sit in one grid cell, so the button is always as wide as the
+        // longer one and never shifts its neighbours when the text morphs.
+        <span className="inline-grid justify-items-start leading-none">
+          <span aria-hidden className="invisible [grid-area:1/1]">{label}</span>
+          <span aria-hidden className="invisible [grid-area:1/1]">{copiedLabel}</span>
           <TextMorph
             as="span"
             duration={220}
-            ease="cubic-bezier(0.19, 1, 0.22, 1)"
-            className={cn(
-              'inline-block whitespace-nowrap text-center font-medium leading-none transition-colors duration-200',
-              copied ? 'text-emerald-700 dark:text-emerald-300' : ''
-            )}
+            ease="cubic-bezier(0.23, 1, 0.32, 1)"
+            className="[grid-area:1/1]"
           >
             {copied ? copiedLabel : label}
           </TextMorph>
         </span>
       )}
+
+      {/* aria-label changes aren't announced; a polite live region is. */}
+      <span className="sr-only" aria-live="polite">
+        {copied ? copiedLabel : ''}
+      </span>
     </button>
   );
 }
