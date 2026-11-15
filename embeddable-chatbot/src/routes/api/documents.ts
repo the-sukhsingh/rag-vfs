@@ -32,6 +32,7 @@ export const Route = createFileRoute('/api/documents')({
           let fileType = 'text/markdown';
           let userId = 'default-user';
           let groupId: string | undefined;
+          let extractOnly = false;
 
           const contentType = request.headers.get('content-type') || '';
           if (contentType.includes('multipart/form-data')) {
@@ -46,6 +47,7 @@ export const Route = createFileRoute('/api/documents')({
             name = (form.get('name') as string) || file.name;
             userId = (form.get('userId') as string) || userId;
             groupId = (form.get('groupId') as string) || undefined;
+            extractOnly = form.get('extractOnly') === 'true';
 
             if (isPdf(file)) {
               fileType = 'application/pdf';
@@ -79,6 +81,11 @@ export const Route = createFileRoute('/api/documents')({
               { success: false, error: 'Document name and content are required.' },
               { status: 400 }
             );
+          }
+
+          // Preview mode: return the extracted text without storing or indexing it.
+          if (extractOnly) {
+            return Response.json({ success: true, name, content });
           }
 
           const docId = await knowledgeStore.createDocument({

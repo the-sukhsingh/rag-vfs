@@ -94,7 +94,12 @@ function KnowledgeRoute() {
           const mappedDocs: DocumentItem[] = docData.documents.map((d: any) => ({
             id: d.id,
             name: d.name,
-            format: d.fileType === 'text/markdown' || d.name.endsWith('.md') ? 'md' : 'txt',
+            format:
+              d.fileType === 'application/pdf' || d.name.toLowerCase().endsWith('.pdf')
+                ? 'pdf'
+                : d.fileType === 'text/markdown' || d.name.endsWith('.md')
+                ? 'md'
+                : 'txt',
             sizeBytes: d.sizeBytes || 500,
             sizeFormatted: `${((d.sizeBytes || 500) / 1024).toFixed(1)} KB`,
             lineCount: d.lineCount || 20,
@@ -154,7 +159,7 @@ function KnowledgeRoute() {
             duration: `${l.latencyMs || 42}ms`,
             tokens: (l.inputTokens || 50) + (l.outputTokens || 20),
             spend: `$${(l.costUSD || 0.00015).toFixed(5)}`,
-            type: 'api-request',
+            type: l.channel || 'api-request',
             status: l.verified ? 'verified' : 'completed',
           }));
           setChats(mappedChats);
@@ -260,7 +265,12 @@ function KnowledgeRoute() {
         body: JSON.stringify({
           name: newDoc.name,
           content: newDoc.content,
-          fileType: newDoc.format === 'md' ? 'text/markdown' : 'text/plain',
+          fileType:
+            newDoc.format === 'md'
+              ? 'text/markdown'
+              : newDoc.format === 'pdf'
+              ? 'application/pdf'
+              : 'text/plain',
           userId: currentUserId,
           groupId: selectedGroupId || (groups[0]?.id || 'group_acme'),
         }),
