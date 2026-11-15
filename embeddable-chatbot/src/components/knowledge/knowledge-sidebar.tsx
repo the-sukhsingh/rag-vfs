@@ -193,6 +193,7 @@ export function KnowledgeSidebar({
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [groupsOpen, setGroupsOpen] = useState(true);
   const [expandedGroupIds, setExpandedGroupIds] = useState<Record<string, boolean>>({});
+  const [searchExpandedIds, setSearchExpandedIds] = useState<Record<string, boolean>>({});
   const [isCreateGroupOpen, setIsCreateGroupOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [menuPos, setMenuPos] = useState<{ left: number; bottom: number } | null>(null);
@@ -227,16 +228,23 @@ export function KnowledgeSidebar({
     onSelectGroup(null);
   };
 
+  // Search keeps its own expand state, so every search starts with all groups collapsed.
+  const searchActive = sidebarSearch.trim().length > 0;
+  useEffect(() => {
+    if (!searchActive) setSearchExpandedIds({});
+  }, [searchActive]);
+  const setExpanded = searchActive ? setSearchExpandedIds : setExpandedGroupIds;
+
   const toggleGroupExpand = (groupId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setExpandedGroupIds((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+    setExpanded((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
   };
 
   /** Selecting a group expands it; clicking the already-selected group toggles it. */
   const handleGroupClick = (groupId: string) => {
     const isCurrentlyActive = selectedGroupId === groupId && !selectedDocId;
     onSelectGroup(groupId, 'knowledge-base');
-    setExpandedGroupIds((prev) => ({ ...prev, [groupId]: isCurrentlyActive ? !prev[groupId] : true }));
+    setExpanded((prev) => ({ ...prev, [groupId]: isCurrentlyActive ? !prev[groupId] : true }));
   };
 
   const handleSignOut = async () => {
@@ -461,7 +469,9 @@ export function KnowledgeSidebar({
               <div className="max-h-[40vh] overflow-y-auto space-y-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                 {displayedGroups.map(({ group, containsMatchingDoc }, idx) => {
                   const isGroupActive = selectedGroupId === group.id && !selectedDocId;
-                  const isExpanded = !!expandedGroupIds[group.id] || (isSearching && containsMatchingDoc);
+                  // While searching, groups start collapsed so the results stay scannable; the
+                  // user can still open one, and their normal expand state returns when search clears.
+                  const isExpanded = isSearching ? !!searchExpandedIds[group.id] : !!expandedGroupIds[group.id];
                   const folderColor = FOLDER_COLORS[idx % FOLDER_COLORS.length];
 
                   if (collapsed) {
