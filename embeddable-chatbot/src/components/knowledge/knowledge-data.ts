@@ -19,6 +19,13 @@ export interface DocumentItem {
   tags: string[];
   content: string;
   chunks?: DocumentChunk[];
+  /**
+   * Upload lifecycle. Missing means ready (seeded / legacy items).
+   * extracting: text not available yet. indexing: text shown, vectors pending.
+   */
+  status?: 'extracting' | 'indexing' | 'ready' | 'error';
+  error?: string;
+  chunkCount?: number;
 }
 
 export interface GroupItem {

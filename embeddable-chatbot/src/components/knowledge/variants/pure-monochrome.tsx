@@ -31,6 +31,8 @@ export interface VariantProps {
   onDeleteKey: (keyId: string) => void;
   onDeleteChat: (chatId: string) => void;
   onAddDocument: (doc: DocumentItem) => void;
+  /** Full upload flow (extraction, storage, indexing). Preferred over onAddDocument. */
+  onUploadFile?: (file: File) => void | Promise<void>;
   onUpdateDoc?: (doc: DocumentItem) => void;
   onUpdateGroup?: (group: GroupItem) => void;
   onAddApiKey: (groupId: string, name: string) => void;
@@ -66,6 +68,7 @@ export function PureMonochrome({
   onDeleteKey,
   onDeleteChat,
   onAddDocument,
+  onUploadFile,
   onUpdateDoc,
   onUpdateGroup,
   onAddApiKey,
@@ -114,27 +117,15 @@ export function PureMonochrome({
   };
 
   const processFile = async (file: File) => {
+    if (onUploadFile) {
+      await onUploadFile(file);
+      return;
+    }
     let content = '';
-    const isPdfFile = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     try {
-      if (isPdfFile) {
-        // Extract text only. The parent (handleAddDocument) stores and indexes it.
-        const form = new FormData();
-        form.append('file', file);
-        form.append('extractOnly', 'true');
-        const res = await fetch('/api/documents', { method: 'POST', body: form });
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error || 'PDF extraction failed');
-        content = data.content;
-      } else {
-        content = await file.text();
-      }
-    } catch (err) {
-      if (isPdfFile) {
-        window.alert(err instanceof Error ? err.message : 'Failed to process PDF.');
-        return;
-      }
-      content = `# ${file.name}\n\nIngestion verified on ${new Date().toLocaleDateString()}.\n\nPOSIX virtual file system partition created for zero-hallucination semantic search. Ready for retrieval.`;
+      content = await file.text();
+    } catch {
+      content = '';
     }
     const lines = content.split('\n');
 
@@ -207,11 +198,12 @@ export function PureMonochrome({
         ref={fileInputRef}
         type="file"
         className="hidden"
+        accept=".md,.markdown,.txt,.pdf,application/pdf,.json,.csv"
         onChange={async (e) => {
-          if (e.target.files && e.target.files[0]) {
-            await processFile(e.target.files[0]);
-            e.target.value = '';
-          }
+          const file = e.target.files?.[0];
+          // Reset first so picking the same file again still fires onChange.
+          e.target.value = '';
+          if (file) await processFile(file);
         }}
       />
 

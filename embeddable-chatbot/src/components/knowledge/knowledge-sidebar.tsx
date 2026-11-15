@@ -11,6 +11,7 @@ import {
   X,
   LogOut,
   User as UserIcon,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
 import { DocumentItem, GroupItem } from './knowledge-data';
@@ -301,10 +302,20 @@ export function KnowledgeSidebar({
                           : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
                       }`}
                     >
-                      <div className="flex items-center gap-2.5 truncate min-w-0">
+                      <div className="flex items-center gap-2.5 truncate min-w-0 flex-1">
                         <GenericDocIcon format={doc.format} isSelected={isSelected} />
                         <span className="truncate whitespace-nowrap">{doc.name}</span>
                       </div>
+                      {(doc.status === 'extracting' || doc.status === 'indexing') && (
+                        <Loader2
+                          aria-label={doc.status === 'extracting' ? 'Extracting text' : 'Indexing'}
+                          className={`ml-2 h-3 w-3 shrink-0 animate-spin ${isSelected ? 'text-neutral-300' : 'text-neutral-400'}`}
+                          strokeWidth={2}
+                        />
+                      )}
+                      {doc.status === 'error' && (
+                        <span aria-label="Upload failed" className="ml-2 h-1.5 w-1.5 shrink-0 rounded-full bg-red-500" />
+                      )}
                     </button>
                   );
                 })}
