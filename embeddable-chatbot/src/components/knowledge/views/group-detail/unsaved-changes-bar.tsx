@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { TextMorph } from 'torph/react';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+const EASE_IN_OUT = [0.4, 0, 0.2, 1] as const;
 
 export interface UnsavedChangesBarProps {
   /** Unsaved edits exist. */
@@ -23,6 +24,12 @@ export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedCh
   const visible = dirty || saved;
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
+  // While the bar animates out, keep showing what it showed last. Otherwise Discard
+  // would collapse the buttons mid-exit and the bar would shrink sideways as it leaves.
+  const lastMode = useRef<'dirty' | 'saved'>('dirty');
+  if (visible) lastMode.current = dirty ? 'dirty' : 'saved';
+  const mode = lastMode.current;
+
   return (
     <div className="pointer-events-none sticky bottom-6 z-30 flex justify-center">
       <AnimatePresence>
@@ -34,8 +41,16 @@ export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedCh
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
             exit={
               reduceMotion
-                ? { opacity: 0, transition: { duration: 0.12 } }
-                : { opacity: 0, y: 6, scale: 0.98, filter: 'blur(2px)', transition: { duration: 0.15, ease: EASE_OUT } }
+                ? { opacity: 0, transition: { duration: 0.15 } }
+                : {
+                    // Slides back down the way it came, a touch quicker than it entered.
+                    // Ease-in-out keeps the fade visible instead of front-loading it.
+                    opacity: 0,
+                    y: 20,
+                    scale: 0.96,
+                    filter: 'blur(4px)',
+                    transition: { duration: 0.22, ease: EASE_IN_OUT },
+                  }
             }
             transition={{ duration: 0.26, ease: EASE_OUT }}
             className="pointer-events-auto flex h-10 items-center gap-1 rounded-full bg-neutral-900 pl-4 pr-1.5 text-xs text-white shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)]"
@@ -43,16 +58,16 @@ export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedCh
             <span className="flex items-center gap-2 pr-3">
               <span
                 aria-hidden
-                className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${saved && !dirty ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${mode === 'saved' ? 'bg-emerald-400' : 'bg-amber-400'}`}
               />
               <TextMorph as="span" duration={220} ease="cubic-bezier(0.23, 1, 0.32, 1)" className="whitespace-nowrap text-neutral-200">
-                {saved && !dirty ? 'Changes saved' : 'Unsaved changes'}
+                {mode === 'saved' ? 'Changes saved' : 'Unsaved changes'}
               </TextMorph>
             </span>
 
             {/* The actions fold away once saved, leaving just the confirmation. */}
             <AnimatePresence initial={false}>
-              {dirty && (
+              {mode === 'dirty' && (
                 <motion.span
                   key="actions"
                   initial={{ opacity: 0, width: 0 }}
