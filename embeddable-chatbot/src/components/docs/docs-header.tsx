@@ -122,7 +122,7 @@ export function DocsHeader({
 
           <Link
             to="/knowledge"
-            className="h-8 inline-flex items-center gap-1.5 rounded-full bg-neutral-900 dark:bg-white px-3.5 text-xs font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors active:scale-[0.97]"
+            className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-full bg-neutral-900 dark:bg-white px-3.5 text-xs font-medium text-white dark:text-neutral-900 hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors active:scale-[0.97]"
           >
             <span>Open studio</span>
             <ArrowRight className="w-3 h-3" />

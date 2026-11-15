@@ -1,42 +1,118 @@
-import React, { useState } from 'react';
+import React, { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import {
-  Zap,
-  Terminal,
-  ShieldCheck,
-  HardDrive,
-  Copy,
-  Check,
-  ExternalLink,
-  ChevronRight,
-  ArrowRight,
-  Play,
-  FileCode,
-  Info,
-  AlertTriangle,
-  Lightbulb,
-  Cpu,
-  Layers,
-  Sparkles,
-  Database,
-  Lock,
-} from 'lucide-react';
-import { MorphCopyButton } from '@/components/ui/morph-copy-button';
-import {
-  DOC_CATEGORIES,
-  CODE_SNIPPETS,
-  API_PARAMETERS,
-  RESPONSE_EXAMPLE_200,
-  RESPONSE_EXAMPLE_401,
-} from './docs-data';
+import { ArrowRight, ArrowLeft, ChevronRight } from 'lucide-react';
+import { CodeBlock, type CodeLanguage } from './code-block';
+import { DOC_CATEGORIES, CODE_SNIPPETS, API_PARAMETERS } from './docs-data';
 
 interface DocsContentSectionsProps {
   activeDocId: string;
   onNavigateDoc: (docId: string) => void;
 }
 
+type CodeTab = 'html' | 'nextjs' | 'react' | 'curl' | 'python';
+
+const CODE_TABS: { id: CodeTab; label: string; file: string; language: CodeLanguage }[] = [
+  { id: 'html', label: 'HTML', file: 'index.html', language: 'markup' },
+  { id: 'nextjs', label: 'Next.js', file: 'app/layout.tsx', language: 'tsx' },
+  { id: 'react', label: 'React / Vite', file: 'DocketWidget.tsx', language: 'tsx' },
+  { id: 'curl', label: 'cURL', file: 'Terminal', language: 'bash' },
+  { id: 'python', label: 'Python', file: 'docket_query.py', language: 'python' },
+];
+
+const CAPABILITIES = [
+  {
+    id: 'widget-embed',
+    title: 'Embeddable script widget',
+    body: 'Add a verified support chatbot to any site with one line of HTML.',
+  },
+  {
+    id: 'caliper-auditing',
+    title: 'POSIX caliper line grep',
+    body: 'In-memory, line-level verification that pins every answer to exact source lines.',
+  },
+  {
+    id: 'api-query',
+    title: 'REST API',
+    body: 'Query from any website, serverless function or service with plain JSON over HTTP.',
+  },
+  {
+    id: 'security-cors',
+    title: 'Security and whitelisting',
+    body: 'CORS origin checks and injection filters stop key spoofing and prompt extraction.',
+  },
+];
+
+const PIPELINE = [
+  {
+    title: 'Partition mount and SHA-256 seal',
+    body: (
+      <>
+        Raw Markdown files and specs load into an in-memory POSIX filesystem (<code>/mnt/docs/*</code>). Each file
+        partition gets a SHA-256 seal.
+      </>
+    ),
+  },
+  {
+    title: 'Gemini 768-dimensional indexing',
+    body: (
+      <>
+        Chunks are embedded with Gemini <code>text-embedding-004</code>, mapping semantic clusters to line offsets in
+        RAM.
+      </>
+    ),
+  },
+  {
+    title: 'Microsecond caliper search',
+    body: (
+      <>
+        Each query runs an in-memory line sweep. Candidate facts are pinned to audited line spans such as{' '}
+        <code>L42-L68</code>.
+      </>
+    ),
+  },
+  {
+    title: 'Deterministic client assertion',
+    body: 'Before an answer is delivered, the parser checks that every citation matches real bytes in RAM. Answers without a source proof stop here.',
+  },
+];
+
+function Section({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={id} className="scroll-mt-24 space-y-5">
+      <div className="space-y-1.5">
+        <h2 className="font-serif text-2xl font-medium tracking-tight text-neutral-900 dark:text-neutral-50">{title}</h2>
+        {description && <p className="text-[15px] leading-7 text-neutral-500 dark:text-neutral-400">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Inline code inside prose
+const PROSE =
+  'text-[15px] leading-7 text-neutral-600 dark:text-neutral-400 [&_code]:whitespace-nowrap [&_code]:rounded [&_code]:bg-neutral-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-neutral-900 dark:[&_code]:bg-neutral-900 dark:[&_code]:text-neutral-100';
+
+function Note({ title, accent = false, children }: { title: string; accent?: boolean; children: ReactNode }) {
+  return (
+    <div className={`border-l-2 pl-4 ${accent ? 'border-[#d95829]' : 'border-neutral-300 dark:border-neutral-700'}`}>
+      <p className="text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{title}</p>
+      <p className={`mt-1 ${PROSE}`}>{children}</p>
+    </div>
+  );
+}
+
 export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentSectionsProps) {
-  const [activeCodeTab, setActiveCodeTab] = useState<'html' | 'nextjs' | 'react' | 'curl' | 'python'>('html');
+  const [activeCodeTab, setActiveCodeTab] = useState<CodeTab>('html');
 
   // Sync active code tab with selected documentation topic
   React.useEffect(() => {
@@ -47,7 +123,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
     else if (activeDocId === 'sdk-python') setActiveCodeTab('python');
   }, [activeDocId]);
 
-  // Live Interactive API Tester State
+  // Live API tester
   const [testQuery, setTestQuery] = useState('What is the caliper threshold SLA and refund policy?');
   const [isQuerying, setIsQuerying] = useState(false);
   const [testResponse, setTestResponse] = useState<any>(null);
@@ -61,8 +137,8 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer dkt_live_acme_2026',
-          'Origin': window.location.origin,
+          Authorization: 'Bearer dkt_live_acme_2026',
+          Origin: window.location.origin,
         },
         body: JSON.stringify({
           groupId: 'group_acme',
@@ -71,12 +147,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
           caliperThreshold: 0.85,
         }),
       });
-
-      const data = await res.json();
-      setTestResponse(data);
-      if (data.success) {
-      } else {
-      }
+      setTestResponse(await res.json());
     } catch (err: any) {
       setTestResponse({
         success: false,
@@ -87,7 +158,6 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
     }
   };
 
-  // Find active doc metadata
   const currentItem = DOC_CATEGORIES.flatMap((c) => c.items).find((i) => i.id === activeDocId) || {
     id: 'overview',
     title: 'Overview & Architecture',
@@ -96,452 +166,220 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
     badge: 'v2.1',
   };
 
-  // Find adjacent previous and next docs for Supabase-style pagination
   const allItems = DOC_CATEGORIES.flatMap((c) => c.items);
   const currentIndex = allItems.findIndex((i) => i.id === activeDocId);
   const prevDoc = currentIndex > 0 ? allItems[currentIndex - 1] : null;
   const nextDoc = currentIndex < allItems.length - 1 ? allItems[currentIndex + 1] : null;
 
+  const tab = CODE_TABS.find((t) => t.id === activeCodeTab) ?? CODE_TABS[0];
+
   return (
-    <article className="space-y-12 pb-20 font-sans">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500">
-        <Link to="/docs" className="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
-          Docs
-        </Link>
-        <ChevronRight className="w-3 h-3" />
-        <span className="capitalize">{currentItem.category.replace('-', ' ')}</span>
-      </nav>
+    <article className="space-y-14 pb-16 font-sans">
+      <div className="space-y-5">
+        <nav className="flex items-center gap-1.5 text-[13px] text-neutral-400 dark:text-neutral-500" aria-label="Breadcrumb">
+          <Link to="/docs" className="transition-colors hover:text-neutral-900 dark:hover:text-neutral-100">
+            Docs
+          </Link>
+          <ChevronRight className="h-3 w-3" />
+          <span className="capitalize">{currentItem.category.replace('-', ' ')}</span>
+        </nav>
 
-      {/* Page title */}
-      <header className="space-y-3 -mt-6">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl sm:text-4xl font-serif font-medium tracking-tight text-neutral-900 dark:text-neutral-50">
+        <header className="space-y-3">
+          <h1 className="font-serif text-4xl font-medium tracking-tight text-neutral-900 dark:text-neutral-50">
             {currentItem.title}
+            {currentItem.badge && (
+              <span className="ml-3 align-middle font-sans text-[13px] font-normal tracking-normal text-neutral-400 dark:text-neutral-500">
+                {currentItem.badge}
+              </span>
+            )}
           </h1>
-          {currentItem.badge && (
-            <span className="rounded-full bg-neutral-100 dark:bg-neutral-900 px-2.5 py-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-              {currentItem.badge}
-            </span>
-          )}
-        </div>
-        <p className="text-base text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-2xl">
-          {currentItem.description}
-        </p>
-      </header>
+          <p className="max-w-2xl text-base leading-7 text-neutral-500 dark:text-neutral-400">{currentItem.description}</p>
+        </header>
+      </div>
 
-      {/* 3. Supabase-Style Feature Quick Jump Cards (shown on overview / quickstart) */}
       {(activeDocId === 'overview' || activeDocId === 'quickstart') && (
-        <section id="capabilities" className="space-y-4">
-          <h2 className="text-sm font-semibold tracking-wide uppercase text-neutral-400 dark:text-neutral-500 font-mono">
-            Explore Capabilities
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <button
-              onClick={() => onNavigateDoc('widget-embed')}
-              className="group p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 hover:border-[#d95a2b]/50 dark:hover:border-[#d95a2b]/50 text-left transition-all hover:shadow-xs cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 text-[#d95a2b]">
-                  <Zap className="w-4 h-4" />
-                </div>
-                <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-[#d95a2b] transition-colors" />
-              </div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1 group-hover:text-[#d95a2b] transition-colors">
-                Embeddable Script Widget
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                Add an autonomous verified support chatbot to any site with one line of HTML.
-              </p>
-            </button>
-
-            <button
-              onClick={() => onNavigateDoc('caliper-auditing')}
-              className="group p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 hover:border-[#d95a2b]/50 dark:hover:border-[#d95a2b]/50 text-left transition-all hover:shadow-xs cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                  <HardDrive className="w-4 h-4" />
-                </div>
-                <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-[#d95a2b] transition-colors" />
-              </div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1 group-hover:text-[#d95a2b] transition-colors">
-                POSIX Caliper Line Grep
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                Sandboxed in-memory line-level verification ensuring answers pin to exact source lines (L42-L68).
-              </p>
-            </button>
-
-            <button
-              onClick={() => onNavigateDoc('api-query')}
-              className="group p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 hover:border-[#d95a2b]/50 dark:hover:border-[#d95a2b]/50 text-left transition-all hover:shadow-xs cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
-                  <Terminal className="w-4 h-4" />
-                </div>
-                <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-[#d95a2b] transition-colors" />
-              </div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1 group-hover:text-[#d95a2b] transition-colors">
-                Third-Party REST API
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                Connect external websites, serverless functions, and microservices via standard JSON HTTP requests.
-              </p>
-            </button>
-
-            <button
-              onClick={() => onNavigateDoc('security-cors')}
-              className="group p-5 rounded-2xl bg-white dark:bg-neutral-900/60 border border-neutral-200/80 dark:border-neutral-800 hover:border-[#d95a2b]/50 dark:hover:border-[#d95a2b]/50 text-left transition-all hover:shadow-xs cursor-pointer"
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
-                  <Lock className="w-4 h-4" />
-                </div>
-                <ArrowRight className="w-4 h-4 text-neutral-300 group-hover:text-[#d95a2b] transition-colors" />
-              </div>
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-1 group-hover:text-[#d95a2b] transition-colors">
-                Security & Whitelisting
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-                CORS origin enforcement and sub-5ms injection filters prevent key spoofing and prompt extraction.
-              </p>
-            </button>
-          </div>
-        </section>
+        <Section id="capabilities" title="Where to start">
+          <ul className="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+            {CAPABILITIES.map((c) => (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  onClick={() => onNavigateDoc(c.id)}
+                  className="group flex w-full cursor-pointer items-center justify-between gap-6 py-4 text-left"
+                >
+                  <span className="space-y-0.5">
+                    <span className="block text-[15px] font-medium text-neutral-900 transition-colors group-hover:text-[#d95829] dark:text-neutral-100">
+                      {c.title}
+                    </span>
+                    <span className="block text-sm text-neutral-500 dark:text-neutral-400">{c.body}</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-neutral-300 transition-[color,transform] group-hover:translate-x-0.5 group-hover:text-[#d95829] dark:text-neutral-600" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
       )}
 
-      {/* 4. Supabase-Style Multi-Tab Code Walkthrough */}
-      <section id="snippets" className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <h2 className="text-lg font-serif font-medium text-neutral-900 dark:text-neutral-50">
-              Implementation Snippets
-            </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Select your environment to copy verified integration code.
-            </p>
-          </div>
-
-          <div className="flex rounded-xl bg-neutral-100 dark:bg-neutral-900 p-1 text-xs font-medium">
-            <button
-              onClick={() => setActiveCodeTab('html')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeCodeTab === 'html'
-                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs font-semibold'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
-              }`}
-            >
-              HTML
-            </button>
-            <button
-              onClick={() => setActiveCodeTab('nextjs')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeCodeTab === 'nextjs'
-                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs font-semibold'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
-              }`}
-            >
-              Next.js
-            </button>
-            <button
-              onClick={() => setActiveCodeTab('react')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeCodeTab === 'react'
-                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs font-semibold'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
-              }`}
-            >
-              React / Vite
-            </button>
-            <button
-              onClick={() => setActiveCodeTab('curl')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeCodeTab === 'curl'
-                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs font-semibold'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
-              }`}
-            >
-              cURL
-            </button>
-            <button
-              onClick={() => setActiveCodeTab('python')}
-              className={`px-2.5 py-1 rounded-lg transition-all ${
-                activeCodeTab === 'python'
-                  ? 'bg-white dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 shadow-2xs font-semibold'
-                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
-              }`}
-            >
-              Python
-            </button>
-          </div>
+      <Section id="snippets" title="Implementation snippets" description="Pick your environment and copy the code.">
+        <div className="-mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Environment">
+          {CODE_TABS.map((t) => {
+            const on = t.id === activeCodeTab;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setActiveCodeTab(t.id)}
+                className={`h-8 shrink-0 cursor-pointer rounded-full px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 dark:focus-visible:ring-neutral-100 ${
+                  on
+                    ? 'bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-900 dark:text-neutral-50'
+                    : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100'
+                }`}
+              >
+                {t.label}
+              </button>
+            );
+          })}
         </div>
+        <CodeBlock code={CODE_SNIPPETS[activeCodeTab]} language={tab.language} fileName={tab.file} />
+      </Section>
 
-        {/* Code Terminal Box */}
-        <div className="rounded-2xl bg-neutral-950 text-neutral-100 border border-neutral-800 overflow-hidden shadow-xl">
-          <div className="px-4 py-2.5 border-b border-neutral-800/80 bg-neutral-900/50 flex items-center justify-between text-xs font-mono text-neutral-400">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-neutral-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-neutral-700" />
-              <span className="w-2.5 h-2.5 rounded-full bg-neutral-700" />
-              <span className="ml-2 text-neutral-300">
-                {activeCodeTab === 'html' && 'index.html'}
-                {activeCodeTab === 'nextjs' && 'app/layout.tsx'}
-                {activeCodeTab === 'react' && 'DocketWidget.tsx'}
-                {activeCodeTab === 'curl' && 'terminal (bash)'}
-                {activeCodeTab === 'python' && 'docket_query.py'}
+      <section id="whitelisting" className="scroll-mt-24 space-y-6">
+        <Note title="Whitelist your domains before going live" accent>
+          Public client keys (<code>pk_live_...</code>) check the HTTP <code>Origin</code> header against the whitelist in
+          your Group Settings. Requests from other domains are rejected with 403 Forbidden.
+        </Note>
+        <Note title="Fast because nothing touches disk">
+          Documents mount as byte-addressed partitions in server memory, so vector retrieval and caliper grep skip disk
+          I/O. Verified responses typically return in under 60 ms.
+        </Note>
+      </section>
+
+      <Section id="pipeline" title="How verification works" description="Four stages stand between a question and an answer.">
+        <ol className="space-y-6">
+          {PIPELINE.map((step, i) => (
+            <li key={step.title} className="flex gap-4">
+              <span
+                className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                  i === PIPELINE.length - 1
+                    ? 'bg-[#d95829] text-white'
+                    : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-900 dark:text-neutral-400'
+                }`}
+              >
+                {i + 1}
               </span>
-            </div>
+              <div className="space-y-1">
+                <h3 className="text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{step.title}</h3>
+                <p className={PROSE}>{step.body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </Section>
 
-            <MorphCopyButton
-              textToCopy={CODE_SNIPPETS[activeCodeTab]}
-              variant="terminal"
-              size="xs"
-            />
-          </div>
-
-          <div className="p-4 sm:p-5 overflow-x-auto font-mono text-xs leading-relaxed text-neutral-200">
-            <pre>
-              <code>{CODE_SNIPPETS[activeCodeTab]}</code>
-            </pre>
-          </div>
-        </div>
-      </section>
-
-      {/* 5. Supabase-Style Callout Boxes (Note, Tip, Warning) */}
-      <section id="whitelisting" className="space-y-4">
-        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border-l-4 border-amber-500 border-t border-r border-b border-amber-200/60 dark:border-amber-900/40 text-xs space-y-1.5">
-          <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-            <span>Production Whitelisting Notice</span>
-          </div>
-          <p className="text-amber-800/90 dark:text-amber-300/80 leading-relaxed">
-            Public client keys (<code className="font-mono font-bold">pk_live_...</code>) strictly validate the HTTP <code className="font-mono">Origin</code> header against your configured whitelist in the Group Settings. Requests originating from unapproved domains are rejected with 403 Forbidden.
-          </p>
-        </div>
-
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#d95a2b]/5 dark:bg-[#d95a2b]/10 border-l-4 border-[#d95a2b] border-t border-r border-b border-[#d95a2b]/20 text-xs space-y-1.5">
-          <div className="flex items-center gap-2 font-semibold text-[#d95a2b] dark:text-[#f48a60]">
-            <Lightbulb className="w-4 h-4" />
-            <span>Sub-110ms Determinism Tip</span>
-          </div>
-          <p className="text-neutral-700 dark:text-neutral-300 leading-relaxed">
-            Because documents mount as byte-addressed virtual partitions in server memory, vector retrieval and POSIX caliper grep execute with zero disk I/O bottlenecks. Typical verified response times average under 60 milliseconds.
-          </p>
-        </div>
-      </section>
-
-      {/* 6. Step-by-Step Stepper (Numbered Walkthrough) */}
-      <section id="pipeline" className="space-y-6">
-        <div className="space-y-1">
-          <h2 className="text-lg font-serif font-medium text-neutral-900 dark:text-neutral-50">
-            How Deterministic Verification Works
-          </h2>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            The 4-stage pipeline that guarantees zero hallucinated statements.
-          </p>
-        </div>
-
-        <div className="relative pl-6 sm:pl-8 space-y-8 border-l border-neutral-200 dark:border-neutral-800">
-          {/* Step 1 */}
-          <div className="relative">
-            <div className="absolute -left-[31px] sm:-left-[39px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-mono text-[11px] font-bold">
-              1
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                Partition Mount & SHA-256 Byte Seal
-              </h3>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Raw Markdown files and specs are loaded into an in-memory POSIX filesystem (<code className="font-mono text-xs">/mnt/docs/*</code>). Each file partition receives a SHA-256 cryptographic seal.
-              </p>
-            </div>
-          </div>
-
-          {/* Step 2 */}
-          <div className="relative">
-            <div className="absolute -left-[31px] sm:-left-[39px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-mono text-[11px] font-bold">
-              2
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                Gemini 768-Dimensional Vector Indexing
-              </h3>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Document chunks are embedded via Google Gemini <code className="font-mono text-xs">text-embedding-004</code> (768 dimensions), mapping semantic clusters directly to RAM line offsets.
-              </p>
-            </div>
-          </div>
-
-          {/* Step 3 */}
-          <div className="relative">
-            <div className="absolute -left-[31px] sm:-left-[39px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-mono text-[11px] font-bold">
-              3
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                Microsecond POSIX Caliper Search
-              </h3>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Incoming queries execute an in-memory line-level caliper sweep. Candidate facts are pinned to audited line spans (e.g. <code className="font-mono text-xs">L42-L68</code>).
-              </p>
-            </div>
-          </div>
-
-          {/* Step 4 */}
-          <div className="relative">
-            <div className="absolute -left-[31px] sm:-left-[39px] top-0 flex h-6 w-6 items-center justify-center rounded-full bg-[#d95a2b] text-white font-mono text-[11px] font-bold">
-              4
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                Deterministic Client Assertion
-              </h3>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Before the widget or REST API delivers the answer, the parser asserts that every citation corresponds to verifiable bytes in RAM. Answers lacking source proofs halt immediately.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Supabase-Style API Reference & Interactive Tester */}
-      <section id="api-reference" className="space-y-6 pt-4 border-t border-neutral-200/80 dark:border-neutral-800">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+      <Section id="api-reference" title="REST API reference">
+        <div className="space-y-3">
+          <div className="flex items-center gap-2.5">
+            <span className="rounded-md bg-emerald-100 px-2 py-0.5 font-mono text-xs font-medium text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
               POST
             </span>
-            <code className="text-base sm:text-lg font-mono font-semibold text-neutral-900 dark:text-neutral-100">
-              /api/v1/query
-            </code>
+            <code className="font-mono text-base font-medium text-neutral-900 dark:text-neutral-100">/api/v1/query</code>
           </div>
-          <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            Standard third-party REST query endpoint. Fully CORS compliant, requiring a Bearer API key in the Authorization header.
+          <p className={PROSE}>
+            Query endpoint for third-party apps. CORS compliant; send your Bearer API key in the Authorization header.
           </p>
         </div>
 
-        {/* Parameter Table */}
-        <div id="params" className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-mono">
-            Request Body Parameters (JSON)
-          </h3>
-          <div className="overflow-x-auto rounded-xl border border-neutral-200/80 dark:border-neutral-800">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-neutral-50 dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400 border-b border-neutral-200/80 dark:border-neutral-800">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Field</th>
-                  <th className="px-4 py-2.5 font-medium">Type</th>
-                  <th className="px-4 py-2.5 font-medium">Required</th>
-                  <th className="px-4 py-2.5 font-medium">Description</th>
+        <div id="params" className="scroll-mt-24 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <caption className="sr-only">Request body parameters</caption>
+            <thead>
+              <tr className="border-b border-neutral-200 text-xs text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                <th className="py-2.5 pr-4 font-medium">Field</th>
+                <th className="py-2.5 pr-4 font-medium">Type</th>
+                <th className="py-2.5 pr-4 font-medium">Description</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-900">
+              {API_PARAMETERS.map((p) => (
+                <tr key={p.name} className="align-top">
+                  <td className="py-3 pr-4">
+                    <code className="font-mono text-[13px] font-medium text-neutral-900 dark:text-neutral-100">{p.name}</code>
+                    <span className={`mt-0.5 block text-xs ${p.required ? 'text-[#b94518] dark:text-[#ff9a70]' : 'text-neutral-400'}`}>
+                      {p.required ? 'required' : 'optional'}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-[13px] text-neutral-500">{p.type}</td>
+                  <td className="py-3 text-neutral-600 dark:text-neutral-400">{p.description}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-200/60 dark:divide-neutral-800 text-neutral-700 dark:text-neutral-300">
-                {API_PARAMETERS.map((p) => (
-                  <tr key={p.name} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-900/40">
-                    <td className="px-4 py-2.5 font-mono text-[11px] font-semibold text-neutral-900 dark:text-neutral-100">
-                      {p.name}
-                    </td>
-                    <td className="px-4 py-2.5 font-mono text-[11px] text-neutral-500">
-                      {p.type}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {p.required ? (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-medium">
-                          required
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-mono text-neutral-400">
-                          optional
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                      {p.description}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        {/* Live Interactive Query Tester Sandbox */}
-        <div id="tester" className="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 p-5 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Play className="w-4 h-4 text-[#d95a2b]" />
-              <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-                Interactive API Explorer (Try Live Query)
-              </span>
-            </div>
-            <span className="text-[10px] font-mono text-neutral-400">
-              Live Backend / In-Memory Sandbox
-            </span>
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2">
+        <div id="tester" className="scroll-mt-24 space-y-3 pt-2">
+          <h3 className="text-[15px] font-medium text-neutral-900 dark:text-neutral-100">Try it</h3>
+          <div className="flex flex-col gap-2 sm:flex-row">
             <input
               type="text"
               value={testQuery}
               onChange={(e) => setTestQuery(e.target.value)}
-              placeholder="Enter customer support question..."
-              className="flex-1 px-3.5 py-2 text-xs rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-[#d95a2b]"
+              placeholder="Ask a support question"
+              aria-label="Test query"
+              className="h-10 flex-1 rounded-full bg-neutral-100/80 px-4 text-sm text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:bg-neutral-900 dark:text-neutral-100 dark:focus:bg-neutral-950 dark:focus:ring-neutral-100"
             />
             <button
+              type="button"
               onClick={handleRunTestQuery}
               disabled={isQuerying}
-              className="px-4 py-2 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-medium hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+              className="h-10 shrink-0 cursor-pointer rounded-full bg-neutral-900 px-5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100"
             >
-              {isQuerying ? 'Asserting...' : 'Send Request'}
+              {isQuerying ? 'Sending…' : 'Send request'}
             </button>
           </div>
 
-          {/* Test Response Preview */}
           {testResponse && (
-            <div className="rounded-xl bg-neutral-950 p-4 font-mono text-xs text-neutral-200 border border-neutral-800 space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-neutral-400 pb-2 border-b border-neutral-800">
-                <span>Response (200 OK)</span>
-                <span>Latency: {testResponse.latencyMs || 42}ms</span>
-              </div>
-              <pre className="overflow-x-auto text-[11px] text-emerald-400">
-                <code>{JSON.stringify(testResponse, null, 2)}</code>
-              </pre>
-            </div>
+            <CodeBlock
+              code={JSON.stringify(testResponse, null, 2)}
+              language="json"
+              fileName={`Response · ${testResponse.latencyMs || 42} ms`}
+            />
           )}
         </div>
-      </section>
+      </Section>
 
-      {/* 8. Supabase-Style Pagination Footer (Previous / Next Navigation) */}
-      <footer className="pt-8 border-t border-neutral-200/80 dark:border-neutral-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <footer className="grid grid-cols-1 gap-3 border-t border-neutral-200 pt-8 dark:border-neutral-800 sm:grid-cols-2">
         {prevDoc ? (
           <button
+            type="button"
             onClick={() => onNavigateDoc(prevDoc.id)}
-            className="p-4 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 text-left transition-all group cursor-pointer"
+            className="group cursor-pointer rounded-xl border border-neutral-200 p-4 text-left transition-colors hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600"
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 group-hover:text-neutral-600 transition-colors">
-              ← Previous
-            </div>
-            <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mt-1">
-              {prevDoc.title}
-            </div>
+            <span className="flex items-center gap-1.5 text-xs text-neutral-400">
+              <ArrowLeft className="h-3 w-3" /> Previous
+            </span>
+            <span className="mt-1 block text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{prevDoc.title}</span>
           </button>
-        ) : <div />}
+        ) : (
+          <div />
+        )}
 
         {nextDoc ? (
           <button
+            type="button"
             onClick={() => onNavigateDoc(nextDoc.id)}
-            className="p-4 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 hover:border-neutral-400 dark:hover:border-neutral-600 text-right transition-all group cursor-pointer"
+            className="group cursor-pointer rounded-xl border border-neutral-200 p-4 text-right transition-colors hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600"
           >
-            <div className="text-[10px] font-mono uppercase tracking-wider text-neutral-400 group-hover:text-neutral-600 transition-colors">
-              Next →
-            </div>
-            <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mt-1">
-              {nextDoc.title}
-            </div>
+            <span className="flex items-center justify-end gap-1.5 text-xs text-neutral-400">
+              Next <ArrowRight className="h-3 w-3" />
+            </span>
+            <span className="mt-1 block text-[15px] font-medium text-neutral-900 dark:text-neutral-100">{nextDoc.title}</span>
           </button>
-        ) : <div />}
+        ) : (
+          <div />
+        )}
       </footer>
     </article>
   );
