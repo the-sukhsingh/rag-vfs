@@ -14,16 +14,48 @@ async function getOrCreateAccount(ctx: MutationCtx, userId: string) {
     .withIndex('by_user', (q) => q.eq('userId', userId))
     .unique();
   if (existing) return existing;
+  const now = Date.now();
   const id = await ctx.db.insert('userCredits', {
     userId,
     balanceUSD: STARTER_BALANCE_USD,
     totalSpentUSD: 0,
     totalQueriesAllTime: 0,
     autoRechargeEnabled: false,
-    updatedAt: Date.now(),
+    updatedAt: now,
+  });
+  // Record the starter credits so the ledger adds up to the balance.
+  await ctx.db.insert('creditTransactions', {
+    userId,
+    amountUSD: STARTER_BALANCE_USD,
+    resultingBalanceUSD: STARTER_BALANCE_USD,
+    type: 'bonus',
+    description: 'Welcome credits',
+    timestamp: now,
   });
   return (await ctx.db.get(id))!;
 }
+
+/** Newest first. */
+export const listTransactions = query({
+  args: { secret: v.string(), userId: v.string(), limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const limit = Math.max(1, Math.min(args.limit ?? 100, 500));
+    const rows = await ctx.db
+      .query('creditTransactions')
+      .withIndex('by_user_timestamp', (q) => q.eq('userId', args.userId))
+      .order('desc')
+      .take(limit);
+    return rows.map((t) => ({
+      id: t._id,
+      amountUSD: t.amountUSD,
+      resultingBalanceUSD: t.resultingBalanceUSD,
+      type: t.type,
+      description: t.description,
+      timestamp: t.timestamp,
+    }));
+  },
+});
 
 /** Users without an account yet have the starter balance (created on first spend). */
 export const getBalance = query({

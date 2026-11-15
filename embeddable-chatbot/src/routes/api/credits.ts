@@ -5,12 +5,17 @@ import { errorResponse, requireUser } from '@/lib/auth/require-user';
 export const Route = createFileRoute('/api/credits')({
   server: {
     handlers: {
+      /** Balance; with ?transactions=1 also the newest ledger entries. */
       GET: async ({ request }) => {
         const user = await requireUser(request);
         if (user instanceof Response) return user;
         try {
-          const balanceUSD = await knowledgeStore.getUserBalanceUSD(user.id);
-          return Response.json({ success: true, userId: user.id, balanceUSD });
+          const withTransactions = new URL(request.url).searchParams.get('transactions') === '1';
+          const [balanceUSD, transactions] = await Promise.all([
+            knowledgeStore.getUserBalanceUSD(user.id),
+            withTransactions ? knowledgeStore.listCreditTransactions(user.id, 100) : Promise.resolve(undefined),
+          ]);
+          return Response.json({ success: true, userId: user.id, balanceUSD, transactions });
         } catch (err) {
           return errorResponse(err);
         }

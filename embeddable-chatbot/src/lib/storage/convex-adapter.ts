@@ -1,6 +1,7 @@
 import type {
   ApiKeyRecord,
   ChunkRecord,
+  CreditTransactionRecord,
   DocumentRecord,
   GroupRecord,
   GroupSettings,
@@ -341,6 +342,10 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
       this.db.mutation(api.credits.topUp, { secret: this.secret, userId, amountUSD })
     );
     return balanceUSD;
+  }
+
+  async listCreditTransactions(userId: string, limit = 100): Promise<CreditTransactionRecord[]> {
+    return call(() => this.db.query(api.credits.listTransactions, { secret: this.secret, userId, limit }));
   }
 
   // ---------------------------------------------------------------------------

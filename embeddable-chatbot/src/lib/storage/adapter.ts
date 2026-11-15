@@ -87,6 +87,16 @@ export interface QueryLogRecord {
   timestamp: number;
 }
 
+export interface CreditTransactionRecord {
+  id: string;
+  /** Positive for deposits and bonuses, negative for usage. */
+  amountUSD: number;
+  resultingBalanceUSD: number;
+  type: 'deposit' | 'usage' | 'refund' | 'bonus';
+  description: string;
+  timestamp: number;
+}
+
 export interface KeyValidationResult {
   valid: boolean;
   keyId?: string;
@@ -162,6 +172,7 @@ export interface IKnowledgeStoreAdapter {
     querySnippet: string;
   }): Promise<{ success: boolean; balanceUSD: number; error?: string }>;
   topUpCredits(userId: string, amountUSD: number): Promise<number>;
+  listCreditTransactions(userId: string, limit?: number): Promise<CreditTransactionRecord[]>;
 
   // Telemetry
   recordQueryLog(log: {

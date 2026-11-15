@@ -143,6 +143,14 @@ export const createAccount = internalMutation({
       autoRechargeEnabled: false,
       updatedAt: now,
     });
+    await ctx.db.insert('creditTransactions', {
+      userId,
+      amountUSD: 25.0,
+      resultingBalanceUSD: 25.0,
+      type: 'bonus',
+      description: 'Welcome credits',
+      timestamp: now,
+    });
 
     await ctx.db.insert('sessions', {
       userId,
