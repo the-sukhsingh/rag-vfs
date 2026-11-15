@@ -13,6 +13,30 @@ import {
   UsageItem,
   GroupAnalyticsMetric,
 } from '../../knowledge-data';
+import { authFetch } from '@/lib/auth/auth-fetch';
+import {
+  EMPTY_OVERVIEW_STATS,
+  formatBucketLabel,
+  formatCompact,
+  formatCount,
+  formatUSD,
+  type OverviewStats,
+} from '@/lib/telemetry/overview-stats';
+
+/** Builds a CSV (RFC 4180 quoting) and downloads it. */
+function downloadCsv(filename: string, header: string[], rows: Array<Array<string | number>>) {
+  const cell = (v: string | number) => {
+    const s = String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const csv = [header, ...rows].map((r) => r.map(cell).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 export interface GroupAnalyticsTabProps {
   activeGroup: GroupItem;
@@ -46,34 +70,18 @@ export function GroupAnalyticsTab({
   const [usageSortCol, setUsageSortCol] = useState<'model' | 'input' | 'output' | 'total' | 'spend' | 'date'>('total');
   const [usageSortDir, setUsageSortDir] = useState<'asc' | 'desc'>('desc');
   const [isUsageModalOpen, setIsUsageModalOpen] = useState(false);
-  const [confirmResetUsage, setConfirmResetUsage] = useState(false);
-  const resetUsageBtnRef = useRef<HTMLDivElement>(null);
 
-  // Click outside and escape key listener
+  // Escape closes the full-screen tables
   useEffect(() => {
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      const target = e.target as Node;
-      if (confirmResetUsage && resetUsageBtnRef.current && !resetUsageBtnRef.current.contains(target)) {
-        setConfirmResetUsage(false);
-      }
-    };
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setConfirmResetUsage(false);
         setIsAnalyticsModalOpen(false);
         setIsUsageModalOpen(false);
       }
     };
-
-    window.addEventListener('pointerdown', handlePointerDown);
     window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [confirmResetUsage]);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Lock scroll when modals are open
   useEffect(() => {
@@ -86,37 +94,46 @@ export function GroupAnalyticsTab({
     }
   }, [isAnalyticsModalOpen, isUsageModalOpen]);
 
-  // Top cards trend data
-  const isGrp1 = activeGroup.id === 'grp-1';
-  const groupQueryBase = isGrp1 ? 104210 : activeGroup.id === 'grp-2' ? 48190 : activeGroup.id === 'grp-3' ? 18400 : 8410;
-  const groupQueryTrend = useMemo(() => {
-    const scale = groupQueryBase / 104210;
-    return [
-      { day: 'Nov 5', formatted: `${Math.round(11.2 * scale * 10) / 10}K`, pct: 58 },
-      { day: 'Nov 6', formatted: `${Math.round(12.4 * scale * 10) / 10}K`, pct: 64 },
-      { day: 'Nov 7', formatted: `${Math.round(13.8 * scale * 10) / 10}K`, pct: 72 },
-      { day: 'Nov 8', formatted: `${Math.round(13.1 * scale * 10) / 10}K`, pct: 69 },
-      { day: 'Nov 9', formatted: `${Math.round(14.5 * scale * 10) / 10}K`, pct: 77 },
-      { day: 'Nov 10', formatted: `${Math.round(15.2 * scale * 10) / 10}K`, pct: 82 },
-      { day: 'Nov 11', formatted: `${Math.round(16.4 * scale * 10) / 10}K`, pct: 89 },
-      { day: 'Today', formatted: `${Math.round(18.6 * scale * 10) / 10}K`, pct: 100 },
-    ];
-  }, [groupQueryBase]);
+  // Real telemetry for this group's cards (same source as the dashboard).
+  const [stats, setStats] = useState<OverviewStats>(EMPTY_OVERVIEW_STATS);
+  const [statsLoaded, setStatsLoaded] = useState(false);
+  // Refetch when the group changes or new query logs arrive.
+  const usageVersion = groupUsage.reduce((sum, u) => sum + u.totalTokens, 0);
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({ groupId: activeGroup.id, range: '7d' });
+    authFetch(`/api/stats?${params}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && data.success) {
+          setStats(data.stats);
+          setStatsLoaded(true);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeGroup.id, usageVersion]);
 
-  const groupSpendTrend = useMemo(() => {
-    const total = activeGroup.totalSpend || 84.2;
-    const scale = total / 84.2;
-    return [
-      { day: 'Nov 5', amount: `$${(8.4 * scale).toFixed(2)}`, pct: 55 },
-      { day: 'Nov 6', amount: `$${(9.1 * scale).toFixed(2)}`, pct: 62 },
-      { day: 'Nov 7', amount: `$${(10.5 * scale).toFixed(2)}`, pct: 72 },
-      { day: 'Nov 8', amount: `$${(10.2 * scale).toFixed(2)}`, pct: 70 },
-      { day: 'Nov 9', amount: `$${(11.8 * scale).toFixed(2)}`, pct: 80 },
-      { day: 'Nov 10', amount: `$${(12.3 * scale).toFixed(2)}`, pct: 84 },
-      { day: 'Nov 11', amount: `$${(13.4 * scale).toFixed(2)}`, pct: 91 },
-      { day: 'Today', amount: `$${(14.8 * scale).toFixed(2)}`, pct: 100 },
-    ];
-  }, [activeGroup.totalSpend]);
+  const totalTokens = stats.inputTokens + stats.outputTokens;
+  const promptPct = totalTokens > 0 ? Math.round((stats.inputTokens / totalTokens) * 100) : 0;
+  const completionPct = totalTokens > 0 ? 100 - promptPct : 0;
+  const bucketLabel = (start: number) => formatBucketLabel(start, stats.hourly);
+
+  const exportTelemetry = () =>
+    downloadCsv(
+      `${activeGroup.slug}-retrieval-telemetry.csv`,
+      ['Source document', 'Endpoint', 'Requests', 'Avg latency (ms)', 'Hit rate', 'Confidence'],
+      processedAnalytics.map((r) => [r.intent, r.endpoint, r.requests, r.avgLatencyMs, r.hitRate, r.confidence])
+    );
+
+  const exportUsage = () =>
+    downloadCsv(
+      `${activeGroup.slug}-usage.csv`,
+      ['Model', 'Input tokens', 'Output tokens', 'Total tokens', 'Spend', 'Date'],
+      processedUsage.map((u) => [u.model, u.inputTokens, u.outputTokens, u.totalTokens, u.spend, u.date])
+    );
 
   // Analytics Queries Filter & Sort
   const processedAnalytics = useMemo(() => {
@@ -208,24 +225,26 @@ export function GroupAnalyticsTab({
                 Group Queries
               </span>
               <div className="h-5 flex items-center shrink-0">
-                {hoveredQueryIdx !== null ? (
+                {hoveredQueryIdx !== null && stats.queryTrend[hoveredQueryIdx] ? (
                   <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {groupQueryTrend[hoveredQueryIdx].day}: {groupQueryTrend[hoveredQueryIdx].formatted}
+                    {bucketLabel(stats.queryTrend[hoveredQueryIdx].start)}: {formatCount(stats.queryTrend[hoveredQueryIdx].value)}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
-                {hoveredQueryIdx !== null
-                  ? groupQueryTrend[hoveredQueryIdx].formatted
-                  : groupQueryBase.toLocaleString()}
+                {hoveredQueryIdx !== null && stats.queryTrend[hoveredQueryIdx]
+                  ? formatCount(stats.queryTrend[hoveredQueryIdx].value)
+                  : formatCount(stats.totalQueries)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-              Scoped to {activeGroup.name}
+              {statsLoaded && stats.totalQueries === 0
+                ? 'No queries in the past 7 days'
+                : `Scoped to ${activeGroup.name}`}
             </p>
           </div>
 
@@ -234,14 +253,14 @@ export function GroupAnalyticsTab({
             onMouseLeave={() => setHoveredQueryIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
           >
-            {groupQueryTrend.map((item, idx) => {
+            {stats.queryTrend.map((item, idx) => {
               const isHovered = hoveredQueryIdx === idx;
               return (
                 <div
-                  key={item.day}
+                  key={item.start}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${item.day}: ${item.formatted} queries`}
+                  aria-label={`${bucketLabel(item.start)}: ${formatCount(item.value)} queries`}
                   onMouseEnter={() => setHoveredQueryIdx(idx)}
                   onFocus={() => setHoveredQueryIdx(idx)}
                   onBlur={() => setHoveredQueryIdx(null)}
@@ -249,11 +268,11 @@ export function GroupAnalyticsTab({
                 >
                   {isHovered && (
                     <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-sky-200 whitespace-nowrap pointer-events-none shadow-sm">
-                      {item.formatted}
+                      {formatCount(item.value)}
                     </div>
                   )}
                   <div
-                    style={{ height: `${item.pct}%` }}
+                    style={{ height: `${Math.max(item.pct, 4)}%` }}
                     className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
                         ? 'bg-sky-500'
@@ -278,31 +297,33 @@ export function GroupAnalyticsTab({
               <div className="h-5 flex items-center shrink-0">
                 {hoveredTokenSegment === 'prompt' ? (
                   <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Prompt · 82%
+                    Prompt · {promptPct}%
                   </span>
                 ) : hoveredTokenSegment === 'completion' ? (
                   <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Output · 18%
+                    Output · {completionPct}%
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Total Pool</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
                 {hoveredTokenSegment === 'prompt'
-                  ? '10.5M'
+                  ? formatCompact(stats.inputTokens)
                   : hoveredTokenSegment === 'completion'
-                  ? '2.3M'
-                  : activeGroup.tokensFormatted || '12.8M'}
+                  ? formatCompact(stats.outputTokens)
+                  : formatCompact(totalTokens)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               {hoveredTokenSegment === 'prompt'
-                ? 'Prompt context pool · 82%'
+                ? `Prompt context pool · ${promptPct}%`
                 : hoveredTokenSegment === 'completion'
-                ? 'Generation output pool · 18%'
+                ? `Generation output pool · ${completionPct}%`
+                : statsLoaded && totalTokens === 0
+                ? 'No token usage in the past 7 days'
                 : 'Input context & generation tokens'}
             </p>
           </div>
@@ -315,7 +336,8 @@ export function GroupAnalyticsTab({
               <div
                 role="button"
                 tabIndex={0}
-                style={{ width: '82%' }}
+                aria-label={`Prompt: ${formatCompact(stats.inputTokens)} tokens (${promptPct}%)`}
+                style={{ width: `${promptPct}%` }}
                 onMouseEnter={() => setHoveredTokenSegment('prompt')}
                 onFocus={() => setHoveredTokenSegment('prompt')}
                 onBlur={() => setHoveredTokenSegment(null)}
@@ -330,7 +352,8 @@ export function GroupAnalyticsTab({
               <div
                 role="button"
                 tabIndex={0}
-                style={{ width: '18%' }}
+                aria-label={`Output: ${formatCompact(stats.outputTokens)} tokens (${completionPct}%)`}
+                style={{ width: `${completionPct}%` }}
                 onMouseEnter={() => setHoveredTokenSegment('completion')}
                 onFocus={() => setHoveredTokenSegment('completion')}
                 onBlur={() => setHoveredTokenSegment(null)}
@@ -353,7 +376,7 @@ export function GroupAnalyticsTab({
                 className="flex items-center gap-1.5 text-violet-700 hover:text-violet-900 cursor-pointer"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-                Prompt: 82%
+                Prompt: {formatCompact(stats.inputTokens)}
               </button>
               <button
                 type="button"
@@ -363,7 +386,7 @@ export function GroupAnalyticsTab({
                 className="flex items-center gap-1.5 text-emerald-700 hover:text-emerald-900 cursor-pointer"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Output: 18%
+                Output: {formatCompact(stats.outputTokens)}
               </button>
             </div>
           </div>
@@ -377,24 +400,24 @@ export function GroupAnalyticsTab({
                 Total Spend
               </span>
               <div className="h-5 flex items-center shrink-0">
-                {hoveredSpendIdx !== null ? (
+                {hoveredSpendIdx !== null && stats.spendTrend[hoveredSpendIdx] ? (
                   <span className="text-[10px] font-mono font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {groupSpendTrend[hoveredSpendIdx].day}: {groupSpendTrend[hoveredSpendIdx].amount}
+                    {bucketLabel(stats.spendTrend[hoveredSpendIdx].start)}: {formatUSD(stats.spendTrend[hoveredSpendIdx].value)}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
-                {hoveredSpendIdx !== null
-                  ? groupSpendTrend[hoveredSpendIdx].amount
-                  : activeGroup.spendFormatted || '$84.20'}
+                {hoveredSpendIdx !== null && stats.spendTrend[hoveredSpendIdx]
+                  ? formatUSD(stats.spendTrend[hoveredSpendIdx].value)
+                  : formatUSD(stats.totalSpendUSD)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-              Billed to workspace pool
+              Billed to workspace credits
             </p>
           </div>
 
@@ -403,14 +426,14 @@ export function GroupAnalyticsTab({
             onMouseLeave={() => setHoveredSpendIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
           >
-            {groupSpendTrend.map((item, idx) => {
+            {stats.spendTrend.map((item, idx) => {
               const isHovered = hoveredSpendIdx === idx;
               return (
                 <div
-                  key={item.day}
+                  key={item.start}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${item.day}: ${item.amount} spend`}
+                  aria-label={`${bucketLabel(item.start)}: ${formatUSD(item.value)} spend`}
                   onMouseEnter={() => setHoveredSpendIdx(idx)}
                   onFocus={() => setHoveredSpendIdx(idx)}
                   onBlur={() => setHoveredSpendIdx(null)}
@@ -418,11 +441,11 @@ export function GroupAnalyticsTab({
                 >
                   {isHovered && (
                     <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-amber-200 whitespace-nowrap pointer-events-none shadow-sm">
-                      {item.amount}
+                      {formatUSD(item.value)}
                     </div>
                   )}
                   <div
-                    style={{ height: `${item.pct}%` }}
+                    style={{ height: `${Math.max(item.pct, 4)}%` }}
                     className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
                         ? 'bg-amber-500'
@@ -447,16 +470,26 @@ export function GroupAnalyticsTab({
               <div className="h-5 flex items-center gap-1.5 shrink-0">
                 {hoveredDocsCluster === 'docs' ? (
                   <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Docs · {groupDocs.length * 140}c
+                    Chunks · {formatCount(stats.vectors.chunks)}
                   </span>
                 ) : hoveredDocsCluster === 'vfs' ? (
                   <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    VFS · 99.4%
+                    Verified · {stats.avgVerificationScore === null ? '—' : `${stats.avgVerificationScore}%`}
                   </span>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Synced</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                        stats.vectors.files > 0 && stats.vectors.indexedFiles === stats.vectors.files
+                          ? 'bg-emerald-500'
+                          : 'bg-neutral-300'
+                      }`}
+                    />
+                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">
+                      {stats.vectors.files === 0
+                        ? 'No documents'
+                        : `${stats.vectors.indexedFiles}/${stats.vectors.files} indexed`}
+                    </span>
                   </div>
                 )}
               </div>
@@ -464,18 +497,20 @@ export function GroupAnalyticsTab({
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
                 {hoveredDocsCluster === 'docs'
-                  ? `${groupDocs.length * 140} Chunks`
+                  ? `${formatCount(stats.vectors.chunks)} Chunks`
                   : hoveredDocsCluster === 'vfs'
-                  ? '99.4% Hit'
-                  : `${groupDocs.length} Docs Linked`}
+                  ? stats.avgVerificationScore === null
+                    ? 'No queries'
+                    : `${stats.avgVerificationScore}% Verified`
+                  : `${stats.vectors.files} Docs Linked`}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               {hoveredDocsCluster === 'docs'
-                ? 'Partitions across active group'
+                ? 'Vector chunks across linked documents'
                 : hoveredDocsCluster === 'vfs'
-                ? 'Deterministic citations verified'
-                : `${groupDocs.length * 140} Chunks • 1536-D Vector Space`}
+                ? 'Average verification score of answers'
+                : `${formatCount(stats.vectors.chunks)} Chunks • ${stats.vectors.dimensions}-D Vector Space`}
             </p>
           </div>
 
@@ -562,11 +597,11 @@ export function GroupAnalyticsTab({
                 Query Retrieval Telemetry
               </h3>
               <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                {processedAnalytics.length} intent patterns
+                {processedAnalytics.length} source documents
               </span>
             </div>
             <p className="text-xs text-neutral-500 mt-0.5">
-              Performance breakdown by intent pattern and retrieval endpoint.
+              Answers grouped by the document they cited, with latency, verification rate and confidence.
             </p>
           </div>
 
@@ -575,7 +610,7 @@ export function GroupAnalyticsTab({
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
               <input
                 type="text"
-                placeholder="Search intent or endpoint..."
+                placeholder="Search document or endpoint..."
                 value={analyticsSearch}
                 onChange={(e) => setAnalyticsSearch(e.target.value)}
                 className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-44 sm:w-52"
@@ -583,8 +618,9 @@ export function GroupAnalyticsTab({
             </div>
 
             <button
-              onClick={() => {}}
-              className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              onClick={exportTelemetry}
+              disabled={processedAnalytics.length === 0}
+              className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Export Report
             </button>
@@ -612,7 +648,7 @@ export function GroupAnalyticsTab({
                   className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span>Query Intent</span>
+                    <span>Source Document</span>
                     <ArrowUpDown className="h-3 w-3 opacity-40" />
                   </div>
                 </th>
@@ -687,7 +723,7 @@ export function GroupAnalyticsTab({
               {processedAnalytics.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-neutral-400 text-xs italic">
-                    No telemetry matches your filter.
+                    {activeGroupAnalytics.length === 0 ? 'No queries yet for this group.' : 'No telemetry matches your filter.'}
                   </td>
                 </tr>
               )}
@@ -728,31 +764,12 @@ export function GroupAnalyticsTab({
             </div>
 
             <button
-              onClick={() => {}}
-              className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              onClick={exportUsage}
+              disabled={processedUsage.length === 0}
+              className="h-8 inline-flex items-center rounded-full bg-neutral-100 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Download CSV
             </button>
-
-            <div ref={confirmResetUsage ? resetUsageBtnRef : undefined} className="shrink-0">
-              {confirmResetUsage ? (
-                <button
-                  onClick={() => {
-                    setConfirmResetUsage(false);
-                  }}
-                  className="h-8 inline-flex items-center rounded-full bg-red-600 hover:bg-red-700 text-white px-3.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  Confirm Reset
-                </button>
-              ) : (
-                <button
-                  onClick={() => setConfirmResetUsage(true)}
-                  className="h-8 inline-flex items-center rounded-full bg-neutral-200/80 px-3.5 text-xs font-medium text-neutral-800 hover:bg-neutral-300 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  Reset Counters
-                </button>
-              )}
-            </div>
 
             <button
               onClick={() => setIsUsageModalOpen(true)}
@@ -854,7 +871,7 @@ export function GroupAnalyticsTab({
               {processedUsage.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-neutral-400 text-xs italic">
-                    No usage logs match your search.
+                    {groupUsage.length === 0 ? 'No usage yet for this group.' : 'No usage logs match your search.'}
                   </td>
                 </tr>
               )}
@@ -887,7 +904,7 @@ export function GroupAnalyticsTab({
               <table className="w-full min-w-[650px] text-left text-xs">
                 <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
                   <tr>
-                    <th className="py-3 px-4 font-medium">Query Intent</th>
+                    <th className="py-3 px-4 font-medium">Source Document</th>
                     <th className="py-3 px-4 font-medium">Endpoint</th>
                     <th className="py-3 px-4 font-medium">Requests</th>
                     <th className="py-3 px-4 font-medium">Avg Latency</th>
