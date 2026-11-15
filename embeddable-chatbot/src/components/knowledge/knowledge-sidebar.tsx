@@ -126,12 +126,12 @@ function NavItem({
         'flex items-center rounded-xl text-xs transition-colors duration-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-neutral-900',
         collapsed ? 'h-8 w-8 justify-center mx-auto' : 'w-full gap-2.5 px-2.5 py-1.5 text-left',
         active
-          ? 'bg-neutral-900 text-white font-medium'
-          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+          ? 'bg-neutral-200/70 text-neutral-900 font-medium'
+          : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
       )}
       {...rest}
     >
-      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-white' : 'text-neutral-500')} strokeWidth={1.5} />
+      <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-neutral-900' : 'text-neutral-500')} strokeWidth={1.5} />
       {!collapsed && <span className="truncate">{label}</span>}
     </button>
   );
@@ -350,10 +350,10 @@ export function KnowledgeSidebar({
                         title={doc.name}
                         aria-label={doc.name}
                         className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 cursor-pointer ${
-                          isSelected ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                          isSelected ? 'bg-neutral-200/70 text-neutral-900' : 'text-neutral-600 hover:bg-neutral-200/40 hover:text-neutral-900'
                         }`}
                       >
-                        <GenericDocIcon format={doc.format} isSelected={isSelected} />
+                        <GenericDocIcon format={doc.format} />
                       </button>
                     );
                   }
@@ -364,18 +364,18 @@ export function KnowledgeSidebar({
                       onClick={() => onSelectDoc(doc.id)}
                       className={`group flex w-full items-center rounded-xl px-2.5 py-1.5 text-xs text-left transition-colors duration-100 cursor-pointer ${
                         isSelected
-                          ? 'bg-neutral-900 text-white font-medium'
-                          : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                          ? 'bg-neutral-200/70 text-neutral-900 font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate min-w-0 flex-1">
-                        <GenericDocIcon format={doc.format} isSelected={isSelected} />
+                        <GenericDocIcon format={doc.format} />
                         <span className="truncate whitespace-nowrap">{doc.name}</span>
                       </div>
                       {(doc.status === 'extracting' || doc.status === 'indexing') && (
                         <Loader2
                           aria-label={doc.status === 'extracting' ? 'Extracting text' : 'Indexing'}
-                          className={`ml-2 h-3 w-3 shrink-0 animate-spin ${isSelected ? 'text-neutral-300' : 'text-neutral-400'}`}
+                          className={`ml-2 h-3 w-3 shrink-0 animate-spin ${'text-neutral-400'}`}
                           strokeWidth={2}
                         />
                       )}
@@ -432,7 +432,7 @@ export function KnowledgeSidebar({
                         title={group.name}
                         aria-label={group.name}
                         className={`flex h-8 w-8 items-center justify-center rounded-xl mx-auto transition-colors duration-100 cursor-pointer ${
-                          isGroupActive ? 'bg-neutral-900 text-white' : 'text-neutral-600 hover:bg-neutral-200 hover:text-neutral-900'
+                          isGroupActive ? 'bg-neutral-200/70 text-neutral-900' : 'text-neutral-600 hover:bg-neutral-200/40 hover:text-neutral-900'
                         }`}
                       >
                         <ElegantFolderIcon color={folderColor} isOpen={isGroupActive} />
@@ -446,8 +446,8 @@ export function KnowledgeSidebar({
                         onClick={() => handleGroupClick(group.id)}
                         className={`group flex items-center rounded-xl px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 ${
                           isGroupActive
-                            ? 'bg-neutral-200 text-black font-medium'
-                            : 'text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900'
+                            ? 'text-neutral-900 font-medium hover:bg-neutral-200/40'
+                            : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
                         }`}
                       >
                         <div className="flex items-center gap-2 truncate min-w-0">
@@ -457,7 +457,7 @@ export function KnowledgeSidebar({
                             aria-label={isExpanded ? `Collapse ${group.name}` : `Expand ${group.name}`}
                             aria-expanded={isExpanded}
                             className={`p-0.5 rounded cursor-pointer ${
-                              isGroupActive ? 'text-black hover:text-neutral-700' : 'text-neutral-400 hover:text-neutral-700'
+                              isGroupActive ? 'text-neutral-700 hover:text-neutral-900' : 'text-neutral-400 hover:text-neutral-700'
                             }`}
                           >
                             <ChevronRight
@@ -489,8 +489,8 @@ export function KnowledgeSidebar({
                                 aria-current={active ? 'page' : undefined}
                                 className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 cursor-pointer ${
                                   active
-                                    ? 'bg-neutral-200 text-neutral-950'
-                                    : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-neutral-800'
+                                    ? 'bg-neutral-200/70 text-neutral-900'
+                                    : 'text-neutral-500 hover:bg-neutral-200/40 hover:text-neutral-800'
                                 }`}
                               >
                                 <Icon
@@ -538,7 +538,7 @@ export function KnowledgeSidebar({
           title={collapsed ? 'Docs' : undefined}
           aria-label={collapsed ? 'Docs' : undefined}
           className={cn(
-            'flex items-center rounded-xl text-xs text-neutral-700 hover:bg-neutral-200/80 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900',
+            'flex items-center rounded-xl text-xs text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-neutral-900',
             collapsed ? 'h-8 w-8 justify-center mx-auto' : 'gap-2.5 px-2.5 py-1.5'
           )}
         >
