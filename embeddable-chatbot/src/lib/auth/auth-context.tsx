@@ -29,33 +29,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  /**
+   * Restores the session from a saved token. Only a 401 (expired/revoked
+   * session) signs the user out; server or network errors are retried, and
+   * the token is kept either way so a later reload can still succeed.
+   */
   const fetchCurrentUser = async (authToken: string) => {
-    try {
-      const res = await fetch('/api/auth/me', {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.success && data.user) {
-        setUser({
-          ...data.user,
-          balanceUSD: data.balanceUSD ?? 25.0,
+    const RETRY_DELAYS_MS = [0, 500, 1500];
+    for (const delay of RETRY_DELAYS_MS) {
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      try {
+        const res = await fetch('/api/auth/me', {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
         });
-        setToken(authToken);
-        return true;
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success && data.user) {
+          setUser({
+            ...data.user,
+            balanceUSD: data.balanceUSD ?? 25.0,
+          });
+          setToken(authToken);
+          return true;
+        }
+        if (res.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          setUser(null);
+          setToken(null);
+          return false;
+        }
+      } catch {
+        // Network error: retry.
       }
-      // Only a definitive rejection (expired / revoked session) signs the user out.
-      // Server or network errors keep the stored token so the next load can retry.
-      if (res.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        setUser(null);
-        setToken(null);
-      }
-      return false;
-    } catch {
-      return false;
     }
+    return false;
   };
 
   useEffect(() => {

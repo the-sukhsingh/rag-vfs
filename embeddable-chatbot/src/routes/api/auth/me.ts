@@ -50,7 +50,12 @@ export const Route = createFileRoute('/api/auth/me')({
           );
         }
 
-        const balanceUSD = await knowledgeStore.getUserBalanceUSD(user.id);
+        // The balance is extra; a failure here must not look like a failed session,
+        // or the client treats the user as signed out.
+        const balanceUSD = await knowledgeStore.getUserBalanceUSD(user.id).catch((err) => {
+          console.error('Could not load balance:', err instanceof Error ? err.message : err);
+          return null;
+        });
 
         return Response.json(
           {

@@ -36,7 +36,14 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
     return await fn();
   } catch (err) {
     const message = convexErrorMessage(err);
-    if (message) throw new StoreError(message, message === 'Unauthorized' ? 500 : 400);
+    if (message === 'Unauthorized') {
+      // Not the user's fault: the app server's secret doesn't match the deployment's.
+      throw new StoreError(
+        'Server misconfigured: CONVEX_SERVER_SECRET does not match APP_SERVER_SECRET on the Convex deployment. Restart the dev server after changing .env.local.',
+        500
+      );
+    }
+    if (message) throw new StoreError(message, 400);
     // Convex validation errors echo the call's arguments, including the server
     // secret; strip it before this reaches any log.
     if (err instanceof Error) {
