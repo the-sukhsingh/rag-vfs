@@ -122,15 +122,29 @@ export const Route = createFileRoute('/api/groups')({
         }
       },
 
-      /** Mount or unmount a document: { action: 'link' | 'unlink', groupId, documentId }. */
+      /**
+       * Mount or unmount documents:
+       * { action: 'link' | 'unlink', groupId, documentId } or { action: 'link', groupId, documentIds: [...] }.
+       */
       PUT: async ({ request }) => {
         const user = await requireUser(request);
         if (user instanceof Response) return user;
         try {
-          const { action, groupId, documentId } = await request.json().catch(() => ({}));
-          if (typeof groupId !== 'string' || typeof documentId !== 'string') {
+          const { action, groupId, documentId, documentIds } = await request.json().catch(() => ({}));
+          if (typeof groupId !== 'string') {
+            return Response.json({ success: false, error: 'groupId is required.' }, { status: 400 });
+          }
+          if (action === 'link' && Array.isArray(documentIds)) {
+            const ids = documentIds.filter((id: unknown): id is string => typeof id === 'string');
+            if (ids.length === 0) {
+              return Response.json({ success: false, error: 'documentIds is empty.' }, { status: 400 });
+            }
+            const attached = await knowledgeStore.linkDocumentsToGroup(user.id, groupId, ids);
+            return Response.json({ success: true, attached });
+          }
+          if (typeof documentId !== 'string') {
             return Response.json(
-              { success: false, error: 'groupId and documentId are required.' },
+              { success: false, error: 'documentId or documentIds is required.' },
               { status: 400 }
             );
           }

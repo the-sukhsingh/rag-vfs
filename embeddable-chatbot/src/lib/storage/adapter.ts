@@ -132,6 +132,8 @@ export interface IKnowledgeStoreAdapter {
     userId?: string
   ): Promise<Array<{ id: string; name: string; content: string; fileType: string }>>;
   linkDocumentToGroup(userId: string, groupId: string, documentId: string): Promise<void>;
+  /** Atomic: attaches every document or none. Returns how many were newly attached. */
+  linkDocumentsToGroup(userId: string, groupId: string, documentIds: string[]): Promise<number>;
   unlinkDocumentFromGroup(userId: string, groupId: string, documentId: string): Promise<void>;
 
   // Retrieval

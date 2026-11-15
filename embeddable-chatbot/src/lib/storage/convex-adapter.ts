@@ -209,6 +209,13 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     );
   }
 
+  async linkDocumentsToGroup(userId: string, groupId: string, documentIds: string[]): Promise<number> {
+    const { attached } = await call(() =>
+      this.db.mutation(api.groups.linkDocuments, { secret: this.secret, userId, groupId, documentIds })
+    );
+    return attached;
+  }
+
   async unlinkDocumentFromGroup(userId: string, groupId: string, documentId: string): Promise<void> {
     await call(() =>
       this.db.mutation(api.groups.unlinkDocument, { secret: this.secret, userId, groupId, documentId })

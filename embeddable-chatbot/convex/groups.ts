@@ -248,6 +248,41 @@ export const linkDocument = mutation({
   },
 });
 
+/** Mounts several documents in one transaction: all are attached or none. */
+export const linkDocuments = mutation({
+  args: {
+    secret: v.string(),
+    userId: v.string(),
+    groupId: v.string(),
+    documentIds: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    if (args.documentIds.length > 100) throw new ConvexError('Attach at most 100 documents at a time.');
+    const group = await getOwnedGroup(ctx, args.userId, args.groupId);
+    if (!group) throw new ConvexError('Group not found.');
+
+    const docs = await Promise.all(
+      [...new Set(args.documentIds)].map((id) => getOwnedDocument(ctx, args.userId, id))
+    );
+    if (docs.some((d) => d === null)) throw new ConvexError('One or more documents were not found.');
+
+    const now = Date.now();
+    let attached = 0;
+    for (const doc of docs) {
+      const existing = await ctx.db
+        .query('groupDocuments')
+        .withIndex('by_group_and_document', (q) => q.eq('groupId', group._id).eq('documentId', doc!._id))
+        .unique();
+      if (!existing) {
+        await ctx.db.insert('groupDocuments', { groupId: group._id, documentId: doc!._id, addedAt: now });
+        attached++;
+      }
+    }
+    return { attached };
+  },
+});
+
 export const unlinkDocument = mutation({
   args: { secret: v.string(), userId: v.string(), groupId: v.string(), documentId: v.string() },
   handler: async (ctx, args) => {
