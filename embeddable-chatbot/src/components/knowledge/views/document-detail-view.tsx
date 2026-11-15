@@ -61,6 +61,12 @@ export function DocumentDetailView({
   // Re-indexing state
   const [isReindexing, setIsReindexing] = useState(false);
 
+  // The document scrolls in its own column; start each document at the top.
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    contentScrollRef.current?.scrollTo({ top: 0 });
+  }, [activeDoc.id]);
+
   // Upload lifecycle (missing status = ready)
   const isExtracting = activeDoc.status === 'extracting';
   const isIndexing = activeDoc.status === 'indexing';
@@ -172,9 +178,11 @@ export function DocumentDetailView({
   };
 
   return (
-    <div className="w-full min-w-0 p-6 sm:p-8 max-w-6xl mx-auto space-y-8 select-text">
+    // Fills the main area exactly: the header and the details column stay put and
+    // only the document scrolls. Below lg the columns stack and the body scrolls as one.
+    <div className="h-full w-full min-w-0 max-w-6xl mx-auto flex flex-col px-6 sm:px-8 pt-6 sm:pt-8 select-text">
         {/* Header: same structure as the group header (breadcrumb, title row, actions) */}
-        <div className="flex flex-col gap-4 pb-6 border-b border-neutral-100">
+        <div className="shrink-0 flex flex-col gap-4 pb-6 border-b border-neutral-100">
           {/* Top row: Breadcrumb */}
           <div className="flex items-center gap-2 text-xs text-neutral-400 min-w-0">
             <button
@@ -306,11 +314,14 @@ export function DocumentDetailView({
             </div>
           </div>
         </div>
-      {/* Body: document and its details side by side */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_288px] gap-8 items-start">
+      {/* Body: document and its details side by side, each scrolling on its own */}
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_288px] lg:grid-rows-[minmax(0,1fr)] gap-8">
 
-        {/* Document Content Paper Card */}
-        <div className="min-w-0">
+        {/* Document Content Paper Card: the only part that scrolls with the text */}
+        <div
+          ref={contentScrollRef}
+          className="min-w-0 pt-8 pb-6 sm:pb-8 lg:min-h-0 lg:overflow-y-auto [scrollbar-width:thin]"
+        >
           <div className="rounded-3xl bg-neutral-50/70 border border-neutral-200/60 p-8 sm:p-12 text-neutral-800 font-sans text-sm leading-relaxed whitespace-pre-wrap selection:bg-neutral-200">
            <div className="max-w-3xl mx-auto">
             {isExtracting ? (
@@ -346,8 +357,9 @@ export function DocumentDetailView({
           </div>
         </div>
 
-        {/* Details sidebar, beside the document */}
-        <aside className="lg:sticky lg:top-8 flex flex-col justify-between rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
+        {/* Details column: fixed beside the document; scrolls only if it's taller than the screen */}
+        <div className="lg:pt-8 pb-6 sm:pb-8 lg:min-h-0 lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <aside className="flex flex-col justify-between rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
         <div className="space-y-6">
           {/* Header Title with Format Badge */}
           <div className="flex items-center justify-between pb-3 border-b border-neutral-200/60">
@@ -620,6 +632,7 @@ export function DocumentDetailView({
           )}
         </div>
         </aside>
+        </div>
       </div>
     </div>
   );
