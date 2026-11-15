@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Globe2 } from 'lucide-react';
-import { GLOBAL_TRAFFIC } from './knowledge-data';
+import { formatCount, type TrafficRow } from '@/lib/telemetry/overview-stats';
 
 // Color themes matching the sidebar Image 2 pastel palette
 const REGION_THEMES: Record<
@@ -53,8 +53,9 @@ const REGION_THEMES: Record<
   },
 };
 
-export function GlobeView() {
+export function GlobeView({ traffic }: { traffic: TrafficRow[] }) {
   const [selectedRegion, setSelectedRegion] = useState<string>('NA');
+  const totalRequests = traffic.reduce((sum, t) => sum + t.requests, 0);
 
   return (
     <div className="rounded-3xl bg-neutral-50/80 p-6">
@@ -67,7 +68,8 @@ export function GlobeView() {
           </span>
         </div>
         <p className="text-xs text-neutral-500 mt-1">
-          Multi-region retrieval origin distribution across edge cluster nodes.
+          Where retrieval requests originate, by region
+          {totalRequests === 0 ? ' (no requests recorded in this period).' : '.'}
         </p>
       </div>
 
@@ -260,7 +262,7 @@ export function GlobeView() {
             </div>
 
             {/* Region Rows */}
-            {GLOBAL_TRAFFIC.map((item) => {
+            {traffic.map((item) => {
               const isCurrent = selectedRegion === item.code;
               const theme = REGION_THEMES[item.code] || REGION_THEMES.NA;
 
@@ -298,11 +300,11 @@ export function GlobeView() {
 
                     {/* Telemetry Metrics */}
                     <div className="w-1/3 flex items-center justify-end gap-2.5 font-mono text-[11px] shrink-0">
-                      <span className="text-neutral-400">{item.requests}</span>
+                      <span className="text-neutral-400">{formatCount(item.requests)}</span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[10px] ${theme.pillBg} ${theme.pillText}`}
                       >
-                        {item.latency}
+                        {item.avgLatencyMs === null ? '—' : `${item.avgLatencyMs}ms`}
                       </span>
                       <span className="font-semibold text-neutral-900 w-8 text-right">
                         {item.percentage}%

@@ -652,24 +652,34 @@ export function DashboardOverviewView({
               <div className="h-5 flex items-center gap-1.5 shrink-0">
                 {hoveredDocsCluster === 'docs' ? (
                   <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Docs · 720c
+                    Text · {formatCount(clusters.docs)}c
                   </span>
-                ) : hoveredDocsCluster === 'vfs' ? (
+                ) : hoveredDocsCluster === 'pdf' ? (
                   <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    VFS · 680c
+                    PDF · {formatCount(clusters.pdf)}c
                   </span>
-                ) : hoveredDocsCluster === 'api' ? (
+                ) : hoveredDocsCluster === 'data' ? (
                   <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    API · 440c
+                    Data · {formatCount(clusters.data)}c
                   </span>
                 ) : hoveredDocsCluster === 'query' ? (
                   <span className="text-[10px] font-mono font-medium text-neutral-800 bg-neutral-200/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Query · 1536D
+                    Query · {stats.vectors.dimensions}D
                   </span>
                 ) : (
                   <div className="flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
-                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">100% Synced</span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                        stats.vectors.files > 0 && stats.vectors.indexedFiles === stats.vectors.files
+                          ? 'bg-emerald-500'
+                          : 'bg-neutral-300'
+                      }`}
+                    />
+                    <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">
+                      {stats.vectors.files === 0
+                        ? 'No files yet'
+                        : `${stats.vectors.indexedFiles}/${stats.vectors.files} indexed`}
+                    </span>
                   </div>
                 )}
               </div>
@@ -678,26 +688,28 @@ export function DashboardOverviewView({
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
                 {hoveredDocsCluster === 'docs'
-                  ? '720 Chunks'
-                  : hoveredDocsCluster === 'vfs'
-                  ? '680 Chunks'
-                  : hoveredDocsCluster === 'api'
-                  ? '440 Chunks'
+                  ? `${formatCount(clusters.docs)} Chunks`
+                  : hoveredDocsCluster === 'pdf'
+                  ? `${formatCount(clusters.pdf)} Chunks`
+                  : hoveredDocsCluster === 'data'
+                  ? `${formatCount(clusters.data)} Chunks`
                   : hoveredDocsCluster === 'query'
-                  ? '0.98 Cos'
-                  : `${documents.length} Files`}
+                  ? stats.avgVerificationScore !== null
+                    ? `${stats.avgVerificationScore}% Verified`
+                    : 'No queries'
+                  : `${stats.vectors.files} Files`}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               {hoveredDocsCluster === 'docs'
-                ? 'Markdown & PDF document partitions'
-                : hoveredDocsCluster === 'vfs'
-                ? 'Zero-hallucination VFS verified roots'
-                : hoveredDocsCluster === 'api'
-                ? 'Endpoints & JSON schema slices'
+                ? 'Markdown & plain-text partitions'
+                : hoveredDocsCluster === 'pdf'
+                ? 'Text extracted from PDF uploads'
+                : hoveredDocsCluster === 'data'
+                ? 'JSON & CSV slices'
                 : hoveredDocsCluster === 'query'
-                ? 'Cosine similarity retrieval trajectory'
-                : '1,840 Chunks • 1536-D Vector Space'}
+                ? 'Average verification score of answers'
+                : `${formatCount(stats.vectors.chunks)} Chunks • ${stats.vectors.dimensions}-D Vector Space`}
             </p>
           </div>
 
@@ -722,7 +734,7 @@ export function DashboardOverviewView({
               <g
                 role="button"
                 tabIndex={0}
-                aria-label="Documentation cluster: 720 chunks"
+                aria-label={`Text documents cluster: ${clusters.docs} chunks`}
                 onMouseEnter={() => setHoveredDocsCluster('docs')}
                 onFocus={() => setHoveredDocsCluster('docs')}
                 onBlur={() => setHoveredDocsCluster(null)}
@@ -746,56 +758,56 @@ export function DashboardOverviewView({
               <g
                 role="button"
                 tabIndex={0}
-                aria-label="Core VFS cluster: 680 chunks"
-                onMouseEnter={() => setHoveredDocsCluster('vfs')}
-                onFocus={() => setHoveredDocsCluster('vfs')}
+                aria-label={`PDF cluster: ${clusters.pdf} chunks`}
+                onMouseEnter={() => setHoveredDocsCluster('pdf')}
+                onFocus={() => setHoveredDocsCluster('pdf')}
                 onBlur={() => setHoveredDocsCluster(null)}
                 className="cursor-pointer focus-visible:outline-none"
               >
                 <path
                   d="M94 12 L114 7 L126 19 L114 30 L98 24 Z M114 7 L114 30 M94 12 L126 19"
-                  stroke={hoveredDocsCluster === 'vfs' ? '#16a34a' : '#86efac'}
-                  strokeWidth={hoveredDocsCluster === 'vfs' ? 1.4 : 0.8}
-                  strokeOpacity={hoveredDocsCluster === 'vfs' ? 1 : 0.6}
-                  fill={hoveredDocsCluster === 'vfs' ? 'rgba(74, 222, 128, 0.15)' : 'rgba(74, 222, 128, 0.04)'}
+                  stroke={hoveredDocsCluster === 'pdf' ? '#16a34a' : '#86efac'}
+                  strokeWidth={hoveredDocsCluster === 'pdf' ? 1.4 : 0.8}
+                  strokeOpacity={hoveredDocsCluster === 'pdf' ? 1 : 0.6}
+                  fill={hoveredDocsCluster === 'pdf' ? 'rgba(74, 222, 128, 0.15)' : 'rgba(74, 222, 128, 0.04)'}
                   className="transition-all duration-150"
                 />
-                <circle cx="94" cy="12" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
-                <circle cx="114" cy="7" r={hoveredDocsCluster === 'vfs' ? 3.2 : 2.4} fill="#16a34a" className="transition-all duration-150" />
-                <circle cx="126" cy="19" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
-                <circle cx="114" cy="30" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
-                <circle cx="98" cy="24" r={hoveredDocsCluster === 'vfs' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="94" cy="12" r={hoveredDocsCluster === 'pdf' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="114" cy="7" r={hoveredDocsCluster === 'pdf' ? 3.2 : 2.4} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="126" cy="19" r={hoveredDocsCluster === 'pdf' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="114" cy="30" r={hoveredDocsCluster === 'pdf' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
+                <circle cx="98" cy="24" r={hoveredDocsCluster === 'pdf' ? 2.5 : 1.8} fill="#16a34a" className="transition-all duration-150" />
               </g>
 
               {/* CLUSTER 3: API Specs (Violet) - Right */}
               <g
                 role="button"
                 tabIndex={0}
-                aria-label="API specs cluster: 440 chunks"
-                onMouseEnter={() => setHoveredDocsCluster('api')}
-                onFocus={() => setHoveredDocsCluster('api')}
+                aria-label={`Data files cluster: ${clusters.data} chunks`}
+                onMouseEnter={() => setHoveredDocsCluster('data')}
+                onFocus={() => setHoveredDocsCluster('data')}
                 onBlur={() => setHoveredDocsCluster(null)}
                 className="cursor-pointer focus-visible:outline-none"
               >
                 <path
                   d="M164 16 L182 10 L196 22 L176 29 Z M182 10 L176 29"
-                  stroke={hoveredDocsCluster === 'api' ? '#7c3aed' : '#c4b5fd'}
-                  strokeWidth={hoveredDocsCluster === 'api' ? 1.4 : 0.8}
-                  strokeOpacity={hoveredDocsCluster === 'api' ? 1 : 0.6}
-                  fill={hoveredDocsCluster === 'api' ? 'rgba(167, 139, 250, 0.15)' : 'rgba(167, 139, 250, 0.04)'}
+                  stroke={hoveredDocsCluster === 'data' ? '#7c3aed' : '#c4b5fd'}
+                  strokeWidth={hoveredDocsCluster === 'data' ? 1.4 : 0.8}
+                  strokeOpacity={hoveredDocsCluster === 'data' ? 1 : 0.6}
+                  fill={hoveredDocsCluster === 'data' ? 'rgba(167, 139, 250, 0.15)' : 'rgba(167, 139, 250, 0.04)'}
                   className="transition-all duration-150"
                 />
-                <circle cx="164" cy="16" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
-                <circle cx="182" cy="10" r={hoveredDocsCluster === 'api' ? 3 : 2.2} fill="#7c3aed" className="transition-all duration-150" />
-                <circle cx="196" cy="22" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
-                <circle cx="176" cy="29" r={hoveredDocsCluster === 'api' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="164" cy="16" r={hoveredDocsCluster === 'data' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="182" cy="10" r={hoveredDocsCluster === 'data' ? 3 : 2.2} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="196" cy="22" r={hoveredDocsCluster === 'data' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
+                <circle cx="176" cy="29" r={hoveredDocsCluster === 'data' ? 2.5 : 1.8} fill="#7c3aed" className="transition-all duration-150" />
               </g>
 
               {/* Cosine Retrieval Query Vector (Dashed Ray with Arrowhead) */}
               <g
                 role="button"
                 tabIndex={0}
-                aria-label="Cosine retrieval query vector"
+                aria-label="Retrieval query vector"
                 onMouseEnter={() => setHoveredDocsCluster('query')}
                 onFocus={() => setHoveredDocsCluster('query')}
                 onBlur={() => setHoveredDocsCluster(null)}
@@ -825,7 +837,7 @@ export function DashboardOverviewView({
       {/* ==================================================================== */}
       {/* GLOBAL TRAFFIC VIEW: MINIMAL AREA-WISE TABLE WITH GLASSY BARS */}
       {/* ==================================================================== */}
-      <GlobeView />
+      <GlobeView traffic={stats.traffic} />
 
       {/* ==================================================================== */}
       {/* BOT GROUPS TABLE (SLEEK, ELEGANT, SORTABLE, MAXIMIZABLE MODAL) */}

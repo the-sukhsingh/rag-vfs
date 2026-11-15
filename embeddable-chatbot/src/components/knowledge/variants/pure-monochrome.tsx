@@ -118,9 +118,10 @@ export function PureMonochrome({
     const isPdfFile = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     try {
       if (isPdfFile) {
-        // Server extracts the PDF text and indexes it.
+        // Extract text only. The parent (handleAddDocument) stores and indexes it.
         const form = new FormData();
         form.append('file', file);
+        form.append('extractOnly', 'true');
         const res = await fetch('/api/documents', { method: 'POST', body: form });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'PDF extraction failed');
