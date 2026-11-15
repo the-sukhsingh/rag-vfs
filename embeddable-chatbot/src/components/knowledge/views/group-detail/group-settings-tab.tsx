@@ -15,12 +15,13 @@ import {
 } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '../../../ui/morph-copy-button';
-import { UnsavedChangesBar } from './unsaved-changes-bar';
+import { UnsavedChangesBar, type SaveStatus } from './unsaved-changes-bar';
 
 export interface GroupSettingsTabProps {
   activeGroup: GroupItem;
   groupKeys: ApiKeyItem[];
-  onUpdateGroup?: (updated: GroupItem) => void;
+  /** Resolves false if the save failed; a void return is treated as saved. */
+  onUpdateGroup?: (updated: GroupItem) => void | Promise<boolean>;
   onDeleteGroup: (groupId: string) => void;
   onBackToDashboard: () => void;
 }
@@ -91,14 +92,25 @@ export function GroupSettingsTab({
   onDeleteGroup,
   onBackToDashboard,
 }: GroupSettingsTabProps) {
-  const [isJustSaved, setIsJustSaved] = useState(false);
-  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Save lifecycle for the floating bar. "saved" starts only once the server confirms,
+  // so the confirmation isn't used up while the request is still in flight.
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
   }, []);
+  const showStatusFor = (status: SaveStatus, ms: number) => {
+    setSaveStatus(status);
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = setTimeout(() => setSaveStatus('idle'), ms);
+  };
+
   // Every field starts from, resets to, and is compared against the same baseline,
-  // so a group with unset fields isn't "dirty" the moment the tab opens.
-  const base = useMemo(() => settingsBaseline(activeGroup), [activeGroup]);
+  // so a group with unset fields isn't "dirty" the moment the tab opens. Keyed on the
+  // values, not the object: a re-sync that returns the same settings (e.g. after a
+  // failed save) must not wipe the user's unsaved edits.
+  const baseKey = JSON.stringify(settingsBaseline(activeGroup));
+  const base = useMemo(() => JSON.parse(baseKey) as SettingsBaseline, [baseKey]);
 
   // 1. General Identity
   const [name, setName] = useState(base.name);
@@ -205,8 +217,8 @@ export function GroupSettingsTab({
   const handleReset = () => applyBaseline(base);
 
   // Save handler
-  const handleSave = () => {
-    if (!name.trim()) {
+  const handleSave = async () => {
+    if (!name.trim() || saveStatus === 'saving') {
       return;
     }
 
@@ -229,11 +241,13 @@ export function GroupSettingsTab({
       quickPrompts,
     };
 
-    onUpdateGroup?.(updated);
-    // The bar shows "Changes saved" briefly, then slides away.
-    setIsJustSaved(true);
-    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
-    savedTimerRef.current = setTimeout(() => setIsJustSaved(false), 1600);
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    setSaveStatus('saving');
+    const ok = await onUpdateGroup?.(updated);
+    // The bar confirms briefly, then slides away. On failure the edits stay and the
+    // bar says so, so the user can retry.
+    if (ok === false) showStatusFor('error', 4000);
+    else showStatusFor('saved', 1600);
   };
 
   // Banned keyword actions
@@ -888,7 +902,7 @@ export function GroupSettingsTab({
         </div>
       </div>
 
-      <UnsavedChangesBar dirty={isDirty} saved={isJustSaved} onDiscard={handleReset} onSave={handleSave} />
+      <UnsavedChangesBar dirty={isDirty} status={saveStatus} onDiscard={handleReset} onSave={handleSave} />
     </div>
   );
 }

@@ -5,11 +5,27 @@ import { TextMorph } from 'torph/react';
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT = [0.4, 0, 0.2, 1] as const;
 
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+type Mode = 'dirty' | 'saving' | 'error' | 'saved';
+
+const MODE_TEXT: Record<Mode, string> = {
+  dirty: 'Unsaved changes',
+  saving: 'Saving…',
+  error: "Couldn't save, try again",
+  saved: 'Changes saved',
+};
+const MODE_DOT: Record<Mode, string> = {
+  dirty: 'bg-amber-400',
+  saving: 'bg-neutral-400',
+  error: 'bg-red-400',
+  saved: 'bg-emerald-400',
+};
+
 export interface UnsavedChangesBarProps {
   /** Unsaved edits exist. */
   dirty: boolean;
-  /** A save just went through; the bar confirms it briefly, then leaves. */
-  saved: boolean;
+  /** Where the latest save is. "saved" shows a brief confirmation before the bar leaves. */
+  status: SaveStatus;
   onDiscard: () => void;
   onSave: () => void;
 }
@@ -19,16 +35,20 @@ export interface UnsavedChangesBarProps {
  * unsaved edits. Sticky rather than fixed, so it centres over the content column
  * and never covers the sidebar.
  */
-export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedChangesBarProps) {
+export function UnsavedChangesBar({ dirty, status, onDiscard, onSave }: UnsavedChangesBarProps) {
   const reduceMotion = useReducedMotion();
-  const visible = dirty || saved;
+  const visible = dirty || status !== 'idle';
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
   // While the bar animates out, keep showing what it showed last. Otherwise Discard
   // would collapse the buttons mid-exit and the bar would shrink sideways as it leaves.
-  const lastMode = useRef<'dirty' | 'saved'>('dirty');
-  if (visible) lastMode.current = dirty ? 'dirty' : 'saved';
+  const lastMode = useRef<Mode>('dirty');
+  if (visible) {
+    lastMode.current =
+      status === 'saving' ? 'saving' : status === 'error' ? 'error' : status === 'saved' && !dirty ? 'saved' : 'dirty';
+  }
   const mode = lastMode.current;
+  const busy = mode === 'saving';
 
   return (
     <div className="pointer-events-none sticky bottom-6 z-30 flex justify-center">
@@ -58,16 +78,16 @@ export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedCh
             <span className="flex items-center gap-2 pr-3">
               <span
                 aria-hidden
-                className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${mode === 'saved' ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                className={`h-1.5 w-1.5 rounded-full transition-colors duration-200 ${MODE_DOT[mode]} ${busy ? 'animate-pulse' : ''}`}
               />
               <TextMorph as="span" duration={220} ease="cubic-bezier(0.23, 1, 0.32, 1)" className="whitespace-nowrap text-neutral-200">
-                {mode === 'saved' ? 'Changes saved' : 'Unsaved changes'}
+                {MODE_TEXT[mode]}
               </TextMorph>
             </span>
 
             {/* The actions fold away once saved, leaving just the confirmation. */}
             <AnimatePresence initial={false}>
-              {mode === 'dirty' && (
+              {mode !== 'saved' && (
                 <motion.span
                   key="actions"
                   initial={{ opacity: 0, width: 0 }}
@@ -79,15 +99,17 @@ export function UnsavedChangesBar({ dirty, saved, onDiscard, onSave }: UnsavedCh
                   <button
                     type="button"
                     onClick={onDiscard}
-                    className="h-7 rounded-full px-3 font-medium text-neutral-400 transition-[color,background-color,transform] duration-150 hover:bg-white/10 hover:text-white cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    disabled={busy}
+                    className="h-7 rounded-full px-3 font-medium text-neutral-400 transition-[color,background-color,transform,opacity] duration-150 hover:bg-white/10 hover:text-white cursor-pointer active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     Discard
                   </button>
                   <button
                     type="button"
                     onClick={onSave}
+                    disabled={busy}
                     title={`Save (${isMac ? '⌘' : 'Ctrl'}+S)`}
-                    className="h-7 rounded-full bg-white px-3.5 font-medium text-neutral-900 transition-[color,background-color,transform] duration-150 hover:bg-neutral-200 cursor-pointer active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    className="h-7 rounded-full bg-white px-3.5 font-medium text-neutral-900 transition-[color,background-color,transform,opacity] duration-150 hover:bg-neutral-200 cursor-pointer active:scale-[0.97] disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                   >
                     Save now
                   </button>
