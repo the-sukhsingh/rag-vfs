@@ -218,7 +218,7 @@ function BillingPage() {
           </div>
           <p className="mt-1.5 text-xs text-neutral-500">
             {remainingQueries !== null ? (
-              <Morph>{`About ${remainingQueries.toLocaleString()} more queries at your average cost`}</Morph>
+              <Morph>{`~${remainingQueries.toLocaleString()} queries left`}</Morph>
             ) : (
               'Queries pause at $0.00'
             )}
