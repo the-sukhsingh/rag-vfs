@@ -5,12 +5,13 @@ import { Trash2 } from 'lucide-react';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
-// The card grows out of the 28px trash button, down and to the left. Its top-right
-// corner stays on the button, so the trash icon never moves: the question sits on
-// the icon's row and the buttons go underneath.
+// The card grows out of the 28px trash button, up and to the left. Its bottom-right
+// corner stays on the button (plus PAD of breathing room), so the trash icon never
+// moves: the question sits on top and Cancel/Delete share the icon's row.
 const BUTTON = 28;
-const CLOSED = { width: BUTTON, height: BUTTON, borderRadius: 14 };
-const OPEN = { width: 216, height: 72, borderRadius: 14 };
+const PAD = 8;
+const CLOSED = { width: BUTTON + PAD * 2, height: BUTTON + PAD * 2, borderRadius: 22 };
+const OPEN = { width: 228, height: 88, borderRadius: 16 };
 const OPEN_SHADOW = '0 0 0 1px rgba(0,0,0,0.06), 0 8px 20px -6px rgba(0,0,0,0.16)';
 const CLOSED_SHADOW = '0 0 0 0px rgba(0,0,0,0), 0 0px 0px 0px rgba(0,0,0,0)';
 
@@ -19,6 +20,8 @@ export interface ConfirmDeleteButtonProps {
   itemName: string;
   /** Question shown in the confirmation. */
   prompt?: string;
+  /** One line on what deleting does. */
+  description?: string;
   confirmLabel?: string;
   onConfirm: () => void;
 }
@@ -31,10 +34,11 @@ export interface ConfirmDeleteButtonProps {
 export function ConfirmDeleteButton({
   itemName,
   prompt = 'Delete this key?',
+  description = 'Requests using it will stop working.',
   confirmLabel = 'Delete',
   onConfirm,
 }: ConfirmDeleteButtonProps) {
-  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
+  const [anchor, setAnchor] = useState<{ bottom: number; right: number } | null>(null);
   const open = anchor !== null;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -46,7 +50,12 @@ export function ConfirmDeleteButton({
 
   const openCard = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) setAnchor({ top: rect.top, right: window.innerWidth - rect.right });
+    if (rect) {
+      setAnchor({
+        bottom: window.innerHeight - rect.bottom - PAD,
+        right: window.innerWidth - rect.right - PAD,
+      });
+    }
   };
 
   const close = (restoreFocus: boolean) => {
@@ -61,7 +70,11 @@ export function ConfirmDeleteButton({
       const target = e.target as Node;
       if (!cardRef.current?.contains(target) && !triggerRef.current?.contains(target)) setAnchor(null);
     };
-    const onMove = () => setAnchor(null);
+    const onMove = (e: Event) => {
+      // Only page/container scrolls move the anchor; ignore anything inside the card.
+      if (e.target instanceof Node && cardRef.current?.contains(e.target)) return;
+      setAnchor(null);
+    };
     window.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('scroll', onMove, true);
     window.addEventListener('resize', onMove);
@@ -72,9 +85,11 @@ export function ConfirmDeleteButton({
     };
   }, [open]);
 
-  // Move focus into the card, on Cancel so Enter can't delete by accident.
+  // Move focus into the card, on Cancel so Enter can't delete by accident. preventScroll:
+  // Cancel starts outside the still-28px clipped card, and a scroll-into-view would
+  // both offset the content and fire the close-on-scroll listener.
   useEffect(() => {
-    if (open) cancelRef.current?.focus();
+    if (open) cancelRef.current?.focus({ preventScroll: true });
   }, [open]);
 
   const morph = reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_OUT };
@@ -117,7 +132,7 @@ export function ConfirmDeleteButton({
                   transition: reduceMotion ? { duration: 0 } : { duration: 0.16, ease: EASE_OUT },
                 }}
                 transition={morph}
-                style={{ position: 'fixed', top: anchor.top, right: anchor.right }}
+                style={{ position: 'fixed', bottom: anchor.bottom, right: anchor.right }}
                 className="z-[60] overflow-hidden"
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
@@ -130,23 +145,26 @@ export function ConfirmDeleteButton({
                 {/* The trash icon, pinned exactly where the button is. */}
                 <span
                   aria-hidden
-                  className="absolute right-0 top-0 h-7 w-7 inline-flex items-center justify-center text-red-600"
+                  style={{ right: PAD, bottom: PAD }}
+                  className="absolute h-7 w-7 inline-flex items-center justify-center text-red-600"
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 </span>
 
-                {/* Fixed size, pinned top-right: the growing card reveals the content instead of reflowing it. */}
+                {/* Fixed size, pinned bottom-right: the growing card reveals the content instead of reflowing it. */}
                 <motion.div
                   initial={contentOut}
                   animate={contentIn}
                   exit={{ ...contentOut, transition: { duration: 0.08 } }}
-                  style={{ width: OPEN.width, height: OPEN.height }}
-                  className="absolute right-0 top-0 flex flex-col"
+                  style={{ width: OPEN.width, height: OPEN.height, padding: PAD }}
+                  className="absolute right-0 bottom-0 flex flex-col justify-between"
                 >
-                  <p className="h-7 flex items-center pl-3 pr-8 text-[11px] font-medium text-neutral-800 whitespace-nowrap">
-                    {prompt}
-                  </p>
-                  <div className="mt-1 flex items-center justify-end gap-1 px-1.5">
+                  <div className="px-1.5 pt-1">
+                    <p className="text-[11px] font-medium text-neutral-900 whitespace-nowrap">{prompt}</p>
+                    <p className="mt-0.5 text-[10.5px] text-neutral-500 whitespace-nowrap">{description}</p>
+                  </div>
+                  {/* Leaves the icon's 28px slot (plus a 4px gap) free on the right. */}
+                  <div style={{ paddingRight: BUTTON + 4 }} className="flex items-center justify-end gap-1">
                     <button
                       ref={cancelRef}
                       type="button"
