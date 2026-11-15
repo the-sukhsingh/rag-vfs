@@ -285,13 +285,15 @@ export function DocumentDetailView({
               </div>
 
               {isExtracting ? (
-                <Shimmer className="h-8 w-20 rounded-full" />
+                <Shimmer className="h-10 w-24 rounded-full" />
               ) : (
                 <MorphCopyButton
                   textToCopy={activeDoc.content}
                   label="Copy"
                   copiedLabel="Copied"
-                  size="sm"
+                  // Match the search field beside it: same height, padding, gap and fill.
+                  size="default"
+                  className="px-3.5 gap-2 bg-neutral-100/90"
                   title="Copy markdown content"
                 />
               )}
