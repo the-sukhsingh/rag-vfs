@@ -27,6 +27,15 @@ import { DocumentItem, GroupItem, ChatHistoryItem } from '../knowledge-data';
 import { GlobeView } from '../globe-view';
 import { ElegantFolderIcon } from '../knowledge-icons';
 import { GroupTab } from './group-detail-view';
+import { useAuth } from '@/lib/auth/auth-context';
+import {
+  EMPTY_OVERVIEW_STATS,
+  formatBucketLabel,
+  formatCompact,
+  formatCount,
+  formatUSD,
+  type OverviewStats,
+} from '@/lib/telemetry/overview-stats';
 
 export interface DashboardOverviewViewProps {
   documents: DocumentItem[];
@@ -34,32 +43,6 @@ export interface DashboardOverviewViewProps {
   chats: ChatHistoryItem[];
   onSelectGroup: (groupId: string, tab?: GroupTab) => void;
 }
-
-// ----------------------------------------------------------------------------
-// FLICKER-FREE TIME-SERIES DATA FOR TOP CARDS
-// ----------------------------------------------------------------------------
-
-const QUERY_TREND = [
-  { day: 'Nov 5', formatted: '14,200', pct: 44 },
-  { day: 'Nov 6', formatted: '17,850', pct: 56 },
-  { day: 'Nov 7', formatted: '16,100', pct: 50 },
-  { day: 'Nov 8', formatted: '21,900', pct: 69 },
-  { day: 'Nov 9', formatted: '19,400', pct: 61 },
-  { day: 'Nov 10', formatted: '25,800', pct: 82 },
-  { day: 'Nov 11', formatted: '23,600', pct: 74 },
-  { day: 'Nov 12', formatted: '31,470', pct: 100 },
-];
-
-const SPEND_TREND = [
-  { day: 'Nov 5', amount: '$11.80', pct: 41 },
-  { day: 'Nov 6', amount: '$14.90', pct: 52 },
-  { day: 'Nov 7', amount: '$13.20', pct: 46 },
-  { day: 'Nov 8', amount: '$18.40', pct: 64 },
-  { day: 'Nov 9', amount: '$16.10', pct: 56 },
-  { day: 'Nov 10', amount: '$21.70', pct: 76 },
-  { day: 'Nov 11', amount: '$19.20', pct: 67 },
-  { day: 'Nov 12', amount: '$28.30', pct: 100 },
-];
 
 export function DashboardOverviewView({
   documents,
@@ -75,7 +58,31 @@ export function DashboardOverviewView({
   const [hoveredQueryIdx, setHoveredQueryIdx] = useState<number | null>(null);
   const [hoveredSpendIdx, setHoveredSpendIdx] = useState<number | null>(null);
   const [hoveredTokenSegment, setHoveredTokenSegment] = useState<'prompt' | 'completion' | null>(null);
-  const [hoveredDocsCluster, setHoveredDocsCluster] = useState<'docs' | 'vfs' | 'api' | 'query' | null>(null);
+  const [hoveredDocsCluster, setHoveredDocsCluster] = useState<'docs' | 'pdf' | 'data' | 'query' | null>(null);
+
+  // Real telemetry for the cards and the traffic globe
+  const { user } = useAuth();
+  const userId = user?.id || '';
+  const [stats, setStats] = useState<OverviewStats>(EMPTY_OVERVIEW_STATS);
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ userId, groupId: filterGroup, range: filterTimespan });
+    fetch(`/api/stats?${params}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && data.success) setStats(data.stats);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, filterGroup, filterTimespan]);
+
+  const totalTokens = stats.inputTokens + stats.outputTokens;
+  const promptPct = totalTokens > 0 ? Math.round((stats.inputTokens / totalTokens) * 100) : 0;
+  const completionPct = totalTokens > 0 ? 100 - promptPct : 0;
+  const { clusters } = stats.vectors;
 
   // Bot Groups Table State
   const [groupSearch, setGroupSearch] = useState('');
@@ -365,23 +372,25 @@ export function DashboardOverviewView({
               </span>
               {/* Fixed-height inspection indicator prevents header jumping/flickering */}
               <div className="h-5 flex items-center shrink-0">
-                {hoveredQueryIdx !== null ? (
+                {hoveredQueryIdx !== null && stats.queryTrend[hoveredQueryIdx] ? (
                   <span className="text-[10px] font-mono font-medium text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {QUERY_TREND[hoveredQueryIdx].day}: {QUERY_TREND[hoveredQueryIdx].formatted}
+                    {formatBucketLabel(stats.queryTrend[hoveredQueryIdx].start, stats.hourly)}: {formatCount(stats.queryTrend[hoveredQueryIdx].value)}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
             {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
-                {hoveredQueryIdx !== null ? QUERY_TREND[hoveredQueryIdx].formatted : '165,420'}
+                {hoveredQueryIdx !== null && stats.queryTrend[hoveredQueryIdx]
+                  ? formatCount(stats.queryTrend[hoveredQueryIdx].value)
+                  : formatCount(stats.totalQueries)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-              Across all active clusters
+              {filterGroup === 'all' ? 'Across all bot groups' : 'In the selected bot group'}
             </p>
           </div>
 
@@ -390,21 +399,22 @@ export function DashboardOverviewView({
             onMouseLeave={() => setHoveredQueryIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
           >
-            {QUERY_TREND.map((item, idx) => {
+            {stats.queryTrend.map((item, idx) => {
               const isHovered = hoveredQueryIdx === idx;
+              const label = formatBucketLabel(item.start, stats.hourly);
               return (
                 <div
-                  key={item.day}
+                  key={item.start}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${item.day}: ${item.formatted} queries`}
+                  aria-label={`${label}: ${formatCount(item.value)} queries`}
                   onMouseEnter={() => setHoveredQueryIdx(idx)}
                   onFocus={() => setHoveredQueryIdx(idx)}
                   onBlur={() => setHoveredQueryIdx(null)}
                   onKeyDown={(e) => {
                     if (e.key === 'ArrowRight') {
                       e.preventDefault();
-                      setHoveredQueryIdx(Math.min(QUERY_TREND.length - 1, idx + 1));
+                      setHoveredQueryIdx(Math.min(stats.queryTrend.length - 1, idx + 1));
                     } else if (e.key === 'ArrowLeft') {
                       e.preventDefault();
                       setHoveredQueryIdx(Math.max(0, idx - 1));
@@ -415,12 +425,12 @@ export function DashboardOverviewView({
                   {/* Floating Glass Tooltip */}
                   {isHovered && (
                     <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-sky-200 whitespace-nowrap pointer-events-none shadow-sm">
-                      {item.formatted}
+                      {formatCount(item.value)}
                     </div>
                   )}
                   {/* Bar with Sky-Blue Gradient - Clean, no glow shadow */}
                   <div
-                    style={{ height: `${item.pct}%` }}
+                    style={{ height: `${Math.max(item.pct, 4)}%` }}
                     className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
                         ? 'bg-sky-500'
@@ -445,14 +455,14 @@ export function DashboardOverviewView({
               <div className="h-5 flex items-center shrink-0">
                 {hoveredTokenSegment === 'prompt' ? (
                   <span className="text-[10px] font-mono font-medium text-violet-700 bg-violet-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Prompt · 82%
+                    Prompt · {promptPct}%
                   </span>
                 ) : hoveredTokenSegment === 'completion' ? (
                   <span className="text-[10px] font-mono font-medium text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    Output · 18%
+                    Output · {completionPct}%
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Total Pool</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
@@ -460,17 +470,19 @@ export function DashboardOverviewView({
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
                 {hoveredTokenSegment === 'prompt'
-                  ? '16.8M'
+                  ? formatCompact(stats.inputTokens)
                   : hoveredTokenSegment === 'completion'
-                  ? '3.6M'
-                  : '20.4M'}
+                  ? formatCompact(stats.outputTokens)
+                  : formatCompact(totalTokens)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
               {hoveredTokenSegment === 'prompt'
-                ? 'Prompt context pool · 82%'
+                ? `Prompt context pool · ${promptPct}%`
                 : hoveredTokenSegment === 'completion'
-                ? 'Generation output pool · 18%'
+                ? `Generation output pool · ${completionPct}%`
+                : totalTokens === 0
+                ? 'No token usage in this period'
                 : 'Input context & generation tokens'}
             </p>
           </div>
@@ -485,8 +497,8 @@ export function DashboardOverviewView({
               <div
                 role="button"
                 tabIndex={0}
-                aria-label="Prompt Context: 16.8M tokens (82%)"
-                style={{ width: '82.4%' }}
+                aria-label={`Prompt Context: ${formatCompact(stats.inputTokens)} tokens (${promptPct}%)`}
+                style={{ width: `${promptPct}%` }}
                 onMouseEnter={() => setHoveredTokenSegment('prompt')}
                 onFocus={() => setHoveredTokenSegment('prompt')}
                 onBlur={() => setHoveredTokenSegment(null)}
@@ -497,14 +509,14 @@ export function DashboardOverviewView({
                     ? 'bg-violet-300/60'
                     : 'bg-violet-500/90'
                 }`}
-                title="Prompt Context: 16.8M tokens"
+                title={`Prompt Context: ${formatCompact(stats.inputTokens)} tokens`}
               />
               {/* Completion Segment: Soft Emerald (17.6%) - Clean, no glow shadow */}
               <div
                 role="button"
                 tabIndex={0}
-                aria-label="Completion Output: 3.6M tokens (18%)"
-                style={{ width: '17.6%' }}
+                aria-label={`Completion Output: ${formatCompact(stats.outputTokens)} tokens (${completionPct}%)`}
+                style={{ width: `${completionPct}%` }}
                 onMouseEnter={() => setHoveredTokenSegment('completion')}
                 onFocus={() => setHoveredTokenSegment('completion')}
                 onBlur={() => setHoveredTokenSegment(null)}
@@ -515,7 +527,7 @@ export function DashboardOverviewView({
                     ? 'bg-emerald-300/60'
                     : 'bg-emerald-500/90'
                 }`}
-                title="Completions: 3.6M tokens"
+                title={`Completions: ${formatCompact(stats.outputTokens)} tokens`}
               />
             </div>
 
@@ -531,7 +543,7 @@ export function DashboardOverviewView({
                 className="flex items-center gap-1.5 text-violet-700 hover:text-violet-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 rounded px-1 py-0.5 transition-colors cursor-pointer"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-                Prompt: 16.8M
+                Prompt: {formatCompact(stats.inputTokens)}
               </button>
               <button
                 type="button"
@@ -543,7 +555,7 @@ export function DashboardOverviewView({
                 className="flex items-center gap-1.5 text-emerald-700 hover:text-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded px-1 py-0.5 transition-colors cursor-pointer"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                Output: 3.6M
+                Output: {formatCompact(stats.outputTokens)}
               </button>
             </div>
           </div>
@@ -557,23 +569,25 @@ export function DashboardOverviewView({
                 Total Spend
               </span>
               <div className="h-5 flex items-center shrink-0">
-                {hoveredSpendIdx !== null ? (
+                {hoveredSpendIdx !== null && stats.spendTrend[hoveredSpendIdx] ? (
                   <span className="text-[10px] font-mono font-medium text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full whitespace-nowrap">
-                    {SPEND_TREND[hoveredSpendIdx].day}: {SPEND_TREND[hoveredSpendIdx].amount}
+                    {formatBucketLabel(stats.spendTrend[hoveredSpendIdx].start, stats.hourly)}: {formatUSD(stats.spendTrend[hoveredSpendIdx].value)}
                   </span>
                 ) : (
-                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">Past 8 days</span>
+                  <span className="text-[10px] font-mono text-neutral-400 whitespace-nowrap">{stats.periodLabel}</span>
                 )}
               </div>
             </div>
             {/* Dynamic primary metric with torph TextMorph and zero layout shift */}
             <div className="text-2xl font-semibold tracking-tight text-neutral-900 font-mono mt-1 tabular-nums h-8 flex items-center">
               <TextMorph numbers className="inline-block">
-                {hoveredSpendIdx !== null ? SPEND_TREND[hoveredSpendIdx].amount : '$142.60'}
+                {hoveredSpendIdx !== null && stats.spendTrend[hoveredSpendIdx]
+                  ? formatUSD(stats.spendTrend[hoveredSpendIdx].value)
+                  : formatUSD(stats.totalSpendUSD)}
               </TextMorph>
             </div>
             <p className="text-[11px] text-neutral-400 mt-0.5 truncate">
-              Billed to workspace pool
+              Billed to workspace credits
             </p>
           </div>
 
@@ -582,21 +596,22 @@ export function DashboardOverviewView({
             onMouseLeave={() => setHoveredSpendIdx(null)}
             className="mt-4 relative flex items-end h-10 w-full pt-2 cursor-pointer"
           >
-            {SPEND_TREND.map((item, idx) => {
+            {stats.spendTrend.map((item, idx) => {
               const isHovered = hoveredSpendIdx === idx;
+              const label = formatBucketLabel(item.start, stats.hourly);
               return (
                 <div
-                  key={item.day}
+                  key={item.start}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${item.day}: ${item.amount} spend`}
+                  aria-label={`${label}: ${formatUSD(item.value)} spend`}
                   onMouseEnter={() => setHoveredSpendIdx(idx)}
                   onFocus={() => setHoveredSpendIdx(idx)}
                   onBlur={() => setHoveredSpendIdx(null)}
                   onKeyDown={(e) => {
                     if (e.key === 'ArrowRight') {
                       e.preventDefault();
-                      setHoveredSpendIdx(Math.min(SPEND_TREND.length - 1, idx + 1));
+                      setHoveredSpendIdx(Math.min(stats.spendTrend.length - 1, idx + 1));
                     } else if (e.key === 'ArrowLeft') {
                       e.preventDefault();
                       setHoveredSpendIdx(Math.max(0, idx - 1));
@@ -607,12 +622,12 @@ export function DashboardOverviewView({
                   {/* Floating Glass Tooltip */}
                   {isHovered && (
                     <div className="absolute -top-7 left-1/2 -translate-x-1/2 z-20 rounded-md bg-neutral-900/95 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-mono text-amber-200 whitespace-nowrap pointer-events-none shadow-sm">
-                      {item.amount}
+                      {formatUSD(item.value)}
                     </div>
                   )}
                   {/* Bar with Amber Gradient - Clean, no glow shadow */}
                   <div
-                    style={{ height: `${item.pct}%` }}
+                    style={{ height: `${Math.max(item.pct, 4)}%` }}
                     className={`w-full rounded-sm transition-colors duration-150 ${
                       isHovered
                         ? 'bg-amber-500'
