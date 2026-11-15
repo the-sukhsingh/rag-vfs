@@ -4,6 +4,7 @@ import { getOrCreateGroupVfsSession } from './vfs-session';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
 import { calculateQueryCostUSD } from '../billing/calculator';
+import type { TrafficRegion, QueryChannel } from '../telemetry/request-meta';
 
 export interface ChatbotResponse {
   reply: string;
@@ -24,6 +25,8 @@ export async function processChatbotQuery(options: {
   apiKeyId?: string;
   overrideSystemPrompt?: string;
   additionalRules?: string[];
+  region?: TrafficRegion;
+  channel?: QueryChannel;
 }): Promise<ChatbotResponse> {
   const startTime = Date.now();
   const { adapter, groupId, userQuery, userId = 'default-user', apiKeyId } = options;
@@ -167,6 +170,8 @@ export async function processChatbotQuery(options: {
       outputTokens,
       costUSD,
       citations,
+      region: options.region,
+      channel: options.channel,
     })
     .catch(() => {});
 

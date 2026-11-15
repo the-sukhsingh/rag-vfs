@@ -647,6 +647,23 @@ Acme Cloud maintains active SOC 2 Type II compliance, ISO 27001 certification, a
     return results.slice(0, limit);
   }
 
+  /**
+   * Number of indexed vector chunks per document. Documents that have not been
+   * indexed yet (e.g. seeded data, which is indexed lazily) are indexed first.
+   */
+  async getDocumentChunkCounts(documentIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const id of documentIds) {
+      const doc = this.docsMap.get(id);
+      if (!doc) continue;
+      if (!this.docChunksMap.has(id)) {
+        await this.indexDocumentChunks(id, doc.name, doc.content);
+      }
+      counts.set(id, this.docChunksMap.get(id)?.length ?? 0);
+    }
+    return counts;
+  }
+
   // User & Authentication Operations
   async createUser(params: {
     name: string;

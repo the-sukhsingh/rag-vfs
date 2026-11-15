@@ -109,6 +109,8 @@ export interface IKnowledgeStoreAdapter {
     outputTokens: number;
     costUSD: number;
     citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
+    region?: 'NA' | 'EU' | 'APAC' | 'OTH';
+    channel?: 'web-embed' | 'api-request' | 'sdk-widget';
   }): Promise<void>;
   listQueryLogs(groupId?: string, limit?: number): Promise<any[]>;
 
