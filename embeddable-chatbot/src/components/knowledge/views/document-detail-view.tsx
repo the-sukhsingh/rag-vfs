@@ -274,40 +274,54 @@ export function DocumentDetailView({
               </p>
             </div>
 
-            {/* Actions: search and copy, in the slot the group header uses for its tabs */}
-            <div className="flex items-center gap-2.5 shrink-0 self-start">
-              <div className="flex items-center gap-2 rounded-full bg-neutral-100/90 border border-neutral-200/60 h-10 px-3.5 text-xs text-neutral-600 focus-within:ring-2 focus-within:ring-neutral-900">
+            {/* Actions: search and copy, in the slot the group header uses for its tabs.
+                Same look as the sidebar search: soft fill, no border, ring on focus. */}
+            <div className="flex items-center gap-2 shrink-0 self-start">
+              <div
+                className={`flex h-8 w-44 sm:w-56 items-center rounded-xl bg-neutral-100 px-2.5 text-xs text-neutral-600 transition-colors hover:bg-neutral-200/60 focus-within:bg-neutral-100 focus-within:ring-2 focus-within:ring-neutral-900 ${
+                  isExtracting || isError ? 'opacity-60' : ''
+                }`}
+              >
                 <Search className="h-3.5 w-3.5 text-neutral-400 shrink-0" strokeWidth={1.5} />
                 <input
                   type="text"
-                  placeholder="Search text..."
+                  placeholder="Search text"
+                  aria-label="Search document text"
                   value={docSearchQuery}
                   disabled={isExtracting || isError}
                   onChange={(e) => setDocSearchQuery(e.target.value)}
-                  className="bg-transparent text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none w-36 sm:w-44 disabled:cursor-not-allowed"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setDocSearchQuery('');
+                  }}
+                  className="ml-2 w-full min-w-0 bg-transparent text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none disabled:cursor-not-allowed"
                 />
-                {docSearchQuery && (
-                  <button
-                    onClick={() => setDocSearchQuery('')}
-                    aria-label="Clear document text search"
-                    className="text-neutral-400 hover:text-neutral-700 cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
+                {/* Always mounted and faded, so the field doesn't reflow as you type. */}
+                <button
+                  type="button"
+                  onClick={() => setDocSearchQuery('')}
+                  tabIndex={docSearchQuery ? 0 : -1}
+                  aria-hidden={!docSearchQuery}
+                  aria-label="Clear search"
+                  title="Clear search"
+                  className={`shrink-0 p-0.5 text-neutral-400 hover:text-neutral-700 transition-opacity cursor-pointer ${
+                    docSearchQuery ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                  }`}
+                >
+                  <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                </button>
               </div>
 
               {isExtracting ? (
-                <Shimmer className="h-10 w-24 rounded-full" />
+                <Shimmer className="h-8 w-20 rounded-xl" />
               ) : (
                 <MorphCopyButton
                   textToCopy={activeDoc.content}
                   label="Copy"
                   copiedLabel="Copied"
-                  // Match the search field beside it: same height, padding, gap and fill.
+                  // Same height, fill and corners as the search field beside it.
                   size="default"
-                  className="px-3.5 gap-2 bg-neutral-100/90"
-                  title="Copy markdown content"
+                  className="rounded-xl"
+                  title="Copy document text"
                 />
               )}
             </div>
