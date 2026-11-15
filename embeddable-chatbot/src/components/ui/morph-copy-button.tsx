@@ -230,7 +230,7 @@ export function MorphCopyButton({
 
       {!iconOnly && (
         // No reserved width: the button sizes to the current label and TextMorph eases between them.
-        <TextMorph as="span" duration={220} ease="cubic-bezier(0.23, 1, 0.32, 1)" className="leading-none">
+        <TextMorph as="span" duration={220} ease="cubic-bezier(0.23, 1, 0.32, 1)" className="leading-none [text-box:trim-both_cap_alphabetic]">
           {copied ? copiedLabel : label}
         </TextMorph>
       )}
