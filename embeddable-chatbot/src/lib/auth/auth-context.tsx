@@ -35,20 +35,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           Authorization: `Bearer ${authToken}`,
         },
       });
-      const data = await res.json();
-      if (data.success && data.user) {
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.user) {
         setUser({
           ...data.user,
           balanceUSD: data.balanceUSD ?? 25.0,
         });
         setToken(authToken);
         return true;
-      } else {
+      }
+      // Only a definitive rejection (expired / revoked session) signs the user out.
+      // Server or network errors keep the stored token so the next load can retry.
+      if (res.status === 401) {
         localStorage.removeItem(TOKEN_KEY);
         setUser(null);
         setToken(null);
-        return false;
       }
+      return false;
     } catch {
       return false;
     }

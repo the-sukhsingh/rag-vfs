@@ -32,7 +32,17 @@ export const Route = createFileRoute('/api/auth/me')({
           );
         }
 
-        const user = await knowledgeStore.getUserByToken(token);
+        let user;
+        try {
+          user = await knowledgeStore.getUserByToken(token);
+        } catch {
+          // Auth backend unreachable: not the same as an invalid session, so the
+          // client keeps its token and can retry.
+          return Response.json(
+            { success: false, error: 'Authentication service unavailable' },
+            { status: 503, headers: corsHeaders(origin) }
+          );
+        }
         if (!user) {
           return Response.json(
             { success: false, error: 'Session expired or invalid' },

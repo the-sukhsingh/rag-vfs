@@ -26,7 +26,11 @@ export const Route = createFileRoute('/api/auth/logout')({
         const token = authHeader?.replace(/^Bearer\s+/i, '').trim();
 
         if (token) {
-          await knowledgeStore.logout(token);
+          try {
+            await knowledgeStore.logout(token);
+          } catch {
+            // The client discards the token either way; the server session expires on its own.
+          }
         }
 
         return Response.json(
