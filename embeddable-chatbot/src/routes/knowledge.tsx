@@ -22,6 +22,7 @@ import {
 import { PureMonochrome } from '@/components/knowledge/variants/pure-monochrome';
 import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 import type { ApiKeyType, CreateApiKeyResult } from '@/components/knowledge/views/group-detail/create-api-key-modal';
+import type { AttachDocumentsResult } from '@/components/knowledge/views/group-detail/attach-documents-modal';
 
 export const Route = createFileRoute('/knowledge')({
   component: KnowledgeRoute,
@@ -355,6 +356,31 @@ function KnowledgeRoute() {
     );
   };
 
+  /** Attach existing library documents. Applied after the server confirms (it's all-or-nothing). */
+  const handleAttachDocs = async (groupId: string, documentIds: string[]): Promise<AttachDocumentsResult> => {
+    try {
+      const data = await readJson(
+        await authFetch('/api/groups', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'link', groupId, documentIds }),
+        })
+      );
+      if (!data.success) return { ok: false, error: data.error || 'Could not attach the documents.' };
+      const ids = new Set(documentIds);
+      setDocuments((prev) =>
+        prev.map((d) =>
+          ids.has(d.id) && !(d.groupIds ?? []).includes(groupId)
+            ? { ...d, groupIds: [...(d.groupIds ?? []), groupId] }
+            : d
+        )
+      );
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
+    }
+  };
+
   const handleUpdateGroup = async (updated: GroupItem) => {
     const data = await persist(
       authFetch('/api/groups', {
@@ -475,6 +501,7 @@ function KnowledgeRoute() {
         onReindexDoc={handleReindexDoc}
         onUpdateGroup={handleUpdateGroup}
         onAddApiKey={handleAddApiKey}
+        onAttachDocs={handleAttachDocs}
       />
     </div>
   );

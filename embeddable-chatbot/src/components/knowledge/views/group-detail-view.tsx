@@ -16,6 +16,7 @@ import {
   GroupSettingsTab,
 } from './group-detail';
 import type { ApiKeyType, CreateApiKeyResult } from './group-detail/create-api-key-modal';
+import type { AttachDocumentsResult } from './group-detail/attach-documents-modal';
 
 export type GroupTab =
   | 'docs'
@@ -38,6 +39,8 @@ export interface GroupDetailViewProps {
   onUnlinkDoc?: (groupId: string, docId: string) => void;
   onDeleteDoc: (id: string) => void;
   onAttachDocClick: () => void;
+  allDocuments?: DocumentItem[];
+  onAttachDocs?: (groupId: string, documentIds: string[]) => Promise<AttachDocumentsResult>;
   groupKeys: ApiKeyItem[];
   onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
   onDeleteKey: (keyId: string) => void;
@@ -59,6 +62,8 @@ export function GroupDetailView({
   onUnlinkDoc,
   onDeleteDoc,
   onAttachDocClick,
+  allDocuments,
+  onAttachDocs,
   groupKeys,
   onAddApiKey,
   onDeleteKey,
@@ -112,6 +117,8 @@ export function GroupDetailView({
           onUnlinkDoc={(docId) => onUnlinkDoc?.(activeGroup.id, docId)}
           onDeleteDoc={onDeleteDoc}
           onAttachDocClick={onAttachDocClick}
+          allDocuments={allDocuments}
+          onAttachDocs={onAttachDocs ? (ids) => onAttachDocs(activeGroup.id, ids) : undefined}
           mounted={mounted}
         />
       )}

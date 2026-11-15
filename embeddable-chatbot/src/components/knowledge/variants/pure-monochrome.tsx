@@ -14,6 +14,7 @@ import { DocumentDetailView } from '../views/document-detail-view';
 import { GroupDetailView, GroupTab } from '../views/group-detail-view';
 import { DashboardOverviewView } from '../views/dashboard-overview-view';
 import type { ApiKeyType, CreateApiKeyResult } from '../views/group-detail/create-api-key-modal';
+import type { AttachDocumentsResult } from '../views/group-detail/attach-documents-modal';
 
 export interface VariantProps {
   documents: DocumentItem[];
@@ -41,6 +42,8 @@ export interface VariantProps {
   onUpdateDoc?: (doc: DocumentItem) => void;
   onUpdateGroup?: (group: GroupItem) => void;
   onAddApiKey: (groupId: string, name: string, keyType?: ApiKeyType) => Promise<CreateApiKeyResult>;
+  /** Attach existing library documents to a group. */
+  onAttachDocs?: (groupId: string, documentIds: string[]) => Promise<AttachDocumentsResult>;
 }
 
 /**
@@ -79,6 +82,7 @@ export function PureMonochrome({
   onUpdateDoc,
   onUpdateGroup,
   onAddApiKey,
+  onAttachDocs,
 }: VariantProps) {
   // Drag and drop overlay state
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -91,9 +95,11 @@ export function PureMonochrome({
   const activeDoc = documents.find((d) => d.id === selectedDocId) || null;
   const activeGroup = groups.find((g) => g.id === selectedGroupId) || null;
 
-  // Filtered lists for the active group
+  // Filtered lists for the active group. Membership is by ID (names aren't unique).
   const groupDocs = activeGroup
-    ? documents.filter((d) => d.groups.includes(activeGroup.name) || d.groups.includes(activeGroup.id))
+    ? documents.filter((d) =>
+        d.groupIds ? d.groupIds.includes(activeGroup.id) : d.groups.includes(activeGroup.name)
+      )
     : [];
   const groupKeys = activeGroup
     ? apiKeys.filter((k) => k.groupId === activeGroup.id)
@@ -253,6 +259,8 @@ export function PureMonochrome({
             onUnlinkDoc={onUnlinkDoc}
             onDeleteDoc={onDeleteDoc}
             onAttachDocClick={() => fileInputRef.current?.click()}
+            allDocuments={onAttachDocs ? documents : undefined}
+            onAttachDocs={onAttachDocs}
             groupKeys={groupKeys}
             onAddApiKey={onAddApiKey}
             onDeleteKey={onDeleteKey}
