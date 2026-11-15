@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { AUTH_TOKEN_KEY } from './auth-fetch';
 
 export interface User {
   id: string;
@@ -21,7 +22,7 @@ export interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const TOKEN_KEY = 'dkt_auth_token';
+const TOKEN_KEY = AUTH_TOKEN_KEY;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);

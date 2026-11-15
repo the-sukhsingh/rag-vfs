@@ -10,6 +10,7 @@ import { useState, useEffect, type ReactNode } from 'react';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { AuthProvider } from '@/lib/auth/auth-context';
+import { AUTH_TOKEN_KEY, authFetch } from '@/lib/auth/auth-fetch';
 import appCss from '@/styles/globals.css?url';
 
 export const Route = createRootRoute({
@@ -35,7 +36,9 @@ function RootComponent() {
   const [balanceUSD, setBalanceUSD] = useState<number>(25.0);
 
   useEffect(() => {
-    fetch('/api/credits?userId=default-user')
+    // Signed-out visitors have no balance to show.
+    if (!localStorage.getItem(AUTH_TOKEN_KEY)) return;
+    authFetch('/api/credits')
       .then((res) => res.json())
       .then((data) => {
         if (data.success && typeof data.balanceUSD === 'number') {
