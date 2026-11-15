@@ -1,19 +1,10 @@
-import { authFetch } from '@/lib/auth/auth-fetch';
-import { useState, useEffect } from 'react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { TextMorph } from 'torph/react';
+import { ArrowLeft, Gift, Loader2, MessageSquare, Plus, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
-import { CreditCard, Plus, Loader2 } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell,
-} from '@/components/ui/table';
+import { authFetch } from '@/lib/auth/auth-fetch';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export const Route = createFileRoute('/billing')({
   component: BillingPage,
@@ -28,234 +19,399 @@ interface Transaction {
   timestamp: number;
 }
 
+const PRESETS = [10, 25, 50, 100];
+const MAX_TOP_UP = 1000;
+const LOW_BALANCE_USD = 1;
+const DAY = 86_400_000;
+const MORPH = { duration: 220, ease: 'cubic-bezier(0.23, 1, 0.32, 1)' } as const;
+
+/** Dollars at a precision that suits the size: cents above $1, sub-cent below. */
+function usd(n: number): string {
+  const abs = Math.abs(n);
+  if (abs === 0) return '$0.00';
+  if (abs >= 1) return `$${abs.toFixed(2)}`;
+  if (abs < 0.0001) return '<$0.0001';
+  return `$${abs.toFixed(4)}`;
+}
+
+function signedUsd(n: number): string {
+  return `${n > 0 ? '+' : '−'}${usd(n)}`;
+}
+
+function Morph({ children, className = '' }: { children: string; className?: string }) {
+  return (
+    <TextMorph as="span" {...MORPH} className={`inline-block whitespace-nowrap ${className}`}>
+      {children}
+    </TextMorph>
+  );
+}
+
+const TYPE_META: Record<Transaction['type'], { label: string; Icon: typeof Plus }> = {
+  deposit: { label: 'Top-up', Icon: Plus },
+  bonus: { label: 'Bonus', Icon: Gift },
+  refund: { label: 'Refund', Icon: RotateCcw },
+  usage: { label: 'Query', Icon: MessageSquare },
+};
+
+type Filter = 'all' | 'credits' | 'usage';
+
 function BillingPage() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const currentUserId = user?.id || '';
+  const { isAuthenticated, isLoading, refreshUser } = useAuth();
 
-  const [balanceUSD, setBalanceUSD] = useState<number>(25.0);
-  const [customTopUp, setCustomTopUp] = useState<string>('25');
+  const [balance, setBalance] = useState<number | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Protect route
+  const [preset, setPreset] = useState<number | 'custom'>(25);
+  const [custom, setCustom] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [filter, setFilter] = useState<Filter>('all');
+
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      navigate({ to: '/login' });
-    }
+    if (!isLoading && !isAuthenticated) navigate({ to: '/login' });
   }, [isLoading, isAuthenticated, navigate]);
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      id: 'tx_bonus_init',
-      amountUSD: 25.0,
-      resultingBalanceUSD: 25.0,
-      type: 'bonus',
-      description: 'Promotional Welcome Credits',
-      timestamp: Date.now() - 86400000 * 2,
-    },
-    {
-      id: 'tx_usage_demo_1',
-      amountUSD: -0.0024,
-      resultingBalanceUSD: 24.9976,
-      type: 'usage',
-      description: 'Query: "What is your refund policy?"',
-      timestamp: Date.now() - 86400000,
-    },
-    {
-      id: 'tx_usage_demo_2',
-      amountUSD: -0.0031,
-      resultingBalanceUSD: 24.9945,
-      type: 'usage',
-      description: 'Query: "What are the pricing tiers?"',
-      timestamp: Date.now() - 3600000 * 4,
-    },
-  ]);
 
-  const fetchCredits = async () => {
-    if (!currentUserId) return;
+  const load = useCallback(async () => {
     try {
-      const res = await authFetch(`/api/credits?userId=${encodeURIComponent(currentUserId)}`);
-      const data = await res.json();
-      if (data.success && typeof data.balanceUSD === 'number') {
-        setBalanceUSD(data.balanceUSD);
+      const data = await authFetch('/api/credits?transactions=1').then((r) => r.json());
+      if (!data.success) {
+        setLoadError(data.error || 'Could not load billing details.');
+        return;
       }
-    } catch {}
-  };
+      setLoadError(null);
+      setBalance(data.balanceUSD);
+      setTransactions(data.transactions ?? []);
+      setLoaded(true);
+    } catch {
+      setLoadError('Could not reach the server. Check your connection.');
+    }
+  }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchCredits();
-    }
-  }, [isAuthenticated, currentUserId]);
+    if (isAuthenticated) load();
+  }, [isAuthenticated, load]);
 
-  const handleTopUp = async (amount: number) => {
+  // Amount to add: a preset, or a validated custom value.
+  const customValue = Number(custom);
+  const amount = preset === 'custom' ? customValue : preset;
+  const amountError =
+    preset !== 'custom'
+      ? null
+      : custom.trim() === ''
+      ? 'Enter an amount'
+      : !Number.isFinite(customValue) || customValue <= 0
+      ? 'Enter an amount above $0'
+      : customValue > MAX_TOP_UP
+      ? `The maximum is $${MAX_TOP_UP}`
+      : null;
+  const canSubmit = !submitting && !amountError && amount > 0;
+
+  const handleTopUp = async () => {
+    if (!canSubmit) return;
+    const value = Math.round(amount * 100) / 100;
+    setSubmitting(true);
+    setNotice(null);
     try {
-      const res = await authFetch('/api/credits', {
+      const data = await authFetch('/api/credits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          amountUSD: amount,
-          userId: currentUserId || 'default-user',
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        setBalanceUSD(data.newBalanceUSD);
-        setTransactions((prev) => [
-          {
-            id: `tx_${Date.now()}`,
-            amountUSD: amount,
-            resultingBalanceUSD: data.newBalanceUSD,
-            type: 'deposit',
-            description: `Manual Top-up ($${amount.toFixed(2)})`,
-            timestamp: Date.now(),
-          },
-          ...prev,
-        ]);
-      } else {
+        body: JSON.stringify({ amountUSD: value }),
+      }).then((r) => r.json());
+      if (!data.success || typeof data.balanceUSD !== 'number') {
+        setNotice({ kind: 'error', text: data.error || 'Could not add credits. Please try again.' });
+        return;
       }
-    } catch (err: any) {
+      setBalance(data.balanceUSD);
+      setNotice({ kind: 'ok', text: `Added ${usd(value)}` });
+      if (preset === 'custom') setCustom('');
+      // The ledger is the source of truth; reload it rather than guess the new row.
+      await load();
+      refreshUser();
+    } catch {
+      setNotice({ kind: 'error', text: 'Could not reach the server. Please try again.' });
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (isLoading) {
+  // Last 30 days of usage, from the ledger.
+  const summary = useMemo(() => {
+    const since = Date.now() - 30 * DAY;
+    const usage = transactions.filter((t) => t.type === 'usage' && t.timestamp >= since);
+    const spent = usage.reduce((sum, t) => sum - t.amountUSD, 0);
+    return { spent, queries: usage.length, perQuery: usage.length > 0 ? spent / usage.length : null };
+  }, [transactions]);
+
+  const visible = transactions.filter((t) =>
+    filter === 'all' ? true : filter === 'usage' ? t.type === 'usage' : t.type !== 'usage'
+  );
+
+  if (isLoading || !isAuthenticated) {
     return (
-      <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-center font-sans">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-mono font-bold text-sm">
-            $
-          </div>
-          <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d95a2b]" />
-            <span>Loading billing details...</span>
-          </div>
-        </div>
+      <div className="min-h-screen flex items-center justify-center text-xs text-neutral-500">
+        <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+        Loading billing…
       </div>
     );
   }
 
-  if (!isAuthenticated) {
-    return null;
-  }
+  const isLow = balance !== null && balance < LOW_BALANCE_USD;
+  const remainingQueries =
+    balance !== null && summary.perQuery ? Math.floor(balance / summary.perQuery) : null;
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-4xl mx-auto px-6 sm:px-8 py-8 space-y-8">
       {/* Header */}
-      <div className="space-y-1.5 pb-4 border-b border-border">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Billing & Credits
-        </h1>
-        <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
-          Queries are micro-metered in USD micro-cents based on input tokens, mounted VFS lines inspected, and output tokens.
-        </p>
+      <div className="space-y-4">
+        <Link
+          to="/knowledge"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-400 hover:text-neutral-900 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Knowledge
+        </Link>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">Billing</h1>
+          <p className="mt-1 text-xs text-neutral-500 max-w-xl leading-relaxed">
+            Credits pay for queries. Each answer is charged by the tokens it reads and writes, and queries pause
+            when the balance reaches $0.
+          </p>
+        </div>
       </div>
 
-      {/* Balance Card & Top Up */}
+      {loadError && (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-red-50 px-4 py-3 text-xs text-red-700">
+          <span>{loadError}</span>
+          <button onClick={load} className="font-medium underline underline-offset-2 cursor-pointer">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {/* Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {/* Balance Display */}
-        <Card className="border-0 shadow-none bg-muted/30 p-5 rounded-lg space-y-2">
-          <CardContent className="p-0 space-y-1">
-            <div className="text-[11px] text-muted-foreground uppercase font-mono">
-              Available Credit Balance
-            </div>
-            <div className="text-3xl font-bold font-mono text-foreground">
-              ${balanceUSD.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-muted-foreground">
-              Pre-flight zero-balance blocking active
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Quick Top-Up */}
-        <div className="sm:col-span-2 p-5 rounded-lg bg-muted/20 border border-border flex flex-col justify-between space-y-4">
-          <div className="space-y-1">
-            <h3 className="text-xs font-semibold text-foreground">Add USD Credits</h3>
-            <p className="text-[11px] text-muted-foreground">
-              Instant balance top-up for your tenant workspace.
-            </p>
+        <section className="rounded-2xl bg-neutral-50 p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[13px] font-medium text-neutral-500">Balance</h2>
+            {isLow && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-amber-700">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                Low
+              </span>
+            )}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {[10, 25, 50, 100].map((amt) => (
-              <Button
-                key={amt}
-                variant="outline"
-                size="sm"
-                onClick={() => handleTopUp(amt)}
-                className="h-8 text-xs font-mono"
+          <div className="mt-2 h-8 flex items-center">
+            {loaded && balance !== null ? (
+              <Morph
+                className={`text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums ${
+                  isLow ? 'text-amber-700' : 'text-neutral-900'
+                }`}
               >
-                +${amt}
-              </Button>
+                {usd(balance)}
+              </Morph>
+            ) : (
+              <Skeleton aria-hidden className="h-7 w-28 bg-neutral-200/60" />
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-neutral-500">
+            {remainingQueries !== null ? (
+              <Morph>{`About ${remainingQueries.toLocaleString()} more queries at your average cost`}</Morph>
+            ) : (
+              'Queries pause at $0.00'
+            )}
+          </p>
+        </section>
+
+        <section className="rounded-2xl bg-neutral-50 p-5">
+          <h2 className="text-[13px] font-medium text-neutral-500">Spent, last 30 days</h2>
+          <div className="mt-2 h-8 flex items-center">
+            {loaded ? (
+              <Morph className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums text-neutral-900">
+                {usd(summary.spent)}
+              </Morph>
+            ) : (
+              <Skeleton aria-hidden className="h-7 w-24 bg-neutral-200/60" />
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-neutral-500">
+            <Morph>{`${summary.queries.toLocaleString()} ${summary.queries === 1 ? 'query' : 'queries'}`}</Morph>
+          </p>
+        </section>
+
+        <section className="rounded-2xl bg-neutral-50 p-5">
+          <h2 className="text-[13px] font-medium text-neutral-500">Average per query</h2>
+          <div className="mt-2 h-8 flex items-center">
+            {loaded ? (
+              <Morph className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums text-neutral-900">
+                {summary.perQuery === null ? '—' : usd(summary.perQuery)}
+              </Morph>
+            ) : (
+              <Skeleton aria-hidden className="h-7 w-24 bg-neutral-200/60" />
+            )}
+          </div>
+          <p className="mt-1.5 text-xs text-neutral-500">Last 30 days</p>
+        </section>
+      </div>
+
+      {/* Add credits */}
+      <section className="rounded-2xl bg-neutral-50 p-5 space-y-4">
+        <div>
+          <h2 className="text-sm font-semibold text-neutral-900">Add credits</h2>
+          <p className="text-xs text-neutral-500 mt-0.5">Demo billing: credits are added instantly and no card is charged.</p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div role="radiogroup" aria-label="Amount" className="flex flex-wrap gap-1.5">
+            {PRESETS.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={preset === p}
+                onClick={() => {
+                  setPreset(p);
+                  setNotice(null);
+                }}
+                className={`h-9 min-w-14 rounded-full px-4 text-xs font-medium tabular-nums transition-colors cursor-pointer ${
+                  preset === p ? 'bg-neutral-900 text-white' : 'bg-white text-neutral-700 hover:bg-neutral-200/60'
+                }`}
+              >
+                ${p}
+              </button>
             ))}
+            <label
+              className={`h-9 inline-flex items-center rounded-full px-3 text-xs transition-colors cursor-text ${
+                preset === 'custom' ? 'bg-white ring-2 ring-neutral-900' : 'bg-white hover:bg-neutral-200/60'
+              }`}
+            >
+              <span className="text-neutral-400">$</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={1}
+                max={MAX_TOP_UP}
+                step="0.01"
+                placeholder="Custom"
+                aria-label="Custom amount in dollars"
+                value={custom}
+                onFocus={() => setPreset('custom')}
+                onChange={(e) => {
+                  setPreset('custom');
+                  setCustom(e.target.value);
+                  setNotice(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleTopUp();
+                }}
+                className="ml-0.5 w-20 bg-transparent tabular-nums text-neutral-900 placeholder:text-neutral-400 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+            </label>
+          </div>
 
-            <div className="flex items-center gap-2 ml-auto">
-              <div className="relative">
-                <span className="absolute left-2.5 top-1.5 text-xs text-muted-foreground font-mono">
-                  $
-                </span>
-                <Input
-                  type="number"
-                  value={customTopUp}
-                  onChange={(e) => setCustomTopUp(e.target.value)}
-                  className="w-20 pl-6 h-8 text-xs font-mono"
-                />
-              </div>
-              <Button
-                size="sm"
-                onClick={() => handleTopUp(parseFloat(customTopUp) || 10)}
-                className="h-8 text-xs"
+          <button
+            type="button"
+            onClick={handleTopUp}
+            disabled={!canSubmit}
+            className="sm:ml-auto h-9 inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-900 px-5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <Morph>{submitting ? 'Adding…' : amountError ? 'Add credits' : `Add ${usd(amount)}`}</Morph>
+          </button>
+        </div>
+
+        <p aria-live="polite" className="text-xs min-h-4">
+          {preset === 'custom' && amountError && custom.trim() !== '' ? (
+            <span className="text-red-600">{amountError}</span>
+          ) : notice ? (
+            <span className={notice.kind === 'ok' ? 'text-emerald-700' : 'text-red-600'}>{notice.text}</span>
+          ) : null}
+        </p>
+      </section>
+
+      {/* Activity */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-neutral-900">Activity</h2>
+          <div role="tablist" aria-label="Filter activity" className="inline-flex rounded-full bg-neutral-100 p-0.5">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'credits', label: 'Credits' },
+                { id: 'usage', label: 'Usage' },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                role="tab"
+                aria-selected={filter === f.id}
+                onClick={() => setFilter(f.id)}
+                className={`h-7 rounded-full px-3 text-xs font-medium transition-colors cursor-pointer ${
+                  filter === f.id ? 'bg-white text-neutral-900 shadow-sm' : 'text-neutral-500 hover:text-neutral-900'
+                }`}
               >
-                Deposit
-              </Button>
-            </div>
+                {f.label}
+              </button>
+            ))}
           </div>
         </div>
-      </div>
 
-      {/* Transaction History */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-foreground">Transaction Ledger</h2>
-          <span className="text-[11px] text-muted-foreground font-mono">
-            Direct $USD micro-accounting
-          </span>
-        </div>
-
-        <div className="rounded-lg bg-muted/10 border border-border overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="text-[11px] h-8">Timestamp</TableHead>
-                <TableHead className="text-[11px] h-8">Description</TableHead>
-                <TableHead className="text-[11px] h-8 text-right">Amount</TableHead>
-                <TableHead className="text-[11px] h-8 text-right">Balance</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {transactions.map((tx) => (
-                <TableRow key={tx.id} className="border-border text-xs">
-                  <TableCell className="py-2.5 font-mono text-[11px] text-muted-foreground">
-                    {new Date(tx.timestamp).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="py-2.5 max-w-sm truncate font-medium">
-                    {tx.description}
-                  </TableCell>
-                  <TableCell
-                    className={`py-2.5 font-mono text-[11px] text-right font-medium ${
-                      tx.amountUSD > 0 ? 'text-foreground' : 'text-muted-foreground'
-                    }`}
-                  >
-                    {tx.amountUSD > 0 ? `+$${tx.amountUSD.toFixed(2)}` : `-$${Math.abs(tx.amountUSD).toFixed(4)}`}
-                  </TableCell>
-                  <TableCell className="py-2.5 font-mono text-[11px] text-right text-muted-foreground">
-                    ${tx.resultingBalanceUSD.toFixed(4)}
-                  </TableCell>
-                </TableRow>
+        <div className="rounded-2xl bg-neutral-50 p-1.5">
+          {!loaded ? (
+            <div className="space-y-1.5 p-1.5" aria-hidden>
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-11 w-full rounded-xl bg-neutral-200/50" />
               ))}
-            </TableBody>
-          </Table>
+            </div>
+          ) : visible.length === 0 ? (
+            <p className="py-10 text-center text-xs text-neutral-400">
+              {transactions.length === 0 ? 'No activity yet.' : 'Nothing here for this filter.'}
+            </p>
+          ) : (
+            <ul className="divide-y divide-neutral-200/50">
+              {visible.map((t) => {
+                const { label, Icon } = TYPE_META[t.type];
+                const credit = t.amountUSD > 0;
+                return (
+                  <li key={t.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <span
+                      aria-hidden
+                      className={`h-7 w-7 shrink-0 inline-flex items-center justify-center rounded-full ${
+                        credit ? 'bg-emerald-100/70 text-emerald-700' : 'bg-white text-neutral-500'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-neutral-900 truncate">
+                        {t.type === 'usage' ? t.description.replace(/^Query:\s*/, '') : t.description}
+                      </p>
+                      <p className="text-[11px] text-neutral-400">
+                        {label} ·{' '}
+                        {new Date(t.timestamp).toLocaleString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className={`text-xs font-medium tabular-nums ${credit ? 'text-emerald-700' : 'text-neutral-700'}`}>
+                        {signedUsd(t.amountUSD)}
+                      </p>
+                      <p className="text-[11px] text-neutral-400 tabular-nums">{usd(t.resultingBalanceUSD)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-      </div>
+        {transactions.length >= 100 && <p className="text-[11px] text-neutral-400">Showing the latest 100 entries.</p>}
+      </section>
     </div>
   );
 }
