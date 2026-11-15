@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
+import { extractPdfText, isPdf } from '@/lib/pdf/extract-text';
 
 export const Route = createFileRoute('/api/documents')({
   server: {
@@ -26,8 +27,52 @@ export const Route = createFileRoute('/api/documents')({
       },
       POST: async ({ request }) => {
         try {
-          const body = await request.json();
-          const { name, content, fileType = 'text/markdown', userId = 'default-user', groupId } = body;
+          let name: string | undefined;
+          let content: string | undefined;
+          let fileType = 'text/markdown';
+          let userId = 'default-user';
+          let groupId: string | undefined;
+
+          const contentType = request.headers.get('content-type') || '';
+          if (contentType.includes('multipart/form-data')) {
+            const form = await request.formData();
+            const file = form.get('file');
+            if (!(file instanceof File)) {
+              return Response.json(
+                { success: false, error: 'A file is required.' },
+                { status: 400 }
+              );
+            }
+            name = (form.get('name') as string) || file.name;
+            userId = (form.get('userId') as string) || userId;
+            groupId = (form.get('groupId') as string) || undefined;
+
+            if (isPdf(file)) {
+              fileType = 'application/pdf';
+              try {
+                content = await extractPdfText(await file.arrayBuffer());
+              } catch {
+                return Response.json(
+                  { success: false, error: 'Could not read this PDF. It may be corrupted or password-protected.' },
+                  { status: 422 }
+                );
+              }
+              if (!content.trim()) {
+                return Response.json(
+                  { success: false, error: 'No extractable text found in this PDF (it may be a scanned image).' },
+                  { status: 422 }
+                );
+              }
+            } else {
+              fileType = file.type || fileType;
+              content = await file.text();
+            }
+          } else {
+            const body = await request.json();
+            ({ name, content, groupId } = body);
+            fileType = body.fileType ?? fileType;
+            userId = body.userId ?? userId;
+          }
 
           if (!name || !content) {
             return Response.json(
@@ -52,6 +97,7 @@ export const Route = createFileRoute('/api/documents')({
             success: true,
             documentId: docId,
             name,
+            content,
           });
         } catch (err: any) {
           return Response.json(
