@@ -12,7 +12,6 @@ import {
   Tag,
   FileText,
   Folder,
-  ShieldCheck,
   Hash,
 } from 'lucide-react';
 import { DocumentItem } from '../knowledge-data';
@@ -357,10 +356,11 @@ export function DocumentDetailView({
           </div>
         </div>
 
-        {/* Details column: fixed beside the document; scrolls only if it's taller than the screen */}
-        <div className="lg:pt-8 pb-6 sm:pb-8 lg:min-h-0 lg:overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <aside className="flex flex-col justify-between rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
-        <div className="space-y-6">
+        {/* Details column: fixed beside the document. The card shrinks to fit the screen;
+            its middle scrolls if needed while the actions stay pinned at the bottom. */}
+        <div className="lg:pt-8 pb-6 sm:pb-8 lg:min-h-0 flex flex-col">
+        <aside className="min-h-0 flex flex-col rounded-3xl bg-neutral-50/40 border border-neutral-200/60 p-6">
+        <div className="min-h-0 overflow-y-auto -mx-1 px-1 space-y-6 [scrollbar-width:thin]">
           {/* Header Title with Format Badge */}
           <div className="flex items-center justify-between pb-3 border-b border-neutral-200/60">
             <div className="flex items-center gap-2">
@@ -374,57 +374,39 @@ export function DocumentDetailView({
             </span>
           </div>
 
-          {/* SECTION 1: File Specifications Table */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 block">
-              Specifications
-            </span>
-            <div className="rounded-2xl bg-white border border-neutral-200/70 p-3 space-y-2 text-xs shadow-xs">
-              <div className="flex items-center justify-between py-0.5">
-                <span className="text-neutral-500">File Size</span>
-                <span className="font-mono font-medium text-neutral-900">{activeDoc.sizeFormatted}</span>
-              </div>
-              <div className="flex items-center justify-between py-0.5">
-                <span className="text-neutral-500">Total Lines</span>
-                {isExtracting ? (
-                  <Shimmer className="h-3.5 w-16" />
-                ) : (
-                  <span className="font-mono font-medium text-neutral-900">{activeDoc.lineCount} lines</span>
-                )}
-              </div>
-              {(isProcessing || activeDoc.chunkCount !== undefined) && (
-                <div className="flex items-center justify-between py-0.5">
-                  <span className="text-neutral-500">Vector Chunks</span>
-                  {isProcessing ? (
-                    <Shimmer className="h-3.5 w-10" />
-                  ) : (
-                    <span className="font-mono font-medium text-neutral-900">{activeDoc.chunkCount}</span>
-                  )}
-                </div>
-              )}
-              <div className="flex items-center justify-between py-0.5">
-                <span className="text-neutral-500">Indexed</span>
-                {isProcessing ? (
-                  <Shimmer className="h-3.5 w-20" />
-                ) : isError ? (
-                  <span className="text-red-600 font-mono text-[11px]">Failed</span>
-                ) : (
-                  <span className="text-neutral-700 font-mono text-[11px]">{activeDoc.uploadedAt}</span>
-                )}
-              </div>
-              <div className="flex items-center justify-between py-0.5 border-t border-neutral-100 pt-1.5">
-                <span className="text-neutral-500">Integrity</span>
-                {isProcessing ? (
-                  <Shimmer className="h-3.5 w-24" />
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-700">
-                    <ShieldCheck className="h-3 w-3 text-emerald-600" />
-                    Verified SHA-256
-                  </span>
-                )}
-              </div>
+          {/* SECTION 1: File specifications, as a compact 2x2 grid */}
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
+            <div className="min-w-0">
+              <dt className="text-[10px] uppercase tracking-wider text-neutral-400">Size</dt>
+              <dd className="mt-0.5 font-medium text-neutral-900 tabular-nums">{activeDoc.sizeFormatted}</dd>
             </div>
-          </div>
+            <div className="min-w-0">
+              <dt className="text-[10px] uppercase tracking-wider text-neutral-400">Lines</dt>
+              <dd className="mt-0.5 font-medium text-neutral-900 tabular-nums">
+                {isExtracting ? <Shimmer className="h-3.5 w-10" /> : activeDoc.lineCount.toLocaleString()}
+              </dd>
+            </div>
+            {(isProcessing || activeDoc.chunkCount !== undefined) && (
+              <div className="min-w-0">
+                <dt className="text-[10px] uppercase tracking-wider text-neutral-400">Chunks</dt>
+                <dd className="mt-0.5 font-medium text-neutral-900 tabular-nums">
+                  {isProcessing ? <Shimmer className="h-3.5 w-8" /> : activeDoc.chunkCount}
+                </dd>
+              </div>
+            )}
+            <div className="min-w-0">
+              <dt className="text-[10px] uppercase tracking-wider text-neutral-400">Indexed</dt>
+              <dd className="mt-0.5 font-medium tabular-nums truncate">
+                {isProcessing ? (
+                  <Shimmer className="h-3.5 w-16" />
+                ) : isError ? (
+                  <span className="text-red-600">Failed</span>
+                ) : (
+                  <span className="text-neutral-900">{activeDoc.uploadedAt}</span>
+                )}
+              </dd>
+            </div>
+          </dl>
 
           {/* SECTION 2: Included in Bot Groups */}
           <div className="space-y-2">
@@ -529,65 +511,10 @@ export function DocumentDetailView({
               </div>
             )}
           </div>
-
-          {/* SECTION 4: Document Retrieval Telemetry */}
-          <div className="space-y-2">
-            <span className="text-[10px] font-medium uppercase tracking-wider text-neutral-400 block">
-              Retrieval Telemetry
-            </span>
-            <div className="rounded-2xl bg-white border border-neutral-200/70 p-3.5 space-y-3 shadow-xs">
-              {isProcessing ? (
-                <div className="space-y-3" aria-hidden>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1.5">
-                      <Shimmer className="h-2.5 w-20" />
-                      <Shimmer className="h-5 w-10" />
-                    </div>
-                    <div className="space-y-1.5 flex flex-col items-end">
-                      <Shimmer className="h-2.5 w-16" />
-                      <Shimmer className="h-3.5 w-12" />
-                    </div>
-                  </div>
-                  <Shimmer className="h-1.5 w-full rounded-full" />
-                </div>
-              ) : (
-              <>
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Queries Matched</span>
-                  <span className="text-lg font-semibold text-neutral-900 font-mono tabular-nums">
-                    {activeDoc.queryCount.toLocaleString()}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-neutral-400 uppercase tracking-wider block">Avg Latency</span>
-                  <span className="text-xs font-mono text-neutral-700">380ms</span>
-                </div>
-              </div>
-
-              {/* Accuracy Hit Rate Bar */}
-              <div>
-                <div className="flex justify-between text-[11px] mb-1">
-                  <span className="text-neutral-500">Semantic Hit Rate</span>
-                  <span className="font-mono font-semibold text-emerald-700">{activeDoc.accuracy}</span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
-                  <div
-                    style={{ width: activeDoc.accuracy }}
-                    className="h-full rounded-full bg-emerald-500"
-                  />
-                </div>
-              </div>
-              </>
-              )}
-            </div>
-          </div>
         </div>
 
-        {/* ==================================================================== */}
-        {/* BOTTOM CONTROLS: RE-INDEX & IN-PLACE CONFIRM DELETE (NO TWO SUB-BUTTONS) */}
-        {/* ==================================================================== */}
-        <div className="pt-6 space-y-2 border-t border-neutral-200/60 mt-6">
+        {/* Actions: pinned below the scrollable details, so they're always reachable. */}
+        <div className="shrink-0 pt-5 space-y-2 border-t border-neutral-200/60 mt-5">
           {/* Re-index Vectors Button */}
           <button
             onClick={handleReindex}
