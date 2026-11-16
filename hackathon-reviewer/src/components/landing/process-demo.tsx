@@ -2,272 +2,219 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import {
-  Stage,
-  Window,
-  Text,
-  Count,
-  Meter,
-  Badge,
-  Icon,
-  Code,
-  type Act,
-} from "../stageshow";
+import { Stage, Window, Text, Count, Meter, Badge, Icon, Code, States, Check, Button, type Act } from "../stageshow";
 import "./process-demo.css";
 
 /**
- * One review run, four beats: files mount, six criteria score, the cited
- * lines are verified, the project takes its rank. The sidebar is the
- * pipeline; the panel beside it shows the step that is running.
+ * One review run of StellarCinema in the Studio scorecard.
+ * The window is full from the first frame; what changes is the run:
+ *   0 Mount   code streams into the in-memory file view
+ *   1 Score   the six disciplines fill one by one, the total rolls to 42
+ *   2 Prove   the cited lines light up, the AST query resolves to Verified
+ *   3 Rank    the leaderboard card arrives and StellarCinema climbs to 01
+ * The loop resets on a visible cause: the status returns to Mounting.
  */
 
 export type StepIndex = 0 | 1 | 2 | 3;
 
-type S = {
-  step: StepIndex;
-  /** files shown in the tree */
-  files: number;
-  /** criteria filled */
-  scored: number;
-  /** proof stamped */
-  verified: boolean;
-  /** rank settled */
-  ranked: boolean;
-};
+type S = { step: StepIndex; lines: number; scored: number; cited: boolean; board: boolean; ranked: boolean };
 
-const START: S = { step: 0, files: 0, scored: 0, verified: false, ranked: false };
-const END: S = { step: 3, files: 7, scored: 6, verified: true, ranked: true };
+const START: S = { step: 0, lines: 0, scored: 0, cited: false, board: false, ranked: false };
 
-const NAV = [
-  { label: "Ingest", icon: "file" as const },
-  { label: "Score", icon: "bolt" as const },
-  { label: "Prove", icon: "lock" as const },
-  { label: "Rank", icon: "star" as const },
-];
-
-const FILES = [
-  "src/agent/loop.ts",
-  "src/hooks/on-save.ts",
-  "src/mcp/server.ts",
-  ".kiro/specs/design.md",
-  ".kiro/steering/rules.md",
-  "package.json",
-  "README.md",
-];
-
-const CRITERIA = [
-  { name: "Kiro usage", pts: 9 },
-  { name: "Technical depth", pts: 8 },
-  { name: "Creativity", pts: 9 },
-  { name: "Design", pts: 7 },
-  { name: "Completeness", pts: 8 },
-  { name: "Impact", pts: 8 },
+const RUBRIC = [
+  { name: "Authentication", pts: 10 },
+  { name: "Route protection", pts: 8 },
+  { name: "Concurrency and booking", pts: 8 },
+  { name: "TypeScript architecture", pts: 6 },
+  { name: "Starter extension", pts: 6 },
+  { name: "UI and state management", pts: 4 },
 ];
 
 const CODE = [
-  "export async function run(task) {",
-  "  const plan = await agent.plan(task)",
-  "  for (const step of plan.steps) {",
-  "    const out = await tools.call(step)",
-  "    await memory.write(step.id, out)",
-  "  }",
-  "  return memory.summary()",
+  "async generateTokens(userId: string, email: string) {",
+  "  const payload = { sub: userId, email, iat: Date.now() };",
+  "  const accessToken = await this.jwtService.signAsync(payload, {",
+  '    secret: this.config.get("JWT_ACCESS_SECRET"),',
+  '    expiresIn: "15m",',
+  "  });",
+  "  const refreshToken = await this.jwtService.signAsync(payload, {",
+  '    secret: this.config.get("JWT_REFRESH_SECRET"),',
+  '    expiresIn: "7d",',
+  "  });",
+  "  await this.tokenStore.persistRefreshHash(userId, hash(refreshToken));",
+  "  return { accessToken, refreshToken };",
   "}",
 ];
 
-// Leaderboard in final order; hauntlog starts fourth and climbs to first.
 const BOARD = [
-  { name: "hauntlog", pts: 49, me: true },
-  { name: "ghostwriter", pts: 47 },
-  { name: "crypt-kit", pts: 45 },
-  { name: "spectral", pts: 41 },
-  { name: "wraith-ui", pts: 38 },
+  { name: "StellarCinema", pts: 42, from: 2 },
+  { name: "CinemaFlow", pts: 38, from: 0 },
+  { name: "BoxOffice-API", pts: 34, from: 1 },
 ];
 
-const ROW_H = 40;
+const STATUS = {
+  0: { label: "Mounting repo", tone: "neutral" },
+  1: { label: "Scoring", tone: "accent" },
+  2: { label: "Verifying lines", tone: "accent" },
+  3: { label: "Ranked", tone: "success" },
+} as const;
 
-const script = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
-  const go = (n: StepIndex) => {
-    onStep(n);
-    return a.set({ step: n });
+const POSTER: S = { step: 3, lines: CODE.length, scored: 6, cited: true, board: true, ranked: true };
+
+const makeScript = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
+  const go = async (step: StepIndex) => {
+    onStep(step);
+    await a.set({ step });
   };
+  onStep(0);
+  await a.wait(400);
+  for (let i = 1; i <= CODE.length; i++) {
+    a.put({ lines: i });
+    await a.wait(90);
+  }
   await a.wait(500);
-  // 1. Ingest
-  for (let i = 1; i <= FILES.length; i++) {
-    a.put({ files: i });
-    await a.wait(170);
-  }
-  await a.wait(900);
-  // 2. Score
+
   await go(1);
-  await a.wait(450);
-  for (let i = 1; i <= CRITERIA.length; i++) {
-    a.put({ scored: i });
-    await a.wait(260);
-  }
-  await a.wait(1000);
-  // 3. Prove
+  await a.wait(300);
+  await a.stagger(RUBRIC, (_r, i) => a.put({ scored: i + 1 }), 320);
+  await a.wait(1100);
+
   await go(2);
-  await a.wait(900);
-  a.put({ verified: true });
-  await a.wait(1700);
-  // 4. Rank
+  await a.wait(500);
+  a.put({ cited: true });
+  await a.wait(2200);
+
   await go(3);
-  await a.wait(900);
+  a.put({ board: true });
+  await a.wait(700);
   a.put({ ranked: true });
-  await a.wait(2600);
-  // back to the start with a visible cause: a new run
+  await a.wait(3200);
+
+  // A new run starts: everything falls back to the mounting state together
   onStep(0);
   await a.set({ ...START });
+  await a.wait(400);
 };
 
-function Sidebar({ s }: { s: S }) {
+function Scorecard({ s, compact }: { s: S; compact: boolean }) {
+  const total = RUBRIC.slice(0, s.scored).reduce((n, r) => n + r.pts, 0);
   return (
-    <nav className="pd-side" aria-hidden>
-      <span className="pd-side-label">Review run</span>
-      {NAV.map((n, i) => {
-        const done = i < s.step;
-        const active = i === s.step;
-        return (
-          <span key={n.label} className="pd-nav" data-active={active || undefined} data-done={done || undefined}>
-            <Icon name={done ? "check" : n.icon} size={14} />
-            <Text>{n.label}</Text>
-          </span>
-        );
-      })}
-    </nav>
-  );
-}
-
-function IngestPanel({ s }: { s: S }) {
-  return (
-    <div className="pd-panel" data-on={s.step === 0 || undefined}>
-      <div className="pd-cols">
-        <div className="pd-tree">
-          {FILES.map((f, i) => (
-            <div key={f} className="pd-file" data-in={s.files > i || undefined}>
-              <Icon name="file" size={13} />
-              <span className="pd-mono">{f}</span>
-              <span className="pd-file-tag">AST</span>
-            </div>
-          ))}
+    <section className="pd-card">
+      <header className="pd-card-head">
+        <div className="pd-repo">
+          <Text className="pd-repo-name">StellarCinema</Text>
+          <Text className="pd-repo-meta">github.com/alex/stellar-cinema</Text>
         </div>
-        <div className="pd-stats">
-          <div className="pd-stat">
-            <span className="pd-stat-label">AST nodes</span>
-            <Count className="pd-stat-num" value={Math.round((s.files / FILES.length) * 4812)} duration={400} />
-          </div>
-          <div className="pd-stat">
-            <span className="pd-stat-label">Written to disk</span>
-            <span className="pd-stat-num">0 B</span>
-          </div>
+        <div className="pd-total">
+          <Count value={total} duration={500} className="pd-total-num" />
+          <span className="pd-total-of">/ 60</span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function ScorePanel({ s }: { s: S }) {
-  const total = CRITERIA.slice(0, s.scored).reduce((n, c) => n + c.pts, 0);
-  return (
-    <div className="pd-panel" data-on={s.step === 1 || undefined}>
-      <div className="pd-score-head">
-        <span className="pd-stat-label">Total</span>
-        <span className="pd-total">
-          <Count value={total} duration={300} />
-          <span className="pd-total-of"> / 60</span>
-        </span>
-      </div>
-      <div className="pd-criteria">
-        {CRITERIA.map((c, i) => {
+      </header>
+      <ul className="pd-rubric">
+        {RUBRIC.map((r, i) => {
           const on = s.scored > i;
+          const active = (s.step === 1 && s.scored === i + 1) || (s.step >= 2 && i === 0);
           return (
-            <div key={c.name} className="pd-criterion">
-              <Text className="pd-criterion-name">{c.name}</Text>
-              <Meter value={on ? c.pts / 10 : 0} />
-              <span className="pd-pts">{on ? c.pts : "·"}</span>
-            </div>
+            <li key={r.name} className="pd-rubric-row" data-active={active || undefined}>
+              <Text className="pd-rubric-name">{r.name}</Text>
+              <Meter value={on ? r.pts / 10 : 0} className="pd-meter" />
+              <span className="pd-rubric-pts">
+                <Count value={on ? r.pts : 0} duration={420} />
+              </span>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+      {!compact && (<footer className="pd-card-foot">
+        <Button size="small" variant="ghost"><span>Re-run</span></Button>
+        <Button size="small" variant="primary" trailingIcon={<Icon name="arrow" size={14} />}>
+          <span>Open scorecard</span>
+        </Button>
+      </footer>)}
+    </section>
   );
 }
 
-function ProvePanel({ s }: { s: S }) {
+function CodeWell({ s }: { s: S }) {
   return (
-    <div className="pd-panel" data-on={s.step === 2 || undefined}>
-      <div className="pd-proof-head">
-        <Text className="pd-mono pd-proof-file">src/agent/loop.ts</Text>
-        <Badge tone={s.verified ? "success" : "neutral"} icon={s.verified ? <Icon name="check" size={12} /> : undefined}>
-          {s.verified ? "Verified L2–L5" : "Checking"}
-        </Badge>
+    <section className="pd-well" data-receded={s.board || undefined}>
+      <header className="pd-well-head">
+        <Icon name="file" size={14} />
+        <Text className="pd-well-file">src/auth/auth.service.ts</Text>
+        <span className="pd-cite" data-on={s.cited || undefined}>
+          L56–L63
+        </span>
+        <span className="pd-verdict" data-on={s.cited || undefined}>
+          <Check on={s.cited} pending={s.step === 2 && !s.cited} size={14} />
+          <span>Verified</span>
+        </span>
+      </header>
+      <div className="pd-well-query">
+        <Text className="pd-query">AST(MethodDefinition[name=&quot;generateTokens&quot;])</Text>
       </div>
-      <div className="pd-code" data-verified={s.verified || undefined}>
-        <Code
-          lines={CODE.map((text, i) => ({ text, kind: s.verified && i >= 1 && i <= 4 ? ("add" as const) : undefined }))}
-        />
+      <div className="pd-well-code">
+        <span className="pd-band" data-on={s.cited || undefined} aria-hidden />
+        <Code lines={CODE} start={54} count={s.lines} />
       </div>
-      <div className="pd-claim" data-in={s.verified || undefined}>
-        <Icon name="check" size={13} />
-        <Text>Claim: “plans, calls tools, remembers each step”</Text>
-      </div>
-    </div>
+    </section>
   );
 }
 
-function RankPanel({ s }: { s: S }) {
-  // Before ranking, hauntlog sits fourth; after, first. Others shift to make room.
-  const initial = [3, 0, 1, 2, 4];
+function Leaderboard({ s }: { s: S }) {
   return (
-    <div className="pd-panel" data-on={s.step === 3 || undefined}>
-      <div className="pd-board" style={{ height: ROW_H * BOARD.length }}>
+    <aside className="pd-board" data-on={s.board || undefined}>
+      <div className="pd-board-head">
+        <Text>Leaderboard</Text>
+        <Text className="pd-board-sub">Grand Final 2026</Text>
+      </div>
+      <div className="pd-board-rows">
         {BOARD.map((b, i) => {
-          const pos = s.ranked ? i : initial[i];
+          const pos = s.ranked ? i : b.from;
+          const me = i === 0;
           return (
             <div
               key={b.name}
-              className="pd-lb-row"
-              data-me={b.me || undefined}
-              style={{ transform: `translateY(${pos * ROW_H}px)`, height: ROW_H - 6 }}
+              className="pd-board-row"
+              data-me={me || undefined}
+              style={{ transform: `translateY(${pos * 38}px)` }}
             >
-              <span className="pd-lb-rank">{pos + 1}</span>
-              <Text className="pd-lb-name">{b.name}</Text>
-              <span className="pd-lb-pts">{b.pts}</span>
+              <span className="pd-board-rank">0{pos + 1}</span>
+              <Text className="pd-board-name">{b.name}</Text>
+              <span className="pd-board-pts">{me && !s.ranked ? "–" : b.pts}</span>
             </div>
           );
         })}
       </div>
-    </div>
+    </aside>
   );
 }
 
 function Scene({ s, compact }: { s: S; compact: boolean }) {
-  const panels = (
-    <div className="pd-panels">
-      <IngestPanel s={s} />
-      <ScorePanel s={s} />
-      <ProvePanel s={s} />
-      <RankPanel s={s} />
-    </div>
+  const status = STATUS[s.step];
+  const toolbar = (
+    <Badge tone={status.tone} className="pd-status">
+      <States
+        value={String(s.step)}
+        align="center"
+        states={{
+          "0": STATUS[0].label,
+          "1": STATUS[1].label,
+          "2": STATUS[2].label,
+          "3": STATUS[3].label,
+        }}
+      />
+    </Badge>
   );
-  if (compact) {
-    return (
-      <Window className="pd-window pd-window--compact" title={NAV[s.step].label} body={{ className: "pd-body" }}>
-        {panels}
-      </Window>
-    );
-  }
   return (
-    <Window
-      className="pd-window"
-      title="nightshade/hauntlog"
-      sidebar={<Sidebar s={s} />}
-      sidebarWidth={176}
-      body={{ className: "pd-body" }}
-    >
-      {panels}
-    </Window>
+    <>
+      <Window className="pd-window" title="Scorecard" toolbar={toolbar} body={{ className: "pd-body" }}>
+        <div className="pd-grid">
+          <Scorecard s={s} compact={compact} />
+          {!compact && <CodeWell s={s} />}
+        </div>
+      </Window>
+      <Leaderboard s={s} />
+    </>
   );
 }
 
@@ -277,20 +224,26 @@ export function ProcessDemo({ onStep }: { onStep?: (n: StepIndex) => void }) {
   useEffect(() => setMounted(true), []);
   const cb = useRef(onStep);
   cb.current = onStep;
-  const scriptRef = useRef(script((n) => cb.current?.(n)));
+  const script = useRef(makeScript((n) => cb.current?.(n))).current;
 
   return (
-    <div className="pd-frame" data-ss-fill>
+    <div className="pd">
       <Stage<S>
-        width={980}
-        height={400}
-        compact={{ below: 640, width: 358, height: 420 }}
+        width={1088}
+        height={440}
+        compact={{ below: 720, width: 358, height: 560 }}
         initial={START}
-        poster={END}
+        poster={POSTER}
         play="loop"
-        script={scriptRef.current}
+        script={script}
         theme={mounted && resolvedTheme === "dark" ? "dark" : "light"}
         greys="cool"
+        tokens={{
+          "--ss-accent": "#1E66F5",
+          "--ss-accent-2": "#1E66F5",
+          "--ss-font": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+          "--ss-mono": "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace",
+        }}
         className="pd-stage"
       >
         {(s, _rect, layout) => <Scene s={s} compact={layout === "compact"} />}
