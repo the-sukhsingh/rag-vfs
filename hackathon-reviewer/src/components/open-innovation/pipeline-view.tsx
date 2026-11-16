@@ -329,6 +329,16 @@ export function PipelineView({ id }: { id: string }) {
   const { snap, error, restart } = useSubmissionStream(id);
   const [rerunError, setRerunError] = useState<string | null>(null);
   const [rerunning, setRerunning] = useState(false);
+  const [viewer, setViewer] = useState({ isOwner: false, canManage: false, canEdit: false });
+  const finishedNow = snap?.submission.status === 'judged' || snap?.submission.status === 'failed';
+
+  // Who is looking decides the actions shown; the server re-checks every action
+  useEffect(() => {
+    fetch(`/api/submissions/${id}`)
+      .then((r) => r.json())
+      .then((d) => d.viewer && setViewer(d.viewer))
+      .catch(() => {});
+  }, [id, finishedNow]);
 
   const byStep = useMemo(() => {
     const m = new Map<string, StepEvent[]>();
@@ -374,9 +384,9 @@ export function PipelineView({ id }: { id: string }) {
 
   return (
     <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
-      <Link href="/leaderboard" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+      <Link href={`/hackathons/${s.hackathonId}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" aria-hidden />
-        <span>Leaderboard</span>
+        <span>{snap.hackathon?.name ?? 'Hackathon'}</span>
       </Link>
 
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
@@ -426,16 +436,28 @@ export function PipelineView({ id }: { id: string }) {
       <section aria-labelledby="pipeline-h" className="space-y-1">
         <div className="flex items-center justify-between gap-3 pb-3">
           <h2 id="pipeline-h" className="text-sm font-semibold text-foreground">Agent pipeline</h2>
-          {finished && (
-            <button
-              type="button"
-              onClick={rerun}
-              disabled={rerunning}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
-            >
-              <RotateCcw className="size-3.5" aria-hidden />
-              Re-run pipeline
-            </button>
+          {finished && (viewer.canManage || viewer.canEdit) && (
+            <div className="flex items-center gap-2">
+              {viewer.canEdit && (
+                <Link
+                  href={`/hackathons/${s.hackathonId}/submit`}
+                  className="inline-flex items-center h-8 px-3 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150"
+                >
+                  Edit and resubmit
+                </Link>
+              )}
+              {viewer.canManage && (
+                <button
+                  type="button"
+                  onClick={rerun}
+                  disabled={rerunning}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
+                >
+                  <RotateCcw className="size-3.5" aria-hidden />
+                  Re-run review
+                </button>
+              )}
+            </div>
           )}
         </div>
         {rerunError && <p role="alert" className="text-xs text-destructive pb-2">{rerunError}</p>}

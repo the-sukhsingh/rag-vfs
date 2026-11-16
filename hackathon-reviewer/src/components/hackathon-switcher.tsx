@@ -1,280 +1,109 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Trophy,
-  ChevronsUpDown,
-  Check,
-  Plus,
-  Search,
-  Sparkles,
-  Calendar,
-  X,
-  Loader2,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Check, ChevronsUpDown, Plus, Search } from 'lucide-react';
 import { useHackathon } from '@/contexts/hackathon-context';
+import { useAuth } from '@/components/auth-context';
 
+const STATUS_LABEL = { active: 'Open for submissions', upcoming: 'Upcoming', completed: 'Finished' } as const;
+
+/** Picks which hackathon the leaderboard and arena show. */
 export function HackathonSwitcher() {
-  const {
-    hackathons,
-    activeHackathon,
-    activeHackathonId,
-    setActiveHackathonId,
-    createHackathon,
-    isLoading,
-  } = useHackathon();
+  const { hackathons, activeHackathon, setActiveHackathonId, isLoading } = useHackathon();
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
 
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newDesc, setNewDesc] = useState('');
-  const [newOpen, setNewOpen] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Close when clicking outside
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-        setIsCreating(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-  }, [isOpen]);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    search.current?.focus();
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
 
-  // Focus search input on open
-  useEffect(() => {
-    if (isOpen && !isCreating) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen, isCreating]);
-
-  const filteredHackathons = hackathons.filter(
-    (h) =>
-      h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      h.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      h.description.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  const handleSelect = (id: string) => {
-    setActiveHackathonId(id);
-    setIsOpen(false);
-    setIsCreating(false);
-    setSearchQuery('');
-  };
-
-  const handleCreateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-
-    setCreateError(null);
-    try {
-      await createHackathon(newName, newDesc, newOpen ? 'open-innovation' : 'single-problem');
-      setNewName('');
-      setNewDesc('');
-      setNewOpen(false);
-      setIsCreating(false);
-      setIsOpen(false);
-    } catch (err: any) {
-      setCreateError(err.message || 'Failed to create hackathon');
-    }
-  };
+  const list = hackathons.filter((h) => `${h.name} ${h.description}`.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <div ref={containerRef} className="relative inline-block text-left">
-      {/* Trigger Button (GCP Project Selector Style) */}
+    <div ref={ref} className="relative inline-block text-left">
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50/80 dark:bg-neutral-900/80 hover:bg-slate-100 dark:hover:bg-neutral-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition-[background-color,border-color,transform] duration-150 ease-out-emil active:scale-[0.97] active:translate-y-px shadow-2xs cursor-pointer max-w-[170px] sm:max-w-[220px]"
-        aria-expanded={isOpen}
-        aria-haspopup="true"
-        title={`Active Hackathon: ${activeHackathon.name}`}
+        onClick={() => setOpen((v) => !v)}
+        className="h-8 px-2.5 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50/80 dark:bg-neutral-900/80 hover:bg-slate-100 dark:hover:bg-neutral-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 transition-[background-color,transform] duration-150 ease-out-emil active:scale-[0.97] max-w-[170px] sm:max-w-[220px]"
+        aria-expanded={open}
+        aria-haspopup="listbox"
       >
         <span className="truncate text-slate-900 dark:text-foreground">
-          {activeHackathon.name}
+          {activeHackathon?.name ?? (isLoading ? 'Loading…' : 'No hackathons yet')}
         </span>
-        <ChevronsUpDown className="size-3 text-slate-400 dark:text-neutral-500 shrink-0 ml-auto" />
+        <ChevronsUpDown className="size-3 text-slate-400 dark:text-neutral-500 shrink-0 ml-auto" aria-hidden />
       </button>
 
-      {/* Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute left-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 backdrop-blur-md shadow-2xl p-3 space-y-2.5 z-50 origin-top-left animate-in fade-in-0 zoom-in-95 duration-150 ease-out-emil">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-1 px-1 border-b border-slate-100 dark:border-neutral-900">
-            <div>
-              <div className="text-xs font-bold text-slate-900 dark:text-foreground">
-                Select Hackathon
-              </div>
-              <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                Organizer Multi-Event Switcher
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsOpen(false)}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors"
-            >
-              <X className="size-3.5" />
-            </button>
+      {open && (
+        <div className="absolute left-0 mt-2 w-80 rounded-2xl border border-slate-200/90 dark:border-neutral-800 bg-white dark:bg-neutral-950 shadow-xl p-2 space-y-2 z-50 origin-top-left animate-in fade-in-0 zoom-in-95 duration-150">
+          <div className="relative">
+            <Search className="size-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden />
+            <input
+              ref={search}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search hackathons"
+              aria-label="Search hackathons"
+              className="w-full h-8 pl-8 pr-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-xs text-foreground placeholder:text-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40"
+            />
           </div>
-
-          {!isCreating ? (
-            <>
-              {/* Search Bar */}
-              <div className="relative">
-                <Search className="size-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search hackathons..."
-                  className="w-full h-8 pl-8 pr-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
-                />
-              </div>
-
-              {/* Hackathons List */}
-              <div className="max-h-56 overflow-y-auto space-y-1 pr-0.5">
-                {filteredHackathons.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-                    No hackathons match &ldquo;{searchQuery}&rdquo;
-                  </div>
-                ) : (
-                  filteredHackathons.map((h) => {
-                    const isSelected =
-                      h.id === activeHackathonId || h.slug === activeHackathonId;
-                    return (
-                      <button
-                        key={h.id}
-                        type="button"
-                        onClick={() => handleSelect(h.id)}
-                        className={`w-full text-left p-2.5 rounded-xl transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.99] flex items-center justify-between gap-2.5 cursor-pointer ${isSelected
-                            ? 'bg-slate-100 dark:bg-neutral-900 text-slate-900 dark:text-foreground font-semibold'
-                            : 'hover:bg-slate-50 dark:hover:bg-neutral-900/60 text-slate-600 dark:text-slate-400'
-                          }`}
-                      >
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="text-xs truncate leading-tight">
-                            {h.name}
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                            <span>
-                              {h.contendersCount !== undefined
-                                ? `${h.contendersCount} contender${h.contendersCount === 1 ? '' : 's'
-                                }`
-                                : '100 pts max'}
-                            </span>
-                            <span>·</span>
-                            <span>
-                              {h.status.charAt(0).toUpperCase() + h.status.slice(1)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {isSelected && (
-                          <Check className="size-4 text-[#1E66F5] shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Bottom Quick Action: + New Hackathon */}
-              <div className="pt-1.5 border-t border-slate-100 dark:border-neutral-900">
+          <div role="listbox" aria-label="Hackathons" className="max-h-64 overflow-y-auto space-y-0.5">
+            {list.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">No hackathons found.</p>}
+            {list.map((h) => {
+              const selected = h.id === activeHackathon?.id;
+              return (
                 <button
+                  key={h.id}
                   type="button"
-                  onClick={() => setIsCreating(true)}
-                  className="w-full h-8 rounded-lg border border-dashed border-slate-200 dark:border-neutral-800 hover:border-slate-300 dark:hover:border-neutral-700 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-foreground flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => {
+                    setActiveHackathonId(h.id);
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  className={`w-full text-left px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${
+                    selected ? 'bg-slate-100 dark:bg-neutral-900' : 'hover:bg-slate-50 dark:hover:bg-neutral-900/60'
+                  }`}
                 >
-                  <Plus className="size-3.5" />
-                  <span>Create new hackathon</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            /* Inline Hackathon Creation Form */
-            <form onSubmit={handleCreateSubmit} className="space-y-3 pt-1">
-              <div className="text-xs font-semibold text-slate-900 dark:text-foreground">
-                Create New Hackathon
-              </div>
-
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. AI Agents Winter Hackathon"
-                  required
-                  autoFocus
-                  className="w-full h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
-                />
-
-                <input
-                  type="text"
-                  value={newDesc}
-                  onChange={(e) => setNewDesc(e.target.value)}
-                  placeholder="Short description or track focus"
-                  className="w-full h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
-                />
-
-                <label className="flex items-start gap-2 pt-1 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={newOpen}
-                    onChange={(e) => setNewOpen(e.target.checked)}
-                    className="mt-0.5 accent-[#1E66F5]"
-                  />
-                  <span>
-                    Open innovation
-                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">Teams build anything; judged by AI personas and the arena.</span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium text-foreground truncate">{h.name}</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {STATUS_LABEL[h.status]}, {h.submissionsCount ?? 0} {h.submissionsCount === 1 ? 'project' : 'projects'}
+                    </span>
                   </span>
-                </label>
-              </div>
-
-              {createError && (
-                <div className="text-[11px] text-rose-500 font-mono">
-                  {createError}
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsCreating(false)}
-                  className="h-8 px-3 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-neutral-900 transition-colors cursor-pointer"
-                >
-                  Cancel
+                  {selected && <Check className="size-4 text-[#1E66F5] shrink-0" aria-hidden />}
                 </button>
-
-                <button
-                  type="submit"
-                  disabled={isLoading || !newName.trim()}
-                  className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg bg-[#1E66F5] hover:bg-[#1E66F5]/90 disabled:opacity-50 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                >
-                  {isLoading ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Plus className="size-3.5" />
-                  )}
-                  <span>Create &amp; Select</span>
-                </button>
-              </div>
-            </form>
+              );
+            })}
+          </div>
+          {user?.role === 'organizer' && (
+            <Link
+              href="/organize#new"
+              onClick={() => setOpen(false)}
+              className="h-8 rounded-lg border border-dashed border-slate-200 dark:border-neutral-800 text-xs font-medium text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5"
+            >
+              <Plus className="size-3.5" aria-hidden />
+              New hackathon
+            </Link>
           )}
         </div>
       )}
     </div>
   );
 }
-

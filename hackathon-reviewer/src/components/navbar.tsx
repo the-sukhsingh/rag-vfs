@@ -14,17 +14,22 @@ import {
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
 import { HackathonSwitcher } from '@/components/hackathon-switcher';
+import { useAuth } from '@/components/auth-context';
 
 export function Navbar() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const { user } = useAuth();
   const navLinks = [
+    { href: '/hackathons', label: 'Hackathons' },
     { href: '/leaderboard', label: 'Leaderboard' },
-    { href: '/evaluate', label: 'Studio' },
     { href: '/arena', label: 'Arena' },
-    { href: '/rubrics', label: 'Rubrics' },
-    { href: '/settings', label: 'Settings' },
+    ...(user?.role === 'organizer'
+      ? [{ href: '/organize', label: 'Organize' }]
+      : user?.role === 'participant'
+        ? [{ href: '/me', label: 'Your projects' }]
+        : []),
   ];
 
   return (
@@ -53,7 +58,7 @@ export function Navbar() {
         {/* Center Segment: Redesigned Nav Links */}
         <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => {
-            const isActive = pathname === link.href;
+            const isActive = pathname === link.href || pathname.startsWith(`${link.href}/`);
             return (
               <Link
                 key={link.href}

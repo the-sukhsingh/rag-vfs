@@ -1,225 +1,168 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { ArrowLeft, Shield, Award, Code2, Loader2, ArrowRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, Loader2, Megaphone, Rocket } from 'lucide-react';
+import { ColoredButton } from '@/components/ui/colored-button';
 import { useAuth } from '@/components/auth-context';
-import { UserRole } from '@/lib/auth-types';
+import type { User, UserRole } from '@/lib/auth-types';
 
-export default function LoginPage() {
+const input =
+  'w-full h-9 px-3 rounded-lg border border-border/70 bg-card/60 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
+
+const ROLES: { value: UserRole; title: string; body: string; icon: typeof Rocket }[] = [
+  { value: 'participant', title: 'Participant', body: 'Enter hackathons, submit your project, watch the agents review it, vote in the arena.', icon: Rocket },
+  { value: 'organizer', title: 'Organizer', body: 'Run hackathons: set the judges, invite co-organizers, run the arena.', icon: Megaphone },
+];
+
+function home(user: User) {
+  return user.role === 'organizer' ? '/organize' : '/hackathons';
+}
+
+function LoginForm() {
   const router = useRouter();
-  const { login, signup, switchDemoRole } = useAuth();
+  const search = useSearchParams();
+  const next = search.get('next');
+  const { login, signup, demoLogin } = useAuth();
 
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup'>(search.get('mode') === 'signup' ? 'signup' : 'signin');
+  const [role, setRole] = useState<UserRole>(search.get('role') === 'organizer' ? 'organizer' : 'participant');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [role, setRole] = useState<UserRole>('lead_judge');
-  const [loading, setLoading] = useState(false);
+  const [organization, setOrganization] = useState('');
+  const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const done = (u: User) => router.push(next && next.startsWith('/') ? next : home(u));
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setLoading(true);
-
-    try {
-      if (mode === 'signin') {
-        const ok = await login(email);
-        if (ok) {
-          router.push('/leaderboard');
-        } else {
-          setError('Invalid login credentials.');
-        }
-      } else {
-        const ok = await signup({ name, email, role });
-        if (ok) {
-          router.push('/leaderboard');
-        } else {
-          setError('Failed to create account.');
-        }
-      }
-    } catch {
-      setError('An error occurred during authentication.');
-    } finally {
-      setLoading(false);
-    }
+    setLoading('form');
+    const r = mode === 'signin' ? await login(email) : await signup({ name, email, role, organization });
+    setLoading(null);
+    if (r.ok) done(r.user);
+    else setError(r.error);
   };
 
-  const handleDemoSignIn = async (selectedRole: UserRole) => {
-    setLoading(true);
-    try {
-      await switchDemoRole(selectedRole);
-      router.push('/leaderboard');
-    } finally {
-      setLoading(false);
-    }
+  const demo = async (r: UserRole) => {
+    setError(null);
+    setLoading(r);
+    const res = await demoLogin(r);
+    setLoading(null);
+    if (res.ok) done(res.user);
+    else setError(res.error);
   };
 
   return (
-    <div className="max-w-md mx-auto py-12 px-4 space-y-6 font-sans">
-      <Link href="/">
-        <Button variant="ghost" size="sm" className="h-7 px-2 text-xs font-mono text-muted-foreground hover:text-foreground gap-1.5 -ml-2 mb-2">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Home
-        </Button>
+    <div className="max-w-md w-full mx-auto px-4 pt-32 pb-24 font-sans space-y-6">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" aria-hidden />
+        Home
       </Link>
 
-      <Card className="border-border bg-card shadow-none">
-        <CardHeader className="pb-4">
-          <div className="w-8 h-8 rounded-md bg-foreground text-background flex items-center justify-center font-mono text-sm font-semibold mb-2">
-            K
+      <div className="space-y-1">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+          {mode === 'signin' ? 'Sign in' : 'Create your account'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {mode === 'signin' ? 'Welcome back.' : 'An account has one role. Pick the one you need; use another email for the other.'}
+        </p>
+      </div>
+
+      <form onSubmit={submit} className="space-y-4" noValidate>
+        {mode === 'signup' && (
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold text-foreground mb-2">I am joining as</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {ROLES.map(({ value, title, body, icon: Icon }) => (
+                <label
+                  key={value}
+                  className={`relative cursor-pointer rounded-xl border p-3 transition-[border-color,background-color] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#1E66F5]/40 ${
+                    role === value ? 'border-[#1E66F5]/60 bg-[#1E66F5]/5' : 'border-border/70 hover:bg-muted/40'
+                  }`}
+                >
+                  <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
+                  <Icon className={`size-4 mb-2 ${role === value ? 'text-[#1E66F5]' : 'text-muted-foreground'}`} aria-hidden />
+                  <span className="block text-sm font-semibold text-foreground">{title}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5 leading-relaxed">{body}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {mode === 'signup' && (
+          <div className="space-y-1.5">
+            <label htmlFor="name" className="block text-xs font-semibold text-foreground">Name</label>
+            <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={input} />
           </div>
-          <CardTitle className="text-xl font-medium tracking-tight text-foreground">
-            {mode === 'signin' ? 'Sign in to Kiroween Reviewer' : 'Create an Account'}
-          </CardTitle>
-          <CardDescription className="text-xs text-muted-foreground">
-            {mode === 'signin'
-              ? 'Enter your credentials or choose a pre-configured demo persona.'
-              : 'Join as a judge, organizer, or contender.'}
-          </CardDescription>
-        </CardHeader>
+        )}
 
-        <CardContent className="space-y-4 pt-0">
-          {/* Quick Demo Sign In Personas */}
-          <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
-              Instant Demo Access
-            </div>
-            <div className="grid grid-cols-1 gap-2">
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('lead_judge')}
-                className="p-2.5 rounded-md border border-border bg-secondary/50 hover:bg-secondary text-left flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Shield className="w-4 h-4 text-muted-foreground" />
-                  <div>
-                    <div className="font-medium text-foreground">Alex Rivera</div>
-                    <div className="text-[11px] text-muted-foreground">Lead Technical Judge (Full Jury Access)</div>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-              </button>
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="block text-xs font-semibold text-foreground">Email</label>
+          <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" className={input} />
+        </div>
 
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('organizer')}
-                className="p-2.5 rounded-md border border-border bg-secondary/50 hover:bg-secondary text-left flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Award className="w-4 h-4 text-muted-foreground" />
-                  <div>
-                    <div className="font-medium text-foreground">Elena Rostova</div>
-                    <div className="text-[11px] text-muted-foreground">Hackathon Director (Batch Queue &amp; Reports)</div>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleDemoSignIn('contender')}
-                className="p-2.5 rounded-md border border-border bg-secondary/50 hover:bg-secondary text-left flex items-center justify-between text-xs transition-colors"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Code2 className="w-4 h-4 text-muted-foreground" />
-                  <div>
-                    <div className="font-medium text-foreground">Preet Jain</div>
-                    <div className="text-[11px] text-muted-foreground">Track Contender (Scorecards &amp; Proofs)</div>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
-              </button>
-            </div>
+        {mode === 'signup' && role === 'organizer' && (
+          <div className="space-y-1.5">
+            <label htmlFor="org" className="block text-xs font-semibold text-foreground">
+              Organization <span className="font-normal text-muted-foreground">(optional)</span>
+            </label>
+            <input id="org" value={organization} onChange={(e) => setOrganization(e.target.value)} autoComplete="organization" className={input} />
           </div>
+        )}
 
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-[10px] uppercase font-mono">
-              <span className="bg-card px-2 text-muted-foreground">Or with email</span>
-            </div>
+        {error && (
+          <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+            {error}
           </div>
+        )}
 
-          {/* Email / Password Form */}
-          <form onSubmit={handleSubmit} className="space-y-3">
-            {mode === 'signup' && (
-              <div className="space-y-1">
-                <label className="text-xs text-muted-foreground">Full Name</label>
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Maya Lin"
-                  required
-                  className="h-8 text-xs bg-background"
-                />
-              </div>
-            )}
+        <ColoredButton type="submit" color="blue" size="sm" disabled={!!loading} className="w-full h-9 font-semibold">
+          {loading === 'form' ? <Loader2 className="size-4 animate-spin" /> : mode === 'signin' ? 'Sign in' : `Create ${role} account`}
+        </ColoredButton>
+      </form>
 
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Email Address</label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                required
-                className="h-8 text-xs bg-background"
-              />
-            </div>
+      <p className="text-sm text-muted-foreground">
+        {mode === 'signin' ? 'New here? ' : 'Already have an account? '}
+        <button
+          type="button"
+          onClick={() => {
+            setMode(mode === 'signin' ? 'signup' : 'signin');
+            setError(null);
+          }}
+          className="font-medium text-[#1E66F5] hover:underline"
+        >
+          {mode === 'signin' ? 'Create an account' : 'Sign in'}
+        </button>
+      </p>
 
-            <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">Password</label>
-              <Input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="h-8 text-xs bg-background"
-              />
-            </div>
-
-            {error && (
-              <div className="p-2.5 rounded-md bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-                {error}
-              </div>
-            )}
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full h-8 text-xs font-normal shadow-none mt-2"
+      <div className="pt-4 border-t border-border/70 space-y-2">
+        <p className="text-xs text-muted-foreground">Just looking? Try a demo account.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(['participant', 'organizer'] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => demo(r)}
+              disabled={!!loading}
+              className="h-9 rounded-lg border border-border/70 text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50 capitalize"
             >
-              {loading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : mode === 'signin' ? (
-                'Sign In'
-              ) : (
-                'Create Account'
-              )}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="border-t border-border py-3 flex items-center justify-between text-xs">
-          <span className="text-muted-foreground">
-            {mode === 'signin' ? "Don't have an account?" : 'Already registered?'}
-          </span>
-          <button
-            type="button"
-            onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-            className="text-foreground hover:underline font-medium"
-          >
-            {mode === 'signin' ? 'Sign up' : 'Sign in'}
-          </button>
-        </CardFooter>
-      </Card>
+              {loading === r ? <Loader2 className="size-4 animate-spin inline" /> : `Demo ${r}`}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

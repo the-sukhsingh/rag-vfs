@@ -1,117 +1,77 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, UserRole, DEMO_USERS } from '@/lib/auth-types';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import type { User, UserRole } from '@/lib/auth-types';
+
+type Result = { ok: true; user: User } | { ok: false; error: string };
 
 interface AuthContextType {
+  /** Null when nobody is signed in */
   user: User | null;
   isLoading: boolean;
-  login: (email: string) => Promise<boolean>;
-  signup: (userData: { name: string; email: string; role?: UserRole }) => Promise<boolean>;
+  login: (email: string) => Promise<Result>;
+  signup: (data: { name: string; email: string; role: UserRole; organization?: string }) => Promise<Result>;
+  demoLogin: (role: UserRole) => Promise<Result>;
   logout: () => Promise<void>;
-  switchDemoRole: (role: UserRole) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
-  login: async () => false,
-  signup: async () => false,
+  login: async () => ({ ok: false, error: 'Not ready' }),
+  signup: async () => ({ ok: false, error: 'Not ready' }),
+  demoLogin: async () => ({ ok: false, error: 'Not ready' }),
   logout: async () => {},
-  switchDemoRole: async () => {},
 });
+
+async function post(action: string, body?: unknown): Promise<Result> {
+  try {
+    const res = await fetch(`/api/auth/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body ?? {}),
+    });
+    const data = await res.json();
+    return data.success && data.user ? { ok: true, user: data.user } : { ok: false, error: data.error ?? 'Something went wrong.' };
+  } catch {
+    return { ok: false, error: 'Could not reach the server.' };
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  const fetchSession = async () => {
-    try {
-      const res = await fetch('/api/auth/me');
-      const data = await res.json();
-      if (data.success && data.user) {
-        setUser(data.user);
-      } else {
-        setUser(DEMO_USERS[0]);
-      }
-    } catch {
-      setUser(DEMO_USERS[0]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetchSession();
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((d) => setUser(d.user ?? null))
+      .catch(() => setUser(null))
+      .finally(() => setIsLoading(false));
   }, []);
 
-  const login = async (email: string) => {
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (data.success && data.user) {
-        setUser(data.user);
-        return true;
-      }
-    } catch {}
-    return false;
-  };
-
-  const signup = async (userData: { name: string; email: string; role?: UserRole }) => {
-    try {
-      const res = await fetch('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData),
-      });
-      const data = await res.json();
-      if (data.success && data.user) {
-        setUser(data.user);
-        return true;
-      }
-    } catch {}
-    return false;
-  };
-
-  const logout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      setUser(null);
-    } catch {}
-  };
-
-  const switchDemoRole = async (role: UserRole) => {
-    try {
-      const res = await fetch('/api/auth/demo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
-      });
-      const data = await res.json();
-      if (data.success && data.user) {
-        setUser(data.user);
-      }
-    } catch {}
-  };
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        login,
-        signup,
-        logout,
-        switchDemoRole,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  const wrap = useCallback(
+    (p: Promise<Result>) =>
+      p.then((r) => {
+        if (r.ok) setUser(r.user);
+        return r;
+      }),
+    [],
   );
+
+  const value: AuthContextType = {
+    user,
+    isLoading,
+    login: (email) => wrap(post('login', { email })),
+    signup: (data) => wrap(post('signup', data)),
+    demoLogin: (role) => wrap(post('demo', { role })),
+    logout: async () => {
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      setUser(null);
+    },
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export const useAuth = () => useContext(AuthContext);

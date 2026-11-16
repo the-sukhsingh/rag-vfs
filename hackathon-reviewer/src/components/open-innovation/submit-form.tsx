@@ -3,22 +3,29 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
 import type { Hackathon } from '@/lib/hackathon-types';
+import type { Submission } from '@/lib/open-innovation/types';
 
 type Fields = 'teamName' | 'repoUrl' | 'demoUrl' | 'pitch';
 
 const inputClass =
   'w-full text-sm h-9 px-3 rounded-lg border bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 transition-colors shadow-2xs';
 
-export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
+/** Submit a project, or edit and resubmit an existing one (which re-runs the review). */
+export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackathon; existing?: Submission }) {
   const router = useRouter();
-  const [values, setValues] = useState<Record<Fields, string>>({ teamName: '', repoUrl: '', demoUrl: '', pitch: '' });
+  const editing = !!existing;
+  const [values, setValues] = useState<Record<Fields, string>>({
+    teamName: existing?.teamName ?? '',
+    repoUrl: existing?.repoUrl ?? '',
+    demoUrl: existing?.demoUrl ?? '',
+    pitch: existing?.pitch ?? '',
+  });
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [needsLogin, setNeedsLogin] = useState(false);
 
   const set = (k: Fields) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
@@ -28,26 +35,22 @@ export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setNeedsLogin(false);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/submissions', {
-        method: 'POST',
+      const res = await fetch(editing ? `/api/submissions/${existing!.id}` : '/api/submissions', {
+        method: editing ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...values, hackathonId: hackathon.id }),
       });
       const data = await res.json();
-      if (res.status === 401) {
-        setNeedsLogin(true);
-        return;
-      }
       if (!data.success) {
         setErrors(data.fields ?? {});
         setFormError(data.error ?? 'The submission failed.');
-        if (data.submissionId) router.push(`/submissions/${data.submissionId}`);
+        if (res.status === 409 && data.submissionId) router.push(`/submissions/${data.submissionId}`);
         return;
       }
-      router.push(`/submissions/${data.submission.id}`);
+      router.push(`/submissions/${editing ? existing!.id : data.submission.id}`);
+      router.refresh();
     } catch {
       setFormError('Could not reach the server. Try again.');
     } finally {
@@ -71,10 +74,18 @@ export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
 
   return (
     <div className="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
+      <Link href={`/hackathons/${hackathon.id}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-3.5" aria-hidden />
+        {hackathon.name}
+      </Link>
       <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Submit your project</h1>
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          {editing ? 'Edit your project' : 'Submit your project'}
+        </h1>
         <p className="text-sm text-muted-foreground">
-          {hackathon.name} is open innovation: build anything. You submit once, then watch the agents review it.
+          {editing
+            ? 'Saving starts a fresh review: the agents and judges look at it again from the start.'
+            : 'Build anything. You submit once, then watch the agents review it live.'}
         </p>
       </div>
 
@@ -83,19 +94,19 @@ export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
           'teamName',
           'Team or project name',
           'Shown on the leaderboard and in the arena.',
-          <input id="f-teamName" value={values.teamName} onChange={set('teamName')} maxLength={80} className={`${inputClass} ${border('teamName')}`} aria-describedby="f-teamName-hint" />,
+          <input id="f-teamName" value={values.teamName} onChange={set('teamName')} maxLength={80} className={`${inputClass} ${border('teamName')}`} aria-describedby="f-teamName-hint" aria-invalid={!!errors.teamName} />,
         )}
         {field(
           'repoUrl',
           'GitHub repository',
-          'Public, or private if the organizer configured a GitHub token. It is cloned and read, never run.',
-          <input id="f-repoUrl" value={values.repoUrl} onChange={set('repoUrl')} placeholder="https://github.com/team/project" className={`${inputClass} font-mono text-xs ${border('repoUrl')}`} aria-describedby="f-repoUrl-hint" />,
+          'It is cloned and read, never run.',
+          <input id="f-repoUrl" value={values.repoUrl} onChange={set('repoUrl')} placeholder="https://github.com/team/project" className={`${inputClass} font-mono text-xs ${border('repoUrl')}`} aria-describedby="f-repoUrl-hint" aria-invalid={!!errors.repoUrl} />,
         )}
         {field(
           'demoUrl',
           'Demo video on YouTube',
           'Must be public. Unlisted and private videos cannot be reviewed.',
-          <input id="f-demoUrl" value={values.demoUrl} onChange={set('demoUrl')} placeholder="https://www.youtube.com/watch?v=…" className={`${inputClass} font-mono text-xs ${border('demoUrl')}`} aria-describedby="f-demoUrl-hint" />,
+          <input id="f-demoUrl" value={values.demoUrl} onChange={set('demoUrl')} placeholder="https://www.youtube.com/watch?v=…" className={`${inputClass} font-mono text-xs ${border('demoUrl')}`} aria-describedby="f-demoUrl-hint" aria-invalid={!!errors.demoUrl} />,
         )}
         {field(
           'pitch',
@@ -109,17 +120,10 @@ export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
             maxLength={1200}
             className={`w-full text-sm leading-relaxed p-3 rounded-lg border bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 shadow-2xs resize-y ${border('pitch')}`}
             aria-describedby="f-pitch-hint"
+            aria-invalid={!!errors.pitch}
           />,
         )}
 
-        {needsLogin && (
-          <div className="p-3 rounded-lg bg-muted/60 border border-border/70 text-sm text-foreground">
-            Sign in to submit.{' '}
-            <Link href="/login" className="font-medium text-[#1E66F5] hover:underline">
-              Go to sign in
-            </Link>
-          </div>
-        )}
         {formError && (
           <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
             {formError}
@@ -128,16 +132,16 @@ export function SubmitProjectForm({ hackathon }: { hackathon: Hackathon }) {
 
         <div className="flex items-center justify-between gap-4 pt-1">
           <p className="text-xs text-muted-foreground">
-            Code and demo are reviewed in parallel, then fact-checked, then scored by {hackathon.config?.judges.length ?? 5} judges.
+            Code and demo are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
           </p>
           <ColoredButton type="submit" color="blue" size="sm" disabled={submitting} className="h-9 px-4 font-semibold gap-1.5 shrink-0">
             {submitting ? (
               <>
                 <Loader2 className="size-3.5 animate-spin" />
-                <span>Submitting</span>
+                <span>{editing ? 'Saving' : 'Submitting'}</span>
               </>
             ) : (
-              <span>Submit project</span>
+              <span>{editing ? 'Save and review again' : 'Submit project'}</span>
             )}
           </ColoredButton>
         </div>

@@ -56,7 +56,9 @@ function Side({
 
       <div className="mt-auto pt-1">
         {open ? (
-          match.myVote ? (
+          match.ownMatch ? (
+            <p className="h-9 inline-flex items-center text-xs text-muted-foreground">Your project is in this match, so you cannot vote.</p>
+          ) : match.myVote ? (
             <div className={`h-9 inline-flex items-center gap-1.5 text-sm ${mine ? 'text-[#1E66F5] font-medium' : 'text-muted-foreground'}`}>
               {mine && <Check className="size-4" aria-hidden />}
               {mine ? 'Your vote' : ' '}
@@ -96,16 +98,18 @@ function Side({
 }
 
 export function ArenaBoard() {
-  const { activeHackathon } = useHackathon();
+  const { activeHackathon, isLoading } = useHackathon();
+  const hackathonId = activeHackathon?.id ?? null;
   const [data, setData] = useState<ArenaData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(activeHackathon.id)}`);
+    if (!hackathonId) return;
+    const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`);
     const d = await res.json();
     if (d.success) setData(d);
-  }, [activeHackathon.id]);
+  }, [hackathonId]);
 
   useEffect(() => {
     setData(null);
@@ -137,29 +141,37 @@ export function ArenaBoard() {
   };
 
   const generate = async () => {
-    const d = await post('generate', '/api/arena', { hackathonId: activeHackathon.id });
+    const d = await post('generate', '/api/arena', { hackathonId });
     if (d?.success) setMessage({ tone: 'info', text: `${d.created} new ${d.created === 1 ? 'match' : 'matches'} created.` });
   };
 
-  if (activeHackathon.mode !== 'open-innovation') {
+  if (!activeHackathon) {
     return (
       <div className="max-w-3xl mx-auto px-4 pt-36 pb-24 text-center space-y-2">
-        <h1 className="text-xl font-bold text-foreground">The arena is for open-innovation hackathons</h1>
-        <p className="text-sm text-muted-foreground">
-          {activeHackathon.name} uses a single problem statement. An organizer can switch its mode in Settings.
-        </p>
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin inline mr-2" aria-hidden />
+            Loading
+          </p>
+        ) : (
+          <>
+            <h1 className="text-xl font-bold text-foreground">No hackathons yet</h1>
+            <p className="text-sm text-muted-foreground">The arena opens once a hackathon has judged projects.</p>
+          </>
+        )}
       </div>
     );
   }
 
   const open = data?.matches.filter((m) => m.status === 'open') ?? [];
   const closed = data?.matches.filter((m) => m.status === 'closed') ?? [];
-  const jw = activeHackathon.config?.arena.judgeWeight ?? 70;
+  const jw = activeHackathon.config.arena.judgeWeight;
 
   return (
     <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
+          <p className="text-sm font-medium text-muted-foreground">{activeHackathon.name}</p>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Arena</h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
             Two projects with similar judge profiles face off. You get one vote per match. The result is {jw}% judges and {100 - jw}% votes, and
