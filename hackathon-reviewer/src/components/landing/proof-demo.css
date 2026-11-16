@@ -1,0 +1,287 @@
+/* Hallmark floor, component scope. System: Unslop Graphite (docs/SKILL.md). Demo built on the stageshow kit. */
+/* Critique: a query, the walk to its node, the lines it proves, a receipt; real words only on those. */
+
+.pf-section {
+  /* Tokens: every colour past this block reads from here */
+  --pf-accent: #1e66f5;
+  --pf-accent-soft: rgba(30, 102, 245, 0.1);
+  --pf-accent-text: #1e66f5;
+  --pf-well: #0c0c0e;
+  --pf-well-line: rgba(255, 255, 255, 0.08);
+  --pf-well-text: #e6e6e8;
+  --pf-well-faint: #6b6b72;
+  --pf-band: rgba(30, 102, 245, 0.16);
+  --pf-code-key: #93c5fd;
+  --pf-code-str: #86efac;
+  --pf-code-num: #fdba74;
+  --pf-code-fn: #e6e6e8;
+  --pf-tab-bg: #ffffff;
+  --pf-tab-ring: rgb(229 229 229);
+  --pf-focus: rgba(30, 102, 245, 0.45);
+  --pf-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --pf-ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+}
+:root.dark .pf-section {
+  --pf-accent-text: #60a5fa;
+  --pf-accent-soft: rgba(96, 165, 250, 0.14);
+  --pf-tab-bg: #232325;
+  --pf-tab-ring: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Tabs (page controls, outside the stage) ---------- */
+.pf-tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pf-tab {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms var(--pf-ease), color 150ms var(--pf-ease), box-shadow 150ms var(--pf-ease),
+    transform 120ms var(--pf-ease);
+}
+.pf-tab[aria-selected="true"] {
+  background: var(--pf-tab-bg);
+  box-shadow: inset 0 0 0 1px var(--pf-tab-ring);
+}
+.pf-tab:active {
+  transform: scale(0.97);
+}
+.pf-tab:focus-visible {
+  outline: 2px solid var(--pf-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* ---------- Window ---------- */
+.pf {
+  width: 100%;
+}
+.pf .pf-window {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 1086px;
+  height: 458px;
+  box-shadow: 0 0 0 1px var(--ss-line), var(--ss-shadow-card);
+}
+.pf .ss-stage[data-layout="compact"] .pf-window {
+  width: 356px;
+  height: 418px;
+}
+.pf .pf-body {
+  display: flex;
+  flex-direction: column;
+  background: var(--ss-surface);
+}
+
+.pf .pf-query {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.pf .pf-field {
+  font-family: var(--ss-mono);
+  font-size: 12px;
+}
+
+.pf .pf-main {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+}
+.pf .ss-stage[data-layout="compact"] .pf-main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---------- Tree ---------- */
+.pf .pf-tree {
+  position: relative;
+  padding: 12px 8px;
+  border-right: 1px solid var(--ss-line);
+}
+.pf .pf-tree-hl {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 12px;
+  height: 36px;
+  border-radius: 7px;
+  background: var(--ss-ink-1);
+  opacity: 0;
+  transition: transform 220ms var(--pf-ease-io), opacity 180ms var(--pf-ease), background-color 220ms var(--pf-ease);
+}
+.pf .pf-tree-hl[data-on] {
+  opacity: 1;
+}
+.pf .pf-tree-hl[data-matched] {
+  background: var(--pf-accent-soft);
+}
+.pf .pf-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-right: 12px;
+  font-size: 13px;
+  color: var(--ss-text);
+}
+.pf .pf-node-kind {
+  flex: none;
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  color: var(--ss-text-faint);
+  transition: color 200ms var(--pf-ease);
+}
+.pf .pf-node-name {
+  min-width: 0;
+  color: var(--ss-text);
+  transition: color 200ms var(--pf-ease);
+}
+.pf .pf-node[data-lit] .pf-node-name {
+  color: var(--ss-text-strong);
+}
+.pf .pf-node[data-role="match"][data-matched] .pf-node-kind,
+.pf .pf-node[data-role="match"][data-matched] .pf-node-name {
+  color: var(--pf-accent-text);
+  font-weight: 600;
+}
+.pf .pf-node-check {
+  display: inline-flex;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 200ms var(--pf-ease);
+}
+.pf .pf-node-check[data-on] {
+  opacity: 1;
+}
+
+/* ---------- Source (always dark, as everywhere code shows on the site) ---------- */
+.pf .pf-src {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--pf-well);
+  color: var(--pf-well-text);
+}
+.pf .pf-src-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--pf-well-line);
+}
+.pf .pf-src-head > svg {
+  flex: none;
+  color: var(--pf-well-faint);
+}
+.pf .pf-src-file {
+  font-family: var(--ss-mono);
+  font-size: 12px;
+}
+.pf .pf-cite {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--ss-mono);
+  font-size: 11px;
+  background: var(--pf-band);
+  box-shadow: inset 0 0 0 1px var(--pf-accent);
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 240ms var(--pf-ease), transform 240ms var(--pf-ease);
+}
+.pf .pf-cite[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.pf .pf-src-code {
+  position: relative;
+  padding: 12px 0;
+}
+.pf .pf-src-code .ss-code {
+  position: relative;
+  font: 12px/20px var(--ss-mono);
+  font-variant-ligatures: none;
+  color: var(--pf-well-text);
+  --ss-text-faint: var(--pf-well-faint);
+  --ss-code-key: var(--pf-code-key);
+  --ss-code-str: var(--pf-code-str);
+  --ss-code-num: var(--pf-code-num);
+  --ss-code-fn: var(--pf-code-fn);
+}
+.pf .pf-src-code .ss-code__line > .ss-code__num {
+  width: 44px;
+  padding-right: 14px;
+}
+.pf .pf-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--pf-band);
+  box-shadow: inset 2px 0 0 var(--pf-accent);
+  opacity: 0;
+  transform-origin: left;
+  transform: scaleX(0.98);
+  transition: opacity 320ms var(--pf-ease), transform 320ms var(--pf-ease);
+}
+.pf .pf-band[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Receipt ---------- */
+.pf .pf-receipt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 44px;
+  padding: 0 16px;
+  border-top: 1px solid var(--ss-line);
+  font-size: 12px;
+  color: var(--ss-text);
+}
+.pf .pf-receipt > * {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 260ms var(--pf-ease), transform 260ms var(--pf-ease);
+}
+.pf .pf-receipt[data-on] > * {
+  opacity: 1;
+  transform: none;
+}
+.pf .pf-receipt[data-on] > :nth-child(2) {
+  transition-delay: 50ms;
+}
+.pf .pf-receipt[data-on] > :nth-child(3) {
+  transition-delay: 100ms;
+}
+.pf .pf-mono {
+  font-family: var(--ss-mono);
+  font-size: 11px;
+}
+.pf .pf-points {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-tab {
+    transition: background-color 150ms var(--pf-ease), color 150ms var(--pf-ease);
+  }
+  .pf-tab:active {
+    transform: none;
+  }
+}
