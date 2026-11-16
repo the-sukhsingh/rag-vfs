@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index, primaryKey } from 'drizzle-orm/sqlite-core';
 
 export const hackathons = sqliteTable(
   'hackathons',
@@ -11,7 +11,100 @@ export const hackathons = sqliteTable(
     startDate: text('start_date').notNull(),
     totalPoints: integer('total_points').notNull().default(60),
     createdAt: text('created_at').notNull(),
+    /** 'single-problem' (fixed rubric) or 'open-innovation' (judge personas + arena) */
+    mode: text('mode').notNull().default('single-problem'),
+    /** OpenInnovationConfig as JSON: judge personas, weights, arena ratio */
+    configJson: text('config_json'),
   }
+);
+
+/* ---------- Open innovation ---------- */
+
+export const submissions = sqliteTable(
+  'submissions',
+  {
+    id: text('id').primaryKey(),
+    hackathonId: text('hackathon_id').notNull(),
+    teamName: text('team_name').notNull(),
+    repoUrl: text('repo_url').notNull(),
+    demoUrl: text('demo_url').notNull(),
+    pitch: text('pitch').notNull(),
+    submittedBy: text('submitted_by'),
+    status: text('status').notNull().default('queued'),
+    score: real('score'),
+    judgeScoresJson: text('judge_scores_json'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    hackathonIdx: index('submissions_hackathon_idx').on(table.hackathonId),
+  })
+);
+
+export const pipelineSteps = sqliteTable(
+  'pipeline_steps',
+  {
+    submissionId: text('submission_id').notNull(),
+    step: text('step').notNull(),
+    status: text('status').notNull().default('waiting'),
+    progress: integer('progress').notNull().default(0),
+    summary: text('summary'),
+    error: text('error'),
+    outputJson: text('output_json'),
+    startedAt: text('started_at'),
+    finishedAt: text('finished_at'),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.submissionId, table.step] }),
+  })
+);
+
+export const stepEvents = sqliteTable(
+  'step_events',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    submissionId: text('submission_id').notNull(),
+    step: text('step').notNull(),
+    at: text('at').notNull(),
+    level: text('level').notNull().default('info'),
+    message: text('message').notNull(),
+  },
+  (table) => ({
+    submissionIdx: index('step_events_submission_idx').on(table.submissionId, table.id),
+  })
+);
+
+export const matches = sqliteTable(
+  'matches',
+  {
+    id: text('id').primaryKey(),
+    hackathonId: text('hackathon_id').notNull(),
+    aId: text('a_id').notNull(),
+    bId: text('b_id').notNull(),
+    status: text('status').notNull().default('open'),
+    /** Judge share of the result at the time the match was created, 0 to 100 */
+    judgeWeight: integer('judge_weight').notNull(),
+    winnerId: text('winner_id'),
+    resultJson: text('result_json'),
+    createdAt: text('created_at').notNull(),
+    closedAt: text('closed_at'),
+  },
+  (table) => ({
+    hackathonIdx: index('matches_hackathon_idx').on(table.hackathonId),
+  })
+);
+
+export const votes = sqliteTable(
+  'votes',
+  {
+    matchId: text('match_id').notNull(),
+    userId: text('user_id').notNull(),
+    side: text('side').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.matchId, table.userId] }),
+  })
 );
 
 export const evaluations = sqliteTable(

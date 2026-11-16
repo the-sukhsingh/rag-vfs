@@ -1,3 +1,5 @@
+import type { HackathonMode, OpenInnovationConfig } from './open-innovation/types';
+
 export interface Hackathon {
   id: string;
   name: string;
@@ -7,6 +9,10 @@ export interface Hackathon {
   startDate: string;
   totalPoints: number;
   contendersCount?: number;
+  /** Defaults to 'single-problem' */
+  mode?: HackathonMode;
+  /** Present for open-innovation hackathons */
+  config?: OpenInnovationConfig;
 }
 
 export const DEFAULT_HACKATHONS: Hackathon[] = [

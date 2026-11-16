@@ -117,7 +117,78 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     CREATE INDEX IF NOT EXISTS evaluations_score_idx ON evaluations (total_score);
     CREATE INDEX IF NOT EXISTS queue_hackathon_idx ON queue_items (hackathon_id);
     CREATE INDEX IF NOT EXISTS queue_status_idx ON queue_items (status);
+
+    CREATE TABLE IF NOT EXISTS submissions (
+      id TEXT PRIMARY KEY,
+      hackathon_id TEXT NOT NULL,
+      team_name TEXT NOT NULL,
+      repo_url TEXT NOT NULL,
+      demo_url TEXT NOT NULL,
+      pitch TEXT NOT NULL,
+      submitted_by TEXT,
+      status TEXT NOT NULL DEFAULT 'queued',
+      score REAL,
+      judge_scores_json TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS submissions_hackathon_idx ON submissions (hackathon_id);
+
+    CREATE TABLE IF NOT EXISTS pipeline_steps (
+      submission_id TEXT NOT NULL,
+      step TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'waiting',
+      progress INTEGER NOT NULL DEFAULT 0,
+      summary TEXT,
+      error TEXT,
+      output_json TEXT,
+      started_at TEXT,
+      finished_at TEXT,
+      PRIMARY KEY (submission_id, step)
+    );
+
+    CREATE TABLE IF NOT EXISTS step_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      submission_id TEXT NOT NULL,
+      step TEXT NOT NULL,
+      at TEXT NOT NULL,
+      level TEXT NOT NULL DEFAULT 'info',
+      message TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS step_events_submission_idx ON step_events (submission_id, id);
+
+    CREATE TABLE IF NOT EXISTS matches (
+      id TEXT PRIMARY KEY,
+      hackathon_id TEXT NOT NULL,
+      a_id TEXT NOT NULL,
+      b_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      judge_weight INTEGER NOT NULL,
+      winner_id TEXT,
+      result_json TEXT,
+      created_at TEXT NOT NULL,
+      closed_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS matches_hackathon_idx ON matches (hackathon_id);
+
+    CREATE TABLE IF NOT EXISTS votes (
+      match_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      side TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (match_id, user_id)
+    );
   `);
+
+  // Columns added after the first release: add them to existing databases
+  const hackathonCols = await client.execute('PRAGMA table_info(hackathons)');
+  const have = new Set(hackathonCols.rows.map((r) => String(r.name)));
+  if (!have.has('mode')) {
+    await client.execute("ALTER TABLE hackathons ADD COLUMN mode TEXT NOT NULL DEFAULT 'single-problem'");
+  }
+  if (!have.has('config_json')) {
+    await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
+  }
 
   // Initial Seed for Hackathons if table is empty
   const existingHackathons = await db.select().from(schema.hackathons).limit(1);
