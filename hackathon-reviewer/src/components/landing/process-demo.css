@@ -1,0 +1,309 @@
+/* Process demo: one review run in a faux app window. Scoped to .pd-* */
+
+.pd-frame {
+  width: 100%;
+}
+
+.pd-window {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1010px; /* bleeds past the stage's right edge */
+  height: 430px; /* and its foot */
+}
+.pd-window--compact {
+  width: 358px;
+  height: 440px;
+}
+
+.pd-body {
+  overflow: hidden;
+  background: var(--ss-surface);
+}
+
+.pd-panels {
+  position: absolute;
+  inset: 0;
+}
+
+.pd-panel {
+  position: absolute;
+  inset: 0;
+  padding: 18px 20px;
+  opacity: 0;
+  translate: 0 6px;
+  transition: opacity 320ms cubic-bezier(0.23, 1, 0.32, 1), translate 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  pointer-events: none;
+}
+.pd-panel[data-on] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Sidebar */
+.pd-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 48px 10px 10px;
+}
+.pd-side-label {
+  padding: 0 8px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ss-text-faint);
+}
+.pd-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ss-text);
+  transition: background 220ms, color 220ms;
+}
+.pd-nav[data-active] {
+  background: var(--ss-ink-2);
+  color: var(--ss-text-strong);
+  font-weight: 500;
+}
+.pd-nav[data-done] {
+  color: var(--ss-success-text);
+}
+
+.pd-mono {
+  font-family: var(--ss-mono);
+  font-size: 12px;
+}
+
+/* Ingest */
+.pd-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 24px;
+  height: 100%;
+}
+.pd-tree {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pd-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--ss-canvas);
+  color: var(--ss-text-strong);
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 280ms cubic-bezier(0.23, 1, 0.32, 1), translate 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pd-file[data-in] {
+  opacity: 1;
+  translate: 0 0;
+}
+.pd-file svg {
+  color: var(--ss-icon);
+}
+.pd-file-tag {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  background: var(--ss-accent-soft);
+  color: var(--ss-accent-text);
+}
+.pd-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pd-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--ss-canvas);
+}
+.pd-stat-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ss-text-faint);
+}
+.pd-stat-num {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ss-text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Score */
+.pd-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--ss-line);
+}
+.pd-total {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ss-text-strong);
+}
+.pd-total-of {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ss-text-faint);
+}
+.pd-criteria {
+  display: flex;
+  flex-direction: column;
+}
+.pd-criterion {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 16px;
+  height: 40px;
+  font-size: 13px;
+  color: var(--ss-text-strong);
+}
+.pd-criterion .ss-meter {
+  width: 100%;
+}
+.pd-pts {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ss-text-strong);
+}
+
+/* Prove */
+.pd-proof-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: var(--ss-text-strong);
+}
+.pd-code {
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ss-canvas);
+  padding: 8px 0;
+}
+.pd-claim {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--ss-success-text);
+  background: var(--ss-success-soft);
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 320ms cubic-bezier(0.23, 1, 0.32, 1) 120ms, translate 320ms cubic-bezier(0.23, 1, 0.32, 1) 120ms;
+}
+.pd-claim[data-in] {
+  opacity: 1;
+  translate: 0 0;
+}
+
+/* Rank */
+.pd-board {
+  position: relative;
+}
+.pd-lb-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: var(--ss-canvas);
+  font-size: 13px;
+  color: var(--ss-text-strong);
+  transition: transform 700ms cubic-bezier(0.77, 0, 0.175, 1);
+}
+.pd-lb-row[data-me] {
+  background: var(--ss-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ss-accent);
+  z-index: 1;
+  font-weight: 600;
+}
+.pd-lb-rank {
+  font-variant-numeric: tabular-nums;
+  color: var(--ss-text-faint);
+}
+.pd-lb-pts {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Copy strip under the demo */
+.pd-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  border-top: 1px solid rgb(229 229 229);
+}
+.dark .pd-steps {
+  border-top-color: rgb(38 38 38);
+}
+.pd-step {
+  position: relative;
+  padding: 18px 20px 4px 0;
+  opacity: 0.55;
+  transition: opacity 240ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pd-step::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  height: 2px;
+  width: calc(100% - 20px);
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pd-step[data-active] {
+  opacity: 1;
+}
+.pd-step[data-active]::before {
+  transform: scaleX(1);
+}
+@media (max-width: 767px) {
+  .pd-steps {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-step,
+  .pd-step::before,
+  .pd-panel,
+  .pd-file,
+  .pd-claim,
+  .pd-lb-row {
+    transition: none;
+  }
+}
