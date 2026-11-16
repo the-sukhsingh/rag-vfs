@@ -1,9 +1,11 @@
 /**
  * Shared Auth Types & Constants
  * Safe for both Client and Server Components
+ *
+ * One account, one role. Organizers run hackathons; participants enter them.
  */
 
-export type UserRole = 'lead_judge' | 'organizer' | 'contender';
+export type UserRole = 'organizer' | 'participant';
 
 export interface User {
   id: string;
@@ -18,16 +20,12 @@ export interface User {
 
 export const AUTH_COOKIE_NAME = 'kiroween_reviewer_session';
 
+export function normaliseRole(role: unknown): UserRole {
+  return role === 'organizer' || role === 'lead_judge' ? 'organizer' : 'participant';
+}
+
+/** Demo accounts, one per role, for trying the app without signing up. */
 export const DEMO_USERS: User[] = [
-  {
-    id: 'usr_judge_01',
-    name: 'Alex Rivera',
-    email: 'alex.rivera@kiroween.dev',
-    role: 'lead_judge',
-    title: 'Lead Technical Judge',
-    organization: 'Kiroween Grand-Final Jury',
-    createdAt: '2026-10-01T00:00:00Z',
-  },
   {
     id: 'usr_organizer_02',
     name: 'Elena Rostova',
@@ -38,13 +36,13 @@ export const DEMO_USERS: User[] = [
     createdAt: '2026-10-05T00:00:00Z',
   },
   {
+    // Kept from the earlier contender demo account so existing databases match
     id: 'usr_contender_03',
     name: 'Jordan Lee',
     email: 'jordan.lee@dev.io',
-    role: 'contender',
-    title: 'Hackathon Contender',
-    organization: 'Independent Builder',
+    role: 'participant',
+    title: 'Builder',
+    organization: 'Independent',
     createdAt: '2026-10-10T00:00:00Z',
   },
 ];
-

@@ -112,6 +112,37 @@ export async function getSubmissionsByIds(ids: string[]): Promise<Submission[]> 
   return rows.map(mapSubmission);
 }
 
+/** A participant's submission to one hackathon (one per participant per hackathon). */
+export async function getUserSubmission(hackathonId: string, userId: string): Promise<Submission | undefined> {
+  await ensureDatabaseInitialized();
+  const [row] = await getDb()
+    .select()
+    .from(schema.submissions)
+    .where(and(eq(schema.submissions.hackathonId, hackathonId), eq(schema.submissions.submittedBy, userId)))
+    .limit(1);
+  return row ? mapSubmission(row) : undefined;
+}
+
+export async function listUserSubmissions(userId: string): Promise<Submission[]> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select()
+    .from(schema.submissions)
+    .where(eq(schema.submissions.submittedBy, userId))
+    .orderBy(desc(schema.submissions.updatedAt));
+  return rows.map(mapSubmission);
+}
+
+export async function updateSubmissionFields(
+  id: string,
+  fields: { teamName: string; repoUrl: string; demoUrl: string; pitch: string },
+) {
+  await getDb()
+    .update(schema.submissions)
+    .set({ ...fields, updatedAt: now() })
+    .where(eq(schema.submissions.id, id));
+}
+
 export async function setSubmission(
   id: string,
   patch: Partial<{ status: SubmissionStatus; score: number | null; judgeScores: Record<string, number | null> }>,

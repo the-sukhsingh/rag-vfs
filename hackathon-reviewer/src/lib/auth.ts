@@ -1,12 +1,10 @@
 /**
- * Server-Side User Authentication & Persistence
- * Backed by real SQLite database table 'users' via Drizzle ORM
+ * Server-side user persistence, backed by the 'users' table.
  */
 
 import { eq } from 'drizzle-orm';
-import { cookies } from 'next/headers';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
-import { User, UserRole, DEMO_USERS, AUTH_COOKIE_NAME } from './auth-types';
+import { User, normaliseRole } from './auth-types';
 
 export * from './auth-types';
 
@@ -15,7 +13,7 @@ function mapRowToUser(row: typeof schema.users.$inferSelect): User {
     id: row.id,
     name: row.name,
     email: row.email,
-    role: row.role as UserRole,
+    role: normaliseRole(row.role),
     title: row.title,
     organization: row.organization,
     avatarUrl: row.avatarUrl || undefined,
@@ -23,56 +21,42 @@ function mapRowToUser(row: typeof schema.users.$inferSelect): User {
   };
 }
 
-export async function getAllUsers(): Promise<User[]> {
-  await ensureDatabaseInitialized();
-  const db = getDb();
-  const rows = await db.select().from(schema.users);
-  return rows.length > 0 ? rows.map(mapRowToUser) : [...DEMO_USERS];
-}
-
 export async function findUserByEmail(email: string): Promise<User | undefined> {
   await ensureDatabaseInitialized();
-  const db = getDb();
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(schema.users)
-    .where(eq(schema.users.email, email.toLowerCase()))
+    .where(eq(schema.users.email, email.trim().toLowerCase()))
     .limit(1);
-
   return row ? mapRowToUser(row) : undefined;
 }
 
 export async function findUserById(id: string): Promise<User | undefined> {
   await ensureDatabaseInitialized();
-  const db = getDb();
-  const [row] = await db
-    .select()
-    .from(schema.users)
-    .where(eq(schema.users.id, id))
-    .limit(1);
-
+  const [row] = await getDb().select().from(schema.users).where(eq(schema.users.id, id)).limit(1);
   return row ? mapRowToUser(row) : undefined;
 }
 
+export class AccountExistsError extends Error {}
+
+/** Create an account. An email can hold only one account, with one role. */
 export async function createUser(userData: Omit<User, 'id' | 'createdAt'>): Promise<User> {
   await ensureDatabaseInitialized();
-  const db = getDb();
-
-  const existing = await findUserByEmail(userData.email);
-  if (existing) {
-    return existing;
-  }
+  const email = userData.email.trim().toLowerCase();
+  if (await findUserByEmail(email)) throw new AccountExistsError('An account with this email already exists. Sign in instead.');
 
   const newUser: User = {
     ...userData,
+    email,
+    role: normaliseRole(userData.role),
     id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     createdAt: new Date().toISOString(),
   };
 
-  await db.insert(schema.users).values({
+  await getDb().insert(schema.users).values({
     id: newUser.id,
     name: newUser.name,
-    email: newUser.email.toLowerCase(),
+    email: newUser.email,
     role: newUser.role,
     title: newUser.title,
     organization: newUser.organization,
@@ -81,20 +65,4 @@ export async function createUser(userData: Omit<User, 'id' | 'createdAt'>): Prom
   });
 
   return newUser;
-}
-
-export async function getCurrentUserServer(): Promise<User | null> {
-  try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get(AUTH_COOKIE_NAME);
-    if (!sessionCookie || !sessionCookie.value) {
-      return DEMO_USERS[0];
-    }
-
-    const userId = sessionCookie.value;
-    const user = await findUserById(userId);
-    return user || DEMO_USERS[0];
-  } catch {
-    return DEMO_USERS[0];
-  }
 }

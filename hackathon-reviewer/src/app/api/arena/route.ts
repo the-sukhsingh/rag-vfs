@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser, isOrganizer } from '@/lib/session';
+import { canManageHackathon, getSessionUser } from '@/lib/session';
 import { ArenaError, generateMatchups, listMatches } from '@/lib/open-innovation/arena';
 
 export const dynamic = 'force-dynamic';
@@ -9,17 +9,22 @@ export async function GET(req: Request) {
   if (!hackathonId) return NextResponse.json({ success: false, error: 'hackathonId is required' }, { status: 400 });
   const user = await getSessionUser();
   const matches = await listMatches(hackathonId, user?.id ?? null);
-  return NextResponse.json({ success: true, matches, signedIn: !!user, canManage: isOrganizer(user) });
+  return NextResponse.json({
+    success: true,
+    matches,
+    signedIn: !!user,
+    userId: user?.id ?? null,
+    canManage: await canManageHackathon(user, hackathonId),
+  });
 }
 
-/** Pair judged projects into new matches. Organizers only. */
+/** Pair judged projects into new matches. Organizers of this hackathon only. */
 export async function POST(req: Request) {
-  const user = await getSessionUser();
-  if (!isOrganizer(user)) {
-    return NextResponse.json({ success: false, error: 'Only organizers can create matchups.' }, { status: 403 });
-  }
   const body = await req.json().catch(() => ({}));
   const hackathonId = typeof body.hackathonId === 'string' ? body.hackathonId : '';
+  if (!(await canManageHackathon(await getSessionUser(), hackathonId))) {
+    return NextResponse.json({ success: false, error: 'Only this hackathon’s organizers can create matchups.' }, { status: 403 });
+  }
   try {
     const created = await generateMatchups(hackathonId);
     return NextResponse.json({ success: true, created });

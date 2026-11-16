@@ -9,8 +9,6 @@
  * users vote; the match result blends judge and vote shares.
  */
 
-export type HackathonMode = 'single-problem' | 'open-innovation';
-
 export interface JudgePersona {
   id: string;
   name: string;
@@ -225,6 +223,8 @@ export interface ArenaMatch {
   judgeWeight: number;
   /** The signed-in user's vote in this match, if any */
   myVote: 'a' | 'b' | null;
+  /** True when the signed-in user's own project is in this match (they cannot vote) */
+  ownMatch: boolean;
   totalVotes: number | null;
   createdAt: string;
   closedAt: string | null;

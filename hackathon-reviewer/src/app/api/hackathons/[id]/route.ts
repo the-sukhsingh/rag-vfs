@@ -1,26 +1,45 @@
 import { NextResponse } from 'next/server';
-import { getHackathonById, updateHackathonMode } from '@/lib/hackathons';
-import { getSessionUser, isOrganizer } from '@/lib/session';
+import { getHackathonById, updateHackathon } from '@/lib/hackathons';
+import { canManageHackathon, getSessionUser } from '@/lib/session';
 import { clamp, type JudgePersona } from '@/lib/open-innovation/types';
+import type { HackathonStatus } from '@/lib/hackathon-types';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const hackathon = await getHackathonById(id);
   if (!hackathon) return NextResponse.json({ success: false, error: 'Hackathon not found.' }, { status: 404 });
-  return NextResponse.json({ success: true, hackathon });
+  const canManage = await canManageHackathon(await getSessionUser(), hackathon.id);
+  return NextResponse.json({ success: true, hackathon: { ...hackathon, canManage } });
 }
 
-/** Change the mode, judge personas and weights, or the arena ratio. Organizers only. */
+/** Edit details, status, the judge panel or the arena ratio. Organizers of this hackathon only. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const user = await getSessionUser();
-  if (!isOrganizer(user)) {
-    return NextResponse.json({ success: false, error: 'Only organizers can change hackathon settings.' }, { status: 403 });
-  }
   const { id } = await params;
-  const body = await req.json().catch(() => ({}));
-  const mode = body.mode === 'open-innovation' || body.mode === 'single-problem' ? body.mode : undefined;
+  const hackathon = await getHackathonById(id);
+  if (!hackathon) return NextResponse.json({ success: false, error: 'Hackathon not found.' }, { status: 404 });
+  if (!(await canManageHackathon(await getSessionUser(), hackathon.id))) {
+    return NextResponse.json({ success: false, error: 'Only this hackathon’s organizers can change it.' }, { status: 403 });
+  }
 
-  let config: unknown;
+  const body = await req.json().catch(() => ({}));
+  const patch: Parameters<typeof updateHackathon>[1] = {};
+
+  if (body.name !== undefined) {
+    if (typeof body.name !== 'string' || !body.name.trim()) {
+      return NextResponse.json({ success: false, error: 'The name cannot be empty.' }, { status: 400 });
+    }
+    patch.name = body.name;
+  }
+  if (typeof body.description === 'string') patch.description = body.description;
+  if (body.status !== undefined) {
+    if (!['active', 'upcoming', 'completed'].includes(body.status)) {
+      return NextResponse.json({ success: false, error: 'Unknown status.' }, { status: 400 });
+    }
+    patch.status = body.status as HackathonStatus;
+  }
+
   if (body.config) {
     const judges = Array.isArray(body.config.judges) ? (body.config.judges as JudgePersona[]) : [];
     if (judges.length < 1 || judges.length > 8) {
@@ -39,7 +58,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (judges.reduce((n, j) => n + clamp(Number(j.weight) || 0, 0, 100), 0) <= 0) {
       return NextResponse.json({ success: false, error: 'At least one judge needs a weight above zero.' }, { status: 400 });
     }
-    config = {
+    patch.config = {
       judges: judges.map((j) => ({
         id: String(j.id),
         name: String(j.name).trim().slice(0, 60),
@@ -51,7 +70,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     };
   }
 
-  const updated = await updateHackathonMode(id, { mode, config });
-  if (!updated) return NextResponse.json({ success: false, error: 'Hackathon not found.' }, { status: 404 });
-  return NextResponse.json({ success: true, hackathon: updated });
+  const updated = await updateHackathon(hackathon.id, patch);
+  return NextResponse.json({ success: true, hackathon: { ...updated, canManage: true } });
 }

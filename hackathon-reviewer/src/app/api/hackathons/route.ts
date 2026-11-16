@@ -1,47 +1,31 @@
 import { NextResponse } from 'next/server';
-import { getAllHackathons, createHackathon } from '@/lib/hackathons';
-import { getAllEvaluations } from '@/lib/db';
+import { createHackathon, getAllHackathons } from '@/lib/hackathons';
+import { getSessionUser, isOrganizer, managedHackathonIds } from '@/lib/session';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
-  try {
-    const [hackathons, evaluations] = await Promise.all([
-      getAllHackathons(),
-      getAllEvaluations(),
-    ]);
-
-    // Attach real contender count per hackathon
-    const enriched = hackathons.map((h) => {
-      const count = evaluations.filter(
-        (e) => (e.hackathonId || 'kiroween-grand-final') === h.id
-      ).length;
-      return {
-        ...h,
-        contendersCount: count,
-      };
-    });
-
-    return NextResponse.json({ success: true, hackathons: enriched });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
-  }
+  const [hackathons, user] = await Promise.all([getAllHackathons(), getSessionUser()]);
+  const managed = new Set(await managedHackathonIds(user));
+  return NextResponse.json({
+    success: true,
+    hackathons: hackathons.map((h) => ({ ...h, canManage: managed.has(h.id) })),
+  });
 }
 
+/** Organizers create hackathons and become their first organizer. */
 export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const { name, description, mode } = body;
-
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return NextResponse.json(
-        { success: false, error: 'Hackathon name is required' },
-        { status: 400 }
-      );
-    }
-
-    const created = await createHackathon({ name, description, mode: mode === 'open-innovation' ? 'open-innovation' : 'single-problem' });
-    return NextResponse.json({ success: true, hackathon: created });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+  const user = await getSessionUser();
+  if (!isOrganizer(user)) {
+    return NextResponse.json({ success: false, error: 'Only organizer accounts can create hackathons.' }, { status: 403 });
   }
+  const body = await req.json().catch(() => ({}));
+  const name = typeof body.name === 'string' ? body.name.trim() : '';
+  if (!name) return NextResponse.json({ success: false, error: 'Give the hackathon a name.' }, { status: 400 });
+  const hackathon = await createHackathon({
+    name,
+    description: typeof body.description === 'string' ? body.description : undefined,
+    creatorEmail: user.email,
+  });
+  return NextResponse.json({ success: true, hackathon: { ...hackathon, canManage: true } });
 }
-

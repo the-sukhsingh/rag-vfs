@@ -1,124 +1,162 @@
-import { eq, or } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
-import { Hackathon, DEFAULT_HACKATHONS } from './hackathon-types';
-import {
-  DEFAULT_OPEN_INNOVATION_CONFIG,
-  normaliseConfig,
-  type HackathonMode,
-  type OpenInnovationConfig,
-} from './open-innovation/types';
+import type { Hackathon, HackathonStatus } from './hackathon-types';
+import { DEFAULT_OPEN_INNOVATION_CONFIG, normaliseConfig } from './open-innovation/types';
 
 export type { Hackathon };
-export { DEFAULT_HACKATHONS };
 
 function mapRowToHackathon(row: typeof schema.hackathons.$inferSelect): Hackathon {
-  const mode = (row.mode === 'open-innovation' ? 'open-innovation' : 'single-problem') as HackathonMode;
-  let config: OpenInnovationConfig | undefined;
-  if (mode === 'open-innovation') {
-    try {
-      config = normaliseConfig(row.configJson ? JSON.parse(row.configJson) : null);
-    } catch {
-      config = normaliseConfig(null);
-    }
-  }
+  let config = DEFAULT_OPEN_INNOVATION_CONFIG;
+  try {
+    config = normaliseConfig(row.configJson ? JSON.parse(row.configJson) : null);
+  } catch {}
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     description: row.description,
-    status: row.status as 'active' | 'upcoming' | 'completed',
+    status: (['active', 'upcoming', 'completed'].includes(row.status) ? row.status : 'active') as HackathonStatus,
     startDate: row.startDate,
-    totalPoints: row.totalPoints,
-    mode,
     config,
   };
 }
 
+/** All hackathons with their submission counts. */
 export async function getAllHackathons(): Promise<Hackathon[]> {
   await ensureDatabaseInitialized();
   const db = getDb();
-  const rows = await db.select().from(schema.hackathons);
-  return rows.map(mapRowToHackathon);
+  const [rows, counts] = await Promise.all([
+    db.select().from(schema.hackathons),
+    db
+      .select({ id: schema.submissions.hackathonId, n: sql<number>`count(*)` })
+      .from(schema.submissions)
+      .groupBy(schema.submissions.hackathonId),
+  ]);
+  const byId = new Map(counts.map((c) => [c.id, Number(c.n)]));
+  return rows
+    .map((r) => ({ ...mapRowToHackathon(r), submissionsCount: byId.get(r.id) ?? 0 }))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate));
 }
 
 export async function getHackathonById(id: string): Promise<Hackathon | undefined> {
   await ensureDatabaseInitialized();
-  const db = getDb();
-  const [row] = await db
+  const [row] = await getDb()
     .select()
     .from(schema.hackathons)
     .where(or(eq(schema.hackathons.id, id.toLowerCase()), eq(schema.hackathons.slug, id.toLowerCase())))
     .limit(1);
-
   return row ? mapRowToHackathon(row) : undefined;
 }
 
+/** Create a hackathon; its creator becomes its first organizer. */
 export async function createHackathon(params: {
   name: string;
   description?: string;
-  mode?: HackathonMode;
+  creatorEmail: string;
 }): Promise<Hackathon> {
   await ensureDatabaseInitialized();
   const db = getDb();
 
-  const slug =
+  const base =
     params.name
       .toLowerCase()
       .trim()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || `hackathon-${Date.now()}`;
+      .replace(/^-|-$/g, '')
+      .slice(0, 48) || 'hackathon';
+  let slug = base;
+  for (let i = 2; await getHackathonById(slug); i++) slug = `${base}-${i}`;
 
-  const mode: HackathonMode = params.mode === 'open-innovation' ? 'open-innovation' : 'single-problem';
-  const config = mode === 'open-innovation' ? DEFAULT_OPEN_INNOVATION_CONFIG : undefined;
-
-  const newHackathon: Hackathon = {
+  const at = new Date().toISOString();
+  await db.insert(schema.hackathons).values({
     id: slug,
     slug,
-    name: params.name.trim(),
-    description: params.description?.trim() || 'Custom hackathon created by organizer',
+    name: params.name.trim().slice(0, 80),
+    description: params.description?.trim().slice(0, 400) || 'Open innovation: build anything.',
     status: 'active',
-    startDate: new Date().toISOString().split('T')[0],
-    totalPoints: mode === 'open-innovation' ? 100 : 60,
-    mode,
-    config,
-  };
-
-  await db.insert(schema.hackathons).values({
-    id: newHackathon.id,
-    slug: newHackathon.slug,
-    name: newHackathon.name,
-    description: newHackathon.description,
-    status: newHackathon.status,
-    startDate: newHackathon.startDate,
-    totalPoints: newHackathon.totalPoints,
-    createdAt: new Date().toISOString(),
-    mode,
-    configJson: config ? JSON.stringify(config) : null,
+    startDate: at.split('T')[0],
+    totalPoints: 100,
+    createdAt: at,
+    configJson: JSON.stringify(DEFAULT_OPEN_INNOVATION_CONFIG),
+  });
+  await db.insert(schema.hackathonOrganizers).values({
+    hackathonId: slug,
+    email: params.creatorEmail.toLowerCase(),
+    addedBy: null,
+    createdAt: at,
   });
 
-  return newHackathon;
+  return (await getHackathonById(slug))!;
 }
 
-/** Switch a hackathon's mode and/or update its open-innovation config. */
-export async function updateHackathonMode(
+export async function updateHackathon(
   id: string,
-  patch: { mode?: HackathonMode; config?: unknown },
+  patch: { name?: string; description?: string; status?: HackathonStatus; config?: unknown },
 ): Promise<Hackathon | undefined> {
   const current = await getHackathonById(id);
   if (!current) return undefined;
-  const mode: HackathonMode = patch.mode ?? current.mode ?? 'single-problem';
-  const config =
-    mode === 'open-innovation' ? normaliseConfig(patch.config ?? current.config ?? null) : current.config;
-
-  const db = getDb();
-  await db
+  await getDb()
     .update(schema.hackathons)
     .set({
-      mode,
-      configJson: config ? JSON.stringify(config) : null,
-      totalPoints: mode === 'open-innovation' ? 100 : current.totalPoints === 100 ? 60 : current.totalPoints,
+      ...(patch.name ? { name: patch.name.trim().slice(0, 80) } : {}),
+      ...(patch.description !== undefined ? { description: patch.description.trim().slice(0, 400) } : {}),
+      ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.config ? { configJson: JSON.stringify(normaliseConfig(patch.config)) } : {}),
     })
     .where(eq(schema.hackathons.id, current.id));
-
   return getHackathonById(current.id);
+}
+
+/* ---------- Organizers ---------- */
+
+export interface HackathonOrganizer {
+  email: string;
+  /** Null until someone signs up with this email */
+  name: string | null;
+  /** True when the account exists but is a participant account, so it cannot manage */
+  participantAccount: boolean;
+  addedBy: string | null;
+  createdAt: string;
+}
+
+export async function listOrganizers(hackathonId: string): Promise<HackathonOrganizer[]> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select({
+      email: schema.hackathonOrganizers.email,
+      addedBy: schema.hackathonOrganizers.addedBy,
+      createdAt: schema.hackathonOrganizers.createdAt,
+      name: schema.users.name,
+      role: schema.users.role,
+    })
+    .from(schema.hackathonOrganizers)
+    .leftJoin(schema.users, eq(schema.users.email, schema.hackathonOrganizers.email))
+    .where(eq(schema.hackathonOrganizers.hackathonId, hackathonId));
+  return rows
+    .map((r) => ({
+      email: r.email,
+      name: r.name ?? null,
+      participantAccount: !!r.role && r.role !== 'organizer',
+      addedBy: r.addedBy,
+      createdAt: r.createdAt,
+    }))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+export async function addOrganizer(hackathonId: string, email: string, addedBy: string) {
+  await getDb()
+    .insert(schema.hackathonOrganizers)
+    .values({ hackathonId, email: email.trim().toLowerCase(), addedBy, createdAt: new Date().toISOString() })
+    .onConflictDoNothing();
+}
+
+export async function removeOrganizer(hackathonId: string, email: string) {
+  await getDb()
+    .delete(schema.hackathonOrganizers)
+    .where(
+      and(
+        eq(schema.hackathonOrganizers.hackathonId, hackathonId),
+        eq(schema.hackathonOrganizers.email, email.trim().toLowerCase()),
+      ),
+    );
 }

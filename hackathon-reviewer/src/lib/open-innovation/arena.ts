@@ -7,11 +7,11 @@
  * judge the projects rather than follow the AI.
  */
 
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { getHackathonById } from '@/lib/hackathons';
 import { getSubmissionsByIds, listSubmissions } from './store';
-import { normaliseConfig, scoreMatch, type ArenaMatch, type MatchSide, type Submission } from './types';
+import { scoreMatch, type ArenaMatch, type MatchSide, type Submission } from './types';
 
 export class ArenaError extends Error {
   constructor(message: string, public status = 400) {
@@ -39,10 +39,8 @@ export async function openMatchSubmissionIds(hackathonId?: string): Promise<Set<
  */
 export async function generateMatchups(hackathonId: string): Promise<number> {
   const hackathon = await getHackathonById(hackathonId);
-  if (!hackathon || hackathon.mode !== 'open-innovation') {
-    throw new ArenaError('Matchups need an open-innovation hackathon.');
-  }
-  const config = normaliseConfig(hackathon.config ?? null);
+  if (!hackathon) throw new ArenaError('Hackathon not found.', 404);
+  const config = hackathon.config;
   const busy = await openMatchSubmissionIds(hackathonId);
   const pool = (await listSubmissions(hackathonId)).filter((s) => s.status === 'judged' && s.score != null && !busy.has(s.id));
   if (pool.length < 2) throw new ArenaError('At least two judged projects outside open matches are needed.');
@@ -145,6 +143,7 @@ export async function listMatches(hackathonId: string, userId: string | null): P
       winnerId: r.winnerId,
       judgeWeight: r.judgeWeight,
       myVote: mine.get(r.id) ?? null,
+      ownMatch: !!userId && [subs.get(r.aId), subs.get(r.bId)].some((s) => s?.submittedBy === userId),
       totalVotes: closed ? c.a + c.b : null,
       createdAt: r.createdAt,
       closedAt: r.closedAt,
@@ -152,17 +151,32 @@ export async function listMatches(hackathonId: string, userId: string | null): P
   });
 }
 
-async function getMatchRow(id: string) {
+export async function getMatchRow(id: string) {
   await ensureDatabaseInitialized();
   const [row] = await getDb().select().from(schema.matches).where(eq(schema.matches.id, id)).limit(1);
   if (!row) throw new ArenaError('Match not found.', 404);
   return row;
 }
 
-/** One vote per user per match, final on the first click. */
+/** Whether a submission has ever been in a match (open or closed). */
+export async function submissionInAnyMatch(submissionId: string): Promise<boolean> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select({ id: schema.matches.id })
+    .from(schema.matches)
+    .where(or(eq(schema.matches.aId, submissionId), eq(schema.matches.bId, submissionId)))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** One vote per user per match, final on the first click. Nobody votes in a match their own project is in. */
 export async function castVote(matchId: string, userId: string, side: 'a' | 'b') {
   const match = await getMatchRow(matchId);
   if (match.status !== 'open') throw new ArenaError('Voting has closed for this match.', 409);
+  const own = await getSubmissionsByIds([match.aId, match.bId]);
+  if (own.some((s) => s.submittedBy === userId)) {
+    throw new ArenaError('You cannot vote in a match your own project is in.', 403);
+  }
   const res = await getDb()
     .insert(schema.votes)
     .values({ matchId, userId, side, createdAt: now() })

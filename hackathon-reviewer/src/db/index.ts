@@ -5,7 +5,7 @@ import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from './schema';
 import { DEFAULT_HACKATHONS } from '@/lib/hackathon-types';
 import { DEMO_USERS } from '@/lib/auth-types';
-import { DEFAULT_SETTINGS } from '@/lib/settings-types';
+import { DEFAULT_OPEN_INNOVATION_CONFIG } from '@/lib/open-innovation/types';
 
 const DATA_DIR = path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'reviewer.db');
@@ -44,13 +44,17 @@ export function getDb(): LibSQLDatabase<typeof schema> {
   return globalForDb.__drizzleDb;
 }
 
+/**
+ * Creates missing tables and applies additive migrations. Tables from the
+ * retired single-problem mode (evaluations, queue_items, settings) are left
+ * untouched in existing databases; nothing reads them any more.
+ */
 export async function ensureDatabaseInitialized(): Promise<void> {
   if (globalForDb.__isDbInitialized) return;
 
   const client = getRawClient();
   const db = getDb();
 
-  // Create tables & indexes if not present
   await client.executeMultiple(`
     CREATE TABLE IF NOT EXISTS hackathons (
       id TEXT PRIMARY KEY,
@@ -59,41 +63,17 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       description TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'active',
       start_date TEXT NOT NULL,
-      total_points INTEGER NOT NULL DEFAULT 60,
-      created_at TEXT NOT NULL
+      total_points INTEGER NOT NULL DEFAULT 100,
+      created_at TEXT NOT NULL,
+      config_json TEXT
     );
 
-    CREATE TABLE IF NOT EXISTS evaluations (
-      id TEXT PRIMARY KEY,
-      hackathon_id TEXT NOT NULL DEFAULT 'kiroween-grand-final',
-      name TEXT NOT NULL,
-      repo_url TEXT NOT NULL,
-      author TEXT NOT NULL,
-      description TEXT NOT NULL,
-      total_score INTEGER NOT NULL DEFAULT 0,
-      verification_rate INTEGER NOT NULL DEFAULT 0,
-      status TEXT NOT NULL DEFAULT 'verified',
-      rank INTEGER,
-      evaluated_at TEXT NOT NULL,
-      executive_summary TEXT,
-      rubrics_json TEXT NOT NULL,
-      tool_calls_json TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS queue_items (
-      id TEXT PRIMARY KEY,
-      repo_url TEXT NOT NULL,
-      owner TEXT NOT NULL,
-      repo TEXT NOT NULL,
-      hackathon_id TEXT NOT NULL DEFAULT 'kiroween-grand-final',
-      status TEXT NOT NULL DEFAULT 'pending',
-      progress INTEGER NOT NULL DEFAULT 0,
-      current_step TEXT NOT NULL DEFAULT 'Queued',
-      evaluation_id TEXT,
-      error TEXT,
-      queued_at TEXT NOT NULL,
-      started_at TEXT,
-      completed_at TEXT
+    CREATE TABLE IF NOT EXISTS hackathon_organizers (
+      hackathon_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      added_by TEXT,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (hackathon_id, email)
     );
 
     CREATE TABLE IF NOT EXISTS users (
@@ -106,17 +86,6 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       avatar_url TEXT,
       created_at TEXT NOT NULL
     );
-
-    CREATE TABLE IF NOT EXISTS settings (
-      id TEXT PRIMARY KEY DEFAULT 'global',
-      settings_json TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS evaluations_hackathon_idx ON evaluations (hackathon_id);
-    CREATE INDEX IF NOT EXISTS evaluations_score_idx ON evaluations (total_score);
-    CREATE INDEX IF NOT EXISTS queue_hackathon_idx ON queue_items (hackathon_id);
-    CREATE INDEX IF NOT EXISTS queue_status_idx ON queue_items (status);
 
     CREATE TABLE IF NOT EXISTS submissions (
       id TEXT PRIMARY KEY,
@@ -180,17 +149,17 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     );
   `);
 
-  // Columns added after the first release: add them to existing databases
+  // Hackathons created before judge configs existed
   const hackathonCols = await client.execute('PRAGMA table_info(hackathons)');
-  const have = new Set(hackathonCols.rows.map((r) => String(r.name)));
-  if (!have.has('mode')) {
-    await client.execute("ALTER TABLE hackathons ADD COLUMN mode TEXT NOT NULL DEFAULT 'single-problem'");
-  }
-  if (!have.has('config_json')) {
+  if (!hackathonCols.rows.some((r) => String(r.name) === 'config_json')) {
     await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
   }
 
-  // Initial Seed for Hackathons if table is empty
+  // Two roles only: the old judge and organizer roles become organizer,
+  // contenders become participants
+  await client.execute("UPDATE users SET role = 'organizer' WHERE role IN ('lead_judge', 'judge')");
+  await client.execute("UPDATE users SET role = 'participant' WHERE role = 'contender'");
+
   const existingHackathons = await db.select().from(schema.hackathons).limit(1);
   if (existingHackathons.length === 0) {
     for (const h of DEFAULT_HACKATHONS) {
@@ -201,13 +170,13 @@ export async function ensureDatabaseInitialized(): Promise<void> {
         description: h.description,
         status: h.status,
         startDate: h.startDate,
-        totalPoints: h.totalPoints,
+        totalPoints: 100,
         createdAt: new Date().toISOString(),
+        configJson: JSON.stringify(DEFAULT_OPEN_INNOVATION_CONFIG),
       });
     }
   }
 
-  // Initial Seed for Users if table is empty
   const existingUsers = await db.select().from(schema.users).limit(1);
   if (existingUsers.length === 0) {
     for (const u of DEMO_USERS) {
@@ -222,20 +191,26 @@ export async function ensureDatabaseInitialized(): Promise<void> {
         createdAt: u.createdAt,
       });
     }
+  } else {
+    // Make sure both demo accounts exist (older databases had different ones)
+    for (const u of DEMO_USERS) {
+      await client.execute({
+        sql: 'INSERT OR IGNORE INTO users (id, name, email, role, title, organization, avatar_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        args: [u.id, u.name, u.email, u.role, u.title, u.organization, u.avatarUrl ?? null, u.createdAt],
+      });
+    }
   }
 
-  // Initial Seed for Settings if table is empty
-  const existingSettings = await db.select().from(schema.settingsTable).limit(1);
-  if (existingSettings.length === 0) {
-    await db.insert(schema.settingsTable).values({
-      id: 'global',
-      settingsJson: JSON.stringify(DEFAULT_SETTINGS),
-      updatedAt: new Date().toISOString(),
-    });
-  }
+  // Every hackathon needs at least one organizer: give orphans to the demo organizer
+  const organizer = DEMO_USERS.find((u) => u.role === 'organizer')!;
+  await client.execute({
+    sql: `INSERT OR IGNORE INTO hackathon_organizers (hackathon_id, email, added_by, created_at)
+          SELECT h.id, ?, NULL, ? FROM hackathons h
+          WHERE NOT EXISTS (SELECT 1 FROM hackathon_organizers o WHERE o.hackathon_id = h.id)`,
+    args: [organizer.email, new Date().toISOString()],
+  });
 
   globalForDb.__isDbInitialized = true;
 }
 
 export { schema };
-
