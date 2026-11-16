@@ -15,8 +15,11 @@ export async function GET() {
     const isEnvGithubToken = Boolean((!settings.githubToken || settings.githubToken.trim().length === 0) && envGithubToken.trim().length > 0);
 
     // Mask sensitive tokens partially for display
+    const { geminiApiKey, ...rest } = settings;
+    const effectiveGeminiKey = geminiApiKey || process.env.GEMINI_API_KEY || '';
     const masked = {
-      ...settings,
+      ...rest,
+      hasGeminiApiKey: effectiveGeminiKey.trim().length > 0,
       hasGithubToken,
       isEnvGithubToken,
       githubTokenMasked: effectiveGithubToken

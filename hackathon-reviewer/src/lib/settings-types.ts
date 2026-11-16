@@ -14,6 +14,10 @@ export interface AppSettings {
   githubToken: string;
   groqApiKey: string;
   groqModel: string;
+  /** Gemini reads the demo video (open-innovation). Falls back to GEMINI_API_KEY. */
+  geminiApiKey: string;
+  /** Falls back to GEMINI_MODEL */
+  geminiModel: string;
   concurrencyRateLimit: number;
   maxFilesToMount: number;
   verificationStrictness: 'strict' | 'standard' | 'lenient';
@@ -40,6 +44,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   githubToken: '',
   groqApiKey: '',
   groqModel: 'openai/gpt-oss-120b',
+  geminiApiKey: '',
+  geminiModel: '',
   concurrencyRateLimit: 1,
   maxFilesToMount: 60,
   verificationStrictness: 'strict',
