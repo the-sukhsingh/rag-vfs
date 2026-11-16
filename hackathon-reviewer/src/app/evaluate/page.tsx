@@ -13,6 +13,7 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { ColoredButton } from '@/components/ui/colored-button';
 import { useHackathon } from '@/contexts/hackathon-context';
+import { SubmitProjectForm } from '@/components/open-innovation/submit-form';
 
 interface QueueItem {
   id: string;
@@ -124,6 +125,10 @@ export default function EvaluatePage() {
   const activeProcessing = queue.find((q) => q.status === 'fetching' || q.status === 'evaluating');
   const completedItems = queue.filter((q) => q.status === 'completed');
   const pendingItems = queue.filter((q) => q.status === 'pending');
+
+  if (activeHackathon.mode === 'open-innovation') {
+    return <SubmitProjectForm hackathon={activeHackathon} />;
+  }
 
   return (
     <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
