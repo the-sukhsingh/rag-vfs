@@ -9,7 +9,7 @@ interface HackathonContextValue {
   activeHackathonId: string;
   activeHackathon: Hackathon;
   setActiveHackathonId: (id: string) => void;
-  createHackathon: (name: string, description?: string) => Promise<Hackathon>;
+  createHackathon: (name: string, description?: string, mode?: 'single-problem' | 'open-innovation') => Promise<Hackathon>;
   refreshHackathons: () => Promise<void>;
   isLoading: boolean;
 }
@@ -69,13 +69,13 @@ export function HackathonProvider({ children }: { children: React.ReactNode }) {
   );
 
   const handleCreateHackathon = useCallback(
-    async (name: string, description?: string): Promise<Hackathon> => {
+    async (name: string, description?: string, mode?: 'single-problem' | 'open-innovation'): Promise<Hackathon> => {
       setIsLoading(true);
       try {
         const res = await fetch('/api/hackathons', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, description }),
+          body: JSON.stringify({ name, description, mode }),
         });
         const data = await res.json();
         if (!data.success || !data.hackathon) {

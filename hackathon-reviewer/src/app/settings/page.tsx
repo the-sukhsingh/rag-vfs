@@ -8,6 +8,7 @@ import {
   Check,
   Loader2,
   Cpu,
+  Trophy,
 } from 'lucide-react';
 import { AppSettings, DEFAULT_SETTINGS, RubricWeightConfig } from '@/lib/settings-types';
 import AnimatedSwitcher, { SwitcherItem } from '@/components/custom/animated-switcher';
@@ -18,9 +19,10 @@ import {
   RubricsSettings,
   WebhooksSettings,
   DataSettings,
+  HackathonModeSettings,
 } from '@/components/settings';
 
-type TabKey = 'engine' | 'rubrics' | 'webhooks' | 'data';
+type TabKey = 'engine' | 'hackathon' | 'rubrics' | 'webhooks' | 'data';
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<TabKey>('engine');
@@ -345,6 +347,7 @@ export default function SettingsPage() {
 
   const switcherItems: SwitcherItem<TabKey>[] = [
     { value: 'engine', label: 'AI Engine & GitHub', icon: Cpu },
+    { value: 'hackathon', label: 'Hackathon mode', icon: Trophy },
     { value: 'rubrics', label: `Rubrics (${totalRubricPoints} pts)`, icon: Sliders },
     { value: 'webhooks', label: 'Webhooks', icon: Webhook },
     { value: 'data', label: 'Data & Reset', icon: Database },
@@ -434,6 +437,8 @@ export default function SettingsPage() {
               }
             />
           )}
+
+          {activeTab === 'hackathon' && <HackathonModeSettings />}
 
           {activeTab === 'rubrics' && (
             <RubricsSettings

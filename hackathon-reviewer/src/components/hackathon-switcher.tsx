@@ -29,6 +29,7 @@ export function HackathonSwitcher() {
   const [isCreating, setIsCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
+  const [newOpen, setNewOpen] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -77,9 +78,10 @@ export function HackathonSwitcher() {
 
     setCreateError(null);
     try {
-      await createHackathon(newName, newDesc);
+      await createHackathon(newName, newDesc, newOpen ? 'open-innovation' : 'single-problem');
       setNewName('');
       setNewDesc('');
+      setNewOpen(false);
       setIsCreating(false);
       setIsOpen(false);
     } catch (err: any) {
@@ -225,6 +227,19 @@ export function HackathonSwitcher() {
                   placeholder="Short description or track focus"
                   className="w-full h-8 px-3 rounded-lg border border-slate-200/90 dark:border-neutral-800 bg-slate-50 dark:bg-neutral-900 text-xs text-slate-900 dark:text-foreground placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1E66F5]"
                 />
+
+                <label className="flex items-start gap-2 pt-1 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newOpen}
+                    onChange={(e) => setNewOpen(e.target.checked)}
+                    className="mt-0.5 accent-[#1E66F5]"
+                  />
+                  <span>
+                    Open innovation
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400">Teams build anything; judged by AI personas and the arena.</span>
+                  </span>
+                </label>
               </div>
 
               {createError && (
