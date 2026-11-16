@@ -39,7 +39,13 @@ export interface WebhookDispatchEvent {
   };
 }
 
+export interface OpenInnovationSubmittedEvent {
+  name: 'open-innovation/submission.created';
+  data: { submissionId: string };
+}
+
 export type ReviewerEvents = {
+  'open-innovation/submission.created': OpenInnovationSubmittedEvent;
   'evaluation/repo.submitted': RepoSubmittedEvent;
   'evaluation/batch.submitted': BatchSubmittedEvent;
   'evaluation/webhook.dispatch': WebhookDispatchEvent;

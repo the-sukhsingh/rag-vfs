@@ -1,0 +1,84 @@
+import { inngest } from './client';
+import { getHackathonById } from '@/lib/hackathons';
+import { normaliseConfig, type CodeAnalysis, type DemoAnalysis, type FactCheck, type JudgeVerdict } from '@/lib/open-innovation/types';
+import { getStepOutput, getSubmission, reporter, setSubmission } from '@/lib/open-innovation/store';
+import {
+  runCodeAgent,
+  runDemoAgent,
+  runFactCheckAgent,
+  runJudgeAgent,
+  weightedScore,
+} from '@/lib/open-innovation/agents';
+
+/**
+ * Open-innovation pipeline for one submission.
+ *
+ *   code ─┐
+ *         ├─ factcheck ─┐
+ *   demo ─┘             ├─ judges (in parallel) ─ finalize
+ *   (code, demo) ───────┘
+ *
+ * Steps that don't depend on each other run in parallel. Each agent writes its
+ * own progress, log and output to the database, which the project page
+ * streams. Agents never throw for model or repo failures: they record the
+ * failure on their step and the pipeline carries on with what it has.
+ */
+export const openInnovationPipeline = inngest.createFunction(
+  {
+    id: 'open-innovation-pipeline',
+    name: 'Open innovation: judge a submission',
+    triggers: [{ event: 'open-innovation/submission.created' }],
+    concurrency: { limit: 2 },
+    retries: 1,
+  },
+  async ({ event, step }: { event: { data: { submissionId: string } }; step: any }) => {
+    const { submissionId } = event.data;
+
+    // The judge panel is fixed when the run starts, so later config edits
+    // never change a run halfway through.
+    const ctx = await step.run('load', async () => {
+      const sub = await getSubmission(submissionId);
+      if (!sub) throw new Error(`Submission ${submissionId} not found`);
+      const hackathon = await getHackathonById(sub.hackathonId);
+      const config = normaliseConfig(hackathon?.config ?? null);
+      await setSubmission(submissionId, { status: 'running' });
+      return { sub, judges: config.judges };
+    });
+    const { sub, judges } = ctx as { sub: NonNullable<Awaited<ReturnType<typeof getSubmission>>>; judges: ReturnType<typeof normaliseConfig>['judges'] };
+
+    const [codeOk, demoOk] = (await Promise.all([
+      step.run('code', async () => !!(await runCodeAgent(sub, reporter(submissionId, 'code')))),
+      step.run('demo', async () => !!(await runDemoAgent(sub, reporter(submissionId, 'demo')))),
+    ])) as [boolean, boolean];
+
+    await step.run('factcheck', async () => {
+      const demo = demoOk ? await getStepOutput<DemoAnalysis>(submissionId, 'demo') : null;
+      return !!(await runFactCheckAgent(sub, reporter(submissionId, 'factcheck'), demo, codeOk));
+    });
+
+    const scores = (await Promise.all(
+      judges.map((persona) =>
+        step.run(`judge-${persona.id}`, async () => {
+          const evidence = {
+            team: sub.teamName,
+            pitch: sub.pitch,
+            repoUrl: sub.repoUrl,
+            code: await getStepOutput<CodeAnalysis>(submissionId, 'code'),
+            demo: await getStepOutput<DemoAnalysis>(submissionId, 'demo'),
+            factCheck: await getStepOutput<FactCheck>(submissionId, 'factcheck'),
+          };
+          const verdict = await runJudgeAgent(persona, evidence, reporter(submissionId, `judge:${persona.id}`));
+          return { persona: persona.id, score: verdict.score };
+        }),
+      ),
+    )) as Pick<JudgeVerdict, 'persona' | 'score'>[];
+
+    return step.run('finalize', async () => {
+      const verdicts = scores.map((s) => ({ ...s, criteria: [], summary: '', strengths: [], concerns: [] }));
+      const score = weightedScore(judges, verdicts);
+      const judgeScores = Object.fromEntries(scores.map((s) => [s.persona, s.score]));
+      await setSubmission(submissionId, { status: score == null ? 'failed' : 'judged', score, judgeScores });
+      return { submissionId, score, judgeScores };
+    });
+  },
+);

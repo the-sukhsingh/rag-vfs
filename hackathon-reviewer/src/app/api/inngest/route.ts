@@ -5,6 +5,7 @@ import {
   batchEvaluateRepositoriesFunction,
   dispatchWebhookFunction,
 } from '@/inngest/functions';
+import { openInnovationPipeline } from '@/inngest/open-innovation';
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
@@ -12,5 +13,6 @@ export const { GET, POST, PUT } = serve({
     evaluateRepositoryFunction,
     batchEvaluateRepositoriesFunction,
     dispatchWebhookFunction,
+    openInnovationPipeline,
   ],
 });

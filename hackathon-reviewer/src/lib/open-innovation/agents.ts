@@ -1,0 +1,375 @@
+/**
+ * The agents of the open-innovation pipeline. Each one reports progress and
+ * log lines through its Reporter, stores its output on its step, and returns
+ * it (or null when it failed: a failed step is reported, never faked).
+ */
+
+import { arr, geminiVideoJson, groqJson, num, obj, str } from './llm';
+import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type RepoIndex } from './repo';
+import type { Reporter } from './store';
+import type {
+  CheckedClaim,
+  Citation,
+  ClaimVerdict,
+  CodeAnalysis,
+  DemoAnalysis,
+  FactCheck,
+  JudgePersona,
+  JudgeVerdict,
+  Submission,
+} from './types';
+
+// About 4-5k tokens: fits one request on Groq's free tier (8k tokens per minute).
+// Raise OI_PACK_CHARS on a paid tier for a fuller picture of large repos.
+const PACK_CHARS = Number(process.env.OI_PACK_CHARS) || 16_000;
+
+function errMessage(err: unknown) {
+  return (err as Error)?.message || String(err);
+}
+
+const CITATIONS_HINT = '[{ "file": "path/from/pack", "startLine": 1, "endLine": 10 }]';
+
+/* ---------------- Code ---------------- */
+
+export async function runCodeAgent(sub: Submission, rep: Reporter): Promise<CodeAnalysis | null> {
+  try {
+    await rep.start('Cloning the repository: shallow, hooks off, never executed');
+    await cloneRepo(sub.id, sub.repoUrl);
+    await rep.progress(20, 'Clone finished');
+
+    const index = await indexRepo(sub.id);
+    if (index.files.length === 0) throw new Error('The repository has no readable text files.');
+    await rep.progress(35, `Indexed ${index.files.length} files, ${index.totalLines.toLocaleString('en-US')} lines`);
+
+    const pack = await buildPack(sub.id, index, { budget: PACK_CHARS });
+    await rep.progress(45, `Built a line-numbered pack of ${pack.files.length} files for the analyst`);
+
+    await rep.log('Code analyst is reading the pack');
+    const { value, repaired } = await groqJson({
+      system:
+        'You are a senior engineer reviewing a hackathon repository. Describe only what the code actually implements, not what the README promises. For each feature, cite the file and line range from the pack where it is implemented. Cite only lines you can see in the pack; line numbers are the numbers before "|".',
+      user: `Project: ${sub.teamName}\nPitch: ${sub.pitch}\n\nREPOSITORY PACK\n${pack.text}`,
+      schemaHint: `{ "summary": "3-4 sentences on what the code does and how it is built", "stack": ["framework or language"], "features": [{ "name": "short name", "detail": "one sentence", "citations": ${CITATIONS_HINT} }] }`,
+      validate: (v) => {
+        const o = obj(v);
+        return {
+          summary: str(o.summary),
+          stack: arr(o.stack ?? [], 'stack').map((s) => str(s)).slice(0, 12),
+          features: arr(o.features, 'features').slice(0, 15).map((f) => {
+            const fo = obj(f, 'feature');
+            return { name: str(fo.name), detail: str(fo.detail), citations: arr(fo.citations ?? [], 'citations') };
+          }),
+        };
+      },
+    });
+    if (repaired) await rep.log('The analyst answer needed one JSON repair', 'warn');
+    await rep.progress(80, `Analyst found ${value.features.length} features; checking every citation against the clone`);
+
+    let checked = 0;
+    let valid = 0;
+    const features: CodeAnalysis['features'] = [];
+    for (const f of value.features) {
+      const citations: Citation[] = [];
+      for (const c of f.citations.slice(0, 4)) {
+        const cit = await verifyCitation(sub.id, index, obj(c, 'citation'));
+        checked++;
+        if (cit.verified) valid++;
+        citations.push(cit);
+      }
+      features.push({ name: f.name, detail: f.detail, citations });
+    }
+
+    const output: CodeAnalysis = {
+      summary: value.summary,
+      stack: value.stack,
+      features,
+      stats: { files: index.files.length, lines: index.totalLines, packedFiles: pack.files.length },
+      citationsChecked: checked,
+      citationsValid: valid,
+    };
+    await rep.done(`${features.length} features found, ${valid} of ${checked} citations exist in the repo`, output);
+    return output;
+  } catch (err) {
+    await rep.fail(errMessage(err));
+    return null;
+  }
+}
+
+/* ---------------- Demo ---------------- */
+
+export async function runDemoAgent(sub: Submission, rep: Reporter): Promise<DemoAnalysis | null> {
+  try {
+    await rep.start('Sending the YouTube demo to Gemini');
+    await rep.progress(15, 'Gemini is watching the video');
+    const { value, repaired, model } = await geminiVideoJson({
+      videoUrl: sub.demoUrl,
+      system:
+        'You review hackathon demo videos for a judging panel. Report what the video actually shows and says. A claim is a concrete, checkable statement about what the product does ("users sign in with GitHub", "results update in real time"), not an opinion. Use mm:ss timestamps.',
+      prompt: `Team: ${sub.teamName}\nPitch: ${sub.pitch}\n\nDescribe the demo: a summary, the screens shown in order, up to 15 claims about functionality that is shown or stated, and notes on how clearly it is presented.`,
+      schemaHint:
+        '{ "summary": "3-4 sentences", "screens": [{ "timestamp": "mm:ss", "description": "what is on screen" }], "claims": [{ "claim": "checkable statement", "timestamp": "mm:ss" }], "presentationNotes": "1-2 sentences" }',
+      validate: (v) => {
+        const o = obj(v);
+        return {
+          summary: str(o.summary),
+          screens: arr(o.screens ?? [], 'screens')
+            .slice(0, 30)
+            .map((s) => {
+              const so = obj(s, 'screen');
+              return { timestamp: so.timestamp ? str(so.timestamp) : null, description: str(so.description) };
+            }),
+          claims: arr(o.claims ?? [], 'claims')
+            .slice(0, 15)
+            .map((c) => {
+              const co = obj(c, 'claim');
+              return { claim: str(co.claim), timestamp: co.timestamp ? str(co.timestamp) : null };
+            })
+            .filter((c) => c.claim.trim().length > 0),
+          presentationNotes: str(o.presentationNotes),
+        } satisfies DemoAnalysis;
+      },
+    });
+    if (repaired) await rep.log('The video answer needed one JSON repair', 'warn');
+    await rep.done(`${model} described ${value.screens.length} screens and ${value.claims.length} claims`, value);
+    return value;
+  } catch (err) {
+    await rep.fail(errMessage(err));
+    return null;
+  }
+}
+
+/* ---------------- Fact-check ---------------- */
+
+function lower(v: ClaimVerdict): ClaimVerdict {
+  return v === 'supported' ? 'partial' : 'unverified';
+}
+
+export async function runFactCheckAgent(
+  sub: Submission,
+  rep: Reporter,
+  demo: DemoAnalysis | null,
+  codeOk: boolean,
+): Promise<FactCheck | null> {
+  try {
+    await rep.start('Collecting claims from the demo, README and pitch');
+    if (!codeOk) await rep.log('The code analysis failed; checking claims against the clone directly', 'warn');
+
+    let index: RepoIndex;
+    try {
+      index = await indexRepo(sub.id);
+    } catch {
+      throw new Error('No repository to check against: the clone from the code step is missing.');
+    }
+
+    const readmeEntry = index.files.find((f) => /^readme(\.\w+)?$/i.test(f.path));
+    const readme = readmeEntry ? ((await readRepoFile(sub.id, readmeEntry.path)) ?? '').slice(0, 6000) : '';
+
+    const claims: { claim: string; source: CheckedClaim['source']; timestamp: string | null }[] = (demo?.claims ?? []).map(
+      (c) => ({ claim: c.claim, source: 'demo' as const, timestamp: c.timestamp }),
+    );
+    if (!demo) await rep.log('No demo analysis: checking README and pitch claims only', 'warn');
+
+    const extracted = await groqJson({
+      system:
+        'Extract concrete, checkable claims about what a software product does from its pitch and README. Skip opinions, plans and marketing language. At most 8 claims.',
+      user: `PITCH\n${sub.pitch}\n\nREADME\n${readme || '(none)'}`,
+      schemaHint: '{ "claims": [{ "claim": "checkable statement", "source": "pitch" }] }',
+      validate: (v) =>
+        arr(obj(v).claims ?? [], 'claims')
+          .slice(0, 8)
+          .map((c) => {
+            const co = obj(c, 'claim');
+            return {
+              claim: str(co.claim),
+              source: (str(co.source) === 'readme' ? 'readme' : 'pitch') as CheckedClaim['source'],
+              timestamp: null,
+            };
+          })
+          .filter((c) => c.claim.trim().length > 0),
+    });
+    claims.push(...extracted.value);
+    if (claims.length === 0) {
+      const empty: FactCheck = { claims: [], supported: 0, total: 0 };
+      await rep.done('No checkable claims were found', empty);
+      return empty;
+    }
+    await rep.progress(30, `${claims.length} claims to check`);
+
+    const keywords = Array.from(new Set(claims.flatMap((c) => c.claim.split(/[^\w-]+/)))).slice(0, 80);
+    const pack = await buildPack(sub.id, index, { budget: PACK_CHARS, keywords });
+    await rep.progress(40, `Fact-checker is reading a pack of ${pack.files.length} files`);
+
+    const list = claims.map((c, i) => `${i}. ${c.claim}`).join('\n');
+    const checked = await groqJson({
+      system:
+        'You fact-check a hackathon demo against its source code. For each claim decide: "supported" (the code clearly implements it), "partial" (some of it is implemented), or "unsupported" (no implementation in the pack). Cite the file and line range that proves supported or partial claims. Line numbers are the numbers before "|". Never cite a line you cannot see.',
+      user: `CLAIMS\n${list}\n\nREPOSITORY PACK\n${pack.text}`,
+      schemaHint: `{ "results": [{ "index": 0, "verdict": "supported | partial | unsupported", "reason": "one sentence", "citations": ${CITATIONS_HINT} }] }`,
+      validate: (v) =>
+        arr(obj(v).results, 'results').map((r) => {
+          const ro = obj(r, 'result');
+          const verdict = str(ro.verdict);
+          if (!['supported', 'partial', 'unsupported'].includes(verdict)) throw new Error(`Unknown verdict "${verdict}"`);
+          return {
+            index: num(ro.index, 'index'),
+            verdict: verdict as ClaimVerdict,
+            reason: str(ro.reason),
+            citations: arr(ro.citations ?? [], 'citations'),
+          };
+        }),
+    });
+    if (checked.repaired) await rep.log('The fact-check answer needed one JSON repair', 'warn');
+    await rep.progress(75, 'Checking every cited line against the clone');
+
+    const out: CheckedClaim[] = [];
+    let downgradedCount = 0;
+    for (let i = 0; i < claims.length; i++) {
+      const c = claims[i];
+      const r = checked.value.find((x) => x.index === i);
+      if (!r) {
+        out.push({ ...c, verdict: 'unverified', downgraded: false, reason: 'The fact-checker gave no verdict.', citations: [] });
+        continue;
+      }
+      const citations: Citation[] = [];
+      for (const raw of r.citations.slice(0, 4)) citations.push(await verifyCitation(sub.id, index, obj(raw, 'citation')));
+      const valid = citations.filter((x) => x.verified).length;
+      const invalid = citations.length - valid;
+      let verdict = r.verdict;
+      let downgraded = false;
+      if (verdict !== 'unsupported') {
+        if (valid === 0) {
+          verdict = 'unverified';
+          downgraded = true;
+        } else if (invalid > 0) {
+          verdict = lower(verdict);
+          downgraded = true;
+        }
+      }
+      if (downgraded) {
+        downgradedCount++;
+        await rep.log(`Downgraded: "${c.claim.slice(0, 80)}" cited lines that do not exist`, 'warn');
+      }
+      out.push({ ...c, verdict, downgraded, reason: r.reason, citations });
+    }
+
+    const supported = out.filter((c) => c.verdict === 'supported').length;
+    const result: FactCheck = { claims: out, supported, total: out.length };
+    await rep.done(
+      `${supported} of ${out.length} claims supported by code${downgradedCount ? `, ${downgradedCount} downgraded` : ''}`,
+      result,
+    );
+    return result;
+  } catch (err) {
+    await rep.fail(errMessage(err));
+    return null;
+  }
+}
+
+/* ---------------- Judges ---------------- */
+
+export interface Evidence {
+  team: string;
+  pitch: string;
+  repoUrl: string;
+  code: CodeAnalysis | null;
+  demo: DemoAnalysis | null;
+  factCheck: FactCheck | null;
+}
+
+function evidenceText(e: Evidence) {
+  const code = e.code
+    ? {
+        summary: e.code.summary,
+        stack: e.code.stack,
+        size: `${e.code.stats.files} files, ${e.code.stats.lines} lines`,
+        features: e.code.features.map((f) => ({
+          name: f.name,
+          detail: f.detail,
+          citedLinesExist: f.citations.some((c) => c.verified),
+        })),
+        citationsValid: `${e.code.citationsValid} of ${e.code.citationsChecked}`,
+      }
+    : 'Code analysis unavailable (the step failed).';
+  const demo = e.demo ?? 'Demo analysis unavailable (the step failed).';
+  const facts = e.factCheck
+    ? e.factCheck.claims.map((c) => ({ claim: c.claim, source: c.source, verdict: c.verdict, reason: c.reason }))
+    : 'Fact-check unavailable (the step failed).';
+  return JSON.stringify({ team: e.team, pitch: e.pitch, repo: e.repoUrl, code, demo, factCheck: facts }, null, 1);
+}
+
+export async function runJudgeAgent(persona: JudgePersona, evidence: Evidence, rep: Reporter): Promise<JudgeVerdict> {
+  if (!evidence.code) {
+    // Scoring without the code would be a guess: report it instead of faking a number
+    const verdict: JudgeVerdict = {
+      persona: persona.id,
+      score: null,
+      criteria: [],
+      summary: '',
+      strengths: [],
+      concerns: [],
+      error: 'No code analysis to judge: the code step failed.',
+    };
+    await rep.fail(`${persona.name} gave no score: ${verdict.error}`, verdict);
+    return verdict;
+  }
+  await rep.start(`${persona.name} is reading the evidence`);
+  const criteria = persona.criteria.length ? persona.criteria : ['Overall quality'];
+  try {
+    const { value, repaired } = await groqJson({
+      system: `You are the ${persona.name} on a hackathon jury for an open-innovation track, where teams build anything they want. Your focus: ${persona.focus}\nScore only from the evidence given. Claims the fact-check marked unsupported or unverified must not earn credit. Be specific and fair. You score independently; you never see the other judges.`,
+      user: `Score this project on each of your criteria from 0 to 10.\nCriteria: ${criteria.join(', ')}\n\nEVIDENCE\n${evidenceText(evidence)}`,
+      schemaHint: `{ "criteria": [{ "name": "one of: ${criteria.join(' | ')}", "score": 7, "note": "one sentence" }], "summary": "2-3 sentences", "strengths": ["short"], "concerns": ["short"] }`,
+      validate: (v) => {
+        const o = obj(v);
+        const got = arr(o.criteria, 'criteria').map((c) => {
+          const co = obj(c, 'criterion');
+          const score = num(co.score, 'criterion score');
+          if (score < 0 || score > 10) throw new Error('criterion scores must be 0 to 10');
+          return { name: str(co.name), score, note: str(co.note) };
+        });
+        // Every configured criterion must be scored, matched by name or by order
+        const matched = criteria.map((name, i) => {
+          const hit = got.find((g) => g.name.trim().toLowerCase() === name.toLowerCase()) ?? got[i];
+          if (!hit) throw new Error(`missing a score for "${name}"`);
+          return { name, score: hit.score, note: hit.note };
+        });
+        return {
+          criteria: matched,
+          summary: str(o.summary),
+          strengths: arr(o.strengths ?? [], 'strengths').map((s) => str(s)).slice(0, 5),
+          concerns: arr(o.concerns ?? [], 'concerns').map((s) => str(s)).slice(0, 5),
+        };
+      },
+    });
+    const score = Math.round((value.criteria.reduce((n, c) => n + c.score, 0) / value.criteria.length) * 10);
+    const verdict: JudgeVerdict = { persona: persona.id, score, ...value, repaired };
+    if (repaired) await rep.log('This judge needed one JSON repair', 'warn');
+    await rep.done(`${persona.name} scored ${score} / 100`, verdict);
+    return verdict;
+  } catch (err) {
+    const verdict: JudgeVerdict = {
+      persona: persona.id,
+      score: null,
+      criteria: [],
+      summary: '',
+      strengths: [],
+      concerns: [],
+      error: errMessage(err),
+    };
+    await rep.fail(`${persona.name} gave no score: ${verdict.error}`, verdict);
+    return verdict;
+  }
+}
+
+/** Weighted mean over the judges that scored; weights renormalised. */
+export function weightedScore(judges: JudgePersona[], verdicts: JudgeVerdict[]) {
+  let total = 0;
+  let weight = 0;
+  for (const j of judges) {
+    const v = verdicts.find((x) => x.persona === j.id);
+    if (v?.score == null || j.weight <= 0) continue;
+    total += v.score * j.weight;
+    weight += j.weight;
+  }
+  return weight > 0 ? Math.round((total / weight) * 10) / 10 : null;
+}
