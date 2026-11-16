@@ -4,10 +4,10 @@ import React, { useState } from "react";
 import { ProcessDemo, type StepIndex } from "./process-demo";
 
 const STEPS = [
-  { title: "Mount", body: "The repo loads into an in-memory file system. Nothing is written to disk." },
-  { title: "Score", body: "Groq scores all six rubric disciplines in one pass." },
-  { title: "Prove", body: "Every awarded point cites lines that the AST confirms." },
-  { title: "Rank", body: "Inngest retries failed runs and updates the leaderboard." },
+  { title: "Read", body: "The repo is cloned and read, never run, while Gemini watches the demo." },
+  { title: "Fact-check", body: "Every claim in the demo is matched to lines that exist in the code." },
+  { title: "Judge", body: "Five AI judges score the same evidence, blind to each other." },
+  { title: "Arena", body: "Close projects face off, and judges plus public votes decide." },
 ];
 
 export function ProcessSection() {
@@ -17,10 +17,10 @@ export function ProcessSection() {
     <section id="process" className="pd-section py-16 sm:py-24 space-y-10">
       <div className="space-y-3 text-left max-w-2xl">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100 [text-wrap:balance]">
-          How the Hackathon Reviewer Works
+          How a project gets judged
         </h2>
         <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed [text-wrap:pretty]">
-          From a GitHub URL to a cited, ranked scorecard.
+          One submission, four stages, every step visible on the project page.
         </p>
       </div>
 
@@ -37,9 +37,7 @@ export function ProcessSection() {
             >
               {s.title}
             </h3>
-            <p className="mt-1.5 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400 [text-wrap:pretty]">
-              {s.body}
-            </p>
+            <p className="mt-1.5 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400 [text-wrap:pretty]">{s.body}</p>
           </li>
         ))}
       </ol>

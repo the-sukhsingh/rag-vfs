@@ -6,13 +6,12 @@ import { Stage, Window, Text, Meter, Badge, Icon, Code, States, Check, Button, c
 import "./process-demo.css";
 
 /**
- * One review run of StellarCinema in the Studio scorecard.
- * The window is full from the first frame; what changes is the run:
- *   0 Mount   code streams into the in-memory file view
- *   1 Score   the six disciplines fill one by one, the total rolls to 42
- *   2 Prove   the cited lines light up, the AST query resolves to Verified
- *   3 Rank    the leaderboard card arrives and StellarCinema climbs to 01
- * The loop resets on a visible cause: the status returns to Mounting.
+ * One review of StellarCinema, in pipeline order:
+ *   0 Read        the code streams in while the demo is watched
+ *   1 Fact-check  the claim from the demo resolves to cited lines that exist
+ *   2 Judge       the five judges score one by one; the total rolls up
+ *   3 Arena       the leaderboard card arrives and StellarCinema climbs to 01
+ * The loop resets on a visible cause: the status returns to Reading.
  */
 
 export type StepIndex = 0 | 1 | 2 | 3;
@@ -21,14 +20,15 @@ type S = { step: StepIndex; lines: number; scored: number; cited: boolean; board
 
 const START: S = { step: 0, lines: 0, scored: 0, cited: false, board: false, ranked: false };
 
-const RUBRIC = [
-  { name: "Authentication", pts: 10 },
-  { name: "Route protection", pts: 8 },
-  { name: "Concurrency and booking", pts: 8 },
-  { name: "TypeScript architecture", pts: 6 },
-  { name: "Starter extension", pts: 6 },
-  { name: "UI and state management", pts: 4 },
+// Five judges at equal weight, each out of 100; the total is their mean
+const JUDGES = [
+  { name: "Product judge", pts: 78 },
+  { name: "Engineering judge", pts: 84 },
+  { name: "Investor judge", pts: 61 },
+  { name: "Design judge", pts: 72 },
+  { name: "Innovation judge", pts: 80 },
 ];
+const totalOf = (n: number) => (n === 0 ? 0 : Math.round(JUDGES.slice(0, n).reduce((t, j) => t + j.pts, 0) / n));
 
 const CODE = [
   "async generateTokens(userId: string, email: string) {",
@@ -47,19 +47,19 @@ const CODE = [
 ];
 
 const BOARD = [
-  { name: "StellarCinema", pts: 42, from: 2 },
-  { name: "CinemaFlow", pts: 38, from: 0 },
-  { name: "BoxOffice-API", pts: 34, from: 1 },
+  { name: "StellarCinema", pts: 75, from: 2 },
+  { name: "CinemaFlow", pts: 71, from: 0 },
+  { name: "BoxOffice-API", pts: 66, from: 1 },
 ];
 
 const STATUS = {
-  0: { label: "Mounting repo", tone: "neutral" },
-  1: { label: "Scoring", tone: "accent" },
-  2: { label: "Verifying lines", tone: "accent" },
+  0: { label: "Reading", tone: "neutral" },
+  1: { label: "Fact-checking", tone: "accent" },
+  2: { label: "Judging", tone: "accent" },
   3: { label: "Ranked", tone: "success" },
 } as const;
 
-const POSTER: S = { step: 3, lines: CODE.length, scored: 6, cited: true, board: true, ranked: true };
+const POSTER: S = { step: 3, lines: CODE.length, scored: JUDGES.length, cited: true, board: true, ranked: true };
 
 const makeScript = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
   const go = async (step: StepIndex) => {
@@ -75,14 +75,14 @@ const makeScript = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
   await a.wait(500);
 
   await go(1);
-  await a.wait(300);
-  await a.stagger(RUBRIC, (_r, i) => a.put({ scored: i + 1 }), 320);
-  await a.wait(1100);
+  await a.wait(600);
+  a.put({ cited: true });
+  await a.wait(2000);
 
   await go(2);
-  await a.wait(500);
-  a.put({ cited: true });
-  await a.wait(2200);
+  await a.wait(300);
+  await a.stagger(JUDGES, (_j, i) => a.put({ scored: i + 1 }), 320);
+  await a.wait(1100);
 
   await go(3);
   a.put({ board: true });
@@ -90,7 +90,7 @@ const makeScript = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
   a.put({ ranked: true });
   await a.wait(3200);
 
-  // A new run starts: everything falls back to the mounting state together
+  // A new run starts: everything falls back to the reading state together
   onStep(0);
   await a.set({ ...START });
   await a.wait(400);
@@ -131,10 +131,9 @@ function useTween(target: number, ms = 360) {
 const ROW = 42;
 
 function Scorecard({ s, compact }: { s: S; compact: boolean }) {
-  const total = useTween(RUBRIC.slice(0, s.scored).reduce((n, r) => n + r.pts, 0));
-  // One highlight for the whole list: it follows the row being scored, then
-  // settles on Authentication for the proof step.
-  const focus = s.step === 1 ? Math.max(0, s.scored - 1) : s.step >= 2 ? 0 : -1;
+  const total = useTween(totalOf(s.scored));
+  // One highlight for the whole list: it follows the judge scoring now
+  const focus = s.step === 2 ? Math.max(0, s.scored - 1) : -1;
   return (
     <section className="pd-card">
       <header className="pd-card-head">
@@ -144,7 +143,7 @@ function Scorecard({ s, compact }: { s: S; compact: boolean }) {
         </div>
         <div className="pd-total">
           <span className="pd-total-num">{total}</span>
-          <span className="pd-total-of">/ 60</span>
+          <span className="pd-total-of">/ 100</span>
         </div>
       </header>
       <ul className="pd-rubric">
@@ -154,12 +153,12 @@ function Scorecard({ s, compact }: { s: S; compact: boolean }) {
           data-on={(focus >= 0 && s.scored > 0) || undefined}
           style={{ transform: `translateY(${Math.max(0, focus) * ROW}px)` }}
         />
-        {RUBRIC.map((r, i) => {
+        {JUDGES.map((r, i) => {
           const on = s.scored > i;
           return (
             <li key={r.name} className="pd-rubric-row">
               <Text className="pd-rubric-name">{r.name}</Text>
-              <Meter value={on ? r.pts / 10 : 0} className="pd-meter" />
+              <Meter value={on ? r.pts / 100 : 0} className="pd-meter" />
               <span className="pd-rubric-pts" data-on={on || undefined}>
                 <span className="pd-pts-dash" aria-hidden>
                   –
@@ -171,9 +170,9 @@ function Scorecard({ s, compact }: { s: S; compact: boolean }) {
         })}
       </ul>
       {!compact && (<footer className="pd-card-foot">
-        <Button size="small" variant="ghost"><span>Re-run</span></Button>
+        <Button size="small" variant="ghost"><span>Watch live</span></Button>
         <Button size="small" variant="primary" trailingIcon={<Icon name="arrow" size={14} />}>
-          <span>Open scorecard</span>
+          <span>Open review</span>
         </Button>
       </footer>)}
     </section>
@@ -190,12 +189,12 @@ function CodeWell({ s }: { s: S }) {
           L56–L63
         </span>
         <span className="pd-verdict" data-on={s.cited || undefined}>
-          <Check on={s.cited} pending={s.step === 2 && !s.cited} size={14} />
-          <span>Verified</span>
+          <Check on={s.cited} pending={s.step === 1 && !s.cited} size={14} />
+          <span>Supported</span>
         </span>
       </header>
       <div className="pd-well-query">
-        <Text className="pd-query">AST(MethodDefinition[name=&quot;generateTokens&quot;])</Text>
+        <Text className="pd-query">Claim at 01:42: sessions refresh without signing users out</Text>
       </div>
       <div className="pd-well-code">
         <span className="pd-band" data-on={s.cited || undefined} aria-hidden />
@@ -252,7 +251,7 @@ function Scene({ s, compact }: { s: S; compact: boolean }) {
   );
   return (
     <>
-      <Window className="pd-window" title="Scorecard" toolbar={toolbar} body={{ className: "pd-body" }}>
+      <Window className="pd-window" title="Review" toolbar={toolbar} body={{ className: "pd-body" }}>
         <div className="pd-grid">
           <Scorecard s={s} compact={compact} />
           {!compact && <CodeWell s={s} />}

@@ -7,10 +7,10 @@ import type { Proof } from "./proof-data";
 import "./proof-demo.css";
 
 /**
- * One proof, played once per discipline:
- *   the query is typed, the walk slides down the syntax tree to the matched
- *   node, its evidence lights, the cited lines light in the source, and the
- *   receipt (digest, scan time, points) settles in the footer.
+ * One fact-check, played once per claim:
+ *   the claim from the demo is typed, the walk slides down the code's
+ *   structure to where it lives, the evidence lights, the cited lines light in
+ *   the source, and the receipt (when it was said, the lines exist) settles.
  */
 
 type S = {
@@ -33,7 +33,7 @@ function walkOf(p: Proof) {
 const makeScript = (p: Proof) => async (a: Act<S>) => {
   const walk = walkOf(p);
   await a.wait(350);
-  await a.type("typed", p.query, { interval: 22 });
+  await a.type("typed", p.claim, { interval: 22 });
   await a.wait(260);
   for (let i = 0; i < walk.length; i++) {
     a.put({ at: i });
@@ -112,12 +112,12 @@ function Source({ p, s }: { p: Proof; s: S }) {
 
 function Scene({ p, s, compact }: { p: Proof; s: S; compact: boolean }) {
   return (
-    <Window className="pf-window" title={p.title} body={{ className: "pf-body" }}>
+    <Window className="pf-window" title={`Fact-check: ${p.title}`} body={{ className: "pf-body" }}>
       <div className="pf-query">
         <Field
           value={s.typed}
           focused={s.at < 0}
-          placeholder="AST query"
+          placeholder="Claim from the demo"
           leading={<Icon name="search" size={14} />}
           className="pf-field"
         />
@@ -127,10 +127,14 @@ function Scene({ p, s, compact }: { p: Proof; s: S; compact: boolean }) {
         {!compact && <Source p={p} s={s} />}
       </div>
       <div className="pf-receipt" data-on={s.receipt || undefined}>
-        <span className="pf-receipt-item pf-mono">{p.digest}</span>
-        {!compact && <span className="pf-receipt-item pf-mono">{p.scan} in memory</span>}
+        <span className="pf-receipt-item">Said at {p.at} in the demo</span>
+        {!compact && (
+          <span className="pf-receipt-item pf-mono">
+            {p.file.split("/").pop()}:L{p.cited[0]}–L{p.cited[1]} exists in the clone
+          </span>
+        )}
         <Badge tone="success" className="pf-points" icon={<Icon name="check" size={12} />}>
-          +{p.points} pts
+          Supported
         </Badge>
       </div>
     </Window>
@@ -143,7 +147,7 @@ export function ProofDemo({ proof }: { proof: Proof }) {
   useEffect(() => setMounted(true), []);
   const script = useMemo(() => makeScript(proof), [proof]);
   const poster = useMemo<S>(
-    () => ({ typed: proof.query, at: walkOf(proof).length - 1, matched: true, receipt: true }),
+    () => ({ typed: proof.claim, at: walkOf(proof).length - 1, matched: true, receipt: true }),
     [proof],
   );
 

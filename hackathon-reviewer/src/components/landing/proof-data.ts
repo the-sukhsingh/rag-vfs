@@ -1,4 +1,5 @@
-// Sample proofs for the landing page's Proof Explorer, one per discipline.
+// Sample fact-checks for the landing page: one claim from a demo video each,
+// and where in the code it was found.
 // Taken from the StellarCinema sample evaluation used across the landing page.
 
 export type TreeRole = "path" | "match" | "evidence";
@@ -12,7 +13,12 @@ export interface TreeNode {
 
 export interface Proof {
   id: string;
+  /** Short tab label */
   name: string;
+  /** What the team said in their demo */
+  claim: string;
+  /** When they said it */
+  at: string;
   points: number;
   title: string;
   file: string;
@@ -29,7 +35,9 @@ export interface Proof {
 export const PROOFS: Proof[] = [
   {
     id: "auth",
-    name: "Authentication",
+    name: "Sign-in",
+    claim: "Sessions refresh without signing users out",
+    at: "01:42",
     points: 10,
     title: "Dual JWT and refresh token rotation",
     file: "src/auth/auth.service.ts",
@@ -65,7 +73,9 @@ export const PROOFS: Proof[] = [
   },
   {
     id: "concurrency",
-    name: "Booking concurrency",
+    name: "Booking",
+    claim: "Two people can never book the same seat",
+    at: "02:15",
     points: 10,
     title: "Atomic row-level lock in one transaction",
     file: "src/booking/booking.service.ts",
@@ -97,7 +107,9 @@ export const PROOFS: Proof[] = [
   },
   {
     id: "architecture",
-    name: "Code architecture",
+    name: "Architecture",
+    claim: "Controllers, services and data access are separate layers",
+    at: "03:04",
     points: 10,
     title: "Controller, service and repository layers",
     file: "src/movies/movie.module.ts",
@@ -127,7 +139,9 @@ export const PROOFS: Proof[] = [
   },
   {
     id: "frontend",
-    name: "Frontend state",
+    name: "Seat picker",
+    claim: "Picking a seat updates instantly, before the server answers",
+    at: "03:50",
     points: 10,
     title: "Optimistic seat selection in one store",
     file: "src/web/store/use-booking-store.ts",

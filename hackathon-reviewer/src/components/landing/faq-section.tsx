@@ -11,34 +11,34 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "How does VFS prevent disk contamination and rogue execution?",
+    question: "Can teams really build anything?",
     answer:
-      "Repositories are extracted entirely into memory-backed Virtual File System nodes without touching host disk storage. System calls, file unlinks, or background processes cannot contaminate the runtime. Once AST extraction finishes, garbage collection instantly frees the RAM buffer.",
+      "Yes. Every hackathon here is open innovation: there is no shared problem statement. Projects are judged on what any good product needs, by five AI judges covering product, engineering, business, design and originality. Organizers can change their criteria and weights.",
   },
   {
-    question: "Why are scoring verdicts mathematically guaranteed against LLM hallucinations?",
+    question: "Is my code run on your servers?",
     answer:
-      "Scores are never generated via unconstrained generative prompts. Every rubric requirement executes affirmative syntax queries directly against the parsed AST. Points are only credited when an exact node match and verifiable source file line range (e.g. L88–L97) are recorded in the proof.",
+      "No. Your repository is cloned shallow with git hooks and LFS turned off, read as text, and never executed. The agents only read files and quote line numbers.",
   },
   {
-    question: "How does the pipeline handle 100+ concurrent submissions before the deadline?",
+    question: "What happens if a demo claims something the code does not do?",
     answer:
-      "Built on durable Inngest workflows with strictly calibrated concurrency pools. When hundreds of contenders submit simultaneously in the final minutes, events are buffered without dropped webhooks, timeout errors, or server memory exhaustion.",
+      "The fact-check marks it unsupported. When an agent cites lines to back a claim, we look those lines up in the clone; if they do not exist, the claim is downgraded. Judges are told not to give credit for unsupported claims.",
   },
   {
-    question: "Can hackathon organizers customize scoring rubrics and point weights?",
+    question: "Why does my demo video have to be public on YouTube?",
     answer:
-      "Yes. Organizers can configure custom rubric YAML or JSON schemas in the Settings studio—modifying AST query patterns, regex constraints, point weights across disciplines, and strict pass/fail gates for sponsored prize tracks.",
+      "Gemini watches the video straight from its YouTube link, and it can only open public videos. Unlisted and private videos cannot be reviewed.",
   },
   {
-    question: "How are judging disputes, appeals, and transparency resolved?",
+    question: "How does the arena decide a winner?",
     answer:
-      "Every evaluation produces a tamper-proof JSON proof containing SHA-256 repo digests, evaluation timestamps, syntax citation targets, and raw execution logs. Contestants receive total transparency on exactly why points were awarded or deducted.",
+      "Projects with similar judge profiles are paired. Signed-in people get one vote per match, and nobody can vote in a match their own project is in. Judge scores stay hidden until voting closes; the result then blends judges and votes, 70/30 by default.",
   },
   {
-    question: "Which languages, frameworks, and architecture patterns are supported?",
+    question: "Can I run a hackathon with my team?",
     answer:
-      "Kiroween parses TypeScript/JavaScript, Python, Go, Rust, and Solidity out of the box. It verifies full-stack architectures including Next.js, FastAPI, Prisma, Dockerfiles, and database migration idempotency.",
+      "Yes. Create an organizer account, create the hackathon, and add co-organizers by email. They can manage it as soon as they sign in with an organizer account on that email. Each account has one role, so use a separate email to take part as a participant.",
   },
 ];
 
@@ -59,7 +59,7 @@ export function FaqSection() {
             Frequently asked questions
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            Everything you need to know about deterministic AST judging, in-memory isolation, and submission SLAs.
+            What organizers and participants ask before they start.
           </p>
 
           <div className="pt-2">
@@ -69,7 +69,7 @@ export function FaqSection() {
                 href="mailto:judges@kiroween.dev"
                 className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline inline-flex items-center gap-1 transition-colors duration-150"
               >
-                Ask the architecture team
+                Ask us
                 <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </p>

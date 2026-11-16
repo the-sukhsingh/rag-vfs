@@ -26,23 +26,23 @@ export function ProofExplorerSection() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-3 max-w-2xl text-left">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100 [text-wrap:balance]">
-            Every point has a proof
+            Every claim is checked against the code
           </h2>
           <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed [text-wrap:pretty]">
-            Each score comes from an AST query that finds the code and cites its lines.
+            If a cited line does not exist in the repo, the claim is downgraded. Pick one to see it checked.
           </p>
         </div>
         <Link
-          href="/rubrics"
+          href="/hackathons"
           className="group inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E66F5]/50 rounded-sm"
         >
-          <span>Open the rubric</span>
+          <span>See live reviews</span>
           <ArrowRight className="size-3.5 text-neutral-400 transition-transform duration-150 group-hover:translate-x-0.5" />
         </Link>
       </div>
 
       <div className="space-y-4">
-        <div role="tablist" aria-label="Rubric disciplines" className="pf-tabs">
+        <div role="tablist" aria-label="Claims from demo videos" className="pf-tabs">
           {PROOFS.map((p, i) => (
             <button
               key={p.id}

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import BoxCanvas from "@/components/box-canvas";
 import { ColoredButton } from "@/components/ui/colored-button";
+import { useAuth } from "@/components/auth-context";
 import EnginesStrip from "./engines-strip";
+import { roleLinks } from "./role-links";
 
 export function HeroBackground() {
   return (
@@ -18,64 +20,45 @@ export function HeroBackground() {
         containerClassName="w-full h-full"
         ambientMotion={true}
       />
-      {/* Soft luminous gradient fade to pure white */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-white/70 to-white dark:via-background/70 dark:to-background pointer-events-none" />
     </div>
   );
 }
 
 export function HeroSection() {
+  const { user } = useAuth();
+  const links = roleLinks(user);
+
   return (
     <>
-      {/* 
-        ======================================================================
-        HERO CONTENT: Clean, Minimal, High-Impact
-        ======================================================================
-      */}
-      <section className="h-[80dvh] text-center flex flex-col items-center justify-center relative z-10">
-        {/* Headline */}
+      <section className="h-[80dvh] min-h-[520px] text-center flex flex-col items-center justify-center relative z-10">
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-foreground leading-[1.14] [text-wrap:balance] max-w-3xl">
-          Deterministic code reviews that{" "}
-          <span className="bg-[#1E66F5] text-white px-2.5 py-0.5 rounded-md font-extrabold inline-block shadow-xs">
-            earn trust
-          </span>{" "}
-          in the first run
+          Build anything. Get judged{" "}
+          <span className="bg-[#1E66F5] text-white px-2.5 py-0.5 rounded-md font-extrabold inline-block shadow-xs">with receipts</span>
         </h1>
 
-        {/* Subtitle: Shortened & Crisp */}
-        <p className="mt-5 text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">
-          Mount repositories into an in-memory VFS to extract verifiable AST line citations with zero LLM hallucinations.
+        <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">
+          Agents read your code, watch your demo, and check every claim.
         </p>
 
-        {/* Resumely-Inspired Tactile CTA Buttons (Zero outer shadow) */}
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-          <Link href="/evaluate">
-            <ColoredButton
-              color="blue"
-              size="xl"
-              className="pl-6 pr-5 group/button"
-            >
-              <span>Launch Studio</span>
+          <Link href={links.primary.href}>
+            <ColoredButton color="blue" size="xl" className="pl-6 pr-5 group/button">
+              <span>{links.primary.label}</span>
               <ChevronRight className="w-4 h-4 stroke-[2.2] transition-transform duration-150 ease-out-emil group-hover/button:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
-
-          <Link href="/leaderboard">
-            <ColoredButton
-              color="neutral"
-              size="xl"
-              className="pl-6 pr-5 group/button"
-            >
-              <span>Explore our work</span>
+          <Link href={links.secondary.href}>
+            <ColoredButton color="neutral" size="xl" className="pl-6 pr-5 group/button">
+              <span>{links.secondary.label}</span>
               <ChevronRight className="w-4 h-4 stroke-[2] text-slate-400 group-hover/button:text-slate-600 dark:group-hover/button:text-slate-200 transition-[transform,color] duration-150 ease-out-emil group-hover/button:translate-x-1 ml-0.5" />
             </ColoredButton>
           </Link>
         </div>
       </section>
-        <EnginesStrip />
+      <EnginesStrip />
     </>
   );
 }
 
 export default HeroSection;
-

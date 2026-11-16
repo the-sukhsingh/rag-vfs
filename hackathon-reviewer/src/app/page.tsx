@@ -1,12 +1,14 @@
-import { cookies } from 'next/headers';
-import { getAllEvaluations } from "@/lib/db";
+import { cookies } from "next/headers";
 import { DottedGuide } from "@/components/ui/dotted-guide";
+import { getAllHackathons, getHackathonById } from "@/lib/hackathons";
+import { listSubmissions } from "@/lib/open-innovation/store";
+import { openMatchSubmissionIds } from "@/lib/open-innovation/arena";
 import {
   HeroBackground,
   HeroSection,
   ProcessSection,
+  RolesSection,
   ProofExplorerSection,
-  TestimonialsSection,
   StandingsSection,
   PricingSection,
   FaqSection,
@@ -15,127 +17,60 @@ import {
 
 export const dynamic = "force-dynamic";
 
+function Divider() {
+  return <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />;
+}
+
+/** The hackathon whose leaders the landing page shows: the selected one, else the first open one. */
+async function featuredHackathon() {
+  const selected = (await cookies()).get("selected_hackathon_id")?.value;
+  const chosen = selected ? await getHackathonById(selected) : undefined;
+  if (chosen) return chosen;
+  const all = await getAllHackathons();
+  return all.find((h) => h.status === "active") ?? all[0];
+}
+
 export default async function LandingPage() {
-  const cookieStore = await cookies();
-  const hackathonId = cookieStore.get('selected_hackathon_id')?.value || 'kiroween-grand-final';
-  const evaluations = await getAllEvaluations(hackathonId);
-  const topEvaluations = evaluations.slice(0, 3);
-  const totalSubmissions = evaluations.length;
+  const hackathon = await featuredHackathon();
+  let standings: React.ReactNode = null;
+  if (hackathon) {
+    const [subs, hidden] = await Promise.all([listSubmissions(hackathon.id), openMatchSubmissionIds(hackathon.id)]);
+    // Only scores that are public: judged, and not in an open arena match
+    const top = subs
+      .filter((s) => s.status === "judged" && s.score != null && !hidden.has(s.id))
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+      .slice(0, 3);
+    if (top.length > 0) {
+      standings = (
+        <>
+          <StandingsSection hackathonId={hackathon.id} hackathonName={hackathon.name} top={top} total={subs.length} />
+          <Divider />
+        </>
+      );
+    }
+  }
 
   return (
     <div className="relative flex flex-col min-h-screen font-sans selection:bg-[#1E66F5] selection:text-white w-full bg-white dark:bg-background overflow-x-hidden">
-      {/* 
-        ========================================================================
-        1. ATMOSPHERIC HERO BACKGROUND (Full-width root canvas)
-        ========================================================================
-      */}
       <HeroBackground />
 
-      {/* 
-        ========================================================================
-        FRAMED CONTENT CONTAINER WITH CONFIGURABLE SVG DOTTED GUIDELINES
-        Clean, vector-sharp round dots framing the max-w-7xl column from hero to footer
-        ========================================================================
-      */}
       <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8">
-        {/* Left Vertical Configurable SVG Dotted Guide */}
-        <DottedGuide
-          orientation="vertical"
-          dotSize={2}
-          gap={8}
-          fade="top"
-          className="absolute -left-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
-        />
+        <DottedGuide orientation="vertical" dotSize={2} gap={8} fade="top" className="absolute -left-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20" />
+        <DottedGuide orientation="vertical" dotSize={2} gap={8} fade="top" className="absolute -right-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20" />
 
-        {/* Right Vertical Configurable SVG Dotted Guide */}
-        <DottedGuide
-          orientation="vertical"
-          dotSize={2}
-          gap={8}
-          fade="top"
-          className="absolute -right-2 top-0 bottom-0 text-neutral-400 dark:text-border/70 z-20"
-        />
-
-        {/* 
-          ======================================================================
-          1. HERO SECTION & ENGINES STRIP (Framed by vertical dotted guides)
-          ======================================================================
-        */}
         <HeroSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          3. PROCESS & MOMENTUM SECTION (Redesigned 2x2 UI Artifact Previews)
-          ======================================================================
-        */}
+        <Divider />
         <ProcessSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          4. INTERACTIVE RUBRICS & AST PROOF EXPLORER
-          ======================================================================
-        */}
+        <Divider />
+        <RolesSection />
+        <Divider />
         <ProofExplorerSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          5. TESTIMONIALS MASONRY GRID (With Signature Royal Blue Hero Card)
-          ======================================================================
-        */}
-        <TestimonialsSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          6. LIVE GRAND-FINAL STANDINGS
-          ======================================================================
-        */}
-        {topEvaluations.length > 0 && (
-          <>
-            <StandingsSection
-              topEvaluations={topEvaluations}
-              totalSubmissions={totalSubmissions}
-            />
-            <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-          </>
-        )}
-
-        {/* 
-          ======================================================================
-          7. PRICING TIERS (Community Free · Grand-Final Enterprise · Ecosystem)
-          ======================================================================
-        */}
+        <Divider />
+        {standings}
         <PricingSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          8. FREQUENTLY ASKED QUESTIONS
-          ======================================================================
-        */}
+        <Divider />
         <FaqSection />
-
-        {/* Configurable SVG Dotted Path Divider */}
-        <DottedGuide orientation="horizontal" dotSize={1.5} gap={8} className="text-slate-300 dark:text-border/70" />
-
-        {/* 
-          ======================================================================
-          9. BOTTOM CALL TO ACTION
-          ======================================================================
-        */}
+        <Divider />
         <CtaSection />
       </div>
     </div>
