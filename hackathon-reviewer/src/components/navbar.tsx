@@ -22,6 +22,7 @@ export function Navbar() {
   const navLinks = [
     { href: '/leaderboard', label: 'Leaderboard' },
     { href: '/evaluate', label: 'Studio' },
+    { href: '/arena', label: 'Arena' },
     { href: '/rubrics', label: 'Rubrics' },
     { href: '/settings', label: 'Settings' },
   ];
