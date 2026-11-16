@@ -29,7 +29,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, description } = body;
+    const { name, description, mode } = body;
 
     if (!name || typeof name !== 'string' || name.trim().length === 0) {
       return NextResponse.json(
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const created = await createHackathon({ name, description });
+    const created = await createHackathon({ name, description, mode: mode === 'open-innovation' ? 'open-innovation' : 'single-problem' });
     return NextResponse.json({ success: true, hackathon: created });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
