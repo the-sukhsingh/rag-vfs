@@ -1,115 +1,37 @@
-# Inngest Background Evaluation Engine Architecture
+# Review pipeline on Inngest
 
-## Overview
-The **Kiroween Hackathon Reviewer** uses [Inngest](https://www.inngest.com) as its durable execution and background workflow engine. Inngest provides serverless queue orchestration, step-level idempotency, automatic retries for transient GitHub API failures, rate-limiting concurrency controls, and webhook fan-out without managing Redis or Kafka workers.
+Every hackathon is open innovation. A participant submits once (GitHub repo, public YouTube demo, pitch) and one Inngest function, `open-innovation-pipeline` in `src/inngest/open-innovation.ts`, reviews it.
 
----
+## Event
 
-## 1. Event Schemas
+`open-innovation/submission.created` with `{ submissionId }`. Sent when a participant submits or resubmits, and when an organizer re-runs a review.
 
-The Inngest client (`src/inngest/client.ts`) is strongly typed with the following event definitions:
+## Steps
 
-### `evaluation/repo.submitted`
-Triggered when an individual repository is queued or fanned out from a batch.
-```typescript
-{
-  name: 'evaluation/repo.submitted';
-  data: {
-    repoUrl: string;
-    branch?: string;
-    batchId?: string;
-    submittedBy?: string;
-    settings?: {
-      githubToken?: string;
-      customPrompt?: string;
-      weights?: Record<string, number>;
-    };
-  };
-}
+```
+code ─┐
+      ├─ factcheck ─ judges (one step per persona, in parallel) ─ finalize
+demo ─┘
 ```
 
-### `evaluation/batch.submitted`
-Triggered when multiple repositories are ingested together (e.g. via text paste or CSV import).
-```typescript
-{
-  name: 'evaluation/batch.submitted';
-  data: {
-    batchId: string;
-    repoUrls: string[];
-    submittedBy?: string;
-  };
-}
-```
+| Step | What it does | Code |
+| --- | --- | --- |
+| `load` | Reads the submission and fixes the judge panel for this run | `src/inngest/open-innovation.ts` |
+| `code` | Shallow clone (hooks, templates and LFS off, never executed), line-numbered pack, Gemini analysis, every cited range checked against the clone | `src/lib/open-innovation/agents.ts`, `repo.ts` |
+| `demo` | Gemini watches the public YouTube URL and lists screens and checkable claims | `agents.ts` |
+| `factcheck` | Claims from the demo, README and pitch checked against the code; claims citing lines that do not exist are downgraded | `agents.ts` |
+| `judge-<persona>` | Each persona scores the same evidence on its own criteria, blind to the others. Bad JSON gets one repair, otherwise no score. No code analysis means no score | `agents.ts` |
+| `finalize` | Weighted mean of the judges that scored, renormalised | `agents.ts` (`weightedScore`) |
 
-### `evaluation/webhook.dispatch`
-Triggered after evaluation completes to notify third-party integrations (judging portals, Slack, Discord).
-```typescript
-{
-  name: 'evaluation/webhook.dispatch';
-  data: {
-    webhookUrl: string;
-    projectId: string;
-    repoUrl: string;
-    totalScore: number;
-    passed: boolean;
-    verificationRate: number;
-    timestamp: string;
-  };
-}
-```
+Each agent writes its progress, log lines and output to `pipeline_steps` and `step_events`. The project page streams them from `GET /api/submissions/[id]/stream` (server-sent events). A failed step is recorded on the step, never faked; later steps continue with what they have.
 
----
+All model calls go to Gemini (`src/lib/open-innovation/llm.ts`), configured by `GEMINI_API_KEY` and `GEMINI_MODEL`.
 
-## 2. Inngest Step Functions
-
-Located in `src/inngest/functions.ts`:
-
-### 1. `evaluate-repository`
-- **Concurrency**: `limit: 1` — ensures evaluations are executed sequentially (1 repo/sec) to avoid GitHub API secondary rate limits.
-- **Retries**: `retries: 2` with exponential backoff on transient network drops or GitHub API 5xx errors.
-- **Durable Steps**:
-  1. `step.run('mount-vfs-and-evaluate')`: Clones the repository tree into the in-memory Virtual File System (`VirtualFileSystem`), runs the deterministic AST parser (`vfs_grep`, `vfs_cat`), and applies the 6 Grand-Final rubrics.
-  2. `step.run('persist-scorecard-db')`: Saves the verified scorecard and line citations directly to disk database (`.data/projects.json`).
-  3. `step.sendEvent('dispatch-webhook')`: If a webhook endpoint is configured in `/settings`, emits `evaluation/webhook.dispatch`.
-
-### 2. `batch-evaluate-repositories`
-- Fans out multi-repo submissions into individual `evaluation/repo.submitted` events with `step.sendEvent()`.
-
-### 3. `dispatch-evaluation-webhook`
-- Dispatches signed HTTP POST payloads to external webhook endpoints with automatic retries and HMAC headers.
-
----
-
-## 3. App Router Serve Route (`/api/inngest`)
-
-Exported from `src/app/api/inngest/route.ts`:
-- Supports `GET`, `POST`, and `PUT` methods via `serve({ client: inngest, functions: [...] })`.
-- Runs in zero-config `isDev: true` mode locally without requiring an Inngest cloud account or signing keys.
-- When deployed to production, automatically activates signature verification when `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` are provided.
-
----
-
-## 4. Local Development Workflow
-
-To view live function traces, replay runs, and inspect step payloads locally:
+## Local development
 
 ```bash
-# 1. Start the Next.js application
-cd hackathon-reviewer
-npm run dev
-
-# 2. In a separate terminal, launch the Inngest Dev Server
-npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+npm run dev                                                   # http://localhost:3001
+npx inngest-cli@latest dev -u http://localhost:3001/api/inngest
 ```
 
-Open `http://localhost:8288` to access the Inngest Dev Dashboard.
-
----
-
-## 5. Resilient Dual-Dispatch Architecture
-
-The evaluation queue (`src/app/api/queue/route.ts`) implements a fail-safe dual-dispatch pattern:
-1. When a batch is submitted, it pushes to the local memory/disk queue for immediate real-time browser polling.
-2. It simultaneously dispatches the typed event to Inngest via `inngest.send()`.
-3. If the local Inngest Dev CLI is not running, the dispatch error is safely caught and logged, ensuring zero dropped submissions during development or offline testing.
-
+Without the Inngest dev server, submissions are saved but their review does not start.

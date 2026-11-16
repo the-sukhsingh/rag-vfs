@@ -1,76 +1,52 @@
 /**
- * Model calls for the open-innovation pipeline.
- *
- * - Groq for text work (code analysis, fact-check, judges), JSON mode.
- * - Gemini for the demo video, given the public YouTube URL directly.
+ * Model calls for the pipeline. Gemini does all of it: code analysis,
+ * fact-check, the judges, and the demo video (given the public YouTube URL
+ * directly).
  *
  * Every JSON answer is parsed strictly. A bad answer gets exactly one repair
  * attempt; if that fails too the caller gets an error, never a guessed value.
  */
 
 import { GoogleGenAI } from '@google/genai';
-import { getSettings } from '@/lib/settings';
+import { geminiConfig } from '@/lib/config';
 
 export class ModelError extends Error {}
 
-async function groqConfig() {
-  const s = await getSettings();
-  const apiKey = (s.groqApiKey || process.env.GROQ_API_KEY || '').trim();
-  const model = s.groqModel || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
-  if (!apiKey) throw new ModelError('Groq API key is not set (Settings or GROQ_API_KEY).');
-  return { apiKey, model };
+type Input = Array<{ type: 'text'; text: string } | { type: 'video'; uri: string }>;
+
+function client() {
+  const { apiKey, model } = geminiConfig();
+  if (!apiKey) throw new ModelError('The Gemini API key is not configured on this server (GEMINI_API_KEY).');
+  return { ai: new GoogleGenAI({ apiKey }), model };
 }
 
-async function geminiConfig() {
-  const s = await getSettings();
-  const apiKey = (s.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
-  const model = s.geminiModel || process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
-  if (!apiKey) throw new ModelError('Gemini API key is not set (GEMINI_API_KEY).');
-  return { apiKey, model };
-}
-
-async function groqText(system: string, user: string, json: boolean): Promise<string> {
-  const { apiKey, model } = await groqConfig();
-  // Rate limits get up to five retries and 5xx two, honouring retry-after.
+/** One Gemini call, retried on rate limits and overload with the wait Gemini asks for. */
+async function generate(system: string, input: Input): Promise<{ text: string; model: string }> {
+  const { ai, model } = client();
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    try {
+      const interaction = await ai.interactions.create({
         model,
-        temperature: 0.1,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-        ...(json ? { response_format: { type: 'json_object' } } : {}),
-      }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      return String(data.choices?.[0]?.message?.content ?? '');
+        store: false,
+        system_instruction: system,
+        input,
+      } as Parameters<typeof ai.interactions.create>[0]);
+      return { text: String((interaction as { output_text?: string }).output_text ?? ''), model };
+    } catch (err) {
+      const msg = (err as Error)?.message || String(err);
+      const status = Number((err as { status?: number }).status);
+      const retryable = status === 429 || status === 503 || /RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|rate limit/i.test(msg);
+      if (retryable && attempt < 4) {
+        const asked = Number(/retry(?:Delay)?\D{0,12}([\d.]+)\s*s/i.exec(msg)?.[1]);
+        const wait = Number.isFinite(asked) && asked > 0 ? Math.min(asked + 0.5, 60) * 1000 : 3000 * (attempt + 1);
+        await new Promise((r) => setTimeout(r, wait));
+        continue;
+      }
+      if (input.some((i) => i.type === 'video') && /private|unlisted|not.*public|permission|not found/i.test(msg)) {
+        throw new ModelError('Gemini could not open the video. Only public YouTube videos are supported.');
+      }
+      throw new ModelError(`Gemini request failed: ${msg}`);
     }
-    const retryable = res.status === 429 || res.status >= 500;
-    if (retryable && attempt < (res.status === 429 ? 5 : 2)) {
-      const body = await res.clone().json().catch(() => ({}));
-      // Groq puts the wait in retry-after and in the message ("try again in 33.8s")
-      const fromHeader = Number(res.headers.get('retry-after'));
-      const fromText = Number(/try again in ([\d.]+)s/i.exec(String(body?.error?.message ?? ''))?.[1]);
-      const after = Number.isFinite(fromText) && fromText > 0 ? fromText : fromHeader;
-      const wait = Number.isFinite(after) && after > 0 ? Math.min(after + 0.5, 60) * 1000 : 2000 * (attempt + 1);
-      await new Promise((r) => setTimeout(r, wait));
-      continue;
-    }
-    const err = await res.json().catch(() => ({}));
-    // Groq returns 400 json_validate_failed when JSON mode output is invalid:
-    // hand the failed text back so the caller's single repair can handle it.
-    const failed = err?.error?.failed_generation;
-    if (json && typeof failed === 'string' && failed.trim()) return failed;
-    const message = String(err?.error?.message || `Groq responded with HTTP ${res.status}`);
-    if (/request too large|tokens per minute/i.test(message) && res.status !== 429) {
-      throw new ModelError(`The request is larger than the Groq tier allows. Lower OI_PACK_CHARS or use a higher Groq tier. (${message.split('.')[0]})`);
-    }
-    throw new ModelError(message);
   }
 }
 
@@ -87,45 +63,46 @@ export interface JsonResult<T> {
   value: T;
   /** True when the first answer was bad and the repair attempt fixed it */
   repaired: boolean;
+  model: string;
 }
 
-/**
- * Parse `raw` with `validate`; on failure ask Groq once to repair it to the
- * schema. Throws ModelError when the repair fails as well.
- */
+function withSchema(system: string, schemaHint: string) {
+  return `${system}\n\nRespond with one JSON object only, no prose and no code fences, matching this schema:\n${schemaHint}`;
+}
+
 async function parseOrRepair<T>(
   raw: string,
+  model: string,
   schemaHint: string,
   validate: (v: unknown) => T,
 ): Promise<JsonResult<T>> {
   try {
-    return { value: validate(parseJson(raw)), repaired: false };
+    return { value: validate(parseJson(raw)), repaired: false, model };
   } catch (first) {
-    const fixed = await groqText(
-      'You repair malformed JSON. Return only one JSON object that matches the schema. Keep every value from the input that fits; do not invent new content.',
-      `Schema:\n${schemaHint}\n\nProblem: ${(first as Error).message}\n\nInput:\n${raw.slice(0, 12000)}`,
-      true,
+    const fixed = await generate(
+      withSchema(
+        'You repair malformed JSON. Keep every value from the input that fits the schema; do not invent new content.',
+        schemaHint,
+      ),
+      [{ type: 'text', text: `Problem: ${(first as Error).message}\n\nInput:\n${raw.slice(0, 20000)}` }],
     );
     try {
-      return { value: validate(parseJson(fixed)), repaired: true };
+      return { value: validate(parseJson(fixed.text)), repaired: true, model };
     } catch (second) {
       throw new ModelError(`Invalid JSON after one repair attempt: ${(second as Error).message}`);
     }
   }
 }
 
-export async function groqJson<T>(opts: {
+export async function geminiJson<T>(opts: {
   system: string;
   user: string;
   schemaHint: string;
   validate: (v: unknown) => T;
 }): Promise<JsonResult<T>> {
-  const raw = await groqText(
-    `${opts.system}\n\nRespond with one JSON object only, matching this schema:\n${opts.schemaHint}`,
-    opts.user,
-    true,
-  );
-  return parseOrRepair(raw, opts.schemaHint, opts.validate);
+  const { text, model } = await generate(withSchema(opts.system, opts.schemaHint), [{ type: 'text', text: opts.user }]);
+  if (!text.trim()) throw new ModelError('Gemini returned an empty answer.');
+  return parseOrRepair(text, model, opts.schemaHint, opts.validate);
 }
 
 /** Gemini watches a public YouTube video and answers in JSON. */
@@ -135,31 +112,13 @@ export async function geminiVideoJson<T>(opts: {
   prompt: string;
   schemaHint: string;
   validate: (v: unknown) => T;
-}): Promise<JsonResult<T> & { model: string }> {
-  const { apiKey, model } = await geminiConfig();
-  const client = new GoogleGenAI({ apiKey });
-  let raw = '';
-  try {
-    const interaction = await client.interactions.create({
-      model,
-      store: false,
-      system_instruction: `${opts.system}\n\nRespond with one JSON object only, matching this schema:\n${opts.schemaHint}`,
-      input: [
-        { type: 'video', uri: opts.videoUrl },
-        { type: 'text', text: opts.prompt },
-      ],
-    } as Parameters<typeof client.interactions.create>[0]);
-    raw = String((interaction as { output_text?: string }).output_text ?? '');
-  } catch (err) {
-    const msg = (err as Error).message || String(err);
-    if (/private|unlisted|not.*public|permission/i.test(msg)) {
-      throw new ModelError('Gemini could not open the video. Only public YouTube videos are supported.');
-    }
-    throw new ModelError(`Gemini request failed: ${msg}`);
-  }
-  if (!raw.trim()) throw new ModelError('Gemini returned an empty answer for the video.');
-  const result = await parseOrRepair(raw, opts.schemaHint, opts.validate);
-  return { ...result, model };
+}): Promise<JsonResult<T>> {
+  const { text, model } = await generate(withSchema(opts.system, opts.schemaHint), [
+    { type: 'video', uri: opts.videoUrl },
+    { type: 'text', text: opts.prompt },
+  ]);
+  if (!text.trim()) throw new ModelError('Gemini returned an empty answer for the video.');
+  return parseOrRepair(text, model, opts.schemaHint, opts.validate);
 }
 
 /* ---------- Small validators ---------- */

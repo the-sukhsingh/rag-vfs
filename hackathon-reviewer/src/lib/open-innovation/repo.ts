@@ -12,7 +12,7 @@ import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
 import { parseGitHubUrl } from '@/lib/github';
-import { getSettings } from '@/lib/settings';
+import { githubToken } from '@/lib/config';
 import type { Citation } from './types';
 
 const run = promisify(execFile);
@@ -59,10 +59,9 @@ export async function cloneRepo(submissionId: string, repoUrl: string): Promise<
   await fs.mkdir(ROOT, { recursive: true });
   await fs.mkdir(EMPTY, { recursive: true });
 
-  const settings = await getSettings();
-  const token = (settings.githubToken || process.env.GITHUB_TOKEN || '').trim();
+  const token = githubToken();
   const auth =
-    token.length > 10 && !token.includes('your_github_token_here')
+    token
       ? ['-c', `http.https://github.com/.extraheader=AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`]
       : [];
 

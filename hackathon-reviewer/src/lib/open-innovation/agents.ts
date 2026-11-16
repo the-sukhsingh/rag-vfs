@@ -4,7 +4,7 @@
  * it (or null when it failed: a failed step is reported, never faked).
  */
 
-import { arr, geminiVideoJson, groqJson, num, obj, str } from './llm';
+import { arr, geminiJson, geminiVideoJson, num, obj, str } from './llm';
 import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type RepoIndex } from './repo';
 import type { Reporter } from './store';
 import type {
@@ -19,9 +19,9 @@ import type {
   Submission,
 } from './types';
 
-// About 4-5k tokens: fits one request on Groq's free tier (8k tokens per minute).
-// Raise OI_PACK_CHARS on a paid tier for a fuller picture of large repos.
-const PACK_CHARS = Number(process.env.OI_PACK_CHARS) || 16_000;
+// Characters of line-numbered code sent to Gemini per call (about 30k tokens).
+// Gemini's context is far larger; raise OI_PACK_CHARS for big repos.
+const PACK_CHARS = Number(process.env.OI_PACK_CHARS) || 120_000;
 
 function errMessage(err: unknown) {
   return (err as Error)?.message || String(err);
@@ -45,7 +45,7 @@ export async function runCodeAgent(sub: Submission, rep: Reporter): Promise<Code
     await rep.progress(45, `Built a line-numbered pack of ${pack.files.length} files for the analyst`);
 
     await rep.log('Code analyst is reading the pack');
-    const { value, repaired } = await groqJson({
+    const { value, repaired } = await geminiJson({
       system:
         'You are a senior engineer reviewing a hackathon repository. Describe only what the code actually implements, not what the README promises. For each feature, cite the file and line range from the pack where it is implemented. Cite only lines you can see in the pack; line numbers are the numbers before "|".',
       user: `Project: ${sub.teamName}\nPitch: ${sub.pitch}\n\nREPOSITORY PACK\n${pack.text}`,
@@ -169,7 +169,7 @@ export async function runFactCheckAgent(
     );
     if (!demo) await rep.log('No demo analysis: checking README and pitch claims only', 'warn');
 
-    const extracted = await groqJson({
+    const extracted = await geminiJson({
       system:
         'Extract concrete, checkable claims about what a software product does from its pitch and README. Skip opinions, plans and marketing language. At most 8 claims.',
       user: `PITCH\n${sub.pitch}\n\nREADME\n${readme || '(none)'}`,
@@ -200,7 +200,7 @@ export async function runFactCheckAgent(
     await rep.progress(40, `Fact-checker is reading a pack of ${pack.files.length} files`);
 
     const list = claims.map((c, i) => `${i}. ${c.claim}`).join('\n');
-    const checked = await groqJson({
+    const checked = await geminiJson({
       system:
         'You fact-check a hackathon demo against its source code. For each claim decide: "supported" (the code clearly implements it), "partial" (some of it is implemented), or "unsupported" (no implementation in the pack). Cite the file and line range that proves supported or partial claims. Line numbers are the numbers before "|". Never cite a line you cannot see.',
       user: `CLAIMS\n${list}\n\nREPOSITORY PACK\n${pack.text}`,
@@ -315,7 +315,7 @@ export async function runJudgeAgent(persona: JudgePersona, evidence: Evidence, r
   await rep.start(`${persona.name} is reading the evidence`);
   const criteria = persona.criteria.length ? persona.criteria : ['Overall quality'];
   try {
-    const { value, repaired } = await groqJson({
+    const { value, repaired } = await geminiJson({
       system: `You are the ${persona.name} on a hackathon jury for an open-innovation track, where teams build anything they want. Your focus: ${persona.focus}\nScore only from the evidence given. Claims the fact-check marked unsupported or unverified must not earn credit. Be specific and fair. You score independently; you never see the other judges.`,
       user: `Score this project on each of your criteria from 0 to 10.\nCriteria: ${criteria.join(', ')}\n\nEVIDENCE\n${evidenceText(evidence)}`,
       schemaHint: `{ "criteria": [{ "name": "one of: ${criteria.join(' | ')}", "score": 7, "note": "one sentence" }], "summary": "2-3 sentences", "strengths": ["short"], "concerns": ["short"] }`,
