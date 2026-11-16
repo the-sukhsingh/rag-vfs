@@ -100,6 +100,10 @@
   flex: none;
 }
 .pd .pd-total-num {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   font-family: var(--ss-mono);
   font-size: 34px;
   font-weight: 600;
@@ -113,23 +117,34 @@
   color: var(--ss-text-faint);
 }
 .pd .pd-rubric {
+  position: relative;
   list-style: none;
   margin: 8px 0 0;
   padding: 0;
 }
+/* One highlight that slides between rows (transform only), instead of each
+   row flashing its own background as the focus moves */
+.pd .pd-rubric-hl {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 0;
+  height: 42px;
+  border-radius: 8px;
+  background: var(--ss-ink-1);
+  opacity: 0;
+  transition: transform 280ms var(--pd-ease-io), opacity 200ms var(--pd-ease);
+}
+.pd .pd-rubric-hl[data-on] {
+  opacity: 1;
+}
 .pd .pd-rubric-row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 96px 24px;
   align-items: center;
   gap: 14px;
   height: 42px;
-  margin: 0 -10px;
-  padding: 0 10px;
-  border-radius: 8px;
-  transition: background-color 240ms var(--pd-ease);
-}
-.pd .pd-rubric-row[data-active] {
-  background: var(--ss-ink-1);
 }
 .pd .pd-rubric-name {
   font-size: 13px;
@@ -139,14 +154,42 @@
   height: 4px;
   border-radius: 2px;
 }
+.pd .pd-meter .ss-meter__fill {
+  transition: clip-path 560ms var(--pd-ease);
+}
+/* Points: a quiet dash until scored, then the figure settles in place.
+   Both share one grid cell so nothing shifts. */
 .pd .pd-rubric-pts {
+  display: grid;
+  justify-items: end;
   font-family: var(--ss-mono);
   font-size: 13px;
   font-weight: 600;
-  text-align: right;
+  font-variant-numeric: tabular-nums;
   color: var(--ss-text-strong);
 }
-
+.pd .pd-rubric-pts > * {
+  grid-area: 1 / 1;
+  transition: opacity 220ms var(--pd-ease), transform 220ms var(--pd-ease), filter 220ms var(--pd-ease);
+}
+.pd .pd-pts-dash {
+  color: var(--ss-text-faint);
+  font-weight: 400;
+}
+.pd .pd-pts-num {
+  opacity: 0;
+  transform: translateY(4px);
+  filter: blur(2px);
+}
+.pd .pd-rubric-pts[data-on] .pd-pts-dash {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+.pd .pd-rubric-pts[data-on] .pd-pts-num {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
 /* ---------- Code well (always dark, as in the Proof Explorer) ---------- */
 .pd .pd-well {
   display: flex;
@@ -223,6 +266,7 @@
 .pd .pd-well-code .ss-code {
   position: relative;
   font: 12px/22px var(--ss-mono);
+  font-variant-ligatures: none;
   color: var(--pd-well-text);
   --ss-text-faint: var(--pd-well-faint);
   --ss-code-key: var(--pd-code-key);
@@ -230,7 +274,7 @@
   --ss-code-num: var(--pd-code-num);
   --ss-code-fn: var(--pd-code-fn);
 }
-.pd .pd-well-code .ss-code__num {
+.pd .pd-well-code .ss-code__line > .ss-code__num {
   width: 44px;
   padding-right: 14px;
 }
@@ -367,6 +411,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .pd .pd-rubric-hl,
+  .pd .pd-pts-num,
+  .pd .pd-pts-dash,
   .pd-step::before,
   .pd-step-title {
     transition: none;

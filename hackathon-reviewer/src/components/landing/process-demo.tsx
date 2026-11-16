@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { Stage, Window, Text, Count, Meter, Badge, Icon, Code, States, Check, Button, type Act } from "../stageshow";
+import { Stage, Window, Text, Meter, Badge, Icon, Code, States, Check, Button, clock, useReducedMotion, type Act } from "../stageshow";
 import "./process-demo.css";
 
 /**
@@ -96,8 +96,45 @@ const makeScript = (onStep: (n: StepIndex) => void) => async (a: Act<S>) => {
   await a.wait(400);
 };
 
+/**
+ * A number that eases toward its target from wherever it is now, so a target
+ * that changes mid-flight retargets smoothly instead of restarting. Going back
+ * to zero (a new run) snaps, so the total never visibly counts down.
+ */
+function useTween(target: number, ms = 360) {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  const now = useRef(target);
+  useEffect(() => {
+    if (reduced || target === 0) {
+      now.current = target;
+      setShown(target);
+      return;
+    }
+    from.current = now.current;
+    const t0 = clock.now();
+    let raf = 0;
+    const tick = () => {
+      const t = Math.min(1, (clock.now() - t0) / ms);
+      const e = 1 - Math.pow(1 - t, 3);
+      now.current = from.current + (target - from.current) * e;
+      setShown(Math.round(now.current));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms, reduced]);
+  return shown;
+}
+
+const ROW = 42;
+
 function Scorecard({ s, compact }: { s: S; compact: boolean }) {
-  const total = RUBRIC.slice(0, s.scored).reduce((n, r) => n + r.pts, 0);
+  const total = useTween(RUBRIC.slice(0, s.scored).reduce((n, r) => n + r.pts, 0));
+  // One highlight for the whole list: it follows the row being scored, then
+  // settles on Authentication for the proof step.
+  const focus = s.step === 1 ? Math.max(0, s.scored - 1) : s.step >= 2 ? 0 : -1;
   return (
     <section className="pd-card">
       <header className="pd-card-head">
@@ -106,20 +143,28 @@ function Scorecard({ s, compact }: { s: S; compact: boolean }) {
           <Text className="pd-repo-meta">github.com/alex/stellar-cinema</Text>
         </div>
         <div className="pd-total">
-          <Count value={total} duration={500} className="pd-total-num" />
+          <span className="pd-total-num">{total}</span>
           <span className="pd-total-of">/ 60</span>
         </div>
       </header>
       <ul className="pd-rubric">
+        <li
+          className="pd-rubric-hl"
+          aria-hidden
+          data-on={(focus >= 0 && s.scored > 0) || undefined}
+          style={{ transform: `translateY(${Math.max(0, focus) * ROW}px)` }}
+        />
         {RUBRIC.map((r, i) => {
           const on = s.scored > i;
-          const active = (s.step === 1 && s.scored === i + 1) || (s.step >= 2 && i === 0);
           return (
-            <li key={r.name} className="pd-rubric-row" data-active={active || undefined}>
+            <li key={r.name} className="pd-rubric-row">
               <Text className="pd-rubric-name">{r.name}</Text>
               <Meter value={on ? r.pts / 10 : 0} className="pd-meter" />
-              <span className="pd-rubric-pts">
-                <Count value={on ? r.pts : 0} duration={420} />
+              <span className="pd-rubric-pts" data-on={on || undefined}>
+                <span className="pd-pts-dash" aria-hidden>
+                  –
+                </span>
+                <span className="pd-pts-num">{r.pts}</span>
               </span>
             </li>
           );
