@@ -178,67 +178,62 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
 
   return (
     <div className="space-y-8">
-      <section className="space-y-4" aria-labelledby="panel-h">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-0.5">
-            <h2 id="panel-h" className="text-sm font-semibold text-foreground">AI judge panel</h2>
-            <p className="text-xs text-muted-foreground max-w-lg">
-              Each judge scores the same evidence on its own criteria, without seeing the others. Changes apply to reviews that start after saving.
-            </p>
+      <section className="rounded-xl border border-border/70 bg-card overflow-hidden" aria-labelledby="panel-h">
+        <header className="flex items-center justify-between gap-3 px-4 pt-4">
+          <div className="min-w-0">
+            <h2 id="panel-h" className="text-sm font-semibold text-foreground">
+              AI judges <span className="ml-1 font-normal text-muted-foreground tabular-nums">{config.judges.length}</span>
+            </h2>
+            <p className="text-xs text-muted-foreground">Same evidence, scored independently. Applies to reviews started after saving.</p>
           </div>
           <button
             type="button"
             onClick={addJudge}
             disabled={config.judges.length >= 8}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-border/70 bg-card text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
+            className="shrink-0 inline-flex items-center gap-1 h-8 pl-2.5 pr-3 rounded-full text-xs font-medium text-foreground hover:bg-muted/70 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden />
             Add judge
           </button>
-        </div>
+        </header>
 
-        <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-          {/* How the score is shared between judges. Width alone encodes weight: every segment is the same blue */}
-          <div className="px-4 pt-4 pb-3.5 space-y-2.5">
-            <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span className="font-medium text-foreground">Score split</span>
-              <span className="text-muted-foreground tabular-nums whitespace-nowrap truncate" aria-live="polite">
-                {/* Names the lit judge; letters slide and the percentage rolls as weights change */}
-                <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
-              </span>
-            </div>
-            <div
-              className="flex h-2 gap-1"
-              role="img"
-              aria-label={config.judges.map((j) => `${j.name || 'Unnamed judge'} ${share(j)}%`).join(', ')}
-              onPointerLeave={leave}
-            >
-              {config.judges.map((j) => (
-                <span
-                  key={j.id}
-                  onPointerEnter={enter(j.id)}
-                  className={`h-full rounded-full bg-[#1E66F5] transition-[flex-grow,opacity,transform] duration-200 ${EASE} ${dim(j.id) ? 'opacity-20' : 'opacity-100'} ${
-                    lit?.id === j.id ? 'motion-safe:scale-y-[1.35]' : ''
-                  }`}
-                  style={{ flexGrow: Math.max(Number(j.weight) || 0, 0.001), flexBasis: 0 }}
-                />
-              ))}
-            </div>
+        {/* How the score is shared. Width alone encodes weight: every segment is the same blue */}
+        <div className="px-4 pt-4 pb-4 space-y-2">
+          <div className="flex items-baseline justify-between gap-3 text-xs">
+            <span className="text-muted-foreground">Score split</span>
+            <span className="text-muted-foreground tabular-nums whitespace-nowrap truncate" aria-live="polite">
+              {/* Names the lit judge; letters slide and the percentage rolls as weights change */}
+              <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
+            </span>
           </div>
+          <div className="flex h-2 gap-1" role="img" aria-label={config.judges.map((j) => `${j.name || 'Unnamed judge'} ${share(j)}%`).join(', ')} onPointerLeave={leave}>
+            {config.judges.map((j) => (
+              <span
+                key={j.id}
+                onPointerEnter={enter(j.id)}
+                className={`h-full rounded-full bg-[#1E66F5] transition-[flex-grow,opacity,transform] duration-200 ${EASE} ${dim(j.id) ? 'opacity-20' : 'opacity-100'} ${
+                  lit?.id === j.id ? 'motion-safe:scale-y-[1.35]' : ''
+                }`}
+                style={{ flexGrow: Math.max(Number(j.weight) || 0, 0.001), flexBasis: 0 }}
+              />
+            ))}
+          </div>
+        </div>
 
         <ul className="divide-y divide-border/60 border-t border-border/60" onPointerLeave={leave}>
           {config.judges.map((j, i) => {
             const isOpen = open === j.id;
             return (
-              <li key={j.id} onPointerEnter={enter(j.id)}>
+              <li key={j.id} onPointerEnter={enter(j.id)} className={isOpen ? 'bg-muted/25' : ''}>
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? null : j.id)}
                   onFocus={() => setHover(j.id)}
                   onBlur={() => setHover(null)}
                   aria-expanded={isOpen}
+                  aria-controls={`judge-${j.id}`}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-left outline-none focus-visible:bg-muted/40 transition-[background-color] duration-150 ${EASE} ${
-                    lit?.id === j.id ? 'bg-muted/30' : ''
+                    lit?.id === j.id && !isOpen ? 'bg-muted/30' : ''
                   }`}
                 >
                   <span className={`min-w-0 flex-1 ${FADE} ${dim(j.id) ? 'opacity-50' : ''}`}>
@@ -252,19 +247,24 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
                   >
                     {share(j)}%
                   </span>
-                  <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
+                  <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform duration-200 ${EASE} ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
+
                 {isOpen && (
-                  <div className="px-4 pb-4 pt-1 grid gap-3 sm:grid-cols-[minmax(0,1fr)_6rem] animate-in fade-in-0 slide-in-from-top-1 duration-200">
+                  <div
+                    id={`judge-${j.id}`}
+                    className="px-4 pb-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem] animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:slide-in-from-top-0"
+                  >
                     <label className="space-y-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">Name</span>
+                      <span className="text-xs text-muted-foreground">Name</span>
                       <input className={input} value={j.name} onChange={(e) => updateJudge(i, { name: e.target.value })} />
                     </label>
                     <label className="space-y-1.5">
-                      <span className="text-xs font-medium text-muted-foreground">Weight</span>
+                      <span className="text-xs text-muted-foreground">Weight</span>
                       <input
                         className={`${input} tabular-nums`}
                         type="number"
+                        inputMode="numeric"
                         min={0}
                         max={100}
                         value={j.weight}
@@ -272,7 +272,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
                       />
                     </label>
                     <label className="space-y-1.5 sm:col-span-2">
-                      <span className="text-xs font-medium text-muted-foreground">Criteria, comma separated</span>
+                      <span className="text-xs text-muted-foreground">Criteria, separated by commas</span>
                       <input
                         className={input}
                         value={j.criteria.join(', ')}
@@ -281,18 +281,34 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
                       />
                     </label>
                     <label className="space-y-1.5 sm:col-span-2">
-                      <span className="text-xs font-medium text-muted-foreground">Focus: what this judge cares about</span>
-                      <input className={input} value={j.focus} onChange={(e) => updateJudge(i, { focus: e.target.value })} />
+                      <span className="text-xs text-muted-foreground">Focus</span>
+                      <textarea
+                        rows={2}
+                        className={`${input} h-auto py-2 leading-relaxed resize-none`}
+                        value={j.focus}
+                        placeholder="What this judge cares about"
+                        onChange={(e) => updateJudge(i, { focus: e.target.value })}
+                      />
                     </label>
-                    <div className="sm:col-span-2 flex justify-end">
+                    <div className="sm:col-span-2 flex items-center justify-between gap-3">
                       <button
                         type="button"
-                        onClick={() => edit((c) => ({ ...c, judges: c.judges.filter((_, k) => k !== i) }))}
+                        onClick={() => {
+                          setOpen(null);
+                          edit((c) => ({ ...c, judges: c.judges.filter((_, k) => k !== i) }));
+                        }}
                         disabled={config.judges.length <= 1}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition-colors"
+                        className="-ml-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition-[background-color,color] duration-150"
                       >
                         <Trash2 className="size-3.5" aria-hidden />
-                        Remove judge
+                        Remove
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOpen(null)}
+                        className="h-8 px-3 rounded-full text-xs font-medium text-foreground hover:bg-muted/70 transition-[background-color] duration-150"
+                      >
+                        Done
                       </button>
                     </div>
                   </div>
@@ -301,7 +317,6 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
             );
           })}
         </ul>
-        </div>
       </section>
 
       <section className="space-y-3" aria-labelledby="arena-ratio-h">
