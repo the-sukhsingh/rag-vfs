@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, Maximize2, Minimize2, Trophy } from 'lucide-react';
+import { Check, ExternalLink, Loader2, Trophy, X } from 'lucide-react';
 import { BattleFeed } from '@/components/open-innovation/battle-feed';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { ArenaMatch, MatchSide } from '@/lib/open-innovation/types';
@@ -15,22 +15,339 @@ interface ArenaData {
 
 type Which = 'a' | 'b';
 
+/* ---------- Bracket geometry ---------- */
+
+const BOX_W = 300;
+const BOX_H = 64;
+const GAP_X = 64;
+const GAP_Y = 20;
+const PAD = 20;
+const LABEL_H = 26;
+
+function roundName(round: number, rounds: number) {
+  const fromEnd = rounds - round;
+  return fromEnd === 0 ? 'Final' : fromEnd === 1 ? 'Semifinal' : fromEnd === 2 ? 'Quarterfinal' : `Round ${round}`;
+}
+
+interface Placed {
+  m: ArenaMatch;
+  x: number;
+  cy: number;
+}
+
+/** Lay the tree out: leaves on the left, the final on the right, each parent centred between its two children. */
+function layout(matches: ArenaMatch[]) {
+  const tree = matches.filter((m) => m.round > 0);
+  const rounds = tree.reduce((n, m) => Math.max(n, m.round), 0);
+  const byRound: ArenaMatch[][] = [];
+  for (let r = 1; r <= rounds; r++) byRound.push(tree.filter((m) => m.round === r).sort((a, b) => a.slot - b.slot));
+  const leaves = byRound[0]?.length ?? 0;
+
+  const placed = new Map<string, Placed>();
+  byRound.forEach((list, ri) => {
+    list.forEach((m, i) => {
+      const x = PAD + ri * (BOX_W + GAP_X);
+      let cy: number;
+      if (ri === 0) cy = PAD + LABEL_H + i * (BOX_H + GAP_Y) + BOX_H / 2;
+      else {
+        const kids = [placed.get(byRound[ri - 1][i * 2]?.id), placed.get(byRound[ri - 1][i * 2 + 1]?.id)].filter(Boolean) as Placed[];
+        cy = kids.length ? kids.reduce((n, k) => n + k.cy, 0) / kids.length : PAD + LABEL_H + BOX_H / 2;
+      }
+      placed.set(m.id, { m, x, cy });
+    });
+  });
+
+  const width = PAD * 2 + rounds * BOX_W + Math.max(0, rounds - 1) * GAP_X;
+  const height = PAD * 2 + LABEL_H + leaves * BOX_H + Math.max(0, leaves - 1) * GAP_Y;
+  return { byRound, rounds, placed, width, height };
+}
+
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(1000);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/* ---------- Bracket ---------- */
+
+function MatchNode({
+  p,
+  active,
+  highlight,
+  onClick,
+}: {
+  p: Placed;
+  active: boolean;
+  highlight: boolean;
+  onClick: () => void;
+}) {
+  const { m } = p;
+  const live = m.status === 'open';
+  const done = m.status === 'closed' || m.status === 'bye';
+
+  const team = (side: MatchSide | null, align: 'left' | 'right') => {
+    if (!side)
+      return (
+        <span className={`truncate text-muted-foreground/70 italic ${align === 'right' ? 'text-right' : ''}`}>
+          {m.status === 'bye' ? 'Bye' : 'To be decided'}
+        </span>
+      );
+    const won = done && m.winnerId === side.submissionId;
+    const lost = m.status === 'closed' && !won;
+    return (
+      // Keyed by project so a winner arriving from an earlier round slides in
+      <span
+        key={side.submissionId}
+        title={side.teamName}
+        className={`truncate animate-in fade-in-0 ${align === 'left' ? 'slide-in-from-left-6' : 'slide-in-from-left-6'} duration-700 motion-reduce:animate-none ${
+          align === 'right' ? 'text-right' : ''
+        } ${won ? 'font-bold text-foreground' : lost ? 'text-muted-foreground line-through decoration-1' : 'font-semibold text-foreground'}`}
+      >
+        {won && <Trophy className="size-3 inline -mt-0.5 mr-1 text-[#1E66F5]" aria-hidden />}
+        {side.teamName}
+      </span>
+    );
+  };
+
+  const caption =
+    m.status === 'open'
+      ? 'Live now'
+      : m.status === 'ready'
+        ? 'Ready to start'
+        : m.status === 'closed'
+          ? 'Decided'
+          : m.status === 'bye'
+            ? 'Moves on'
+            : 'Waiting for earlier matches';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${m.a?.teamName ?? 'To be decided'} versus ${m.b?.teamName ?? 'to be decided'}, ${caption}`}
+      style={{ left: p.x, top: p.cy - BOX_H / 2, width: BOX_W, height: BOX_H }}
+      className={`absolute rounded-xl border px-3 py-2 text-left text-xs flex flex-col justify-between bg-card transition-[border-color,box-shadow,transform] duration-200 hover:border-[#1E66F5]/60 active:scale-[0.99] ${
+        live
+          ? 'border-red-500/70 shadow-[0_0_0_3px_rgba(239,68,68,0.15)]'
+          : active
+            ? 'border-[#1E66F5] shadow-[0_0_0_3px_rgba(30,102,245,0.15)]'
+            : m.status === 'pending'
+              ? 'border-dashed border-border'
+              : 'border-border/80'
+      } ${highlight ? 'ring-2 ring-emerald-500/70 animate-pulse' : ''}`}
+    >
+      <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-[13px]">
+        {team(m.a, 'left')}
+        <span className="text-[10px] font-semibold text-muted-foreground" aria-hidden>
+          vs
+        </span>
+        {team(m.b, 'right')}
+      </span>
+      <span className={`text-[10px] uppercase tracking-wide inline-flex items-center gap-1.5 ${live ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>
+        {live && (
+          <span className="relative flex size-1.5" aria-hidden>
+            <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-70 animate-ping motion-reduce:animate-none" />
+            <span className="relative inline-flex size-1.5 rounded-full bg-red-500" />
+          </span>
+        )}
+        {caption}
+      </span>
+    </button>
+  );
+}
+
+function Bracket({
+  matches,
+  focusId,
+  liveId,
+  highlightIds,
+  onFocus,
+  children,
+}: {
+  matches: ArenaMatch[];
+  focusId: string | null;
+  liveId: string | null;
+  highlightIds: Set<string>;
+  onFocus: (id: string | null) => void;
+  /** Rendered over the viewport, e.g. the match card */
+  children?: React.ReactNode;
+}) {
+  const [ref, cw] = useWidth();
+  const { byRound, rounds, placed, width, height } = useMemo(() => layout(matches), [matches]);
+  const fit = Math.min(1, (cw - 8) / width);
+  const vh = Math.max(Math.round(height * fit) + 8, 460);
+
+  const targetId = liveId ?? focusId;
+  const target = targetId ? placed.get(targetId) : undefined;
+  let z = fit;
+  let tx = (cw - width * fit) / 2;
+  let ty = (vh - height * fit) / 2;
+  if (target) {
+    z = Math.min(2.2, Math.max(fit, (0.5 * cw) / BOX_W));
+    tx = cw / 2 - (target.x + BOX_W / 2) * z;
+    ty = vh * (liveId ? 0.5 : 0.34) - target.cy * z;
+  }
+
+  const lines: React.ReactNode[] = [];
+  byRound.forEach((list, ri) => {
+    if (ri === 0) return;
+    list.forEach((parent, i) => {
+      const pp = placed.get(parent.id)!;
+      for (const kid of [byRound[ri - 1][i * 2], byRound[ri - 1][i * 2 + 1]]) {
+        const kp = kid && placed.get(kid.id);
+        if (!kp) continue;
+        const x1 = kp.x + BOX_W;
+        const x2 = pp.x;
+        const mid = x1 + GAP_X / 2;
+        const through = kid.status === 'closed' || kid.status === 'bye';
+        lines.push(
+          <path
+            key={`${kid.id}-${parent.id}`}
+            d={`M ${x1} ${kp.cy} H ${mid} V ${pp.cy} H ${x2}`}
+            fill="none"
+            strokeWidth={2}
+            strokeLinejoin="round"
+            className={`transition-[stroke] duration-700 ${through ? 'stroke-[#1E66F5]' : 'stroke-border'}`}
+          />,
+        );
+      }
+    });
+  });
+
+  return (
+    <div
+      ref={ref}
+      style={{ height: vh }}
+      className="relative overflow-hidden rounded-2xl border border-border/70 bg-muted/20 select-none transition-[height] duration-500"
+      onClick={() => !liveId && focusId && onFocus(null)}
+    >
+      <div
+        style={{ width, height, transform: `translate(${tx}px, ${ty}px) scale(${z})`, transformOrigin: '0 0' }}
+        className="absolute left-0 top-0 transition-transform duration-[800ms] ease-[cubic-bezier(0.22,0.8,0.2,1)] motion-reduce:transition-none will-change-transform"
+      >
+        {Array.from({ length: rounds }, (_, ri) => (
+          <span
+            key={ri}
+            style={{ left: PAD + ri * (BOX_W + GAP_X), top: PAD, width: BOX_W }}
+            className="absolute text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+          >
+            {roundName(ri + 1, rounds)}
+          </span>
+        ))}
+        <svg width={width} height={height} className="absolute left-0 top-0 pointer-events-none" aria-hidden>
+          {lines}
+        </svg>
+        {[...placed.values()].map((p) => (
+          <div key={p.m.id} onClick={(e) => e.stopPropagation()}>
+            <MatchNode
+              p={p}
+              active={focusId === p.m.id}
+              highlight={highlightIds.has(p.m.id)}
+              onClick={() => !liveId && onFocus(focusId === p.m.id ? null : p.m.id)}
+            />
+          </div>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ---------- Match card (zoomed-in view of one node) ---------- */
+
+function MatchCard({
+  m,
+  rounds,
+  canManage,
+  busy,
+  onStart,
+  onWatch,
+  onBack,
+}: {
+  m: ArenaMatch;
+  rounds: number;
+  canManage: boolean;
+  busy: boolean;
+  onStart: () => void;
+  onWatch: () => void;
+  onBack: () => void;
+}) {
+  const winner = m.status === 'closed' || m.status === 'bye' ? [m.a, m.b].find((s) => s?.submissionId === m.winnerId) : null;
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="absolute inset-x-3 bottom-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[30rem] rounded-2xl border border-border/80 bg-card/95 backdrop-blur p-4 shadow-lg space-y-3 animate-in fade-in-0 slide-in-from-bottom-3 duration-500"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{roundName(m.round, rounds)}</p>
+          <p className="text-sm font-semibold text-foreground truncate">
+            {m.a?.teamName ?? 'To be decided'} <span className="text-muted-foreground font-normal">vs</span> {m.b?.teamName ?? (m.status === 'bye' ? 'Bye' : 'To be decided')}
+          </p>
+        </div>
+        <button type="button" onClick={onBack} className="text-xs font-medium text-muted-foreground hover:text-foreground shrink-0">
+          Full tree
+        </button>
+      </div>
+
+      {m.status === 'ready' &&
+        (canManage ? (
+          <button
+            type="button"
+            onClick={onStart}
+            disabled={busy}
+            className="h-10 w-full rounded-xl bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-bold active:scale-[0.98] transition-[background-color,transform] disabled:opacity-60"
+          >
+            {busy ? <Loader2 className="size-4 animate-spin inline" aria-hidden /> : 'Start battle'}
+          </button>
+        ) : (
+          <p className="text-xs text-muted-foreground">The organizers will start this battle. The debate and voting open when they do.</p>
+        ))}
+      {m.status === 'pending' && <p className="text-xs text-muted-foreground">This match is waiting for the earlier matches to finish.</p>}
+      {m.status === 'bye' && <p className="text-xs text-muted-foreground">{winner?.teamName} has a bye and moves straight to the next round.</p>}
+      {m.status === 'closed' && (
+        <div className="space-y-2">
+          {winner && (
+            <p className="text-xs text-foreground inline-flex items-center gap-1.5">
+              <Trophy className="size-3.5 text-[#1E66F5]" aria-hidden />
+              {winner.teamName} won and moved on.
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {[m.a, m.b].map(
+              (s) =>
+                s && (
+                  <p key={s.submissionId} className="rounded-lg bg-muted/50 px-2.5 py-1.5 tabular-nums text-muted-foreground">
+                    <span className="block font-semibold text-foreground truncate">{s.teamName}</span>
+                    Judges {s.judgeScore ?? '–'} · Votes {s.votes ?? 0} · {s.combined ?? '–'}%
+                  </p>
+                ),
+            )}
+          </div>
+          <button type="button" onClick={onWatch} className="text-xs font-medium text-[#1E66F5] hover:underline">
+            Read the debate
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Battle interface ---------- */
+
 const ACCENT: Record<Which, { text: string; bar: string; button: string; ring: string }> = {
-  a: {
-    text: 'text-sky-300',
-    bar: 'bg-sky-400',
-    button: 'bg-sky-500 hover:bg-sky-400 text-white',
-    ring: 'border-sky-400/60 bg-sky-400/10',
-  },
-  b: {
-    text: 'text-amber-300',
-    bar: 'bg-amber-400',
-    button: 'bg-amber-500 hover:bg-amber-400 text-neutral-950',
-    ring: 'border-amber-400/60 bg-amber-400/10',
-  },
+  a: { text: 'text-sky-300', bar: 'bg-sky-400', button: 'bg-sky-500 hover:bg-sky-400 text-white', ring: 'border-sky-400/60 bg-sky-400/10' },
+  b: { text: 'text-amber-300', bar: 'bg-amber-400', button: 'bg-amber-500 hover:bg-amber-400 text-neutral-950', ring: 'border-amber-400/60 bg-amber-400/10' },
 };
 
-/** One competitor on the live stage. */
 function Fighter({
   side,
   match,
@@ -46,24 +363,26 @@ function Fighter({
   voting: boolean;
   signedIn: boolean;
 }) {
+  const live = match.status === 'open';
   const mine = match.myVote === which;
+  const won = !live && match.winnerId === side.submissionId;
   const accent = ACCENT[which];
   return (
     <div
-      className={`flex flex-col gap-4 rounded-2xl border p-5 sm:p-6 min-w-0 transition-colors duration-300 ${
-        mine ? accent.ring : 'border-white/10 bg-white/[0.03]'
+      className={`flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 min-w-0 transition-colors duration-300 ${
+        won ? 'border-emerald-400/60 bg-emerald-400/10' : mine ? accent.ring : 'border-white/10 bg-white/[0.03]'
       } ${which === 'b' ? 'md:text-right md:items-end' : ''}`}
     >
-      <div className="space-y-1.5 min-w-0 max-w-full">
+      <div className="space-y-1 min-w-0 max-w-full">
         <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${accent.text}`}>{which === 'a' ? 'Corner A' : 'Corner B'}</p>
         <Link
           href={`/submissions/${side.submissionId}`}
-          className="block text-2xl sm:text-3xl font-extrabold tracking-tight text-white hover:underline underline-offset-4 decoration-white/30 truncate [text-wrap:balance]"
+          className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white hover:underline underline-offset-4 decoration-white/30 truncate"
         >
           {side.teamName}
         </Link>
       </div>
-      <p className="text-sm text-neutral-300 leading-relaxed line-clamp-4 [text-wrap:pretty]">{side.pitch}</p>
+      <p className="text-sm text-neutral-300 leading-relaxed line-clamp-3 [text-wrap:pretty]">{side.pitch}</p>
       <div className="flex items-center gap-4 text-xs text-neutral-400">
         <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-white">
           Demo <ExternalLink className="size-3" aria-hidden />
@@ -73,11 +392,23 @@ function Fighter({
         </a>
       </div>
 
-      <div className="mt-auto w-full pt-2">
-        {match.ownMatch ? (
-          <p className="min-h-11 inline-flex items-center text-xs text-neutral-400">Your project is in this match, so you cannot vote.</p>
+      <div className="mt-auto w-full pt-1">
+        {!live ? (
+          <div className={`flex items-center gap-4 text-xs text-neutral-300 tabular-nums ${which === 'b' ? 'md:justify-end' : ''}`}>
+            {won && (
+              <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
+                <Trophy className="size-3.5" aria-hidden />
+                Winner
+              </span>
+            )}
+            <span>Judges {side.judgeScore ?? '–'}</span>
+            <span>Votes {side.votes ?? 0}</span>
+            <span className="font-semibold text-white">{side.combined ?? '–'}%</span>
+          </div>
+        ) : match.ownMatch ? (
+          <p className="min-h-10 inline-flex items-center text-xs text-neutral-400">Your project is in this match, so you cannot vote.</p>
         ) : match.myVote ? (
-          <div className={`h-11 inline-flex items-center gap-1.5 text-sm ${mine ? `${accent.text} font-semibold` : 'text-neutral-500'}`}>
+          <div className={`h-10 inline-flex items-center gap-1.5 text-sm ${mine ? `${accent.text} font-semibold` : 'text-neutral-500'}`}>
             {mine && <Check className="size-4" aria-hidden />}
             {mine ? 'Your vote is in' : '\u00a0'}
           </div>
@@ -87,7 +418,7 @@ function Fighter({
             disabled={voting || !signedIn}
             onClick={() => onVote(which)}
             aria-label={`Vote for ${side.teamName}`}
-            className={`h-11 w-full rounded-xl text-sm font-bold active:scale-[0.97] transition-[background-color,transform,opacity] duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
+            className={`h-10 w-full rounded-xl text-sm font-bold active:scale-[0.97] transition-[background-color,transform,opacity] duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
               signedIn ? accent.button : 'bg-white/10 text-neutral-300'
             }`}
           >
@@ -104,19 +435,13 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
   const live = m.liveVotes ?? { a: 0, b: 0 };
   const total = live.a + live.b;
   const rows: { key: Which; name: string; n: number }[] = [
-    { key: 'a', name: m.a.teamName, n: live.a },
-    { key: 'b', name: m.b.teamName, n: live.b },
+    { key: 'a', name: m.a?.teamName ?? '', n: live.a },
+    { key: 'b', name: m.b?.teamName ?? '', n: live.b },
   ];
   return (
     <div className="rounded-2xl border border-white/10 bg-black/30 p-4 space-y-3" role="group" aria-label="Live votes">
       <div className="flex items-center justify-between text-xs">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-white">
-          <span className="relative flex size-2" aria-hidden>
-            <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-60 animate-ping motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2 rounded-full bg-red-500" />
-          </span>
-          Live votes, organizers only
-        </span>
+        <span className="font-semibold text-white">Live votes, organizers only</span>
         <span className="text-neutral-400 tabular-nums">
           {total} {total === 1 ? 'vote' : 'votes'}
         </span>
@@ -140,226 +465,185 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
 }
 
 /**
- * The live match. The stage zooms in as it scrolls into view, and the
- * full-screen button zooms it to fill the window.
+ * The battle, centred over the bracket. Live: the debate, voting and (for
+ * organizers) the live tally. Review: a decided match with its debate.
  */
-function Stage({
-  matches,
+function BattlePanel({
+  m,
+  rounds,
   data,
   busy,
   vote,
-  close,
-  hackathonName,
-  judgeWeight,
+  end,
+  onClose,
 }: {
-  matches: ArenaMatch[];
+  m: ArenaMatch;
+  rounds: number;
   data: ArenaData;
   busy: string | null;
   vote: (id: string, side: Which) => void;
-  close: (id: string) => void;
-  hackathonName: string;
-  judgeWeight: number;
+  end: (id: string) => void;
+  onClose?: () => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const [focus, setFocus] = useState(false);
-  const [seen, setSeen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const i = Math.min(index, matches.length - 1);
-  const m = matches[i];
-
-  // Zoom in the first time the stage is mostly on screen
+  const [confirm, setConfirm] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el || seen) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setSeen(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
+    if (!confirm) return;
+    const t = setTimeout(() => setConfirm(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirm]);
 
+  // The bracket behind stays still: lock page scroll while the battle is up
   useEffect(() => {
-    if (!focus) return;
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setFocus(false);
-    document.addEventListener('keydown', esc);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.();
+    document.addEventListener('keydown', esc);
     return () => {
-      document.removeEventListener('keydown', esc);
       document.body.style.overflow = prev;
+      document.removeEventListener('keydown', esc);
     };
-  }, [focus]);
+  }, [onClose]);
 
-  const go = (d: number) => setIndex((n) => (Math.min(n, matches.length - 1) + d + matches.length) % matches.length);
-
+  if (!m.a || !m.b) return null;
+  const live = m.status === 'open';
   return (
     <div
-      className={
-        focus
-          ? 'fixed inset-0 z-[60] overflow-y-auto bg-neutral-950 px-4 sm:px-10 py-6 sm:py-10 animate-in fade-in-0 zoom-in-95 duration-300'
-          : ''
-      }
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${m.a.teamName} versus ${m.b.teamName}`}
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-neutral-950/70 backdrop-blur-sm animate-in fade-in-0 duration-500 delay-200 fill-mode-backwards"
     >
-      <div
-        ref={ref}
-        className={`relative overflow-hidden text-white bg-neutral-950 ${focus ? 'max-w-6xl mx-auto' : 'rounded-3xl border border-white/10 shadow-2xl'} transition-[transform,opacity] duration-700 ease-out motion-reduce:transition-none ${
-          seen ? 'scale-100 opacity-100' : 'scale-90 opacity-0 motion-reduce:scale-100 motion-reduce:opacity-100'
-        }`}
-      >
+      <div className="relative w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-950 text-white shadow-2xl animate-in zoom-in-95 fade-in-0 duration-500 delay-300 fill-mode-backwards">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_20%_0%,rgba(56,189,248,0.16),transparent),radial-gradient(60%_80%_at_80%_0%,rgba(251,191,36,0.14),transparent)]"
         />
-        <div className="relative p-4 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-bold uppercase tracking-widest">
-                <span className="relative flex size-1.5" aria-hidden>
-                  <span className="absolute inline-flex size-full rounded-full bg-red-400 opacity-70 animate-ping motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-red-400" />
-                </span>
-                Live
-              </span>
-              <span className="text-xs text-neutral-400 truncate">{hackathonName}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              {matches.length > 1 && (
-                <div className="flex items-center gap-1 text-xs text-neutral-300">
-                  <button type="button" onClick={() => go(-1)} aria-label="Previous match" className="size-8 grid place-items-center rounded-full hover:bg-white/10 active:scale-90 transition-[background-color,transform]">
-                    <ChevronLeft className="size-4" aria-hidden />
-                  </button>
-                  <span className="tabular-nums w-14 text-center">
-                    {i + 1} of {matches.length}
+        <div className="relative p-4 sm:p-7 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              {live ? (
+                <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-bold uppercase tracking-widest">
+                  <span className="relative flex size-1.5" aria-hidden>
+                    <span className="absolute inline-flex size-full rounded-full bg-red-400 opacity-70 animate-ping motion-reduce:animate-none" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-red-400" />
                   </span>
-                  <button type="button" onClick={() => go(1)} aria-label="Next match" className="size-8 grid place-items-center rounded-full hover:bg-white/10 active:scale-90 transition-[background-color,transform]">
-                    <ChevronRight className="size-4" aria-hidden />
-                  </button>
-                </div>
+                  Live
+                </span>
+              ) : (
+                <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-white/10 text-neutral-300 text-[11px] font-bold uppercase tracking-widest">Decided</span>
               )}
-              <button
-                type="button"
-                onClick={() => setFocus((v) => !v)}
-                aria-label={focus ? 'Leave full screen' : 'Zoom in to full screen'}
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-full border border-white/15 text-xs font-medium text-neutral-200 hover:bg-white/10 active:scale-[0.97] transition-[background-color,transform]"
-              >
-                {focus ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
-                {focus ? 'Exit' : 'Zoom in'}
-              </button>
+              <span className="text-xs text-neutral-400">{m.round > 0 ? roundName(m.round, rounds) : 'Earlier match'}</span>
             </div>
+            {onClose && (
+              <button type="button" onClick={onClose} aria-label="Close" className="size-8 grid place-items-center rounded-full hover:bg-white/10 active:scale-90 transition-[background-color,transform]">
+                <X className="size-4" aria-hidden />
+              </button>
+            )}
           </div>
 
-          {/* Keyed so each match zooms in as you page through them */}
-          <div key={m.id} className="space-y-5 animate-in fade-in-0 zoom-in-95 duration-300 motion-reduce:animate-none">
-            <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-4 items-stretch">
-              <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
-              <div className="flex md:flex-col items-center justify-center gap-3" aria-hidden>
-                <span className="hidden md:block w-px flex-1 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
-                <span className="size-14 grid place-items-center rounded-full border border-white/20 bg-white/5 text-lg font-black italic tracking-tight">VS</span>
-                <span className="hidden md:block w-px flex-1 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
-              </div>
-              <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
+          <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-stretch">
+            <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
+            <div className="flex items-center justify-center" aria-hidden>
+              <span className="size-12 grid place-items-center rounded-full border border-white/20 bg-white/5 text-base font-black italic">VS</span>
             </div>
+            <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
+          </div>
 
-            <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} tall={focus} />
+          <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} tall />
 
-            {data.canManage && <LiveVotes m={m} />}
+          {live && data.canManage && <LiveVotes m={m} />}
 
+          {live && (
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
-              <span>
-                One vote per match. Final result: {judgeWeight}% judges, {100 - judgeWeight}% votes. Judge scores stay hidden until voting closes.
-              </span>
+              <span>One vote per match. Result: {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes. The winner moves to the next round.</span>
               {data.canManage && (
                 <button
                   type="button"
-                  onClick={() => close(m.id)}
-                  disabled={busy === `close-${m.id}`}
-                  className="h-8 px-3 rounded-full bg-white text-neutral-950 font-semibold hover:bg-neutral-200 active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
+                  onClick={() => (confirm ? end(m.id) : setConfirm(true))}
+                  disabled={busy === `end-${m.id}`}
+                  className={`h-9 px-4 rounded-full font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 ${
+                    confirm ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-white text-neutral-950 hover:bg-neutral-200'
+                  }`}
                 >
-                  Close voting
+                  {confirm ? 'Confirm: end battle now' : 'End battle and pick the winner'}
                 </button>
               )}
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-/** A finished match as one scoreboard row. */
-function ResultRow({ m }: { m: ArenaMatch }) {
-  const [debate, setDebate] = useState(false);
-  const cell = (s: MatchSide) => {
-    const won = m.winnerId === s.submissionId;
-    return (
-      <div className={`min-w-0 rounded-xl border p-3 space-y-1 ${won ? 'border-[#1E66F5]/60 bg-[#1E66F5]/5' : 'border-border/70 bg-card/60'}`}>
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`/submissions/${s.submissionId}`} className="text-sm font-semibold text-foreground hover:text-[#1E66F5] truncate">
-            {s.teamName}
-          </Link>
-          {won && (
-            <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-[#1E66F5] text-white text-[11px] font-medium shrink-0">
-              <Trophy className="size-3" aria-hidden />
-              Winner
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground tabular-nums">
-          Judges {s.judgeScore ?? '–'} · Votes {s.votes ?? 0} · Result <span className="font-semibold text-foreground">{s.combined ?? '–'}%</span>
-        </p>
-      </div>
-    );
-  };
-  return (
-    <article className="space-y-2">
-      <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 items-center">
-        {cell(m.a)}
-        <span className="text-xs font-semibold text-muted-foreground text-center" aria-hidden>
-          vs
-        </span>
-        {cell(m.b)}
-      </div>
-      <button
-        type="button"
-        onClick={() => setDebate((v) => !v)}
-        aria-expanded={debate}
-        className="text-xs font-medium text-[#1E66F5] hover:underline rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50"
-      >
-        {debate ? 'Hide the debate' : 'Read the debate'}
-      </button>
-      {debate && <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} />}
-    </article>
-  );
-}
+/* ---------- Page section ---------- */
 
 export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
   const hackathonId = hackathon.id;
   const [data, setData] = useState<ArenaData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [reviewId, setReviewId] = useState<string | null>(null);
+  const [highlightIds, setHighlightIds] = useState<Set<string>>(new Set());
+  const seen = useRef<Map<string, ArenaMatch['status']>>(new Map());
+  const section = useRef<HTMLDivElement>(null);
+  const litTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`, { cache: 'no-store' });
-    const d = await res.json();
-    if (d.success) setData(d);
+    try {
+      const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`, { cache: 'no-store' });
+      const d = await res.json();
+      if (d.success) setData(d);
+    } catch {}
   }, [hackathonId]);
 
   useEffect(() => {
     setData(null);
+    seen.current = new Map();
     load();
-    // Keep matches and (for organizers) live vote counts fresh while the tab is visible
+    // Everyone's screen follows the battle: poll while the tab is visible
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') load();
     }, 3000);
     return () => clearInterval(timer);
   }, [load]);
+
+  const matches = data?.matches ?? [];
+  const tree = useMemo(() => matches.filter((m) => m.round > 0), [matches]);
+  const legacy = matches.filter((m) => m.round === 0 && m.status === 'closed');
+  const rounds = tree.reduce((n, m) => Math.max(n, m.round), 0);
+  const live = matches.find((m) => m.status === 'open') ?? null;
+  const liveInTree = live && live.round > 0 ? live : null;
+  const started = tree.some((m) => m.status === 'open' || m.status === 'closed');
+
+  // A battle going live pulls everyone in; a battle ending sends everyone back to the full tree,
+  // with the winner's new place lit up.
+  useEffect(() => {
+    if (!data) return;
+    const prev = seen.current;
+    const lit = new Set<string>();
+    for (const m of data.matches) {
+      if (prev.get(m.id) === 'open' && m.status === 'closed' && m.round > 0) {
+        const next = data.matches.find((x) => x.round === m.round + 1 && x.slot === Math.floor(m.slot / 2));
+        lit.add((next ?? m).id);
+      }
+      if (prev.get(m.id) !== 'open' && m.status === 'open') {
+        setFocusId(null);
+        setReviewId(null);
+        section.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+    seen.current = new Map(data.matches.map((m) => [m.id, m.status]));
+    if (lit.size) {
+      setFocusId(null);
+      setHighlightIds(lit);
+      clearTimeout(litTimer.current);
+      litTimer.current = setTimeout(() => setHighlightIds(new Set()), 7000);
+    }
+  }, [data]);
+
+  useEffect(() => () => clearTimeout(litTimer.current), []);
 
   const post = async (key: string, url: string, body?: unknown) => {
     setBusy(key);
@@ -387,27 +671,54 @@ export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
 
   const generate = async () => {
     const d = await post('generate', '/api/arena', { hackathonId });
-    if (d?.success) setMessage({ tone: 'info', text: `${d.created} new ${d.created === 1 ? 'match' : 'matches'} created.` });
+    if (d?.success) {
+      setFocusId(null);
+      setMessage({ tone: 'info', text: `Bracket ready: ${d.created} ${d.created === 1 ? 'match' : 'matches'} over ${d.rounds} ${d.rounds === 1 ? 'round' : 'rounds'}. Pick a match to start its battle.` });
+    }
   };
 
-  const live = data?.matches.filter((m) => m.status === 'open') ?? [];
-  const closed = data?.matches.filter((m) => m.status === 'closed') ?? [];
+  const start = async (id: string) => {
+    const d = await post(`start-${id}`, `/api/arena/matches/${id}/start`);
+    if (d?.success) {
+      setFocusId(null);
+      if (d.debateError) setMessage({ tone: 'error', text: d.debateError });
+    }
+  };
+
+  const end = (id: string) => post(`end-${id}`, `/api/arena/matches/${id}/close`);
+
+  const jw = hackathon.config.arena.judgeWeight;
+  const finalMatch = tree.find((m) => m.round === rounds && m.slot === 0);
+  const champion =
+    finalMatch?.status === 'closed' ? [finalMatch.a, finalMatch.b].find((s) => s?.submissionId === finalMatch.winnerId) : null;
+  const eliminated = tree
+    .filter((m) => m.status === 'closed' && m.a && m.b)
+    .sort((x, y) => (x.closedAt ?? '').localeCompare(y.closedAt ?? ''))
+    .map((m) => ({ side: [m.a, m.b].find((s) => s?.submissionId !== m.winnerId)!, round: m.round }));
+
+  const focused = focusId ? tree.find((m) => m.id === focusId) : null;
+  const reviewing = reviewId ? matches.find((m) => m.id === reviewId) : null;
 
   return (
-    <div className="space-y-5">
+    <div ref={section} className="space-y-5">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <h2 id="arena-h" className="text-sm font-semibold text-foreground">Arena</h2>
-          <p className="text-sm text-muted-foreground max-w-2xl">Projects with similar judge profiles go head to head. The crowd gets one vote per match.</p>
+          <p className="text-sm text-muted-foreground max-w-2xl">
+            A knockout bracket. Projects are seeded by overall score, so each first match is between projects of similar strength. In every
+            battle the crowd gets one vote, and the result is {jw}% judges and {100 - jw}% votes.
+          </p>
         </div>
-        {data?.canManage && (
+        {data?.canManage && !started && (
           <button
             type="button"
             onClick={generate}
             disabled={busy === 'generate'}
-            className="h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-60 shrink-0"
+            className={`h-9 px-4 rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-60 shrink-0 ${
+              tree.length ? 'border border-border/70 bg-card text-foreground hover:bg-muted/60' : 'bg-[#1E66F5] hover:bg-[#1556E8] text-white'
+            }`}
           >
-            {busy === 'generate' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : 'Create matchups'}
+            {busy === 'generate' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : tree.length ? 'Rebuild matchups' : 'Create matchups'}
           </button>
         )}
       </header>
@@ -421,43 +732,82 @@ export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
       {!data ? (
         <p className="text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin inline mr-2" aria-hidden />
-          Loading matches
+          Loading the bracket
         </p>
-      ) : data.matches.length === 0 ? (
+      ) : tree.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-10 text-center space-y-1">
-          <p className="text-sm font-medium text-foreground">No matches yet</p>
+          <p className="text-sm font-medium text-foreground">No bracket yet</p>
           <p className="text-sm text-muted-foreground">
-            {data.canManage ? 'Create matchups once at least two projects have been judged.' : 'Matches appear here once the organizers pair the judged projects.'}
+            {data.canManage ? 'Create matchups once at least two projects have been judged.' : 'The bracket appears here once the organizers create the matchups.'}
           </p>
         </div>
       ) : (
         <>
-          {live.length > 0 ? (
-            <Stage
-              matches={live}
-              data={data}
-              busy={busy}
-              vote={vote}
-              close={(id) => post(`close-${id}`, `/api/arena/matches/${id}/close`)}
-              hackathonName={hackathon.name}
-              judgeWeight={hackathon.config.arena.judgeWeight}
-            />
-          ) : (
-            <div className="rounded-2xl border border-dashed border-border p-8 text-center space-y-1">
-              <p className="text-sm font-medium text-foreground">No live match right now</p>
-              <p className="text-sm text-muted-foreground">The stage lights up when a match opens. Finished matches are below.</p>
-            </div>
+          {champion && (
+            <p className="inline-flex items-center gap-2 rounded-full bg-[#1E66F5]/10 text-[#1E66F5] px-4 py-1.5 text-sm font-semibold">
+              <Trophy className="size-4" aria-hidden />
+              Champion: {champion.teamName}
+            </p>
           )}
-          {closed.length > 0 && (
-            <section className="space-y-3" aria-labelledby="closed-h">
-              <h3 id="closed-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Results</h3>
-              {closed.map((m) => (
-                <ResultRow key={m.id} m={m} />
-              ))}
-            </section>
-          )}
+
+          <Bracket matches={tree} focusId={focused?.id ?? null} liveId={liveInTree?.id ?? null} highlightIds={highlightIds} onFocus={setFocusId}>
+            {focused && !liveInTree && (
+              <MatchCard
+                key={focused.id}
+                m={focused}
+                rounds={rounds}
+                canManage={data.canManage}
+                busy={busy === `start-${focused.id}`}
+                onStart={() => start(focused.id)}
+                onWatch={() => setReviewId(focused.id)}
+                onBack={() => setFocusId(null)}
+              />
+            )}
+          </Bracket>
+
+          <section aria-labelledby="out-h" className="space-y-2">
+            <h3 id="out-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Eliminated{eliminated.length ? ` (${eliminated.length})` : ''}
+            </h3>
+            {eliminated.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No one is out yet.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {eliminated.map(({ side, round }) => (
+                  <li key={side.submissionId} className="rounded-full border border-border/70 bg-card/60 px-3 py-1 text-xs text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-500">
+                    <Link href={`/submissions/${side.submissionId}`} className="font-medium text-foreground hover:text-[#1E66F5]">
+                      {side.teamName}
+                    </Link>{' '}
+                    · out in the {roundName(round, rounds).toLowerCase()}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
+
+      {legacy.length > 0 && (
+        <section aria-labelledby="old-h" className="space-y-2">
+          <h3 id="old-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Earlier matches</h3>
+          <ul className="space-y-1.5">
+            {legacy.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-card/60 px-3 py-2 text-xs">
+                <span className="truncate text-foreground">
+                  {m.a?.teamName} <span className="text-muted-foreground">vs</span> {m.b?.teamName}
+                  <span className="text-muted-foreground"> · won by {[m.a, m.b].find((s) => s?.submissionId === m.winnerId)?.teamName}</span>
+                </span>
+                <button type="button" onClick={() => setReviewId(m.id)} className="font-medium text-[#1E66F5] hover:underline shrink-0">
+                  Read the debate
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {data && live && <BattlePanel key={live.id} m={live} rounds={rounds} data={data} busy={busy} vote={vote} end={end} />}
+      {data && !live && reviewing && <BattlePanel key={reviewing.id} m={reviewing} rounds={rounds} data={data} busy={busy} vote={vote} end={end} onClose={() => setReviewId(null)} />}
     </div>
   );
 }
