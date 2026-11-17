@@ -17,7 +17,7 @@ import type {
 const now = () => new Date().toISOString();
 
 export function stepIdsFor(judges: JudgePersona[]) {
-  return ['code', 'demo', 'factcheck', ...judges.map((j) => `judge:${j.id}`), 'dossier'];
+  return ['code', 'demo', 'live', 'factcheck', ...judges.map((j) => `judge:${j.id}`), 'dossier'];
 }
 
 function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission {
@@ -31,6 +31,7 @@ function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission 
     teamName: row.teamName,
     repoUrl: row.repoUrl,
     demoUrl: row.demoUrl,
+    liveUrl: row.liveUrl ?? null,
     pitch: row.pitch,
     submittedBy: row.submittedBy,
     status: row.status as SubmissionStatus,
@@ -63,6 +64,7 @@ export async function createSubmission(input: {
   teamName: string;
   repoUrl: string;
   demoUrl: string;
+  liveUrl: string | null;
   pitch: string;
   submittedBy: string | null;
   judges: JudgePersona[];
@@ -77,6 +79,7 @@ export async function createSubmission(input: {
     teamName: input.teamName,
     repoUrl: input.repoUrl,
     demoUrl: input.demoUrl,
+    liveUrl: input.liveUrl,
     pitch: input.pitch,
     submittedBy: input.submittedBy,
     status: 'queued',
@@ -135,7 +138,7 @@ export async function listUserSubmissions(userId: string): Promise<Submission[]>
 
 export async function updateSubmissionFields(
   id: string,
-  fields: { teamName: string; repoUrl: string; demoUrl: string; pitch: string },
+  fields: { teamName: string; repoUrl: string; demoUrl: string; liveUrl: string | null; pitch: string },
 ) {
   await getDb()
     .update(schema.submissions)

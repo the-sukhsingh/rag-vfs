@@ -94,7 +94,7 @@ export function clamp(n: number, lo: number, hi: number) {
 
 /* ---------- Pipeline ---------- */
 
-export type StepId = 'code' | 'demo' | 'factcheck' | `judge:${string}` | 'dossier';
+export type StepId = 'code' | 'demo' | 'live' | 'factcheck' | `judge:${string}` | 'dossier';
 export type StepStatus = 'waiting' | 'running' | 'done' | 'failed';
 
 export interface StepEvent {
@@ -124,6 +124,8 @@ export interface Submission {
   teamName: string;
   repoUrl: string;
   demoUrl: string;
+  /** Optional link to the running product */
+  liveUrl: string | null;
   pitch: string;
   submittedBy: string | null;
   status: SubmissionStatus;
@@ -166,11 +168,34 @@ export interface DemoAnalysis {
   presentationNotes: string;
 }
 
+/**
+ * What the live product showed when the agents visited it. A site that is down
+ * is evidence, not a failure, so `reachable` is false rather than the step failing.
+ */
+export interface LiveAnalysis {
+  url: string;
+  /** Where the visit ended after redirects */
+  finalUrl: string | null;
+  reachable: boolean;
+  httpStatus: number | null;
+  /** Why the site could not be read, when it could not */
+  problem: string | null;
+  title: string | null;
+  summary: string;
+  /** Things a visitor can see or do on the page */
+  features: string[];
+  /** Concrete statements the site makes about what the product does */
+  claims: string[];
+  /** True when the page is a script-rendered shell with little readable content */
+  thinContent: boolean;
+  notes: string;
+}
+
 export type ClaimVerdict = 'supported' | 'partial' | 'unsupported' | 'unverified';
 
 export interface CheckedClaim {
   claim: string;
-  source: 'demo' | 'readme' | 'pitch';
+  source: 'demo' | 'readme' | 'pitch' | 'live';
   timestamp: string | null;
   verdict: ClaimVerdict;
   /** Set when a verdict was lowered because its cited lines don't exist */
@@ -245,6 +270,7 @@ export interface MatchSide {
   pitch: string;
   repoUrl: string;
   demoUrl: string;
+  liveUrl: string | null;
   /** Hidden (null) until the match closes */
   judgeScore: number | null;
   votes: number | null;

@@ -231,6 +231,7 @@ export async function listMatches(hackathonId: string, userId: string | null, in
         pitch: s?.pitch ?? '',
         repoUrl: s?.repoUrl ?? '',
         demoUrl: s?.demoUrl ?? '',
+        liveUrl: s?.liveUrl ?? null,
         judgeScore: closed ? (s?.score ?? null) : null,
         votes: closed ? c[key] : null,
         combined: closed && result ? result[key] : null,
