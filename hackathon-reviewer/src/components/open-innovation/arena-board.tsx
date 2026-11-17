@@ -724,7 +724,7 @@ export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
     <div ref={section} className="space-y-5">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h2 id="arena-h" className="text-sm font-semibold text-foreground">Arena</h2>
+          <h2 id="arena-h" className="text-lg font-bold tracking-tight text-foreground">Arena</h2>
           <p className="text-sm text-muted-foreground max-w-2xl">
             A knockout bracket. Projects are seeded by overall score, so each first match is between projects of similar strength. In every
             battle the crowd gets one vote, and the result is {jw}% judges and {100 - jw}% votes.

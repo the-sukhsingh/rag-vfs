@@ -111,6 +111,13 @@ export async function generateMatchups(hackathonId: string): Promise<{ matches: 
   return { matches: count, rounds };
 }
 
+/** Whether this hackathon has any arena match yet. */
+export async function hasMatches(hackathonId: string): Promise<boolean> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb().select({ id: schema.matches.id }).from(schema.matches).where(eq(schema.matches.hackathonId, hackathonId)).limit(1);
+  return rows.length > 0;
+}
+
 export interface Standing {
   place: number;
   /** Champion, Runner-up, or the round the project went out in */
