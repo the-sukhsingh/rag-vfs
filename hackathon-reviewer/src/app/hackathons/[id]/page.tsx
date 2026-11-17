@@ -8,14 +8,12 @@ import { redactSubmission } from '@/lib/open-innovation/views';
 import { SubmissionsBoard } from '@/components/open-innovation/submissions-board';
 import { ArenaBoard } from '@/components/open-innovation/arena-board';
 import { StatusBadge } from '@/components/open-innovation/hackathon-card';
+import { JudgeSplit } from '@/components/open-innovation/judge-split';
 
 export const dynamic = 'force-dynamic';
 
 const primary =
   'inline-flex items-center h-10 px-5 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150';
-
-/** One blue family, darkest first, so segments read apart without new colours. */
-const SHADES = ['bg-[#1E66F5]', 'bg-[#1E66F5]/75', 'bg-[#1E66F5]/55', 'bg-[#1E66F5]/40', 'bg-[#1E66F5]/25', 'bg-[#1E66F5]/15', 'bg-sky-400/60', 'bg-sky-400/35'];
 
 function Heading({ id, title, help }: { id: string; title: string; help?: string }) {
   return (
@@ -51,9 +49,6 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
   else if (hackathon.status === 'active' && !user) cta = <Link href={`/login?mode=signup&next=/hackathons/${hackathon.id}/submit`} className={primary}>Sign up to enter</Link>;
 
   const { judges, arena: arenaConfig } = hackathon.config;
-  const totalWeight = judges.reduce((n, j) => n + j.weight, 0) || 1;
-  const shareOf = (j: (typeof judges)[number]) => Math.round((j.weight / totalWeight) * 100);
-  const equalSplit = judges.every((j) => j.weight === judges[0]?.weight);
 
   return (
     <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-14">
@@ -92,38 +87,7 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
           title="How projects are judged"
           help={`Each project is reviewed by ${judges.length} AI judges. In the arena, a battle counts judges ${arenaConfig.judgeWeight}% and public votes ${100 - arenaConfig.judgeWeight}%.`}
         />
-        <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-          {/* One bar for the whole score: each segment is a judge's share */}
-          <div className="px-4 pt-4 pb-3 space-y-2">
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="font-medium text-foreground">Score split</span>
-              <span className="text-muted-foreground">{equalSplit ? 'Every judge counts the same' : 'Weighted by the organizers'}</span>
-            </div>
-            <div className="flex h-2 gap-0.5" role="img" aria-label={judges.map((j) => `${j.name.replace(/ judge$/i, '')} ${shareOf(j)}%`).join(', ')}>
-              {judges.map((j, i) => (
-                <span
-                  key={j.id}
-                  className={`h-full first:rounded-l-full last:rounded-r-full ${SHADES[i % SHADES.length]}`}
-                  style={{ flexGrow: Math.max(j.weight, 0.001), flexBasis: 0 }}
-                />
-              ))}
-            </div>
-          </div>
-          <ul className="divide-y divide-border/60 border-t border-border/60">
-            {judges.map((j, i) => (
-              <li key={j.id} className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[10rem_minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 px-4 py-3">
-                <span className="inline-flex items-center gap-2.5 text-sm font-medium text-foreground">
-                  <span className={`size-2 rounded-full shrink-0 translate-y-px ${SHADES[i % SHADES.length]}`} aria-hidden />
-                  {j.name.replace(/ judge$/i, '')}
-                </span>
-                <span className="order-3 col-span-2 sm:order-none sm:col-span-1 pl-[1.125rem] sm:pl-0 text-xs text-muted-foreground leading-relaxed">
-                  {j.criteria.join(', ')}
-                </span>
-                <span className="text-sm tabular-nums text-muted-foreground">{shareOf(j)}%</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <JudgeSplit judges={judges} />
       </section>
     </div>
   );
