@@ -315,7 +315,7 @@ export function OrganizerConsole({
   ] as const;
 
   return (
-    <div className={`${tab === 'arena' ? 'max-w-6xl' : 'max-w-4xl'} w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6 transition-[max-width] duration-300`}>
+    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
       <Link href="/organize" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="size-3.5" aria-hidden />
         Hackathons
