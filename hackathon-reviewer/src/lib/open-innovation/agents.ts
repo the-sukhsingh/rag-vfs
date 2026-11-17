@@ -13,6 +13,7 @@ import type {
   ClaimVerdict,
   CodeAnalysis,
   DemoAnalysis,
+  Dossier,
   FactCheck,
   JudgePersona,
   JudgeVerdict,
@@ -276,7 +277,7 @@ export interface Evidence {
   factCheck: FactCheck | null;
 }
 
-function evidenceText(e: Evidence) {
+export function evidenceText(e: Evidence) {
   const code = e.code
     ? {
         summary: e.code.summary,
@@ -372,4 +373,115 @@ export function weightedScore(judges: JudgePersona[], verdicts: JudgeVerdict[]) 
     weight += j.weight;
   }
   return weight > 0 ? Math.round((total / weight) * 10) / 10 : null;
+}
+
+/* ---------------- Dossier ---------------- */
+
+const DOSSIER_SECTIONS = [
+  'Overview (what it is, in plain words)',
+  'Problem and target users',
+  'What it does (every feature, with the file and line where it lives)',
+  'Tech stack and architecture',
+  'Demo walkthrough (what the video shows, in order)',
+  'Claims checked against the code (what holds up, what does not)',
+  'Strengths',
+  'Gaps and weak spots (be honest and specific)',
+  'Notable implementation details',
+  'Talking points for a head-to-head debate (strong arguments, and the questions this project should fear)',
+];
+
+/**
+ * Writes the project's fact file for the battle AIs and explains the marks.
+ * The fact file is written from the evidence and the code only, before any
+ * score is considered, so it never contains one.
+ */
+export async function runDossierAgent(
+  sub: Submission,
+  evidence: Evidence,
+  judges: JudgePersona[],
+  verdicts: JudgeVerdict[],
+  rep: Reporter,
+): Promise<Dossier | null> {
+  try {
+    await rep.start('Writing the project document from the evidence and the code');
+
+    let pack = '(the repository clone is not available)';
+    try {
+      const index = await indexRepo(sub.id);
+      pack = (await buildPack(sub.id, index, { budget: PACK_CHARS })).text;
+    } catch {
+      await rep.log('No clone to read: the document is written from the analysis only', 'warn');
+    }
+    await rep.progress(15, 'Writing the fact file');
+
+    const { value: doc } = await geminiJson({
+      system: `You write the definitive fact file on one hackathon project. It is read by people, and later by AI advocates arguing for this project in a head-to-head debate, so it must contain every fact and every detail that could matter there. State only what the evidence and the code show; say plainly when something is unverified or missing. Cite files and line numbers from the pack where you can. Do not include scores or marks. Write markdown with these sections in order:\n${DOSSIER_SECTIONS.map((s, i) => `${i + 1}. ${s}`).join('\n')}`,
+      user: `EVIDENCE\n${evidenceText(evidence)}\n\nREPOSITORY PACK\n${pack}`,
+      schemaHint: '{ "document": "the markdown document" }',
+      validate: (v) => {
+        const document = str(obj(v).document).trim();
+        if (document.length < 300) throw new Error('document is too short to be a fact file');
+        return { document };
+      },
+    });
+    await rep.progress(60, 'Explaining the marks');
+
+    // The marks are computed from the judges' own scores, not written by the model
+    const rows = judges.map((j) => {
+      const v = verdicts.find((x) => x.persona === j.id);
+      return { id: j.id, name: j.name, weight: j.weight, score: v?.score ?? null, error: v?.error };
+    });
+    const deductions: Dossier['scoring']['deductions'] = [];
+    for (const j of judges) {
+      const v = verdicts.find((x) => x.persona === j.id);
+      for (const c of v?.criteria ?? []) {
+        if (c.score < 10) deductions.push({ judge: j.name, criterion: c.name, score: c.score, lost: Math.round((10 - c.score) * 10) / 10, reason: c.note });
+      }
+    }
+    const overall = weightedScore(judges, verdicts);
+
+    const facts = JSON.stringify(
+      {
+        overall,
+        judges: rows,
+        deductions,
+        concerns: verdicts.map((v) => ({ judge: v.persona, concerns: v.concerns, strengths: v.strengths })),
+        claimsNotSupported: (evidence.factCheck?.claims ?? [])
+          .filter((c) => c.verdict !== 'supported')
+          .map((c) => ({ claim: c.claim, verdict: c.verdict, reason: c.reason })),
+      },
+      null,
+      1,
+    );
+    let explanation: string;
+    try {
+      explanation = (
+        await geminiJson({
+          system:
+            'You explain to a hackathon team how their project was judged. Cover: the rubric (each judge, its weight and criteria), how the weighted score of 100 is computed, and exactly where marks were deducted and why, judge by judge. Use only the data given; every deduction you name must be in the data. Write markdown, direct and specific, no flattery.',
+          user: `PROJECT: ${sub.teamName}\n\nJUDGING DATA\n${facts}`,
+          schemaHint: '{ "explanation": "the markdown explanation" }',
+          validate: (v) => {
+            const e = str(obj(v).explanation).trim();
+            if (!e) throw new Error('explanation is empty');
+            return e;
+          },
+        })
+      ).value;
+    } catch (err) {
+      await rep.log(`The explanation model failed (${errMessage(err)}); using the plain breakdown`, 'warn');
+      explanation = [
+        `Weighted score: ${overall ?? 'none'} / 100.`,
+        ...rows.map((r) => `- ${r.name} (weight ${r.weight}): ${r.score ?? `no score${r.error ? `, ${r.error}` : ''}`}`),
+        ...deductions.map((d) => `- ${d.judge}, ${d.criterion}: ${d.score} / 10, lost ${d.lost}. ${d.reason}`),
+      ].join('\n');
+    }
+
+    const dossier: Dossier = { document: doc.document, scoring: { overall, judges: rows, deductions, explanation } };
+    await rep.done('Project document and marking explanation written', dossier);
+    return dossier;
+  } catch (err) {
+    await rep.fail(errMessage(err));
+    return null;
+  }
 }

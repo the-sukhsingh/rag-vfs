@@ -16,6 +16,11 @@ export function redactSubmission(s: Submission): Submission {
 }
 
 export function redactStep(step: PipelineStep): PipelineStep {
+  // The fact file stays public; the marks and their explanation do not
+  if (step.step === 'dossier' && step.status === 'done') {
+    const o = step.output as { document?: string } | null;
+    return { ...step, summary: 'The project document is ready. The marking explanation is hidden while this project is in an open arena match.', output: { document: o?.document ?? '', scoring: null } };
+  }
   if (!step.step.startsWith('judge:') || step.status !== 'done') return step;
   return { ...step, summary: SCORES_HIDDEN, output: { hidden: true } };
 }

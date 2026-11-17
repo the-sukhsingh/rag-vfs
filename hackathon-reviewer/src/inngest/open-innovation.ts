@@ -5,6 +5,7 @@ import { getStepOutput, getSubmission, reporter, setSubmission } from '@/lib/ope
 import {
   runCodeAgent,
   runDemoAgent,
+  runDossierAgent,
   runFactCheckAgent,
   runJudgeAgent,
   weightedScore,
@@ -17,6 +18,7 @@ import {
  *         ├─ factcheck ─┐
  *   demo ─┘             ├─ judges (in parallel) ─ finalize
  *   (code, demo) ───────┘
+ *   judges ─ dossier (fact file + marking explanation) ─ finalize
  *
  * Steps that don't depend on each other run in parallel. Each agent writes its
  * own progress, log and output to the database, which the project page
@@ -72,6 +74,23 @@ export const openInnovationPipeline = inngest.createFunction(
         }),
       ),
     )) as Pick<JudgeVerdict, 'persona' | 'score'>[];
+
+    // The fact file and marking explanation. A failure here is recorded on
+    // its step and never blocks the score.
+    await step.run('dossier', async () => {
+      const evidence = {
+        team: sub.teamName,
+        pitch: sub.pitch,
+        repoUrl: sub.repoUrl,
+        code: await getStepOutput<CodeAnalysis>(submissionId, 'code'),
+        demo: await getStepOutput<DemoAnalysis>(submissionId, 'demo'),
+        factCheck: await getStepOutput<FactCheck>(submissionId, 'factcheck'),
+      };
+      const verdicts = (
+        await Promise.all(judges.map((j) => getStepOutput<JudgeVerdict>(submissionId, `judge:${j.id}`)))
+      ).filter((v): v is JudgeVerdict => !!v);
+      return !!(await runDossierAgent(sub, evidence, judges, verdicts, reporter(submissionId, 'dossier')));
+    });
 
     return step.run('finalize', async () => {
       const verdicts = scores.map((s) => ({ ...s, criteria: [], summary: '', strengths: [], concerns: [] }));

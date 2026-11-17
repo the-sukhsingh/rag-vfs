@@ -17,7 +17,7 @@ import type {
 const now = () => new Date().toISOString();
 
 export function stepIdsFor(judges: JudgePersona[]) {
-  return ['code', 'demo', 'factcheck', ...judges.map((j) => `judge:${j.id}`)];
+  return ['code', 'demo', 'factcheck', ...judges.map((j) => `judge:${j.id}`), 'dossier'];
 }
 
 function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission {

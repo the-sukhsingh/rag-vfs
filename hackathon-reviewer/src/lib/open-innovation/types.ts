@@ -94,7 +94,7 @@ export function clamp(n: number, lo: number, hi: number) {
 
 /* ---------- Pipeline ---------- */
 
-export type StepId = 'code' | 'demo' | 'factcheck' | `judge:${string}`;
+export type StepId = 'code' | 'demo' | 'factcheck' | `judge:${string}` | 'dossier';
 export type StepStatus = 'waiting' | 'running' | 'done' | 'failed';
 
 export interface StepEvent {
@@ -197,7 +197,38 @@ export interface JudgeVerdict {
   repaired?: boolean;
 }
 
+/**
+ * The project dossier. `document` is the fact file the battle AIs read: no
+ * scores in it. `scoring` explains the marks and stays hidden while the
+ * project is in an open arena match.
+ */
+export interface Dossier {
+  /** Markdown */
+  document: string;
+  scoring: {
+    overall: number | null;
+    judges: { id: string; name: string; weight: number; score: number | null; error?: string }[];
+    /** Every criterion that scored under 10, with the points lost */
+    deductions: { judge: string; criterion: string; score: number; lost: number; reason: string }[];
+    /** Markdown */
+    explanation: string;
+  };
+}
+
 /* ---------- Arena ---------- */
+
+/** One spoken turn of a match's debate */
+export interface BattleTurn {
+  seq: number;
+  round: number;
+  /** moderator asks, a and b answer for the two projects */
+  role: 'moderator' | 'a' | 'b';
+  kind: 'intro' | 'question' | 'answer' | 'closing';
+  content: string;
+  createdAt: string;
+}
+
+export type BattleStatus = 'none' | 'pending' | 'running' | 'done' | 'failed';
 
 export type MatchStatus = 'open' | 'closed';
 
