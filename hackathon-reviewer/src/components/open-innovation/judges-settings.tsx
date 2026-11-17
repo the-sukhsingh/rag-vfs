@@ -2,14 +2,16 @@
 
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, Loader2, Plus, Trash2 } from 'lucide-react';
+import { TextMorph } from 'torph/react';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { JudgePersona, OpenInnovationConfig } from '@/lib/open-innovation/types';
 
 const input =
   'w-full text-sm h-9 px-3 rounded-lg border border-border/70 bg-background text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
 
-/** Blue shades for the weight bar, one per judge. */
-const SHADES = ['bg-[#1E66F5]', 'bg-[#1E66F5]/80', 'bg-[#1E66F5]/65', 'bg-[#1E66F5]/50', 'bg-[#1E66F5]/40', 'bg-[#1E66F5]/30', 'bg-[#1E66F5]/25', 'bg-[#1E66F5]/20'];
+// Hover feedback: under 150ms with a strong ease-out. Arbitrary property, since Tailwind 3 flags `ease-[…]` as ambiguous.
+const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
+const FADE = `transition-opacity duration-150 ${EASE}`;
 
 /** The judge panel and the arena ratio for one hackathon. */
 export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; onSaved?: (h: Hackathon) => void }) {
@@ -23,6 +25,20 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
   const dirty = useMemo(() => JSON.stringify(config) !== JSON.stringify(baseline), [config, baseline]);
   const totalWeight = config.judges.reduce((n, j) => n + (Number(j.weight) || 0), 0);
   const share = (j: JudgePersona) => (totalWeight > 0 ? Math.round(((Number(j.weight) || 0) / totalWeight) * 100) : 0);
+
+  // The pointed-at judge is lit; otherwise the one being edited stays lit, so weight edits show on the bar
+  const [hover, setHover] = useState<string | null>(null);
+  const lit = config.judges.find((j) => j.id === (hover ?? open)) ?? null;
+  const dim = (id: string) => lit !== null && lit.id !== id;
+  // Mouse only: on touch a tap would leave the highlight stuck on
+  const enter = (id: string) => (e: React.PointerEvent) => e.pointerType === 'mouse' && setHover(id);
+  const leave = (e: React.PointerEvent) => e.pointerType === 'mouse' && setHover(null);
+  const equal = config.judges.every((j) => Number(j.weight) === Number(config.judges[0]?.weight));
+  const caption = lit
+    ? `${lit.name || 'Unnamed judge'} · ${share(lit)}% of the score`
+    : equal
+      ? 'Every judge counts the same'
+      : 'Weights are relative';
 
   const edit = (fn: (c: OpenInnovationConfig) => OpenInnovationConfig) => {
     setJustSaved(false);
@@ -90,33 +106,61 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
           </button>
         </div>
 
-        {/* How the 100 points are shared between judges */}
-        <div className="space-y-1.5">
-          <div className="flex h-2 rounded-full overflow-hidden bg-muted gap-px" role="img" aria-label="Share of the score by judge">
-            {config.judges.map((j, i) => (
-              <div key={j.id} className={`${SHADES[i % SHADES.length]} transition-[flex-grow] duration-300`} style={{ flexGrow: Math.max(Number(j.weight) || 0, 0.001) }} title={`${j.name}: ${share(j)}%`} />
-            ))}
+        <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
+          {/* How the score is shared between judges. Width alone encodes weight: every segment is the same blue */}
+          <div className="px-4 pt-4 pb-3.5 space-y-2.5">
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="font-medium text-foreground">Score split</span>
+              <span className="text-muted-foreground tabular-nums whitespace-nowrap truncate" aria-live="polite">
+                {/* Names the lit judge; letters slide and the percentage rolls as weights change */}
+                <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
+              </span>
+            </div>
+            <div
+              className="flex h-2 gap-1"
+              role="img"
+              aria-label={config.judges.map((j) => `${j.name || 'Unnamed judge'} ${share(j)}%`).join(', ')}
+              onPointerLeave={leave}
+            >
+              {config.judges.map((j) => (
+                <span
+                  key={j.id}
+                  onPointerEnter={enter(j.id)}
+                  className={`h-full rounded-full bg-[#1E66F5] transition-[flex-grow,opacity,transform] duration-200 ${EASE} ${dim(j.id) ? 'opacity-20' : 'opacity-100'} ${
+                    lit?.id === j.id ? 'motion-safe:scale-y-[1.35]' : ''
+                  }`}
+                  style={{ flexGrow: Math.max(Number(j.weight) || 0, 0.001), flexBasis: 0 }}
+                />
+              ))}
+            </div>
           </div>
-          <p className="text-[11px] text-muted-foreground">Weights are relative. Each judge's share of the final score is shown on its row.</p>
-        </div>
 
-        <ul className="rounded-xl border border-border/70 bg-card divide-y divide-border/60 overflow-hidden">
+        <ul className="divide-y divide-border/60 border-t border-border/60" onPointerLeave={leave}>
           {config.judges.map((j, i) => {
             const isOpen = open === j.id;
             return (
-              <li key={j.id}>
+              <li key={j.id} onPointerEnter={enter(j.id)}>
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? null : j.id)}
+                  onFocus={() => setHover(j.id)}
+                  onBlur={() => setHover(null)}
                   aria-expanded={isOpen}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/20 transition-colors"
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left outline-none focus-visible:bg-muted/40 transition-[background-color] duration-150 ${EASE} ${
+                    lit?.id === j.id ? 'bg-muted/30' : ''
+                  }`}
                 >
-                  <span className={`size-2.5 rounded-full shrink-0 ${SHADES[i % SHADES.length]}`} aria-hidden />
-                  <span className="min-w-0 flex-1">
+                  <span className={`min-w-0 flex-1 ${FADE} ${dim(j.id) ? 'opacity-50' : ''}`}>
                     <span className="block text-sm font-medium text-foreground truncate">{j.name || 'Unnamed judge'}</span>
                     <span className="block text-xs text-muted-foreground truncate">{j.criteria.join(', ') || 'No criteria'}</span>
                   </span>
-                  <span className="text-xs font-mono tabular-nums text-muted-foreground shrink-0">{share(j)}%</span>
+                  <span
+                    className={`text-sm tabular-nums shrink-0 transition-[color,opacity] duration-150 ${EASE} ${lit?.id === j.id ? 'text-foreground' : 'text-muted-foreground'} ${
+                      dim(j.id) ? 'opacity-50' : ''
+                    }`}
+                  >
+                    {share(j)}%
+                  </span>
                   <ChevronDown className={`size-4 text-muted-foreground shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
                 {isOpen && (
@@ -166,6 +210,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
             );
           })}
         </ul>
+        </div>
       </section>
 
       <section className="space-y-3" aria-labelledby="arena-ratio-h">
