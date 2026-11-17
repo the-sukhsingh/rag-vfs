@@ -280,8 +280,9 @@ function Progress({ stages }: { stages: Stage[] }) {
 const secondary =
   'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50';
 
+// The underline sits inside the list (bottom-0) so the scrolling tab row never overflows vertically
 const TAB =
-  'relative py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-[color] duration-150 focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]';
+  'relative shrink-0 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-[color] duration-150 focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]';
 
 export function PipelineView({ id }: { id: string }) {
   const { snap, error, restart } = useSubmissionStream(id);
@@ -502,7 +503,10 @@ export function PipelineView({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">What the agents found. The judges scored from this and nothing else.</p>
         </div>
         <TabsPrimitive.Root defaultValue="code">
-          <TabsPrimitive.List aria-label="Evidence" className="flex gap-6 border-b border-border/70 overflow-x-auto">
+          <TabsPrimitive.List
+            aria-label="Evidence"
+            className="flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shadow-[inset_0_-1px_0_theme(colors.border)]"
+          >
             <TabsPrimitive.Trigger value="code" className={TAB}>
               Code
             </TabsPrimitive.Trigger>
