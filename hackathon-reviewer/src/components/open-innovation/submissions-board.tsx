@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
-import { TextMorph } from 'torph/react';
+import NumberFlow from '@number-flow/react';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
@@ -19,16 +19,60 @@ const STATUS: Record<Submission['status'], { label: string; tone: string }> = {
 const VISIBLE_ROWS = 5;
 const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
 
+const SWAP_EASE = 'cubic-bezier(0.23, 1, 0.32, 1)';
+
+/**
+ * Swaps a short label in the direction of travel: moving right, the new text
+ * comes in from the right and the old one leaves to the left. A light blur
+ * blends the two so it reads as one change. Opacity only under reduced motion.
+ */
+function DirectionalText({ text, dir }: { text: string; dir: 1 | -1 }) {
+  const [shown, setShown] = useState({ text, prev: null as string | null, dir, n: 0 });
+  const enter = useRef<HTMLSpanElement>(null);
+  const exit = useRef<HTMLSpanElement>(null);
+
+  if (text !== shown.text) setShown((s) => ({ text, prev: s.text, dir, n: s.n + 1 }));
+
+  useLayoutEffect(() => {
+    if (shown.n === 0) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const d = shown.dir * 8;
+    const opts = { duration: 180, easing: SWAP_EASE, fill: 'both' as const };
+    enter.current?.animate(
+      still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: `translateX(${d}px)`, filter: 'blur(3px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }],
+      opts,
+    );
+    const out = exit.current?.animate(
+      still ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: `translateX(${-d}px)`, filter: 'blur(3px)' }],
+      { ...opts, duration: 140 },
+    );
+    if (out) out.onfinish = () => setShown((s) => (s.n === shown.n ? { ...s, prev: null } : s));
+  }, [shown.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <span className="relative inline-grid">
+      <span key={`in-${shown.n}`} ref={enter} className="col-start-1 row-start-1">
+        {shown.text}
+      </span>
+      {shown.prev !== null && (
+        <span key={`out-${shown.n}`} ref={exit} aria-hidden className="col-start-1 row-start-1">
+          {shown.prev}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
  * Each judge's score as a small bar, so a project's profile reads at a glance.
  *
  * Pointing anywhere in the bar area, gaps included, opens one tooltip for the
- * nearest bar. Moving along the bars slides it across and morphs its text,
- * rather than closing and reopening a tooltip per bar.
+ * nearest bar. Moving along the bars slides it across: the name swaps in the
+ * direction of travel and the score rolls digit by digit.
  */
 function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; scores: Submission['judgeScores'] }) {
   const group = useRef<HTMLSpanElement>(null);
-  const [tip, setTip] = useState<{ i: number; x: number; y: number; fresh: boolean } | null>(null);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number; fresh: boolean; dir: 1 | -1 } | null>(null);
   const open = tip !== null;
 
   // A fixed tooltip would drift from its bar on scroll: close it instead
@@ -69,7 +113,7 @@ function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; 
     });
     const r = bars[best].getBoundingClientRect();
     const g = group.current.getBoundingClientRect();
-    setTip((t) => (t?.i === best ? t : { i: best, x: r.left + r.width / 2, y: g.top, fresh: t === null }));
+    setTip((t) => (t?.i === best ? t : { i: best, x: r.left + r.width / 2, y: g.top, fresh: t === null, dir: t && best < t.i ? -1 : 1 }));
   };
 
   const active = tip ? judges[tip.i] : null;
@@ -110,12 +154,22 @@ function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; 
           >
             <div className="animate-in fade-in-0 zoom-in-[0.97] duration-150 motion-reduce:zoom-in-100 origin-bottom rounded-lg bg-foreground text-background px-2.5 py-1.5 shadow-lg whitespace-nowrap">
               <div className="flex items-baseline gap-2 text-xs">
-                <TextMorph ease={{ stiffness: 320, damping: 36 }} className="font-medium">
-                  {name(active)}
-                </TextMorph>
-                <TextMorph ease={{ stiffness: 320, damping: 36 }} className="tabular-nums opacity-70">
-                  {value == null ? 'no score' : `${value}/100`}
-                </TextMorph>
+                <span className="font-medium">
+                  <DirectionalText text={name(active)} dir={tip.dir} />
+                </span>
+                <span className="tabular-nums opacity-70">
+                  {value == null ? (
+                    'no score'
+                  ) : (
+                    <NumberFlow
+                      value={value}
+                      suffix="/100"
+                      willChange
+                      spinTiming={{ duration: 420, easing: SWAP_EASE }}
+                      transformTiming={{ duration: 420, easing: SWAP_EASE }}
+                    />
+                  )}
+                </span>
               </div>
             </div>
             <span aria-hidden className="absolute left-1/2 -bottom-1 -translate-x-1/2 size-2 rotate-45 bg-foreground rounded-[1px]" />
