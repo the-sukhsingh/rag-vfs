@@ -40,6 +40,8 @@ export const submissions = sqliteTable(
     teamName: text('team_name').notNull(),
     repoUrl: text('repo_url').notNull(),
     demoUrl: text('demo_url').notNull(),
+    /** Optional link to the running product */
+    liveUrl: text('live_url'),
     pitch: text('pitch').notNull(),
     submittedBy: text('submitted_by'),
     status: text('status').notNull().default('queued'),

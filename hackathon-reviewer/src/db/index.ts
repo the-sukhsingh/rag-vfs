@@ -20,8 +20,16 @@ function ensureDataDirectory() {
 const globalForDb = globalThis as unknown as {
   __libsqlClient?: Client;
   __drizzleDb?: LibSQLDatabase<typeof schema>;
-  __isDbInitialized?: boolean;
+  __dbSchemaVersion?: number;
 };
+
+/**
+ * Bump whenever the tables or migrations below change. The dev server keeps
+ * `globalThis` across hot reloads, so a plain "initialised" flag would skip new
+ * migrations until a restart; a version mismatch re-runs them instead (every
+ * step here is safe to run twice).
+ */
+const SCHEMA_VERSION = 6;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -50,7 +58,7 @@ export function getDb(): LibSQLDatabase<typeof schema> {
  * untouched in existing databases; nothing reads them any more.
  */
 export async function ensureDatabaseInitialized(): Promise<void> {
-  if (globalForDb.__isDbInitialized) return;
+  if (globalForDb.__dbSchemaVersion === SCHEMA_VERSION) return;
 
   const client = getRawClient();
   const db = getDb();
@@ -93,6 +101,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       team_name TEXT NOT NULL,
       repo_url TEXT NOT NULL,
       demo_url TEXT NOT NULL,
+      live_url TEXT,
       pitch TEXT NOT NULL,
       submitted_by TEXT,
       status TEXT NOT NULL DEFAULT 'queued',
@@ -166,6 +175,12 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
   }
 
+  // Submissions created before the live link existed
+  const subCols = await client.execute('PRAGMA table_info(submissions)');
+  if (!subCols.rows.some((r) => String(r.name) === 'live_url')) {
+    await client.execute('ALTER TABLE submissions ADD COLUMN live_url TEXT');
+  }
+
   // Matches created before the AI debate existed
   const matchCols = await client.execute('PRAGMA table_info(matches)');
   if (!matchCols.rows.some((r) => String(r.name) === 'battle_status')) {
@@ -234,7 +249,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     args: [organizer.email, new Date().toISOString()],
   });
 
-  globalForDb.__isDbInitialized = true;
+  globalForDb.__dbSchemaVersion = SCHEMA_VERSION;
 }
 
 export { schema };
