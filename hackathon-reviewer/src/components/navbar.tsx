@@ -30,7 +30,7 @@ export function Navbar() {
 
   return (
     <div className="fixed top-4 inset-x-0 max-w-3xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
-      <header className="pointer-events-auto w-full max-w-3xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out-emil">
+      <header className="pointer-events-auto w-full max-w-3xl rounded-full border border-slate-200/90 dark:border-border bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out-emil">
         {/* Left Segment: Brand */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <Link
@@ -88,7 +88,7 @@ export function Navbar() {
 
       {/* Mobile Navigation Dropdown */}
       {mobileMenuOpen && navLinks.length > 0 && (
-        <div className="md:hidden w-full max-w-sm mt-2 pointer-events-auto rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-md shadow-lg p-2.5 flex flex-col gap-1 origin-top animate-in fade-in-0 zoom-in-95 duration-150 ease-out-emil">
+        <div className="md:hidden w-full max-w-sm mt-2 pointer-events-auto rounded-2xl border border-slate-200/90 dark:border-border bg-white/95 dark:bg-card/95 backdrop-blur-md shadow-lg p-2.5 flex flex-col gap-1 origin-top animate-in fade-in-0 zoom-in-95 duration-150 ease-out-emil">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (

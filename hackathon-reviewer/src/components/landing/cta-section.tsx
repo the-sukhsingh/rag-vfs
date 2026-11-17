@@ -12,7 +12,7 @@ export function CtaSection() {
   const links = roleLinks(user);
   return (
     <section className="py-20">
-      <div className="rounded-3xl border border-slate-200/90 dark:border-border/80 bg-slate-50/70 dark:bg-card/70 p-10 sm:p-12 text-center space-y-5 shadow-xs">
+      <div className="rounded-3xl border border-slate-200/90 dark:border-border bg-slate-50/70 dark:bg-card/70 p-10 sm:p-12 text-center space-y-5 shadow-xs">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground [text-wrap:balance]">
           {user?.role === "organizer" ? "Your next hackathon is a minute away" : "Bring a project, or bring the room"}
         </h2>

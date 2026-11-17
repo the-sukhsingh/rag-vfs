@@ -23,7 +23,7 @@ export function UserNav() {
     return (
       <Link
         href="/login"
-        className="h-8 px-3 inline-flex items-center rounded-full border border-slate-200/90 dark:border-border/80 text-xs font-medium text-foreground hover:bg-slate-100 dark:hover:bg-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50"
+        className="h-8 px-3 inline-flex items-center rounded-full border border-slate-200/90 dark:border-border text-xs font-medium text-foreground hover:bg-slate-100 dark:hover:bg-accent transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50"
       >
         Sign in
       </Link>
@@ -41,7 +41,7 @@ export function UserNav() {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
-          className="w-8 h-8 rounded-full bg-slate-100 dark:bg-card border border-slate-200/90 dark:border-border/80 flex items-center justify-center font-mono text-[11px] font-semibold text-foreground hover:bg-slate-200/70 dark:hover:bg-accent transition-[background-color,transform] duration-150 ease-out-emil active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
+          className="w-8 h-8 rounded-full bg-slate-100 dark:bg-card border border-slate-200/90 dark:border-border flex items-center justify-center font-mono text-[11px] font-semibold text-foreground hover:bg-slate-200/70 dark:hover:bg-accent transition-[background-color,transform] duration-150 ease-out-emil active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]"
           aria-label={`Account menu for ${user.name}`}
         >
           {initials}
