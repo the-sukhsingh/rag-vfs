@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, ExternalLink, Loader2, RotateCcw, X } from 'lucide-react';
+import { Markdown } from '@/components/open-innovation/markdown';
 import type {
   CheckedClaim,
   Citation,
   CodeAnalysis,
   DemoAnalysis,
+  Dossier,
   FactCheck,
   JudgeVerdict,
   PipelineStep,
@@ -245,12 +247,68 @@ function JudgeDetails({ o }: { o: JudgeVerdict }) {
   );
 }
 
+function DossierDetails({ o }: { o: Dossier }) {
+  const sc = o.scoring;
+  return (
+    <div className="space-y-5 text-sm">
+      <section className="space-y-2">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">Project document</h4>
+        <p className="text-xs text-muted-foreground">Every fact the debate AIs can draw on for this project. It contains no scores.</p>
+        <div className="rounded-lg border border-border/60 bg-background/60 p-3 max-h-[28rem] overflow-y-auto">
+          <Markdown text={o.document} />
+        </div>
+      </section>
+      <section className="space-y-2">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">How it was judged</h4>
+        {!sc ? (
+          <p className="text-xs text-muted-foreground">The marking explanation is hidden while this project is in an open arena match.</p>
+        ) : (
+          <div className="space-y-3">
+            <ul className="grid sm:grid-cols-2 gap-1.5 text-xs">
+              {sc.judges.map((j) => (
+                <li key={j.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-1.5">
+                  <span className="text-foreground">
+                    {j.name} <span className="text-muted-foreground">weight {j.weight}</span>
+                  </span>
+                  <span className="font-mono tabular-nums text-foreground">{j.score ?? 'no score'}</span>
+                </li>
+              ))}
+            </ul>
+            {sc.deductions.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-xs font-medium text-foreground">Where marks were lost</div>
+                <ul className="space-y-1.5 text-xs">
+                  {sc.deductions.map((d, n) => (
+                    <li key={n} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
+                      <span className="text-foreground">
+                        {d.judge.replace(/ judge$/i, '')}: {d.criterion}
+                      </span>
+                      <span className="font-mono tabular-nums text-muted-foreground">
+                        {d.score} / 10, lost {d.lost}
+                      </span>
+                      <span className="col-span-2 text-muted-foreground">{d.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="rounded-lg border border-border/60 bg-background/60 p-3">
+              <Markdown text={sc.explanation} />
+            </div>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function details(step: PipelineStep) {
   const o = step.output as Record<string, unknown> | null;
   if (!o || o.hidden) return null;
   if (step.step === 'code') return <CodeDetails o={o as unknown as CodeAnalysis} />;
   if (step.step === 'demo') return <DemoDetails o={o as unknown as DemoAnalysis} />;
   if (step.step === 'factcheck') return <FactDetails o={o as unknown as FactCheck} />;
+  if (step.step === 'dossier') return <DossierDetails o={o as unknown as Dossier} />;
   if (step.step.startsWith('judge:')) return <JudgeDetails o={o as unknown as JudgeVerdict} />;
   return null;
 }
@@ -486,6 +544,13 @@ export function PipelineView({ id }: { id: string }) {
             />
           ))}
         </div>
+        <Joint label="Then the project document is written and the marks are explained" />
+        <StepCard
+          title="Project document"
+          subtitle="Every fact about the project for the debate, and how the marks were given"
+          step={step('dossier')}
+          events={byStep.get('dossier') ?? []}
+        />
       </section>
 
       <section aria-labelledby="log-h" className="space-y-2">
