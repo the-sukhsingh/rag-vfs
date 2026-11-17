@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, Maximize2, Minimize2, Trophy } from 'lucide-react';
+import { BattleFeed } from '@/components/open-innovation/battle-feed';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { ArenaMatch, MatchSide } from '@/lib/open-innovation/types';
 
@@ -266,6 +267,8 @@ function Stage({
               <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
             </div>
 
+            <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} tall={focus} />
+
             {data.canManage && <LiveVotes m={m} />}
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
@@ -292,6 +295,7 @@ function Stage({
 
 /** A finished match as one scoreboard row. */
 function ResultRow({ m }: { m: ArenaMatch }) {
+  const [debate, setDebate] = useState(false);
   const cell = (s: MatchSide) => {
     const won = m.winnerId === s.submissionId;
     return (
@@ -314,12 +318,23 @@ function ResultRow({ m }: { m: ArenaMatch }) {
     );
   };
   return (
-    <article className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 items-center">
-      {cell(m.a)}
-      <span className="text-xs font-semibold text-muted-foreground text-center" aria-hidden>
-        vs
-      </span>
-      {cell(m.b)}
+    <article className="space-y-2">
+      <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 items-center">
+        {cell(m.a)}
+        <span className="text-xs font-semibold text-muted-foreground text-center" aria-hidden>
+          vs
+        </span>
+        {cell(m.b)}
+      </div>
+      <button
+        type="button"
+        onClick={() => setDebate((v) => !v)}
+        aria-expanded={debate}
+        className="text-xs font-medium text-[#1E66F5] hover:underline rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50"
+      >
+        {debate ? 'Hide the debate' : 'Read the debate'}
+      </button>
+      {debate && <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} />}
     </article>
   );
 }
