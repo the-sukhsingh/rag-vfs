@@ -1,6 +1,6 @@
 import { inngest } from './client';
 import { getHackathonById } from '@/lib/hackathons';
-import { normaliseConfig, type CodeAnalysis, type DemoAnalysis, type FactCheck, type JudgeVerdict } from '@/lib/open-innovation/types';
+import { normaliseConfig, type CodeAnalysis, type DemoAnalysis, type FactCheck, type JudgeVerdict, type LiveAnalysis } from '@/lib/open-innovation/types';
 import { getStepOutput, getSubmission, reporter, setSubmission } from '@/lib/open-innovation/store';
 import {
   runCodeAgent,
@@ -8,6 +8,7 @@ import {
   runDossierAgent,
   runFactCheckAgent,
   runJudgeAgent,
+  runLiveAgent,
   weightedScore,
 } from '@/lib/open-innovation/agents';
 
@@ -15,10 +16,11 @@ import {
  * Open-innovation pipeline for one submission.
  *
  *   code ─┐
- *         ├─ factcheck ─┐
- *   demo ─┘             ├─ judges (in parallel) ─ finalize
- *   (code, demo) ───────┘
- *   judges ─ dossier (fact file + marking explanation) ─ finalize
+ *   demo ─┼─ factcheck ─┐
+ *   live ─┘             ├─ judges (in parallel) ─ dossier (fact file + marking explanation) ─ finalize
+ *   (code, demo, live) ─┘
+ *
+ * `live` visits the live link once, if there is one; its claims are fact-checked like the demo's.
  *
  * Steps that don't depend on each other run in parallel. Each agent writes its
  * own progress, log and output to the database, which the project page
@@ -51,11 +53,13 @@ export const openInnovationPipeline = inngest.createFunction(
     const [codeOk, demoOk] = (await Promise.all([
       step.run('code', async () => !!(await runCodeAgent(sub, reporter(submissionId, 'code')))),
       step.run('demo', async () => !!(await runDemoAgent(sub, reporter(submissionId, 'demo')))),
-    ])) as [boolean, boolean];
+      step.run('live', async () => !!(await runLiveAgent(sub, reporter(submissionId, 'live')))),
+    ])) as [boolean, boolean, boolean];
 
     await step.run('factcheck', async () => {
       const demo = demoOk ? await getStepOutput<DemoAnalysis>(submissionId, 'demo') : null;
-      return !!(await runFactCheckAgent(sub, reporter(submissionId, 'factcheck'), demo, codeOk));
+      const live = await getStepOutput<LiveAnalysis>(submissionId, 'live');
+      return !!(await runFactCheckAgent(sub, reporter(submissionId, 'factcheck'), demo, codeOk, live));
     });
 
     const scores = (await Promise.all(
@@ -68,6 +72,7 @@ export const openInnovationPipeline = inngest.createFunction(
             code: await getStepOutput<CodeAnalysis>(submissionId, 'code'),
             demo: await getStepOutput<DemoAnalysis>(submissionId, 'demo'),
             factCheck: await getStepOutput<FactCheck>(submissionId, 'factcheck'),
+            live: sub.liveUrl ? await getStepOutput<LiveAnalysis>(submissionId, 'live') : undefined,
           };
           const verdict = await runJudgeAgent(persona, evidence, reporter(submissionId, `judge:${persona.id}`));
           return { persona: persona.id, score: verdict.score };
@@ -85,6 +90,7 @@ export const openInnovationPipeline = inngest.createFunction(
         code: await getStepOutput<CodeAnalysis>(submissionId, 'code'),
         demo: await getStepOutput<DemoAnalysis>(submissionId, 'demo'),
         factCheck: await getStepOutput<FactCheck>(submissionId, 'factcheck'),
+            live: sub.liveUrl ? await getStepOutput<LiveAnalysis>(submissionId, 'live') : undefined,
       };
       const verdicts = (
         await Promise.all(judges.map((j) => getStepOutput<JudgeVerdict>(submissionId, `judge:${j.id}`)))

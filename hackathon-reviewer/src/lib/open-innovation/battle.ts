@@ -18,7 +18,7 @@ import { evidenceText, type Evidence } from './agents';
 import { geminiText } from './llm';
 import { buildPack, indexRepo } from './repo';
 import { getStepOutput, getSubmission } from './store';
-import type { BattleTurn, CodeAnalysis, DemoAnalysis, Dossier, FactCheck, Submission } from './types';
+import type { BattleTurn, CodeAnalysis, DemoAnalysis, Dossier, FactCheck, LiveAnalysis, Submission } from './types';
 
 /** Questions per debate. Each one is answered by both projects. */
 export const BATTLE_ROUNDS = Math.min(6, Math.max(1, Number(process.env.OI_BATTLE_ROUNDS) || 3));
@@ -114,6 +114,7 @@ async function projectFacts(sub: Submission): Promise<string> {
     code: await getStepOutput<CodeAnalysis>(sub.id, 'code'),
     demo: await getStepOutput<DemoAnalysis>(sub.id, 'demo'),
     factCheck: await getStepOutput<FactCheck>(sub.id, 'factcheck'),
+    live: sub.liveUrl ? await getStepOutput<LiveAnalysis>(sub.id, 'live') : undefined,
   };
   return evidenceText(evidence);
 }
@@ -159,7 +160,7 @@ async function moderate(kind: 'intro' | 'question' | 'closing', round: number, p
               ? 'Round 1 is about the problem each project solves and who it is for.'
               : round === BATTLE_ROUNDS
                 ? 'The last round presses on each project’s weakest point, using what the fact files admit is missing and what has been dodged so far.'
-                : 'This round tests technical depth, and whether what the demo shows is really built in the code. You may name a specific claim the fact files flag as unverified.'
+                : 'This round tests technical depth, and whether what the demo and the live site show is really built and really works. You may name a specific claim the fact files flag as unverified, or a live link that did not load.'
           } Build on what has been said; never repeat an earlier question. Output only the question.`;
   const { text } = await geminiText({
     system: `You are the moderator of a head-to-head debate between two hackathon projects, ${a} and ${b}. You are neutral, sharp and brief. ${NO_SCORES} Use plain text, no markdown headings.`,
@@ -173,7 +174,7 @@ async function advocate(which: 'a' | 'b', p: { a: ProjectData; b: ProjectData },
   const theirs = which === 'a' ? p.b : p.a;
   const { text } = await geminiText({
     system: `You are the advocate for ${mine.sub.teamName}, in a public head-to-head debate against ${theirs.sub.teamName}. An audience is voting while you speak. Argue for your project with the strongest honest case. Use only facts from the data below and never invent a feature. If a weakness is real, concede it in a clause and turn to what is true. Rebut the other project with facts from its fact file when the question invites it. Answer the moderator's latest question directly, in under 150 words, plain text, no markdown headings. ${NO_SCORES}`,
-    user: `YOUR PROJECT: ${mine.sub.teamName}\nPitch: ${mine.sub.pitch}\n\nYOUR FACT FILE\n${mine.facts}\n\nYOUR CODE\n${mine.pack}\n\nOPPONENT: ${theirs.sub.teamName}\nPitch: ${theirs.sub.pitch}\n\nOPPONENT FACT FILE\n${theirs.facts}\n\nTRANSCRIPT SO FAR\n${transcriptText(turns, p.a.sub.teamName, p.b.sub.teamName)}\n\nAnswer the moderator's latest question now.`,
+    user: `YOUR PROJECT: ${mine.sub.teamName}\nPitch: ${mine.sub.pitch}\nLive link: ${mine.sub.liveUrl ?? 'none'}\n\nYOUR FACT FILE\n${mine.facts}\n\nYOUR CODE\n${mine.pack}\n\nOPPONENT: ${theirs.sub.teamName}\nPitch: ${theirs.sub.pitch}\nLive link: ${theirs.sub.liveUrl ?? 'none'}\n\nOPPONENT FACT FILE\n${theirs.facts}\n\nTRANSCRIPT SO FAR\n${transcriptText(turns, p.a.sub.teamName, p.b.sub.teamName)}\n\nAnswer the moderator's latest question now.`,
   });
   return text;
 }
