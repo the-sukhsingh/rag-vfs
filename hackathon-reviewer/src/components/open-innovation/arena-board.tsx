@@ -18,7 +18,7 @@ type Which = 'a' | 'b';
 /* ---------- Bracket geometry ---------- */
 
 const BOX_W = 300;
-const BOX_H = 64;
+const BOX_H = 69;
 const GAP_X = 64;
 const GAP_Y = 20;
 const PAD = 20;
@@ -93,48 +93,51 @@ function MatchNode({
   const live = m.status === 'open';
   const done = m.status === 'closed' || m.status === 'bye';
 
-  const team = (side: MatchSide | null, align: 'left' | 'right') => {
+  // One cell per project; a winner arriving from an earlier round slides in
+  const cell = (side: MatchSide | null, key: string) => {
     if (!side)
       return (
-        <span className={`truncate text-muted-foreground/70 italic ${align === 'right' ? 'text-right' : ''}`}>
+        <div key={key} className="h-[34px] pl-3 pr-16 flex items-center text-[13px] italic text-muted-foreground/70">
           {m.status === 'bye' ? 'Bye' : 'To be decided'}
-        </span>
+        </div>
       );
     const won = done && m.winnerId === side.submissionId;
     const lost = m.status === 'closed' && !won;
     return (
-      // Keyed by project so a winner arriving from an earlier round slides in
-      <span
-        key={side.submissionId}
-        title={side.teamName}
-        className={`truncate animate-in fade-in-0 ${align === 'left' ? 'slide-in-from-left-6' : 'slide-in-from-left-6'} duration-700 motion-reduce:animate-none ${
-          align === 'right' ? 'text-right' : ''
-        } ${won ? 'font-bold text-foreground' : lost ? 'text-muted-foreground line-through decoration-1' : 'font-semibold text-foreground'}`}
+      <div
+        key={`${key}-${side.submissionId}`}
+        className={`h-[34px] pl-3 pr-16 flex items-center gap-2 text-[13px] animate-in fade-in-0 slide-in-from-left-6 duration-700 motion-reduce:animate-none ${
+          won ? 'bg-[#1E66F5]/10 font-bold text-foreground' : lost ? 'text-muted-foreground line-through decoration-1' : 'font-semibold text-foreground'
+        }`}
       >
-        {won && <Trophy className="size-3 inline -mt-0.5 mr-1 text-[#1E66F5]" aria-hidden />}
-        {side.teamName}
-      </span>
+        <span className="truncate min-w-0" title={side.teamName}>
+          {side.teamName}
+        </span>
+        {won && <Trophy className="size-3.5 shrink-0 text-[#1E66F5]" aria-hidden />}
+      </div>
     );
   };
 
   const caption =
     m.status === 'open'
-      ? 'Live now'
+      ? 'Live'
       : m.status === 'ready'
-        ? 'Ready to start'
+        ? 'Ready'
         : m.status === 'closed'
           ? 'Decided'
           : m.status === 'bye'
-            ? 'Moves on'
-            : 'Waiting for earlier matches';
+            ? 'Bye'
+            : 'Waiting';
 
   return (
-    <button
-      type="button"
+    <div
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onClick())}
       aria-label={`${m.a?.teamName ?? 'To be decided'} versus ${m.b?.teamName ?? 'to be decided'}, ${caption}`}
       style={{ left: p.x, top: p.cy - BOX_H / 2, width: BOX_W, height: BOX_H }}
-      className={`absolute rounded-xl border px-3 py-2 text-left text-xs flex flex-col justify-between bg-card transition-[border-color,box-shadow,transform] duration-200 hover:border-[#1E66F5]/60 active:scale-[0.99] ${
+      className={`absolute rounded-xl border bg-card overflow-hidden cursor-pointer text-left transition-[border-color,box-shadow,transform] duration-200 hover:border-[#1E66F5]/60 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50 ${
         live
           ? 'border-red-500/70 shadow-[0_0_0_3px_rgba(239,68,68,0.15)]'
           : active
@@ -144,14 +147,14 @@ function MatchNode({
               : 'border-border/80'
       } ${highlight ? 'ring-2 ring-emerald-500/70 animate-pulse' : ''}`}
     >
-      <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-[13px]">
-        {team(m.a, 'left')}
-        <span className="text-[10px] font-semibold text-muted-foreground" aria-hidden>
-          vs
-        </span>
-        {team(m.b, 'right')}
-      </span>
-      <span className={`text-[10px] uppercase tracking-wide inline-flex items-center gap-1.5 ${live ? 'text-red-500 font-semibold' : 'text-muted-foreground'}`}>
+      {cell(m.a, 'a')}
+      <div className="h-px bg-border/80" />
+      {cell(m.b, 'b')}
+      <span
+        className={`absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-full px-1.5 h-4 text-[9px] font-semibold uppercase tracking-wide border bg-card ${
+          live ? 'text-red-500 border-red-500/40' : 'text-muted-foreground border-border/80'
+        }`}
+      >
         {live && (
           <span className="relative flex size-1.5" aria-hidden>
             <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-70 animate-ping motion-reduce:animate-none" />
@@ -160,10 +163,9 @@ function MatchNode({
         )}
         {caption}
       </span>
-    </button>
+    </div>
   );
 }
-
 function Bracket({
   matches,
   focusId,
