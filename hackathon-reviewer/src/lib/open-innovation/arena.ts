@@ -111,6 +111,43 @@ export async function generateMatchups(hackathonId: string): Promise<{ matches: 
   return { matches: count, rounds };
 }
 
+export interface Standing {
+  place: number;
+  /** Champion, Runner-up, or the round the project went out in */
+  outcome: string;
+}
+
+/**
+ * Final standings, once the final has been decided; null before that. Places
+ * follow how far each project got: champion, runner-up, then by the round it
+ * went out in, with the judge score breaking ties inside a round.
+ */
+export async function finalStandings(hackathonId: string): Promise<Map<string, Standing> | null> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select()
+    .from(schema.matches)
+    .where(and(eq(schema.matches.hackathonId, hackathonId), gt(schema.matches.round, 0)));
+  const rounds = rows.reduce((n, m) => Math.max(n, m.round), 0);
+  const final = rows.find((m) => m.round === rounds && m.slot === 0);
+  if (!final || final.status !== 'closed' || !final.winnerId) return null;
+
+  const wentOut = new Map<string, number>([[final.winnerId, rounds + 1]]);
+  for (const m of rows) {
+    if (m.status !== 'closed' || !m.aId || !m.bId) continue;
+    wentOut.set(m.winnerId === m.aId ? m.bId : m.aId, m.round);
+  }
+  const subs = new Map((await getSubmissionsByIds([...wentOut.keys()])).map((s) => [s.id, s]));
+  const order = [...wentOut.entries()].sort(
+    ([ia, ra], [ib, rb]) => rb - ra || (subs.get(ib)?.score ?? 0) - (subs.get(ia)?.score ?? 0) || ia.localeCompare(ib),
+  );
+  const label = (r: number) => {
+    const fromEnd = rounds - r;
+    return fromEnd === 0 ? 'Runner-up' : `Out in the ${fromEnd === 1 ? 'semifinal' : fromEnd === 2 ? 'quarterfinal' : `round ${r}`}`;
+  };
+  return new Map(order.map(([id, r], i) => [id, { place: i + 1, outcome: r > rounds ? 'Champion' : label(r) }]));
+}
+
 /** Move a winner into its place in the next round; that match becomes ready once both projects are known. */
 async function advance(from: { hackathonId: string; round: number; slot: number }, winnerId: string) {
   const db = getDb();

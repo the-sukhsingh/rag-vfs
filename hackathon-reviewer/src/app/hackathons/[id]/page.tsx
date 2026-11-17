@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
 import { canManageHackathon, getSessionUser } from '@/lib/session';
 import { getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
-import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
+import { finalStandings, openMatchSubmissionIds } from '@/lib/open-innovation/arena';
 import { redactSubmission } from '@/lib/open-innovation/views';
 import { SubmissionsBoard } from '@/components/open-innovation/submissions-board';
 import { ArenaBoard } from '@/components/open-innovation/arena-board';
@@ -22,9 +22,10 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
   if (!hackathon) notFound();
 
   const user = await getSessionUser();
-  const [subs, open, canManage, mine] = await Promise.all([
+  const [subs, open, standings, canManage, mine] = await Promise.all([
     listSubmissions(hackathon.id),
     openMatchSubmissionIds(hackathon.id),
+    finalStandings(hackathon.id),
     canManageHackathon(user, hackathon.id),
     user?.role === 'participant' ? getUserSubmission(hackathon.id, user.id) : Promise.resolve(undefined),
   ]);
@@ -75,7 +76,7 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
 
       <section aria-labelledby="board-h" className="space-y-3">
         <h2 id="board-h" className="text-sm font-semibold text-foreground">Leaderboard</h2>
-        <SubmissionsBoard hackathon={hackathon} submissions={visible} />
+        <SubmissionsBoard hackathon={hackathon} submissions={visible} standings={standings ? Object.fromEntries(standings) : null} />
       </section>
     </div>
   );
