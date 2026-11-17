@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, ExternalLink, Loader2, Trophy } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
-import { useHackathon } from '@/contexts/hackathon-context';
+import type { Hackathon } from '@/lib/hackathon-types';
 import type { ArenaMatch, MatchSide } from '@/lib/open-innovation/types';
 
 interface ArenaData {
@@ -97,16 +97,14 @@ function Side({
   );
 }
 
-export function ArenaBoard() {
-  const { activeHackathon, isLoading } = useHackathon();
-  const hackathonId = activeHackathon?.id ?? null;
+export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
+  const hackathonId = hackathon.id;
   const [data, setData] = useState<ArenaData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
 
   const load = useCallback(async () => {
-    if (!hackathonId) return;
-    const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`);
+    const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`, { cache: 'no-store' });
     const d = await res.json();
     if (d.success) setData(d);
   }, [hackathonId]);
@@ -114,6 +112,11 @@ export function ArenaBoard() {
   useEffect(() => {
     setData(null);
     load();
+    // Keep matches and (for organizers) live vote counts fresh while the tab is visible
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 3000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const post = async (key: string, url: string, body?: unknown) => {
@@ -145,34 +148,15 @@ export function ArenaBoard() {
     if (d?.success) setMessage({ tone: 'info', text: `${d.created} new ${d.created === 1 ? 'match' : 'matches'} created.` });
   };
 
-  if (!activeHackathon) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 pt-36 pb-24 text-center space-y-2">
-        {isLoading ? (
-          <p className="text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin inline mr-2" aria-hidden />
-            Loading
-          </p>
-        ) : (
-          <>
-            <h1 className="text-xl font-bold text-foreground">No hackathons yet</h1>
-            <p className="text-sm text-muted-foreground">The arena opens once a hackathon has judged projects.</p>
-          </>
-        )}
-      </div>
-    );
-  }
-
   const open = data?.matches.filter((m) => m.status === 'open') ?? [];
   const closed = data?.matches.filter((m) => m.status === 'closed') ?? [];
-  const jw = activeHackathon.config.arena.judgeWeight;
+  const jw = hackathon.config.arena.judgeWeight;
 
   return (
-    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
+    <div className="space-y-5">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">{activeHackathon.name}</p>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Arena</h1>
+          <h2 id="arena-h" className="text-sm font-semibold text-foreground">Arena</h2>
           <p className="text-sm text-muted-foreground max-w-2xl">
             Two projects with similar judge profiles face off. You get one vote per match. The result is {jw}% judges and {100 - jw}% votes, and
             judge scores stay hidden until voting closes.
@@ -207,7 +191,7 @@ export function ArenaBoard() {
         <>
           {open.length > 0 && (
             <section className="space-y-3" aria-labelledby="open-h">
-              <h2 id="open-h" className="text-sm font-semibold text-foreground">Voting open</h2>
+              <h3 id="open-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Voting open</h3>
               {open.map((m) => (
                 <MatchRow key={m.id} m={m} data={data} busy={busy} vote={vote} close={() => post(`close-${m.id}`, `/api/arena/matches/${m.id}/close`)} />
               ))}
@@ -215,7 +199,7 @@ export function ArenaBoard() {
           )}
           {closed.length > 0 && (
             <section className="space-y-3" aria-labelledby="closed-h">
-              <h2 id="closed-h" className="text-sm font-semibold text-foreground">Results</h2>
+              <h3 id="closed-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Results</h3>
               {closed.map((m) => (
                 <MatchRow key={m.id} m={m} data={data} busy={busy} vote={vote} close={() => {}} />
               ))}
@@ -227,6 +211,41 @@ export function ArenaBoard() {
   );
 }
 
+/** Organizer-only live tally: one bar per project, growing left to right with its share of the votes. */
+function LiveVotes({ m }: { m: ArenaMatch }) {
+  const live = m.liveVotes ?? { a: 0, b: 0 };
+  const total = live.a + live.b;
+  const rows = [
+    { key: 'a', name: m.a.teamName, n: live.a, bar: 'bg-[#1E66F5]' },
+    { key: 'b', name: m.b.teamName, n: live.b, bar: 'bg-emerald-500' },
+  ];
+  return (
+    <div className="rounded-xl bg-muted/40 p-3 space-y-2" role="group" aria-label="Live votes">
+      <div className="flex items-center justify-between text-xs">
+        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+          <span className="relative flex size-2" aria-hidden>
+            <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-60 animate-ping" />
+            <span className="relative inline-flex size-2 rounded-full bg-red-500" />
+          </span>
+          Live votes
+        </span>
+        <span className="text-muted-foreground tabular-nums">{total} {total === 1 ? 'vote' : 'votes'}</span>
+      </div>
+      {rows.map((r) => {
+        const pct = total ? Math.round((r.n / total) * 100) : 0;
+        return (
+          <div key={r.key} className="grid grid-cols-[minmax(0,9rem)_1fr_auto] items-center gap-3 text-xs">
+            <span className="truncate text-foreground">{r.name}</span>
+            <div className="h-3 rounded-full bg-border/60 overflow-hidden">
+              <div className={`h-full rounded-full ${r.bar} transition-[width] duration-500 ease-out`} style={{ width: `${pct}%` }} />
+            </div>
+            <span className="font-mono tabular-nums text-muted-foreground w-16 text-right">{r.n} · {pct}%</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 function MatchRow({
   m,
   data,
@@ -249,6 +268,7 @@ function MatchRow({
         </div>
         <Side side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
       </div>
+      {m.status === 'open' && data.canManage && <LiveVotes m={m} />}
       <footer className="flex items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
         <span>
           {m.status === 'closed'

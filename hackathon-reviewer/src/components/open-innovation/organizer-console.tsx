@@ -271,8 +271,8 @@ export function OrganizerConsole({
           <Link href={`/hackathons/${hackathon.id}`} className="inline-flex items-center h-9 px-4 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60">
             Public page
           </Link>
-          <Link href="/arena" className="inline-flex items-center h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold">
-            Run the arena
+          <Link href={`/hackathons/${hackathon.id}#arena-h`} className="inline-flex items-center h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold">
+            Open arena
           </Link>
         </div>
       </header>

@@ -6,6 +6,7 @@ import { getUserSubmission, listSubmissions } from '@/lib/open-innovation/store'
 import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
 import { redactSubmission } from '@/lib/open-innovation/views';
 import { SubmissionsBoard } from '@/components/open-innovation/submissions-board';
+import { ArenaBoard } from '@/components/open-innovation/arena-board';
 import { StatusBadge } from '@/components/open-innovation/hackathon-card';
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +46,8 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         </div>
         <div className="flex flex-wrap gap-2 shrink-0">
           {cta}
-          <Link href="/arena" className={secondary}>Arena</Link>
+          <a href="#arena-h" className={secondary}>Arena</a>
+          <a href="#board-h" className={secondary}>Leaderboard</a>
         </div>
       </header>
 
@@ -65,6 +67,10 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         <p className="text-xs text-muted-foreground">
           Arena matches count judges {hackathon.config.arena.judgeWeight}% and public votes {100 - hackathon.config.arena.judgeWeight}%.
         </p>
+      </section>
+
+      <section aria-labelledby="arena-h" id="arena" className="scroll-mt-28">
+        <ArenaBoard hackathon={hackathon} />
       </section>
 
       <section aria-labelledby="board-h" className="space-y-3">
