@@ -13,6 +13,96 @@ const input =
 const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
 const FADE = `transition-opacity duration-150 ${EASE}`;
 
+const PRESETS = [
+  { value: 70, label: 'Judges lead' },
+  { value: 50, label: 'Even' },
+  { value: 30, label: 'Crowd leads' },
+];
+
+/**
+ * The judges-versus-votes ratio as a split bar with a handle on the boundary.
+ * A transparent native range sits on top, so dragging, arrow keys and screen
+ * readers all work as they do on a plain slider.
+ */
+function ArenaSplit({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const votes = 100 - value;
+  return (
+    <div className="rounded-xl border border-border/70 bg-card p-4 space-y-4">
+      <div className="flex items-end justify-between gap-4">
+        <div className="space-y-0.5">
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="size-2 rounded-full bg-[#1E66F5]" aria-hidden />
+            AI judges
+          </span>
+          <TextMorph as="div" ease={{ stiffness: 320, damping: 36 }} className="text-xl font-semibold tabular-nums text-foreground">{`${value}%`}</TextMorph>
+        </div>
+        <div className="space-y-0.5 text-right">
+          <span className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+            Crowd votes
+            <span className="size-2 rounded-full bg-foreground/20" aria-hidden />
+          </span>
+          <TextMorph as="div" ease={{ stiffness: 320, damping: 36 }} className="text-xl font-semibold tabular-nums text-foreground">{`${votes}%`}</TextMorph>
+        </div>
+      </div>
+
+      <div className="relative h-5 flex items-center">
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-label="Share of a battle's result decided by the AI judges"
+          aria-valuetext={`Judges ${value}%, votes ${votes}%`}
+          className="peer absolute inset-0 z-10 w-full opacity-0 cursor-pointer"
+        />
+        {/* Two segments with a small gap at the handle; widths follow the value instantly while dragging */}
+        <span
+          aria-hidden
+          className="absolute left-0 h-2 rounded-full bg-[#1E66F5]"
+          style={{ width: `max(0px, calc(${value}% - 5px))` }}
+        />
+        <span
+          aria-hidden
+          className="absolute right-0 h-2 rounded-full bg-foreground/15"
+          style={{ width: `max(0px, calc(${votes}% - 5px))` }}
+        />
+        <span
+          aria-hidden
+          style={{ left: `${value}%` }}
+          className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 size-4 rounded-full bg-background border border-[#1E66F5] shadow-[0_1px_2px_rgba(0,0,0,0.12),0_2px_6px_rgba(30,102,245,0.25)] pointer-events-none transition-[transform,box-shadow] duration-150 ${EASE} motion-safe:peer-active:scale-110 peer-focus-visible:ring-4 peer-focus-visible:ring-[#1E66F5]/25`}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <p className="text-xs text-muted-foreground">
+          {value === 100
+            ? 'Votes are shown, but only the judges decide.'
+            : value === 0
+              ? 'Only the crowd decides. Judge scores are ignored.'
+              : `A battle is ${value}% the judges' scores and ${votes}% the crowd's votes.`}
+        </p>
+        <div className="flex items-center gap-1" role="group" aria-label="Presets">
+          {PRESETS.map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => onChange(p.value)}
+              aria-pressed={value === p.value}
+              className={`h-7 px-2.5 rounded-full text-xs font-medium transition-[background-color,color,transform] duration-150 ${EASE} enabled:active:scale-[0.96] ${
+                value === p.value ? 'bg-[#1E66F5]/10 text-[#1E66F5]' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** The judge panel and the arena ratio for one hackathon. */
 export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; onSaved?: (h: Hackathon) => void }) {
   const [baseline, setBaseline] = useState<OpenInnovationConfig>(hackathon.config);
@@ -218,31 +308,12 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
           <h2 id="arena-ratio-h" className="text-sm font-semibold text-foreground">Arena result</h2>
           <p className="text-xs text-muted-foreground">How a battle is decided. Applies to matches created after saving.</p>
         </div>
-        <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3 max-w-lg">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-foreground">
-              Judges <span className="font-mono tabular-nums font-semibold">{config.arena.judgeWeight}%</span>
-            </span>
-            <span className="text-foreground">
-              Votes <span className="font-mono tabular-nums font-semibold">{100 - config.arena.judgeWeight}%</span>
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={5}
-            value={config.arena.judgeWeight}
-            onChange={(e) => edit((c) => ({ ...c, arena: { judgeWeight: Number(e.target.value) } }))}
-            className="w-full accent-[#1E66F5]"
-            aria-label="Judge share of the arena result"
-          />
-        </div>
+        <ArenaSplit value={config.arena.judgeWeight} onChange={(v) => edit((c) => ({ ...c, arena: { judgeWeight: v } }))} />
       </section>
 
-      {/* Appears only when there is something to save */}
+      {/* Appears only when there is something to save. Fixed to the viewport so it is always reachable */}
       {(dirty || justSaved || error) && (
-        <div className="sticky bottom-4 z-10 flex justify-center pointer-events-none">
+        <div className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border/70 bg-card/95 backdrop-blur shadow-lg pl-4 pr-2 py-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">
             {error ? (
               <span role="alert" className="text-xs text-destructive max-w-xs truncate">{error}</span>
