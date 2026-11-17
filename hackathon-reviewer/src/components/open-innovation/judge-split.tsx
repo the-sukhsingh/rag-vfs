@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { TextMorph } from 'torph/react';
 import type { JudgePersona } from '@/lib/open-innovation/types';
 
 /** One blue family, darkest first, so segments read apart without new colours. */
@@ -25,6 +26,8 @@ export function JudgeSplit({ judges }: { judges: JudgePersona[] }) {
   const enter = (id: string) => (e: React.PointerEvent) => e.pointerType === 'mouse' && setActive(id);
   const leave = (e: React.PointerEvent) => e.pointerType === 'mouse' && setActive(null);
   const dim = (id: string) => active !== null && active !== id;
+  const lit = judges.find((j) => j.id === active);
+  const caption = lit ? ` · % of the score` : equal ? 'Every judge counts the same' : 'Weighted by the organizers';
 
   return (
     <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
@@ -32,15 +35,9 @@ export function JudgeSplit({ judges }: { judges: JudgePersona[] }) {
         <div className="flex items-baseline justify-between gap-3 text-xs">
           <span className="font-medium text-foreground">Score split</span>
           {/* Names the lit judge, so the change never relies on motion alone */}
-          <span className="text-muted-foreground tabular-nums truncate" aria-live="polite">
-            {active
-              ? (() => {
-                  const j = judges.find((x) => x.id === active)!;
-                  return `${label(j)} · ${share(j)}% of the score`;
-                })()
-              : equal
-                ? 'Every judge counts the same'
-                : 'Weighted by the organizers'}
+          <span className="text-muted-foreground tabular-nums whitespace-nowrap" aria-live="polite">
+            {/* Shared letters slide to their new place and digits roll; settles with no bounce */}
+            <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
           </span>
         </div>
         <div className="flex h-2 gap-0.5" role="img" aria-label={judges.map((j) => `${label(j)} ${share(j)}%`).join(', ')} onPointerLeave={leave}>
