@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ArrowLeft, ExternalLink, Loader2, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, Mail, RotateCcw, Swords, X } from 'lucide-react';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
@@ -19,8 +19,6 @@ import { StatusBadge } from './hackathon-card';
 
 const input =
   'w-full h-9 px-3 rounded-lg border border-border/70 bg-background text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
-const secondary =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150';
 
 function Card({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
@@ -144,6 +142,12 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
   );
 }
 
+function initials(nameOrEmail: string) {
+  const base = nameOrEmail.includes('@') ? nameOrEmail.split('@')[0] : nameOrEmail;
+  const parts = base.split(/[\s._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+}
+
 function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial: HackathonOrganizer[]; me: string }) {
   const [list, setList] = useState(initial);
   const [email, setEmail] = useState('');
@@ -153,69 +157,131 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
   const call = async (method: 'POST' | 'DELETE', target: string) => {
     setBusy(target);
     setError(null);
-    const res = await fetch(`/api/hackathons/${hackathonId}/organizers`, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: target }),
-    });
-    const data = await res.json();
-    setBusy(null);
-    if (data.success) {
-      setList(data.organizers);
-      if (method === 'POST') setEmail('');
-    } else setError(data.error ?? 'Something went wrong.');
+    try {
+      const res = await fetch(`/api/hackathons/${hackathonId}/organizers`, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: target }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setList(data.organizers);
+        if (method === 'POST') setEmail('');
+      } else setError(data.error ?? 'Something went wrong.');
+    } catch {
+      setError('Could not reach the server. Try again.');
+    } finally {
+      setBusy(null);
+    }
   };
 
+  // You first, then people who have signed up, then pending invites
+  const sorted = [...list].sort((a, b) => Number(b.email === me) - Number(a.email === me) || Number(!!b.name) - Number(!!a.name) || a.email.localeCompare(b.email));
+  const adding = busy !== null && busy === email.trim();
+
   return (
-    <Card title="Organizers" help="Everyone listed here can manage this hackathon. Add people by the email they sign in with.">
-      <ul className="divide-y divide-border/60 -mx-5 border-y border-border/60">
-        {list.map((o) => (
-          <li key={o.email} className="flex items-center justify-between gap-3 px-5 py-3">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
-                {o.name ?? o.email}
-                {o.email === me && <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>}
-              </p>
-              <p className="text-xs text-muted-foreground truncate">
-                {o.name ? o.email : 'Invited. They can manage once they sign up as an organizer with this email.'}
-                {o.participantAccount && ' This email has a participant account, which cannot manage hackathons.'}
-              </p>
-            </div>
-            {o.email !== me && (
-              <button
-                type="button"
-                onClick={() => call('DELETE', o.email)}
-                disabled={busy === o.email}
-                aria-label={`Remove ${o.email}`}
-                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 shrink-0 transition-colors"
+    <section className="rounded-xl border border-border/70 bg-card overflow-hidden" aria-labelledby="orgs-h">
+      <header className="px-4 pt-4 pb-3">
+        <h2 id="orgs-h" className="text-sm font-semibold text-foreground">
+          Organizers <span className="ml-1 font-normal text-muted-foreground tabular-nums">{list.length}</span>
+        </h2>
+        <p className="text-xs text-muted-foreground">Everyone here can manage this hackathon.</p>
+      </header>
+
+      <ul className="divide-y divide-border/60 border-t border-border/60">
+        {sorted.map((o) => {
+          const invited = !o.name;
+          return (
+            <li key={o.email} className="group flex items-center gap-3 px-4 py-2.5">
+              <span
+                className={`size-8 shrink-0 grid place-items-center rounded-full text-[11px] font-semibold ${
+                  invited ? 'border border-dashed border-border text-muted-foreground' : 'bg-[#1E66F5]/10 text-[#1E66F5]'
+                }`}
+                aria-hidden
               >
-                {busy === o.email ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" aria-hidden />}
-              </button>
-            )}
-          </li>
-        ))}
+                {initials(o.name ?? o.email)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 text-sm text-foreground">
+                  <span className="truncate font-medium">{o.name ?? o.email}</span>
+                  {o.email === me && <span className="shrink-0 h-5 px-1.5 inline-flex items-center rounded-md bg-muted text-[11px] text-muted-foreground">You</span>}
+                  {invited && !o.participantAccount && (
+                    <span
+                      className="shrink-0 h-5 px-1.5 inline-flex items-center rounded-md bg-amber-500/10 text-[11px] font-medium text-amber-700 dark:text-amber-400"
+                      title="They can manage once they sign up as an organizer with this email"
+                    >
+                      Invited
+                    </span>
+                  )}
+                  {o.participantAccount && (
+                    <span
+                      className="shrink-0 h-5 px-1.5 inline-flex items-center rounded-md bg-destructive/10 text-[11px] font-medium text-destructive"
+                      title="This email has a participant account, which cannot manage hackathons"
+                    >
+                      Participant account
+                    </span>
+                  )}
+                </p>
+                {o.name && <p className="text-xs text-muted-foreground truncate">{o.email}</p>}
+              </div>
+              {o.email !== me && (
+                <button
+                  type="button"
+                  onClick={() => call('DELETE', o.email)}
+                  disabled={busy === o.email}
+                  aria-label={`Remove ${o.name ?? o.email}`}
+                  // Shown on row hover or focus; always visible on touch screens, which have no hover
+                  className="size-8 shrink-0 grid place-items-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 transition-[background-color,color,opacity] duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100"
+                >
+                  {busy === o.email ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <X className="size-4" aria-hidden />}
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();
           if (email.trim()) call('POST', email.trim());
         }}
-        className="flex flex-col sm:flex-row gap-2"
+        className="border-t border-border/60 p-3"
       >
         <label htmlFor="add-org" className="sr-only">
-          Email of the organizer to add
+          Email of the organizer to invite
         </label>
-        <input id="add-org" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="co-organizer@example.com" className={`${input} sm:max-w-sm`} />
-        <button type="submit" disabled={!email.trim() || busy === email.trim()} className={secondary}>
-          Add organizer
-        </button>
+        <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-background pl-3 pr-1 focus-within:ring-2 focus-within:ring-[#1E66F5]/40 transition-[box-shadow] duration-150">
+          <Mail className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <input
+            id="add-org"
+            type="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setError(null);
+            }}
+            placeholder="Invite by email"
+            aria-invalid={!!error}
+            aria-describedby={error ? 'add-org-error' : undefined}
+            className="h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={!email.trim() || adding}
+            className="h-7 px-3 rounded-md bg-muted text-xs font-medium text-foreground hover:bg-muted/70 enabled:active:scale-[0.96] transition-[background-color,transform,opacity] duration-150 disabled:opacity-40"
+          >
+            {adding ? <Loader2 className="size-3.5 animate-spin" aria-label="Inviting" /> : 'Invite'}
+          </button>
+        </div>
+        {error && (
+          <p id="add-org-error" role="alert" className="mt-2 px-1 text-xs text-destructive">
+            {error}
+          </p>
+        )}
       </form>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </Card>
+    </section>
   );
 }
 
