@@ -10,10 +10,11 @@ interface Feed {
   error: string | null;
   rounds: number;
   canManage: boolean;
+  matchOpen: boolean;
   loaded: boolean;
 }
 
-const EMPTY: Feed = { turns: [], status: 'none', error: null, rounds: 3, canManage: false, loaded: false };
+const EMPTY: Feed = { turns: [], status: 'none', error: null, rounds: 3, canManage: false, matchOpen: false, loaded: false };
 
 /** Who speaks next, from how many turns are written. */
 function nextSpeaker(count: number, rounds: number): 'moderator' | 'a' | 'b' | null {
@@ -68,6 +69,7 @@ export function BattleFeed({
         error: d.error,
         rounds: d.rounds,
         canManage: d.canManage,
+        matchOpen: d.matchOpen,
         loaded: true,
       }));
     } catch {}
@@ -116,15 +118,16 @@ export function BattleFeed({
   const running = feed.status === 'pending' || feed.status === 'running';
   const speaker = running ? nextSpeaker(feed.turns.length, feed.rounds) : null;
   const round = Math.min(feed.rounds, Math.max(1, ...feed.turns.map((t) => t.round)));
+  const canRestart = feed.loaded && feed.canManage && feed.matchOpen && (feed.status === 'none' || feed.status === 'failed');
 
   return (
-    <section aria-label="The debate" className="rounded-2xl border border-white/10 bg-black/30">
-      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/10 text-xs">
-        <span className="inline-flex items-center gap-2 font-semibold text-white">
-          <MessageSquare className="size-3.5" aria-hidden />
+    <section aria-label="The debate" className="rounded-xl border border-border/70 bg-card overflow-hidden">
+      <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/60 text-xs">
+        <span className="inline-flex items-center gap-2 font-semibold text-foreground">
+          <MessageSquare className="size-3.5 text-muted-foreground" aria-hidden />
           The debate
         </span>
-        <span className="text-neutral-400 tabular-nums">
+        <span className="text-muted-foreground tabular-nums">
           {!feed.loaded
             ? 'Loading'
             : feed.status === 'done'
@@ -132,7 +135,7 @@ export function BattleFeed({
               : running
                 ? feed.turns.length === 0
                   ? 'Starting'
-                  : `Round ${round} of ${feed.rounds}`
+                  : `Question ${round} of ${feed.rounds}`
                 : feed.status === 'failed'
                   ? 'Stopped'
                   : 'Not started'}
@@ -145,11 +148,11 @@ export function BattleFeed({
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className={`overflow-y-auto px-4 py-4 space-y-3 ${tall ? 'max-h-[55vh]' : 'max-h-[26rem]'}`}
+        className={`overflow-y-auto bg-muted/20 px-4 py-4 space-y-3 ${tall ? 'max-h-[40vh]' : 'max-h-[26rem]'}`}
         aria-live="polite"
       >
         {!feed.loaded && (
-          <p className="text-xs text-neutral-400">
+          <p className="text-xs text-muted-foreground">
             <Loader2 className="size-3.5 animate-spin inline mr-2" aria-hidden />
             Loading the debate
           </p>
@@ -159,11 +162,11 @@ export function BattleFeed({
           if (t.role === 'moderator') {
             return (
               <div key={t.seq} className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none">
-                <div className="mx-auto max-w-xl rounded-xl bg-white/[0.06] px-4 py-3 text-center space-y-1">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-neutral-400">
-                    {t.kind === 'question' ? `Moderator, question ${t.round}` : t.kind === 'closing' ? 'Moderator, closing' : 'Moderator'}
+                <div className="mx-auto max-w-xl rounded-xl border border-border/70 bg-card px-4 py-3 text-center space-y-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {t.kind === 'question' ? `Moderator · question ${t.round}` : t.kind === 'closing' ? 'Moderator · closing' : 'Moderator'}
                   </p>
-                  <p className={`text-sm leading-relaxed text-white whitespace-pre-line ${t.kind === 'question' ? 'font-semibold' : ''}`}>{t.content}</p>
+                  <p className={`text-sm leading-relaxed text-foreground whitespace-pre-line ${t.kind === 'question' ? 'font-semibold' : ''}`}>{t.content}</p>
                 </div>
               </div>
             );
@@ -172,12 +175,14 @@ export function BattleFeed({
           return (
             <div key={t.seq} className={`flex animate-in fade-in-0 slide-in-from-bottom-2 duration-300 motion-reduce:animate-none ${left ? 'justify-start' : 'justify-end'}`}>
               <div
-                className={`max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 space-y-1 ${
-                  left ? 'bg-sky-400/10 border border-sky-400/25 rounded-tl-sm' : 'bg-amber-400/10 border border-amber-400/25 rounded-tr-sm'
+                className={`max-w-[90%] sm:max-w-[78%] rounded-xl px-4 py-3 space-y-1 ${
+                  left ? 'bg-[#1E66F5]/10 border border-[#1E66F5]/20 rounded-tl-sm' : 'bg-card border border-border/70 rounded-tr-sm'
                 }`}
               >
-                <p className={`text-[10px] font-semibold uppercase tracking-[0.2em] ${left ? 'text-sky-300' : 'text-amber-300 text-right'}`}>{left ? nameA : nameB}</p>
-                <p className="text-sm leading-relaxed text-neutral-100 whitespace-pre-line">{t.content}</p>
+                <p className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${left ? 'text-[#1E66F5]' : 'text-muted-foreground text-right'}`}>
+                  {left ? nameA : nameB}
+                </p>
+                <p className="text-sm leading-relaxed text-foreground whitespace-pre-line">{t.content}</p>
               </div>
             </div>
           );
@@ -185,7 +190,7 @@ export function BattleFeed({
 
         {speaker && feed.loaded && (
           <div className={`flex ${speaker === 'a' ? 'justify-start' : speaker === 'b' ? 'justify-end' : 'justify-center'}`}>
-            <div className="rounded-full bg-white/[0.06] px-3 py-1.5 text-xs text-neutral-300 inline-flex items-center gap-2">
+            <div className="rounded-full border border-border/70 bg-card px-3 py-1.5 text-xs text-muted-foreground inline-flex items-center gap-2">
               {speaker === 'moderator' ? 'The moderator is writing' : `${speaker === 'a' ? nameA : nameB} is answering`}
               <Dots />
             </div>
@@ -193,23 +198,24 @@ export function BattleFeed({
         )}
 
         {feed.loaded && feed.status === 'none' && feed.turns.length === 0 && (
-          <p className="text-xs text-neutral-400 text-center py-4">This match has no debate.</p>
+          <p className="text-xs text-muted-foreground text-center py-6">This match has no debate.</p>
         )}
         {feed.status === 'failed' && (
-          <p role="alert" className="text-xs text-red-300 text-center py-2">
-            The debate stopped: {feed.error ?? 'unknown error'}
-          </p>
+          <div role="alert" className="mx-auto max-w-md rounded-xl border border-border/70 bg-card px-4 py-3 text-center space-y-0.5">
+            <p className="text-sm font-medium text-foreground">{feed.turns.length ? 'The debate stopped early' : 'The debate did not run'}</p>
+            {feed.error && <p className="text-xs text-muted-foreground">{feed.error}</p>}
+          </div>
         )}
       </div>
 
-      {feed.loaded && feed.canManage && (feed.status === 'none' || feed.status === 'failed') && (
-        <footer className="px-4 py-3 border-t border-white/10 flex items-center justify-between gap-3">
-          <span className="text-xs text-red-300">{actionError}</span>
+      {canRestart && (
+        <footer className="px-4 py-3 border-t border-border/60 flex items-center justify-between gap-3">
+          <span className="text-xs text-destructive">{actionError}</span>
           <button
             type="button"
             onClick={start}
             disabled={busy}
-            className="h-8 px-3 rounded-full bg-white text-neutral-950 text-xs font-semibold hover:bg-neutral-200 active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
+            className="h-8 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
           >
             {feed.status === 'failed' ? 'Restart the debate' : 'Start the debate'}
           </button>

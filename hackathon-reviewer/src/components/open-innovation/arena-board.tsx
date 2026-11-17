@@ -345,9 +345,10 @@ function MatchCard({
 
 /* ---------- Battle interface ---------- */
 
-const ACCENT: Record<Which, { text: string; bar: string; button: string; ring: string }> = {
-  a: { text: 'text-sky-300', bar: 'bg-sky-400', button: 'bg-sky-500 hover:bg-sky-400 text-white', ring: 'border-sky-400/60 bg-sky-400/10' },
-  b: { text: 'text-amber-300', bar: 'bg-amber-400', button: 'bg-amber-500 hover:bg-amber-400 text-neutral-950', ring: 'border-amber-400/60 bg-amber-400/10' },
+/** Project A is the site blue, project B a neutral, so the two sides read apart without extra colours. */
+const SIDE: Record<Which, { dot: string; bar: string }> = {
+  a: { dot: 'bg-[#1E66F5]', bar: 'bg-[#1E66F5]' },
+  b: { dot: 'bg-foreground/70', bar: 'bg-foreground/70' },
 };
 
 function Fighter({
@@ -368,51 +369,63 @@ function Fighter({
   const live = match.status === 'open';
   const mine = match.myVote === which;
   const won = !live && match.winnerId === side.submissionId;
-  const accent = ACCENT[which];
   return (
     <div
-      className={`flex flex-col gap-3 rounded-2xl border p-4 sm:p-5 min-w-0 transition-colors duration-300 ${
-        won ? 'border-emerald-400/60 bg-emerald-400/10' : mine ? accent.ring : 'border-white/10 bg-white/[0.03]'
-      } ${which === 'b' ? 'md:text-right md:items-end' : ''}`}
+      className={`flex flex-col gap-3 rounded-xl border p-4 sm:p-5 min-w-0 bg-card transition-colors duration-300 ${
+        won ? 'border-[#1E66F5]/60 bg-[#1E66F5]/5' : mine ? 'border-[#1E66F5]/40' : 'border-border/70'
+      }`}
     >
-      <div className="space-y-1 min-w-0 max-w-full">
-        <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${accent.text}`}>{which === 'a' ? 'Corner A' : 'Corner B'}</p>
-        <Link
-          href={`/submissions/${side.submissionId}`}
-          className="block text-xl sm:text-2xl font-extrabold tracking-tight text-white hover:underline underline-offset-4 decoration-white/30 truncate"
-        >
-          {side.teamName}
-        </Link>
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <span className={`size-2 rounded-full ${SIDE[which].dot}`} aria-hidden />
+          Project {which.toUpperCase()}
+        </span>
+        {won && (
+          <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-[#1E66F5] text-white text-[11px] font-medium shrink-0">
+            <Trophy className="size-3" aria-hidden />
+            Winner
+          </span>
+        )}
       </div>
-      <p className="text-sm text-neutral-300 leading-relaxed line-clamp-3 [text-wrap:pretty]">{side.pitch}</p>
-      <div className="flex items-center gap-4 text-xs text-neutral-400">
-        <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-white">
+
+      <Link
+        href={`/submissions/${side.submissionId}`}
+        className="text-lg font-bold tracking-tight text-foreground hover:text-[#1E66F5] truncate transition-colors"
+      >
+        {side.teamName}
+      </Link>
+      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 [text-wrap:pretty]">{side.pitch}</p>
+      <div className="flex items-center gap-4 text-xs">
+        <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
           Demo <ExternalLink className="size-3" aria-hidden />
         </a>
-        <a href={side.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-white">
+        <a href={side.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
           Code <ExternalLink className="size-3" aria-hidden />
         </a>
       </div>
 
-      <div className="mt-auto w-full pt-1">
+      <div className="mt-auto pt-3 border-t border-border/60">
         {!live ? (
-          <div className={`flex items-center gap-4 text-xs text-neutral-300 tabular-nums ${which === 'b' ? 'md:justify-end' : ''}`}>
-            {won && (
-              <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold">
-                <Trophy className="size-3.5" aria-hidden />
-                Winner
-              </span>
-            )}
-            <span>Judges {side.judgeScore ?? '–'}</span>
-            <span>Votes {side.votes ?? 0}</span>
-            <span className="font-semibold text-white">{side.combined ?? '–'}%</span>
-          </div>
+          <dl className="grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <dt className="text-muted-foreground">Judges</dt>
+              <dd className="font-mono tabular-nums text-foreground">{side.judgeScore ?? '–'}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Votes</dt>
+              <dd className="font-mono tabular-nums text-foreground">{side.votes ?? 0}</dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Result</dt>
+              <dd className="font-mono tabular-nums font-semibold text-foreground">{side.combined ?? '–'}%</dd>
+            </div>
+          </dl>
         ) : match.ownMatch ? (
-          <p className="min-h-10 inline-flex items-center text-xs text-neutral-400">Your project is in this match, so you cannot vote.</p>
+          <p className="min-h-9 inline-flex items-center text-xs text-muted-foreground">Your project is in this match, so you cannot vote.</p>
         ) : match.myVote ? (
-          <div className={`h-10 inline-flex items-center gap-1.5 text-sm ${mine ? `${accent.text} font-semibold` : 'text-neutral-500'}`}>
+          <div className={`h-9 inline-flex items-center gap-1.5 text-sm ${mine ? 'text-[#1E66F5] font-medium' : 'text-muted-foreground'}`}>
             {mine && <Check className="size-4" aria-hidden />}
-            {mine ? 'Your vote is in' : '\u00a0'}
+            {mine ? 'Your vote' : '\u00a0'}
           </div>
         ) : (
           <button
@@ -420,11 +433,11 @@ function Fighter({
             disabled={voting || !signedIn}
             onClick={() => onVote(which)}
             aria-label={`Vote for ${side.teamName}`}
-            className={`h-10 w-full rounded-xl text-sm font-bold active:scale-[0.97] transition-[background-color,transform,opacity] duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
-              signedIn ? accent.button : 'bg-white/10 text-neutral-300'
+            className={`h-9 w-full rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform,opacity] duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
+              signedIn ? 'bg-[#1E66F5] hover:bg-[#1556E8] text-white' : 'border border-border/70 bg-card text-muted-foreground'
             }`}
           >
-            {signedIn ? `Vote ${side.teamName}` : 'Sign in to vote'}
+            {signedIn ? `Vote for ${side.teamName}` : 'Sign in to vote'}
           </button>
         )}
       </div>
@@ -441,10 +454,10 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
     { key: 'b', name: m.b?.teamName ?? '', n: live.b },
   ];
   return (
-    <div className="rounded-2xl border border-white/10 bg-black/30 p-4 space-y-3" role="group" aria-label="Live votes">
+    <section className="rounded-xl border border-border/70 bg-card p-4 space-y-3" aria-label="Live votes">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-white">Live votes, organizers only</span>
-        <span className="text-neutral-400 tabular-nums">
+        <span className="font-semibold text-foreground">Live votes <span className="font-normal text-muted-foreground">· organizers only</span></span>
+        <span className="text-muted-foreground tabular-nums">
           {total} {total === 1 ? 'vote' : 'votes'}
         </span>
       </div>
@@ -452,17 +465,17 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
         const pct = total ? Math.round((r.n / total) * 100) : 0;
         return (
           <div key={r.key} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 text-xs">
-            <span className="truncate text-neutral-200">{r.name}</span>
-            <div className="h-3.5 rounded-full bg-white/10 overflow-hidden">
-              <div className={`h-full rounded-full ${ACCENT[r.key].bar} transition-[width] duration-500 ease-out`} style={{ width: `${pct}%` }} />
+            <span className="truncate text-foreground">{r.name}</span>
+            <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+              <div className={`h-full rounded-full ${SIDE[r.key].bar} transition-[width] duration-500 ease-out`} style={{ width: `${pct}%` }} />
             </div>
-            <span className="font-mono tabular-nums text-neutral-300 w-16 text-right">
+            <span className="font-mono tabular-nums text-muted-foreground w-16 text-right">
               {r.n} · {pct}%
             </span>
           </div>
         );
       })}
-    </div>
+    </section>
   );
 }
 
@@ -513,40 +526,41 @@ function BattlePanel({
       role="dialog"
       aria-modal="true"
       aria-label={`${m.a.teamName} versus ${m.b.teamName}`}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-neutral-950/70 backdrop-blur-sm animate-in fade-in-0 duration-500 delay-200 fill-mode-backwards"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-background/70 backdrop-blur-md animate-in fade-in-0 duration-500 delay-200 fill-mode-backwards"
     >
-      <div className="relative w-full max-w-5xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-3xl border border-white/10 bg-neutral-950 text-white shadow-2xl animate-in zoom-in-95 fade-in-0 duration-500 delay-300 fill-mode-backwards">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_20%_0%,rgba(56,189,248,0.16),transparent),radial-gradient(60%_80%_at_80%_0%,rgba(251,191,36,0.14),transparent)]"
-        />
-        <div className="relative p-4 sm:p-7 space-y-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              {live ? (
-                <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-red-500/15 text-red-300 text-[11px] font-bold uppercase tracking-widest">
-                  <span className="relative flex size-1.5" aria-hidden>
-                    <span className="absolute inline-flex size-full rounded-full bg-red-400 opacity-70 animate-ping motion-reduce:animate-none" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-red-400" />
-                  </span>
-                  Live
+      <div className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border/70 bg-background shadow-xl animate-in zoom-in-95 fade-in-0 duration-500 delay-300 fill-mode-backwards">
+        <header className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-border/60">
+          <div className="flex items-center gap-2.5">
+            {live ? (
+              <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[11px] font-semibold">
+                <span className="relative flex size-1.5" aria-hidden>
+                  <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-70 animate-ping motion-reduce:animate-none" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-red-500" />
                 </span>
-              ) : (
-                <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-white/10 text-neutral-300 text-[11px] font-bold uppercase tracking-widest">Decided</span>
-              )}
-              <span className="text-xs text-neutral-400">{m.round > 0 ? roundName(m.round, rounds) : 'Earlier match'}</span>
-            </div>
-            {onClose && (
-              <button type="button" onClick={onClose} aria-label="Close" className="size-8 grid place-items-center rounded-full hover:bg-white/10 active:scale-90 transition-[background-color,transform]">
-                <X className="size-4" aria-hidden />
-              </button>
+                Live
+              </span>
+            ) : (
+              <span className="inline-flex items-center h-5 px-2 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold">Decided</span>
             )}
+            <h3 className="text-sm font-semibold text-foreground">{m.round > 0 ? roundName(m.round, rounds) : 'Earlier match'}</h3>
           </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="size-8 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-90 transition-[background-color,color,transform]"
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          )}
+        </header>
 
+        <div className="p-5 sm:p-6 space-y-4">
           <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-stretch">
             <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
-            <div className="flex items-center justify-center" aria-hidden>
-              <span className="size-12 grid place-items-center rounded-full border border-white/20 bg-white/5 text-base font-black italic">VS</span>
+            <div className="flex items-center justify-center text-xs font-semibold text-muted-foreground" aria-hidden>
+              vs
             </div>
             <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
           </div>
@@ -556,18 +570,20 @@ function BattlePanel({
           {live && data.canManage && <LiveVotes m={m} />}
 
           {live && (
-            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
-              <span>One vote per match. Result: {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes. The winner moves to the next round.</span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground max-w-md">
+                One vote per match. Result: {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes. The winner moves to the next round.
+              </p>
               {data.canManage && (
                 <button
                   type="button"
                   onClick={() => (confirm ? end(m.id) : setConfirm(true))}
                   disabled={busy === `end-${m.id}`}
-                  className={`h-9 px-4 rounded-full font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 ${
-                    confirm ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-white text-neutral-950 hover:bg-neutral-200'
+                  className={`h-9 px-4 rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 ${
+                    confirm ? 'bg-destructive text-white hover:bg-destructive/90' : 'bg-[#1E66F5] hover:bg-[#1556E8] text-white'
                   }`}
                 >
-                  {confirm ? 'Confirm: end battle now' : 'End battle and pick the winner'}
+                  {confirm ? 'Confirm: end the battle' : 'End battle and pick the winner'}
                 </button>
               )}
             </div>
@@ -577,7 +593,6 @@ function BattlePanel({
     </div>
   );
 }
-
 /* ---------- Page section ---------- */
 
 export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
