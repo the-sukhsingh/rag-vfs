@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ArrowLeft, ExternalLink, Loader2, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowLeft, Loader2, RotateCcw, Swords, X } from 'lucide-react';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
@@ -308,8 +308,8 @@ export function OrganizerConsole({
   const stats = [
     ['Projects', submissions.length],
     ['Judged', judged],
-    ['Reviewing', reviewing],
-    ['Incomplete', failed],
+    ...(reviewing > 0 ? ([['Reviewing', reviewing]] as const) : []),
+    ...(failed > 0 ? ([['Incomplete', failed]] as const) : []),
   ] as const;
 
   return (
@@ -319,36 +319,35 @@ export function OrganizerConsole({
         Hackathons
       </Link>
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2 min-w-0 max-w-xl">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground truncate">{hackathon.name}</h1>
-            <StatusBadge status={hackathon.status} />
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground truncate">{hackathon.name}</h1>
+              <StatusBadge status={hackathon.status} />
+            </div>
+            {hackathon.description && <p className="text-sm text-muted-foreground line-clamp-2 max-w-xl">{hackathon.description}</p>}
           </div>
-          {hackathon.description && <p className="text-sm text-muted-foreground line-clamp-2">{hackathon.description}</p>}
+          <div className="flex items-center gap-2 shrink-0">
+            <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
+            <Link href={`/hackathons/${hackathon.id}#arena-h`} className={primary}>
+              <Swords className="size-3.5" aria-hidden />
+              Open arena
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
-          <Link href={`/hackathons/${hackathon.id}`} className={secondary}>
-            View page
-            <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
-          </Link>
-          <Link href={`/hackathons/${hackathon.id}#arena-h`} className={primary}>
-            <Swords className="size-3.5" aria-hidden />
-            Open arena
-          </Link>
-        </div>
+
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          {stats.map(([label, n], i) => (
+            <span key={label} className="inline-flex items-center gap-2">
+              {i > 0 && <span aria-hidden className="size-0.5 rounded-full bg-muted-foreground/50" />}
+              <span>
+                <span className={`font-semibold tabular-nums ${label === 'Incomplete' ? 'text-destructive' : 'text-foreground'}`}>{n}</span> {label.toLowerCase()}
+              </span>
+            </span>
+          ))}
+        </p>
       </header>
-
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl overflow-hidden border border-border/70 bg-border/70">
-        {stats.map(([label, n]) => (
-          <div key={label} className="bg-card px-4 py-3">
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-            <dd className={`text-xl font-bold tabular-nums ${label === 'Incomplete' && n > 0 ? 'text-destructive' : 'text-foreground'}`}>{n}</dd>
-          </div>
-        ))}
-      </dl>
-
       <TabsPrimitive.Root value={tab} onValueChange={change}>
         <TabsPrimitive.List aria-label="Sections" className="flex gap-6 border-b border-border/70">
           {TABS.map(([id, label]) => (
