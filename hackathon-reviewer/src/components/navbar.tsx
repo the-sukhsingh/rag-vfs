@@ -29,8 +29,8 @@ export function Navbar() {
   ];
 
   return (
-    <div className="fixed top-4 inset-x-0 max-w-5xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
-      <header className="pointer-events-auto w-full max-w-5xl xl:max-w-6xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out-emil">
+    <div className="fixed top-4 inset-x-0 max-w-3xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
+      <header className="pointer-events-auto w-full max-w-3xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out-emil">
         {/* Left Segment: Brand */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <Link
