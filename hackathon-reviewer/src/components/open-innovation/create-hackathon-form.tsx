@@ -1,21 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { ColoredButton } from '@/components/ui/colored-button';
 import { useHackathon } from '@/contexts/hackathon-context';
 
 const input =
-  'w-full h-9 px-3 rounded-lg border border-border/70 bg-card/60 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
+  'w-full h-9 px-3 rounded-lg border border-border/70 bg-background text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
 
-export function CreateHackathonForm() {
+export function CreateHackathonForm({ onCancel }: { onCancel?: () => void }) {
   const router = useRouter();
   const { refreshHackathons } = useHackathon();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => nameRef.current?.focus(), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,14 +40,14 @@ export function CreateHackathonForm() {
   };
 
   return (
-    <form onSubmit={submit} className="rounded-2xl border border-border/70 bg-card/60 p-5 space-y-4 shadow-2xs" noValidate>
-      <div className="grid sm:grid-cols-2 gap-4">
+    <form onSubmit={submit} className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 space-y-4 animate-in fade-in-0 slide-in-from-top-1 duration-200" noValidate>
+      <div className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3">
         <label className="space-y-1.5">
-          <span className="block text-xs font-semibold text-foreground">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Spring Builders Week" className={input} />
+          <span className="block text-xs font-medium text-muted-foreground">Name</span>
+          <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Spring Builders Week" className={input} />
         </label>
         <label className="space-y-1.5">
-          <span className="block text-xs font-semibold text-foreground">One-line brief</span>
+          <span className="block text-xs font-medium text-muted-foreground">One-line brief</span>
           <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={400} placeholder="Build anything that helps people learn" className={input} />
         </label>
       </div>
@@ -54,11 +56,22 @@ export function CreateHackathonForm() {
           {error}
         </p>
       )}
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">It opens for submissions right away with five default judges. You can change both next.</p>
-        <ColoredButton type="submit" color="blue" size="sm" disabled={busy || !name.trim()} className="h-9 px-4 font-semibold shrink-0">
-          {busy ? <Loader2 className="size-4 animate-spin" /> : 'Create hackathon'}
-        </ColoredButton>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-muted-foreground">Opens for submissions right away with five AI judges. You can change both next.</p>
+        <div className="flex items-center gap-2">
+          {onCancel && (
+            <button type="button" onClick={onCancel} className="h-9 px-3.5 rounded-full text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors">
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={busy || !name.trim()}
+            className="h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
+          >
+            {busy ? <Loader2 className="size-4 animate-spin" aria-label="Creating" /> : 'Create hackathon'}
+          </button>
+        </div>
       </div>
     </form>
   );
