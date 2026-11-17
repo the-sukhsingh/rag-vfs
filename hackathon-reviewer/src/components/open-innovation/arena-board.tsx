@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { Check, ExternalLink, Loader2, Trophy, X } from 'lucide-react';
 import { BattleFeed } from '@/components/open-innovation/battle-feed';
 import type { Hackathon } from '@/lib/hackathon-types';
@@ -521,7 +522,8 @@ function BattlePanel({
 
   if (!m.a || !m.b) return null;
   const live = m.status === 'open';
-  return (
+  // Portalled to the body: a transformed ancestor would otherwise anchor `fixed` to itself and shift the overlay
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -590,9 +592,11 @@ function BattlePanel({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
 /* ---------- Page section ---------- */
 
 export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
