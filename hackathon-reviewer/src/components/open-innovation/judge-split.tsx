@@ -27,7 +27,7 @@ export function JudgeSplit({ judges }: { judges: JudgePersona[] }) {
   const leave = (e: React.PointerEvent) => e.pointerType === 'mouse' && setActive(null);
   const dim = (id: string) => active !== null && active !== id;
   const lit = judges.find((j) => j.id === active);
-  const caption = lit ? ` · % of the score` : equal ? 'Every judge counts the same' : 'Weighted by the organizers';
+  const caption = lit ? `${label(lit)} · ${share(lit)}% of the score` : equal ? 'Every judge counts the same' : 'Weighted by the organizers';
 
   return (
     <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
