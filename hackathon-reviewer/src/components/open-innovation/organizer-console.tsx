@@ -1,33 +1,38 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Loader2, RotateCcw, X } from 'lucide-react';
-import { ColoredButton } from '@/components/ui/colored-button';
+import * as TabsPrimitive from '@radix-ui/react-tabs';
+import { ArrowLeft, ExternalLink, Loader2, RotateCcw, Swords, X } from 'lucide-react';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
 import type { Submission } from '@/lib/open-innovation/types';
+import { CopyLink } from './copy-link';
 import { JudgesSettings } from './judges-settings';
 import { StatusBadge } from './hackathon-card';
 
 const input =
-  'w-full h-9 px-3 rounded-lg border border-border/70 bg-card/60 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
+  'w-full h-9 px-3 rounded-lg border border-border/70 bg-background text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
+const primary =
+  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50';
+const secondary =
+  'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150';
 
-function Section({ id, title, help, children }: { id: string; title: string; help?: string; children: React.ReactNode }) {
+function Card({ title, help, children }: { title: string; help?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-28 space-y-4 pt-8 border-t border-border/70 first:border-0 first:pt-0">
+    <section className="rounded-xl border border-border/70 bg-card p-5 space-y-4">
       <div className="space-y-0.5">
-        <h2 id={`${id}-h`} className="text-base font-bold tracking-tight text-foreground">
-          {title}
-        </h2>
-        {help && <p className="text-sm text-muted-foreground">{help}</p>}
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        {help && <p className="text-xs text-muted-foreground">{help}</p>}
       </div>
       {children}
     </section>
   );
 }
+
+/* ---------- Settings ---------- */
 
 function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Hackathon) => void }) {
   const [name, setName] = useState(hackathon.name);
@@ -35,6 +40,7 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
   const [status, setStatus] = useState<HackathonStatus>(hackathon.status);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const dirty = name !== hackathon.name || description !== hackathon.description || status !== hackathon.status;
 
   const save = async () => {
     setBusy(true);
@@ -49,46 +55,47 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
     if (data.success) {
       onSaved(data.hackathon);
       setMsg({ ok: true, text: 'Saved' });
+      setTimeout(() => setMsg(null), 2500);
     } else setMsg({ ok: false, text: data.error ?? 'Could not save.' });
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_14rem] gap-4">
+    <Card title="Details" help="What participants see, and whether the hackathon takes submissions.">
+      <div className="grid sm:grid-cols-[minmax(0,1fr)_14rem] gap-3">
         <label className="space-y-1.5">
-          <span className="block text-xs font-semibold text-foreground">Name</span>
+          <span className="block text-xs font-medium text-muted-foreground">Name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={input} />
         </label>
         <label className="space-y-1.5">
-          <span className="block text-xs font-semibold text-foreground">Status</span>
+          <span className="block text-xs font-medium text-muted-foreground">Status</span>
           <select value={status} onChange={(e) => setStatus(e.target.value as HackathonStatus)} className={input}>
-            <option value="upcoming">Upcoming (not open yet)</option>
+            <option value="upcoming">Upcoming</option>
             <option value="active">Open for submissions</option>
-            <option value="completed">Finished (closed)</option>
+            <option value="completed">Finished</option>
           </select>
         </label>
       </div>
       <label className="block space-y-1.5">
-        <span className="block text-xs font-semibold text-foreground">Brief</span>
+        <span className="block text-xs font-medium text-muted-foreground">Brief</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           maxLength={400}
-          className="w-full p-3 rounded-lg border border-border/70 bg-card/60 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 resize-y"
+          className="w-full p-3 rounded-lg border border-border/70 bg-background text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 resize-y"
         />
       </label>
       <div className="flex items-center gap-3">
-        <ColoredButton type="button" color="blue" size="sm" onClick={save} disabled={busy} className="font-semibold text-xs">
-          {busy ? <Loader2 className="size-3.5 animate-spin" /> : 'Save details'}
-        </ColoredButton>
+        <button type="button" onClick={save} disabled={busy || !dirty || !name.trim()} className={primary}>
+          {busy ? <Loader2 className="size-3.5 animate-spin" aria-label="Saving" /> : 'Save details'}
+        </button>
         {msg && (
           <span role={msg.ok ? 'status' : 'alert'} className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
             {msg.text}
           </span>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -115,10 +122,10 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
   };
 
   return (
-    <div className="space-y-4">
-      <ul className="rounded-xl border border-border/70 bg-card/60 divide-y divide-border/50">
+    <Card title="Organizers" help="Everyone listed here can manage this hackathon. Add people by the email they sign in with.">
+      <ul className="divide-y divide-border/60 -mx-5 border-y border-border/60">
         {list.map((o) => (
-          <li key={o.email} className="flex items-center justify-between gap-3 px-4 py-3">
+          <li key={o.email} className="flex items-center justify-between gap-3 px-5 py-3">
             <div className="min-w-0">
               <p className="text-sm font-medium text-foreground truncate">
                 {o.name ?? o.email}
@@ -135,7 +142,7 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
                 onClick={() => call('DELETE', o.email)}
                 disabled={busy === o.email}
                 aria-label={`Remove ${o.email}`}
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 shrink-0"
+                className="h-8 w-8 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-40 shrink-0 transition-colors"
               >
                 {busy === o.email ? <Loader2 className="size-4 animate-spin" /> : <X className="size-4" aria-hidden />}
               </button>
@@ -154,22 +161,29 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
           Email of the organizer to add
         </label>
         <input id="add-org" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="co-organizer@example.com" className={`${input} sm:max-w-sm`} />
-        <ColoredButton type="submit" color="neutral" size="sm" disabled={!email.trim() || busy === email.trim()} className="h-9 px-4 font-semibold">
+        <button type="submit" disabled={!email.trim() || busy === email.trim()} className={secondary}>
           Add organizer
-        </ColoredButton>
+        </button>
       </form>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
-const SUB_STATUS = { queued: 'Queued', running: 'Reviewing', judged: 'Judged', failed: 'Incomplete' } as const;
+/* ---------- Submissions ---------- */
 
-function Submissions({ initial }: { initial: Submission[] }) {
+const SUB_STATUS: Record<Submission['status'], { label: string; tone: string }> = {
+  queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted/70' },
+  running: { label: 'Reviewing', tone: 'text-[#1E66F5] bg-[#1E66F5]/10' },
+  judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
+  failed: { label: 'Incomplete', tone: 'text-destructive bg-destructive/10' },
+};
+
+function Submissions({ initial, hackathonId }: { initial: Submission[]; hackathonId: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
@@ -185,11 +199,19 @@ function Submissions({ initial }: { initial: Submission[] }) {
   };
 
   if (initial.length === 0) {
-    return <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No submissions yet.</div>;
+    return (
+      <div className="rounded-xl border border-dashed border-border p-10 text-center space-y-3">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-foreground">No submissions yet</p>
+          <p className="text-sm text-muted-foreground">Send participants the hackathon link. They can sign up and submit from that page.</p>
+        </div>
+        <CopyLink path={`/hackathons/${hackathonId}`} label="Copy participant link" />
+      </div>
+    );
   }
-  const sorted = [...initial].sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+  const sorted = [...initial].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.createdAt.localeCompare(a.createdAt));
   return (
-    <div className="rounded-xl border border-border/70 bg-card/60 overflow-x-auto">
+    <div className="rounded-xl border border-border/70 bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground border-b border-border/70">
@@ -203,14 +225,16 @@ function Submissions({ initial }: { initial: Submission[] }) {
         </thead>
         <tbody className="divide-y divide-border/50">
           {sorted.map((s) => (
-            <tr key={s.id}>
-              <td className="py-3 pl-4 pr-3">
-                <Link href={`/submissions/${s.id}`} className="font-medium text-foreground hover:text-[#1E66F5]">
+            <tr key={s.id} className="hover:bg-muted/20 transition-colors">
+              <td className="py-3 pl-4 pr-3 min-w-[12rem]">
+                <Link href={`/submissions/${s.id}`} className="font-medium text-foreground hover:text-[#1E66F5] transition-colors">
                   {s.teamName}
                 </Link>
                 {msg?.id === s.id && <p className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{msg.text}</p>}
               </td>
-              <td className="py-3 text-xs text-muted-foreground">{SUB_STATUS[s.status]}</td>
+              <td className="py-3">
+                <span className={`inline-flex h-5 px-2 items-center rounded-full text-[11px] font-medium ${SUB_STATUS[s.status].tone}`}>{SUB_STATUS[s.status].label}</span>
+              </td>
               <td className="py-3 text-right font-mono tabular-nums text-foreground">{s.score ?? '–'}</td>
               <td className="py-3 pr-4 text-right">
                 {(s.status === 'judged' || s.status === 'failed') && (
@@ -218,7 +242,7 @@ function Submissions({ initial }: { initial: Submission[] }) {
                     type="button"
                     onClick={() => rerun(s.id)}
                     disabled={busy === s.id}
-                    className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     {busy === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" aria-hidden />}
                     Re-run
@@ -229,9 +253,24 @@ function Submissions({ initial }: { initial: Submission[] }) {
           ))}
         </tbody>
       </table>
+      <p className="px-4 py-2.5 border-t border-border/60 text-[11px] text-muted-foreground">
+        Scores show here even while a project is in the arena. Re-run a review after a failure.
+      </p>
     </div>
   );
 }
+
+/* ---------- Page ---------- */
+
+const TABS = [
+  ['submissions', 'Submissions'],
+  ['judging', 'Judging'],
+  ['settings', 'Settings'],
+] as const;
+type TabId = (typeof TABS)[number][0];
+
+// Anchors from before the tabs existed
+const LEGACY: Record<string, TabId> = { details: 'settings', organizers: 'settings', judges: 'judging' };
 
 export function OrganizerConsole({
   hackathon: initial,
@@ -245,65 +284,98 @@ export function OrganizerConsole({
   me: string;
 }) {
   const [hackathon, setHackathon] = useState(initial);
+  const [tab, setTab] = useState<TabId>('submissions');
   const { refreshHackathons } = useHackathon();
+
+  useEffect(() => {
+    const h = window.location.hash.slice(1);
+    const id = LEGACY[h] ?? (TABS.some(([t]) => t === h) ? (h as TabId) : null);
+    if (id) setTab(id);
+  }, []);
+
+  const change = (v: string) => {
+    setTab(v as TabId);
+    window.history.replaceState(null, '', `#${v}`);
+  };
   const saved = (h: Hackathon) => {
     setHackathon(h);
     refreshHackathons();
   };
+
   const judged = submissions.filter((s) => s.status === 'judged').length;
+  const reviewing = submissions.filter((s) => s.status === 'queued' || s.status === 'running').length;
+  const failed = submissions.filter((s) => s.status === 'failed').length;
+  const stats = [
+    ['Projects', submissions.length],
+    ['Judged', judged],
+    ['Reviewing', reviewing],
+    ['Incomplete', failed],
+  ] as const;
 
   return (
-    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
-      <Link href="/organize" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
+      <Link href="/organize" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="size-3.5" aria-hidden />
-        Your hackathons
+        Hackathons
       </Link>
 
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-2">
-          <StatusBadge status={hackathon.status} />
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">{hackathon.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {submissions.length} {submissions.length === 1 ? 'project' : 'projects'}, {judged} judged.
-          </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2 min-w-0 max-w-xl">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground truncate">{hackathon.name}</h1>
+            <StatusBadge status={hackathon.status} />
+          </div>
+          {hackathon.description && <p className="text-sm text-muted-foreground line-clamp-2">{hackathon.description}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href={`/hackathons/${hackathon.id}`} className="inline-flex items-center h-9 px-4 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60">
-            Public page
+        <div className="flex flex-wrap items-center gap-2">
+          <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
+          <Link href={`/hackathons/${hackathon.id}`} className={secondary}>
+            View page
+            <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
           </Link>
-          <Link href={`/hackathons/${hackathon.id}#arena-h`} className="inline-flex items-center h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold">
+          <Link href={`/hackathons/${hackathon.id}#arena-h`} className={primary}>
+            <Swords className="size-3.5" aria-hidden />
             Open arena
           </Link>
         </div>
       </header>
 
-      <nav aria-label="Sections" className="flex flex-wrap gap-1 text-sm">
-        {[
-          ['details', 'Details'],
-          ['judges', 'Judges and arena'],
-          ['organizers', 'Organizers'],
-          ['submissions', 'Submissions'],
-        ].map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="h-8 px-3 inline-flex items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60">
-            {label}
-          </a>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-xl overflow-hidden border border-border/70 bg-border/70">
+        {stats.map(([label, n]) => (
+          <div key={label} className="bg-card px-4 py-3">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
+            <dd className={`text-xl font-bold tabular-nums ${label === 'Incomplete' && n > 0 ? 'text-destructive' : 'text-foreground'}`}>{n}</dd>
+          </div>
         ))}
-      </nav>
+      </dl>
 
-      <div className="space-y-10">
-        <Section id="details" title="Details" help="What participants see, and whether the hackathon takes submissions.">
-          <Details hackathon={hackathon} onSaved={saved} />
-        </Section>
-        <Section id="judges" title="Judges and arena" help="The AI judge panel every project gets, and how arena matches are decided.">
+      <TabsPrimitive.Root value={tab} onValueChange={change}>
+        <TabsPrimitive.List aria-label="Sections" className="flex gap-6 border-b border-border/70">
+          {TABS.map(([id, label]) => (
+            <TabsPrimitive.Trigger
+              key={id}
+              value={id}
+              className="relative py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-colors focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]"
+            >
+              {label}
+              {id === 'submissions' && submissions.length > 0 && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{submissions.length}</span>
+              )}
+            </TabsPrimitive.Trigger>
+          ))}
+        </TabsPrimitive.List>
+
+        <TabsPrimitive.Content value="submissions" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
+          <Submissions initial={submissions} hackathonId={hackathon.id} />
+        </TabsPrimitive.Content>
+        <TabsPrimitive.Content value="judging" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JudgesSettings hackathon={hackathon} onSaved={saved} />
-        </Section>
-        <Section id="organizers" title="Organizers" help="Everyone listed here can manage this hackathon. Add people by the email they sign in with.">
+        </TabsPrimitive.Content>
+        <TabsPrimitive.Content value="settings" className="pt-5 space-y-4 focus-visible:outline-none animate-in fade-in-0 duration-200">
+          <Details hackathon={hackathon} onSaved={saved} />
           <Organizers hackathonId={hackathon.id} initial={organizers} me={me} />
-        </Section>
-        <Section id="submissions" title="Submissions" help="Scores are shown here even while a project is in an open arena match. Re-run a review after a failure.">
-          <Submissions initial={submissions} />
-        </Section>
-      </div>
+        </TabsPrimitive.Content>
+      </TabsPrimitive.Root>
     </div>
   );
 }
