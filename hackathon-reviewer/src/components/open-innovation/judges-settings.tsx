@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, ChevronDown, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { TextMorph } from 'torph/react';
+import { SaveBar } from './save-bar';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { JudgePersona, OpenInnovationConfig } from '@/lib/open-innovation/types';
 
@@ -311,38 +312,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
         <ArenaSplit value={config.arena.judgeWeight} onChange={(v) => edit((c) => ({ ...c, arena: { judgeWeight: v } }))} />
       </section>
 
-      {/* Appears only when there is something to save. Fixed to the viewport so it is always reachable */}
-      {(dirty || justSaved || error) && (
-        <div className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4 pointer-events-none">
-          <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-border/70 bg-card/95 backdrop-blur shadow-lg pl-4 pr-2 py-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-200">
-            {error ? (
-              <span role="alert" className="text-xs text-destructive max-w-xs truncate">{error}</span>
-            ) : justSaved && !dirty ? (
-              <span className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5">
-                <Check className="size-3.5" aria-hidden />
-                Saved
-              </span>
-            ) : (
-              <span className="text-xs text-muted-foreground">Unsaved changes</span>
-            )}
-            {dirty && (
-              <>
-                <button type="button" onClick={discard} disabled={saving} className="h-8 px-3 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors">
-                  Discard
-                </button>
-                <button
-                  type="button"
-                  onClick={save}
-                  disabled={saving}
-                  className="h-8 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-60"
-                >
-                  {saving ? <Loader2 className="size-3.5 animate-spin" aria-label="Saving" /> : 'Save changes'}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      <SaveBar dirty={dirty} saving={saving} saved={justSaved} error={error} onSave={save} onDiscard={discard} />
     </div>
   );
 }

@@ -9,15 +9,16 @@ import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
 import type { Submission } from '@/lib/open-innovation/types';
+import { ColoredButton } from '@/components/ui/colored-button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CopyLink } from './copy-link';
 import { ArenaBoard } from './arena-board';
 import { JudgesSettings } from './judges-settings';
+import { SaveBar } from './save-bar';
 import { StatusBadge } from './hackathon-card';
 
 const input =
   'w-full h-9 px-3 rounded-lg border border-border/70 bg-background text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
-const primary =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50';
 const secondary =
   'inline-flex items-center justify-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150';
 
@@ -35,67 +36,110 @@ function Card({ title, help, children }: { title: string; help?: string; childre
 
 /* ---------- Settings ---------- */
 
+const STATUS_OPTIONS: { value: HackathonStatus; label: string; help: string }[] = [
+  { value: 'upcoming', label: 'Upcoming', help: 'Visible, not taking submissions yet' },
+  { value: 'active', label: 'Open for submissions', help: 'Participants can submit and edit' },
+  { value: 'completed', label: 'Finished', help: 'Closed; results stay public' },
+];
+
 function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Hackathon) => void }) {
   const [name, setName] = useState(hackathon.name);
   const [description, setDescription] = useState(hackathon.description);
   const [status, setStatus] = useState<HackathonStatus>(hackathon.status);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const dirty = name !== hackathon.name || description !== hackathon.description || status !== hackathon.status;
 
+  const touch = () => {
+    setSaved(false);
+    setError(null);
+  };
+
   const save = async () => {
-    setBusy(true);
-    setMsg(null);
-    const res = await fetch(`/api/hackathons/${hackathon.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, description, status }),
-    });
-    const data = await res.json();
-    setBusy(false);
-    if (data.success) {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/hackathons/${hackathon.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, description, status }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error ?? 'Could not save.');
       onSaved(data.hackathon);
-      setMsg({ ok: true, text: 'Saved' });
-      setTimeout(() => setMsg(null), 2500);
-    } else setMsg({ ok: false, text: data.error ?? 'Could not save.' });
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError((err as Error).message || 'Could not save.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const discard = () => {
+    setName(hackathon.name);
+    setDescription(hackathon.description);
+    setStatus(hackathon.status);
+    setError(null);
   };
 
   return (
     <Card title="Details" help="What participants see, and whether the hackathon takes submissions.">
-      <div className="grid sm:grid-cols-[minmax(0,1fr)_14rem] gap-3">
+      <div className="grid sm:grid-cols-[minmax(0,1fr)_15rem] gap-3">
         <label className="space-y-1.5">
           <span className="block text-xs font-medium text-muted-foreground">Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className={input} />
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              touch();
+            }}
+            maxLength={80}
+            aria-invalid={!name.trim()}
+            className={input}
+          />
         </label>
-        <label className="space-y-1.5">
-          <span className="block text-xs font-medium text-muted-foreground">Status</span>
-          <select value={status} onChange={(e) => setStatus(e.target.value as HackathonStatus)} className={input}>
-            <option value="upcoming">Upcoming</option>
-            <option value="active">Open for submissions</option>
-            <option value="completed">Finished</option>
-          </select>
-        </label>
+        <div className="space-y-1.5">
+          <span id="status-label" className="block text-xs font-medium text-muted-foreground">
+            Status
+          </span>
+          <Select
+            value={status}
+            onValueChange={(v) => {
+              setStatus(v as HackathonStatus);
+              touch();
+            }}
+          >
+            <SelectTrigger aria-labelledby="status-label">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{STATUS_OPTIONS.find((o) => o.value === status)?.help}</p>
+        </div>
       </div>
       <label className="block space-y-1.5">
         <span className="block text-xs font-medium text-muted-foreground">Brief</span>
         <textarea
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => {
+            setDescription(e.target.value);
+            touch();
+          }}
           rows={3}
           maxLength={400}
           className="w-full p-3 rounded-lg border border-border/70 bg-background text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 resize-y"
         />
       </label>
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={save} disabled={busy || !dirty || !name.trim()} className={primary}>
-          {busy ? <Loader2 className="size-3.5 animate-spin" aria-label="Saving" /> : 'Save details'}
-        </button>
-        {msg && (
-          <span role={msg.ok ? 'status' : 'alert'} className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>
-            {msg.text}
-          </span>
-        )}
-      </div>
+      {!name.trim() && <p className="text-xs text-destructive">Give the hackathon a name before saving.</p>}
+      <SaveBar dirty={dirty} saving={saving} saved={saved} error={error} onSave={save} onDiscard={discard} disabled={!name.trim()} />
     </Card>
   );
 }
@@ -332,10 +376,10 @@ export function OrganizerConsole({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
-            <button type="button" onClick={() => change('arena')} className={primary}>
-              <Swords className="size-3.5" aria-hidden />
+            <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => change('arena')}>
+              <Swords aria-hidden />
               Manage arena
-            </button>
+            </ColoredButton>
           </div>
         </div>
 
