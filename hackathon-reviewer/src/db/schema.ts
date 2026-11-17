@@ -93,7 +93,11 @@ export const matches = sqliteTable(
     hackathonId: text('hackathon_id').notNull(),
     aId: text('a_id').notNull(),
     bId: text('b_id').notNull(),
+    /** pending | ready | open | closed | bye */
     status: text('status').notNull().default('open'),
+    /** Bracket round (1 = leaves) and position in it. Round 0 is a match from before brackets. */
+    round: integer('round').notNull().default(0),
+    slot: integer('slot').notNull().default(0),
     /** Judge share of the result at the time the match was created, 0 to 100 */
     judgeWeight: integer('judge_weight').notNull(),
     winnerId: text('winner_id'),

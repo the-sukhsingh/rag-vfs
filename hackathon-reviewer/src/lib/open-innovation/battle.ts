@@ -183,6 +183,9 @@ export async function playTurn(matchId: string, seq: number): Promise<void> {
   await ensureDatabaseInitialized();
   const turns = await listTurns(matchId);
   if (turns.some((t) => t.seq === seq)) return;
+  // The organizer ended the battle: stop spending model calls on a debate nobody is voting on
+  const state = await getBattleState(matchId);
+  if (!state || state.matchStatus !== 'open') return;
 
   const projects = await loadProjects(matchId);
   let turn: Omit<BattleTurn, 'createdAt'>;

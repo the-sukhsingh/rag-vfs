@@ -230,7 +230,14 @@ export interface BattleTurn {
 
 export type BattleStatus = 'none' | 'pending' | 'running' | 'done' | 'failed';
 
-export type MatchStatus = 'open' | 'closed';
+/**
+ * pending: waiting for earlier matches to decide who plays
+ * ready:   both projects known, waiting for an organizer to start the battle
+ * open:    the battle is live (debate and voting)
+ * closed:  decided
+ * bye:     a lone project that moves straight to the next round
+ */
+export type MatchStatus = 'pending' | 'ready' | 'open' | 'closed' | 'bye';
 
 export interface MatchSide {
   submissionId: string;
@@ -248,8 +255,13 @@ export interface ArenaMatch {
   id: string;
   hackathonId: string;
   status: MatchStatus;
-  a: MatchSide;
-  b: MatchSide;
+  /** Bracket round, 1 at the leaves. 0 for matches from before brackets existed. */
+  round: number;
+  /** Position within the round, top to bottom */
+  slot: number;
+  /** Null until an earlier match decides who plays here */
+  a: MatchSide | null;
+  b: MatchSide | null;
   winnerId: string | null;
   judgeWeight: number;
   /** The signed-in user's vote in this match, if any */

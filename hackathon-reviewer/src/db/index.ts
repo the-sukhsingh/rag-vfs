@@ -171,6 +171,10 @@ export async function ensureDatabaseInitialized(): Promise<void> {
   if (!matchCols.rows.some((r) => String(r.name) === 'battle_status')) {
     await client.execute("ALTER TABLE matches ADD COLUMN battle_status TEXT NOT NULL DEFAULT 'none'");
   }
+  if (!matchCols.rows.some((r) => String(r.name) === 'round')) {
+    await client.execute('ALTER TABLE matches ADD COLUMN round INTEGER NOT NULL DEFAULT 0');
+    await client.execute('ALTER TABLE matches ADD COLUMN slot INTEGER NOT NULL DEFAULT 0');
+  }
   if (!matchCols.rows.some((r) => String(r.name) === 'battle_error')) {
     await client.execute('ALTER TABLE matches ADD COLUMN battle_error TEXT');
   }

@@ -25,11 +25,11 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const hackathonId = typeof body.hackathonId === 'string' ? body.hackathonId : '';
   if (!(await canManageHackathon(await getSessionUser(), hackathonId))) {
-    return NextResponse.json({ success: false, error: 'Only this hackathon’s organizers can create matchups.' }, { status: 403 });
+    return NextResponse.json({ success: false, error: 'Only this hackathon’s organizers can build the bracket.' }, { status: 403 });
   }
   try {
-    const created = await generateMatchups(hackathonId);
-    return NextResponse.json({ success: true, created });
+    const { matches, rounds } = await generateMatchups(hackathonId);
+    return NextResponse.json({ success: true, created: matches, rounds });
   } catch (err) {
     const status = err instanceof ArenaError ? err.status : 500;
     return NextResponse.json({ success: false, error: (err as Error).message }, { status });
