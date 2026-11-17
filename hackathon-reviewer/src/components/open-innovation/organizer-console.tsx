@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ArrowLeft, Loader2, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, RotateCcw, Swords, X } from 'lucide-react';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
 import type { Submission } from '@/lib/open-innovation/types';
 import { CopyLink } from './copy-link';
+import { ArenaBoard } from './arena-board';
 import { JudgesSettings } from './judges-settings';
 import { StatusBadge } from './hackathon-card';
 
@@ -264,6 +265,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
 
 const TABS = [
   ['submissions', 'Submissions'],
+  ['arena', 'Arena'],
   ['judging', 'Judging'],
   ['settings', 'Settings'],
 ] as const;
@@ -313,7 +315,7 @@ export function OrganizerConsole({
   ] as const;
 
   return (
-    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6">
+    <div className={`${tab === 'arena' ? 'max-w-6xl' : 'max-w-4xl'} w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-6 transition-[max-width] duration-300`}>
       <Link href="/organize" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="size-3.5" aria-hidden />
         Hackathons
@@ -330,10 +332,10 @@ export function OrganizerConsole({
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
-            <Link href={`/hackathons/${hackathon.id}#arena-h`} className={primary}>
+            <button type="button" onClick={() => change('arena')} className={primary}>
               <Swords className="size-3.5" aria-hidden />
-              Open arena
-            </Link>
+              Manage arena
+            </button>
           </div>
         </div>
 
@@ -362,10 +364,20 @@ export function OrganizerConsole({
               )}
             </TabsPrimitive.Trigger>
           ))}
+          <Link
+            href={`/hackathons/${hackathon.id}`}
+            className="ml-auto self-center inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            Participant view
+            <ExternalLink className="size-3" aria-hidden />
+          </Link>
         </TabsPrimitive.List>
 
         <TabsPrimitive.Content value="submissions" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <Submissions initial={submissions} hackathonId={hackathon.id} />
+        </TabsPrimitive.Content>
+        <TabsPrimitive.Content value="arena" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
+          <ArenaBoard hackathon={hackathon} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="judging" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JudgesSettings hackathon={hackathon} onSaved={saved} />
