@@ -49,6 +49,8 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
 
   const { judges, arena: arenaConfig } = hackathon.config;
   const totalWeight = judges.reduce((n, j) => n + j.weight, 0) || 1;
+  // Bars are drawn against the heaviest judge, so a longer bar always means a bigger say
+  const maxWeight = Math.max(...judges.map((j) => j.weight), 1);
 
   return (
     <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-14">
@@ -90,15 +92,16 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         <ul className="rounded-xl border border-border/70 bg-card divide-y divide-border/60 overflow-hidden">
           {judges.map((j) => {
             const share = Math.round((j.weight / totalWeight) * 100);
+            const fill = Math.max(4, Math.round((j.weight / maxWeight) * 100));
             return (
-              <li key={j.id} className="grid sm:grid-cols-[11rem_minmax(0,1fr)_7rem] items-center gap-x-4 gap-y-1.5 px-4 py-3">
+              <li key={j.id} className="grid sm:grid-cols-[10rem_minmax(0,1fr)_12rem] items-center gap-x-4 gap-y-1.5 px-4 py-3">
                 <span className="text-sm font-medium text-foreground">{j.name.replace(/ judge$/i, '')}</span>
                 <span className="text-xs text-muted-foreground leading-relaxed">{j.criteria.join(', ')}</span>
-                <span className="flex items-center gap-2" aria-label={`${share}% of the score`}>
-                  <span className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden" aria-hidden>
-                    <span className="block h-full rounded-full bg-[#1E66F5]" style={{ width: `${share}%` }} />
+                <span className="flex items-center gap-3" aria-label={`${share}% of the score`}>
+                  <span className="h-2 flex-1 rounded-full bg-muted overflow-hidden" aria-hidden>
+                    <span className="block h-full rounded-full bg-[#1E66F5]" style={{ width: `${fill}%` }} />
                   </span>
-                  <span className="w-8 text-right text-xs font-mono tabular-nums text-muted-foreground">{share}%</span>
+                  <span className="w-9 text-right text-sm font-semibold font-mono tabular-nums text-foreground">{share}%</span>
                 </span>
               </li>
             );
