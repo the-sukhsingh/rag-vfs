@@ -1,8 +1,10 @@
 'use client';
 
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
+import { TextMorph } from 'torph/react';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
@@ -17,8 +19,30 @@ const STATUS: Record<Submission['status'], { label: string; tone: string }> = {
 const VISIBLE_ROWS = 5;
 const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
 
-/** Each judge's score as a small bar, so a project's profile reads at a glance. The exact score shows on hover. */
+/**
+ * Each judge's score as a small bar, so a project's profile reads at a glance.
+ *
+ * Pointing anywhere in the bar area, gaps included, opens one tooltip for the
+ * nearest bar. Moving along the bars slides it across and morphs its text,
+ * rather than closing and reopening a tooltip per bar.
+ */
 function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; scores: Submission['judgeScores'] }) {
+  const group = useRef<HTMLSpanElement>(null);
+  const [tip, setTip] = useState<{ i: number; x: number; y: number; fresh: boolean } | null>(null);
+  const open = tip !== null;
+
+  // A fixed tooltip would drift from its bar on scroll: close it instead
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setTip(null);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open]);
+
   if (!scores) {
     return (
       <span className="text-xs text-muted-foreground" title="Hidden while the project is in the arena">
@@ -26,22 +50,79 @@ function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; 
       </span>
     );
   }
-  const label = judges.map((j) => `${j.name.replace(/ judge$/i, '')} ${scores[j.id] ?? 'no score'}`).join(', ');
+  const name = (j: Hackathon['config']['judges'][number]) => j.name.replace(/ judge$/i, '');
+  const label = judges.map((j) => `${name(j)} ${scores[j.id] ?? 'no score'}`).join(', ');
+
+  const point = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !group.current) return;
+    const bars = [...group.current.children] as HTMLElement[];
+    // Nearest bar to the pointer, so the gaps between bars still count
+    let best = 0;
+    let dist = Infinity;
+    bars.forEach((b, k) => {
+      const r = b.getBoundingClientRect();
+      const d = Math.abs(e.clientX - (r.left + r.width / 2));
+      if (d < dist) {
+        dist = d;
+        best = k;
+      }
+    });
+    const r = bars[best].getBoundingClientRect();
+    const g = group.current.getBoundingClientRect();
+    setTip((t) => (t?.i === best ? t : { i: best, x: r.left + r.width / 2, y: g.top, fresh: t === null }));
+  };
+
+  const active = tip ? judges[tip.i] : null;
+  const value = active ? scores[active.id] : null;
+
   return (
-    <span className="inline-flex items-end gap-1 h-6" role="img" aria-label={label}>
-      {judges.map((j) => {
-        const v = scores[j.id];
-        return (
-          <span
-            key={j.id}
-            title={`${j.name.replace(/ judge$/i, '')}: ${v ?? 'no score'}`}
-            className="relative w-1.5 h-full rounded-full bg-muted overflow-hidden"
+    <>
+      <span
+        ref={group}
+        className="inline-flex items-end gap-1 h-6 py-0.5 -my-0.5 px-1 -mx-1 cursor-default"
+        role="img"
+        aria-label={label}
+        onPointerMove={point}
+        onPointerEnter={point}
+        onPointerLeave={() => setTip(null)}
+      >
+        {judges.map((j, k) => {
+          const v = scores[j.id];
+          return (
+            <span
+              key={j.id}
+              className={`relative w-1.5 h-full rounded-full bg-muted overflow-hidden transition-opacity duration-150 ${EASE} ${tip && tip.i !== k ? 'opacity-40' : ''}`}
+            >
+              {v != null && <span className="absolute inset-x-0 bottom-0 rounded-full bg-[#1E66F5]" style={{ height: `${Math.max(8, v)}%` }} />}
+            </span>
+          );
+        })}
+      </span>
+
+      {tip &&
+        active &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{ transform: `translate3d(${tip.x}px, ${tip.y - 8}px, 0) translate(-50%, -100%)` }}
+            // First open: no slide in from the corner. After that it glides between bars
+            className={`fixed left-0 top-0 z-[70] pointer-events-none ${tip.fresh ? '' : `transition-transform duration-150 ${EASE}`}`}
           >
-            {v != null && <span className="absolute inset-x-0 bottom-0 rounded-full bg-[#1E66F5]" style={{ height: `${Math.max(8, v)}%` }} />}
-          </span>
-        );
-      })}
-    </span>
+            <div className="animate-in fade-in-0 zoom-in-[0.97] duration-150 motion-reduce:zoom-in-100 origin-bottom rounded-lg bg-foreground text-background px-2.5 py-1.5 shadow-lg whitespace-nowrap">
+              <div className="flex items-baseline gap-2 text-xs">
+                <TextMorph ease={{ stiffness: 320, damping: 36 }} className="font-medium">
+                  {name(active)}
+                </TextMorph>
+                <TextMorph ease={{ stiffness: 320, damping: 36 }} className="tabular-nums opacity-70">
+                  {value == null ? 'no score' : `${value}/100`}
+                </TextMorph>
+              </div>
+            </div>
+            <span aria-hidden className="absolute left-1/2 -bottom-1 -translate-x-1/2 size-2 rotate-45 bg-foreground rounded-[1px]" />
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -138,7 +219,8 @@ export function SubmissionsBoard({
         </span>
       </div>
 
-      <div ref={scroller} style={{ maxHeight }} className="relative overflow-auto overscroll-contain">
+      {/* Contain overscroll only when the table really scrolls; otherwise the wheel must still move the page */}
+      <div ref={scroller} style={{ maxHeight }} className={`relative overflow-auto ${maxHeight ? 'overscroll-contain' : ''}`}>
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-card">
             <tr className="text-left text-xs text-muted-foreground shadow-[inset_0_-1px_0_theme(colors.border)]">
