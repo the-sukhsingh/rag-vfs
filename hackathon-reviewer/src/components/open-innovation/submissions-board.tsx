@@ -7,14 +7,43 @@ import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
 const STATUS: Record<Submission['status'], { label: string; tone: string }> = {
-  queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted/70' },
-  running: { label: 'Agents working', tone: 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' },
+  queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted' },
+  running: { label: 'Reviewing', tone: 'text-[#1E66F5] bg-[#1E66F5]/10' },
   judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
   failed: { label: 'Incomplete', tone: 'text-destructive bg-destructive/10' },
 };
 
 /** Rows visible before the table scrolls */
 const VISIBLE_ROWS = 5;
+const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
+
+/** Each judge's score as a small bar, so a project's profile reads at a glance. The exact score shows on hover. */
+function JudgeBars({ judges, scores }: { judges: Hackathon['config']['judges']; scores: Submission['judgeScores'] }) {
+  if (!scores) {
+    return (
+      <span className="text-xs text-muted-foreground" title="Hidden while the project is in the arena">
+        Hidden
+      </span>
+    );
+  }
+  const label = judges.map((j) => `${j.name.replace(/ judge$/i, '')} ${scores[j.id] ?? 'no score'}`).join(', ');
+  return (
+    <span className="inline-flex items-end gap-1 h-6" role="img" aria-label={label}>
+      {judges.map((j) => {
+        const v = scores[j.id];
+        return (
+          <span
+            key={j.id}
+            title={`${j.name.replace(/ judge$/i, '')}: ${v ?? 'no score'}`}
+            className="relative w-1.5 h-full rounded-full bg-muted overflow-hidden"
+          >
+            {v != null && <span className="absolute inset-x-0 bottom-0 rounded-full bg-[#1E66F5]" style={{ height: `${Math.max(8, v)}%` }} />}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 
 /**
  * Ranked submissions for one hackathon, searchable, showing the top five and
@@ -59,9 +88,8 @@ export function SubmissionsBoard({
     const el = scroller.current;
     if (!el) return;
     const measure = () => {
-      const head = el.querySelector('thead');
       const trs = el.querySelectorAll('tbody tr');
-      if (!head || trs.length <= VISIBLE_ROWS) return setMaxHeight(undefined);
+      if (trs.length <= VISIBLE_ROWS) return setMaxHeight(undefined);
       const last = trs[VISIBLE_ROWS - 1] as HTMLElement;
       setMaxHeight(last.offsetTop + last.offsetHeight);
     };
@@ -82,9 +110,9 @@ export function SubmissionsBoard({
 
   return (
     <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-      <div className="flex items-center gap-3 px-3 py-2.5 border-b border-border/70">
-        <div className="relative flex-1 max-w-xs">
-          <Search className="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
+      <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border/60">
+        <div className="relative w-full max-w-60">
+          <Search className="size-3.5 text-muted-foreground absolute left-0 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
           <input
             type="search"
             value={query}
@@ -92,20 +120,20 @@ export function SubmissionsBoard({
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
             placeholder="Search projects"
             aria-label="Search projects"
-            className="w-full h-8 pl-8 pr-8 rounded-lg border border-border/70 bg-background text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 [&::-webkit-search-cancel-button]:hidden"
+            className="w-full h-8 pl-6 pr-7 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/70 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/30 focus-visible:ring-offset-4 focus-visible:ring-offset-card [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-5 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
+              className="absolute right-0 top-1/2 -translate-y-1/2 size-6 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
             >
               <X className="size-3" aria-hidden />
             </button>
           )}
         </div>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums whitespace-nowrap" aria-live="polite">
           {q ? `${rows.length} of ${ranked.length}` : `${ranked.length} ${ranked.length === 1 ? 'project' : 'projects'}`}
         </span>
       </div>
@@ -114,51 +142,65 @@ export function SubmissionsBoard({
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-card">
             <tr className="text-left text-xs text-muted-foreground shadow-[inset_0_-1px_0_theme(colors.border)]">
-              <th className="font-medium py-2.5 pl-4 w-14">Rank</th>
-              <th className="font-medium py-2.5">Project</th>
-              {judges.map((j) => (
-                <th key={j.id} className="font-medium py-2.5 px-2 text-right hidden lg:table-cell whitespace-nowrap">
-                  {j.name.replace(/ judge$/i, '')}
-                </th>
-              ))}
-              <th className="font-medium py-2.5 pr-4 text-right">Score</th>
+              <th scope="col" className="font-medium py-2 pl-4 pr-2 w-12">
+                <span className="sr-only">Rank</span>
+                <span aria-hidden>#</span>
+              </th>
+              <th scope="col" className="font-medium py-2 pr-4">Project</th>
+              <th scope="col" className="font-medium py-2 pr-6 hidden md:table-cell">
+                Judges
+              </th>
+              <th scope="col" className="font-medium py-2 pr-4 text-right w-24">Score</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/50">
             {rows.map(({ s, stand, rank }) => {
               const hidden = s.status === 'judged' && s.score == null;
+              const first = rank === 1;
               return (
-                <tr key={s.id} className="hover:bg-muted/20 transition-[background-color] duration-150">
-                  <td className="py-3 pl-4 font-mono tabular-nums text-muted-foreground">{rank != null ? String(rank).padStart(2, '0') : '–'}</td>
-                  <td className="py-3 pr-3 min-w-[14rem]">
-                    <Link href={`/submissions/${s.id}`} className="font-semibold text-foreground hover:text-[#1E66F5]">
-                      {s.teamName}
-                    </Link>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span
-                        className={`h-5 px-2 inline-flex items-center rounded-full text-[11px] font-medium shrink-0 ${
-                          stand ? (stand.place === 1 ? 'text-white bg-[#1E66F5]' : 'text-foreground bg-muted') : STATUS[s.status].tone
-                        }`}
+                <tr key={s.id} className={`group hover:bg-muted/30 transition-[background-color] duration-150 ${EASE}`}>
+                  <td className={`py-3.5 pl-4 pr-2 align-top tabular-nums text-sm ${first ? 'text-[#1E66F5] font-semibold' : 'text-muted-foreground'}`}>{rank ?? '–'}</td>
+                  <td className="py-3.5 pr-4 align-top min-w-[12rem]">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Link
+                        href={`/submissions/${s.id}`}
+                        className="font-medium text-foreground truncate hover:text-[#1E66F5] transition-[color] duration-150"
                       >
-                        {stand ? stand.outcome : hidden ? 'In the arena' : STATUS[s.status].label}
-                      </span>
-                      <span className="text-xs text-muted-foreground line-clamp-1">{s.pitch}</span>
+                        {s.teamName}
+                      </Link>
+                      {(stand || s.status !== 'judged' || hidden) && (
+                        <span
+                          className={`h-5 px-1.5 inline-flex items-center rounded-md text-[11px] font-medium shrink-0 ${
+                            stand ? (stand.place === 1 ? 'text-[#1E66F5] bg-[#1E66F5]/10' : 'text-muted-foreground bg-muted') : hidden ? 'text-muted-foreground bg-muted' : STATUS[s.status].tone
+                          }`}
+                        >
+                          {stand ? stand.outcome : hidden ? 'In the arena' : STATUS[s.status].label}
+                        </span>
+                      )}
                     </div>
+                    <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">{s.pitch}</p>
                   </td>
-                  {judges.map((j) => (
-                    <td key={j.id} className="py-3 px-2 text-right font-mono tabular-nums text-muted-foreground hidden lg:table-cell">
-                      {s.judgeScores?.[j.id] ?? '–'}
-                    </td>
-                  ))}
-                  <td className="py-3 pr-4 text-right font-mono tabular-nums font-semibold text-foreground">
-                    {hidden ? <span className="font-sans font-normal text-xs text-muted-foreground">Hidden</span> : (s.score ?? '–')}
+                  <td className="py-3.5 pr-6 align-middle hidden md:table-cell">
+                    {s.status === 'judged' ? <JudgeBars judges={judges} scores={s.judgeScores} /> : <span className="text-xs text-muted-foreground">–</span>}
+                  </td>
+                  <td className="py-3.5 pr-4 align-middle text-right whitespace-nowrap">
+                    {hidden ? (
+                      <span className="text-xs text-muted-foreground">Hidden</span>
+                    ) : s.score != null ? (
+                      <span className="tabular-nums">
+                        <span className="text-base font-semibold text-foreground">{s.score}</span>
+                        <span className="text-xs text-muted-foreground"> /100</span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">–</span>
+                    )}
                   </td>
                 </tr>
               );
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={judges.length + 3} className="py-10 text-center text-sm text-muted-foreground">
+                <td colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
                   No project matches “{query.trim()}”.
                 </td>
               </tr>
