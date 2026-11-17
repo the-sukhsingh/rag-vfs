@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, MessageSquare } from 'lucide-react';
+import { ColoredButton } from '@/components/ui/colored-button';
 import type { BattleStatus, BattleTurn } from '@/lib/open-innovation/types';
 
 interface Feed {
@@ -211,14 +212,9 @@ export function BattleFeed({
       {canRestart && (
         <footer className="px-4 py-3 border-t border-border/60 flex items-center justify-between gap-3">
           <span className="text-xs text-destructive">{actionError}</span>
-          <button
-            type="button"
-            onClick={start}
-            disabled={busy}
-            className="h-8 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-xs font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
-          >
+          <ColoredButton type="button" color="blue" size="default" onClick={start} disabled={busy}>
             {feed.status === 'failed' ? 'Restart the debate' : 'Start the debate'}
-          </button>
+          </ColoredButton>
         </footer>
       )}
     </section>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { Check, ExternalLink, Loader2, Trophy, X } from 'lucide-react';
 import { BattleFeed } from '@/components/open-innovation/battle-feed';
+import { ColoredButton } from '@/components/ui/colored-button';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { ArenaMatch, MatchSide } from '@/lib/open-innovation/types';
 
@@ -303,14 +304,9 @@ function MatchCard({
 
       {m.status === 'ready' &&
         (canManage ? (
-          <button
-            type="button"
-            onClick={onStart}
-            disabled={busy}
-            className="h-10 w-full rounded-xl bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-bold active:scale-[0.98] transition-[background-color,transform] disabled:opacity-60"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin inline" aria-hidden /> : 'Start battle'}
-          </button>
+          <ColoredButton type="button" color="blue" size="lg" className="w-full" onClick={onStart} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" aria-label="Starting" /> : 'Start battle'}
+          </ColoredButton>
         ) : (
           <p className="text-xs text-muted-foreground">The organizers will start this battle. The debate and voting open when they do.</p>
         ))}
@@ -433,17 +429,17 @@ function Fighter({
             {mine && <Check className="size-4" aria-hidden />}
             {mine ? 'Your vote' : '\u00a0'}
           </div>
+        ) : signedIn ? (
+          <ColoredButton type="button" color="blue" size="lg" className="h-9 w-full" disabled={voting} onClick={() => onVote(which)} aria-label={`Vote for ${side.teamName}`}>
+            Vote for {side.teamName}
+          </ColoredButton>
         ) : (
           <button
             type="button"
-            disabled={voting || !signedIn}
-            onClick={() => onVote(which)}
-            aria-label={`Vote for ${side.teamName}`}
-            className={`h-9 w-full rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform,opacity] duration-150 disabled:opacity-60 disabled:cursor-not-allowed ${
-              signedIn ? 'bg-[#1E66F5] hover:bg-[#1556E8] text-white' : 'border border-border/70 bg-card text-muted-foreground'
-            }`}
+            disabled
+            className="h-9 w-full rounded-full text-sm font-semibold border border-border/70 bg-card text-muted-foreground cursor-not-allowed"
           >
-            {signedIn ? `Vote for ${side.teamName}` : 'Sign in to vote'}
+            Sign in to vote
           </button>
         )}
       </div>
@@ -581,18 +577,21 @@ function BattlePanel({
               <p className="text-xs text-muted-foreground max-w-md">
                 One vote per match. Result: {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes. The winner moves to the next round.
               </p>
-              {data.canManage && (
-                <button
-                  type="button"
-                  onClick={() => (confirm ? end(m.id) : setConfirm(true))}
-                  disabled={busy === `end-${m.id}`}
-                  className={`h-9 px-4 rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50 ${
-                    confirm ? 'bg-destructive text-white hover:bg-destructive/90' : 'bg-[#1E66F5] hover:bg-[#1556E8] text-white'
-                  }`}
-                >
-                  {confirm ? 'Confirm: end the battle' : 'End battle and pick the winner'}
-                </button>
-              )}
+              {data.canManage &&
+                (confirm ? (
+                  <button
+                    type="button"
+                    onClick={() => end(m.id)}
+                    disabled={busy === `end-${m.id}`}
+                    className="h-9 px-4 rounded-full text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
+                  >
+                    Confirm: end the battle
+                  </button>
+                ) : (
+                  <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
+                    End battle and pick the winner
+                  </ColoredButton>
+                ))}
             </div>
           )}
         </div>
@@ -742,18 +741,22 @@ export function ArenaBoard({
             battle the crowd gets one vote, and the result is {jw}% judges and {100 - jw}% votes.
           </p>
         </div>
-        {data?.canManage && !started && (
-          <button
-            type="button"
-            onClick={generate}
-            disabled={busy === 'generate'}
-            className={`h-9 px-4 rounded-full text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-60 shrink-0 ${
-              tree.length ? 'border border-border/70 bg-card text-foreground hover:bg-muted/60' : 'bg-[#1E66F5] hover:bg-[#1556E8] text-white'
-            }`}
-          >
-            {busy === 'generate' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : tree.length ? 'Rebuild matchups' : 'Create matchups'}
-          </button>
-        )}
+        {data?.canManage &&
+          !started &&
+          (tree.length ? (
+            <button
+              type="button"
+              onClick={generate}
+              disabled={busy === 'generate'}
+              className="h-9 px-4 rounded-full text-sm font-semibold border border-border/70 bg-card text-foreground hover:bg-muted/60 enabled:active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-60 shrink-0"
+            >
+              {busy === 'generate' ? <Loader2 className="size-3.5 animate-spin" aria-label="Building" /> : 'Rebuild matchups'}
+            </button>
+          ) : (
+            <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={generate} disabled={busy === 'generate'}>
+              {busy === 'generate' ? <Loader2 className="animate-spin" aria-label="Building" /> : 'Create matchups'}
+            </ColoredButton>
+          ))}
       </header>
 
       {message && (

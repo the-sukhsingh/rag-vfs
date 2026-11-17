@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getAllHackathons } from '@/lib/hackathons';
 import { getSessionUser, managedHackathonIds } from '@/lib/session';
 import { HackathonCard } from '@/components/open-innovation/hackathon-card';
+import { coloredButtonVariants } from '@/components/ui/colored-button-variants';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,10 +20,7 @@ export default async function HackathonsPage() {
           <p className="text-sm text-muted-foreground">Open innovation: build anything, and every project gets the same review.</p>
         </div>
         {user?.role === 'organizer' && (
-          <Link
-            href="/organize#new"
-            className="inline-flex items-center h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 shrink-0"
-          >
+          <Link href="/organize#new" className={coloredButtonVariants({ color: 'blue', size: 'lg', className: 'h-9' })}>
             New hackathon
           </Link>
         )}

@@ -9,11 +9,11 @@ import { SubmissionsBoard } from '@/components/open-innovation/submissions-board
 import { ArenaBoard } from '@/components/open-innovation/arena-board';
 import { StatusBadge } from '@/components/open-innovation/hackathon-card';
 import { JudgeSplit } from '@/components/open-innovation/judge-split';
+import { coloredButtonVariants } from '@/components/ui/colored-button-variants';
 
 export const dynamic = 'force-dynamic';
 
-const primary =
-  'inline-flex items-center h-10 px-5 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150';
+const primary = coloredButtonVariants({ color: 'blue', size: 'lg' });
 
 function Heading({ id, title, help }: { id: string; title: string; help?: string }) {
   return (

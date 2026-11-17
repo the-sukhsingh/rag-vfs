@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { ColoredButton } from '@/components/ui/colored-button';
 import { useHackathon } from '@/contexts/hackathon-context';
 
 const input =
@@ -64,13 +65,9 @@ export function CreateHackathonForm({ onCancel }: { onCancel?: () => void }) {
               Cancel
             </button>
           )}
-          <button
-            type="submit"
-            disabled={busy || !name.trim()}
-            className="h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin" aria-label="Creating" /> : 'Create hackathon'}
-          </button>
+          <ColoredButton type="submit" color="blue" size="lg" className="h-9" disabled={busy || !name.trim()}>
+            {busy ? <Loader2 className="animate-spin" aria-label="Creating" /> : 'Create hackathon'}
+          </ColoredButton>
         </div>
       </div>
     </form>

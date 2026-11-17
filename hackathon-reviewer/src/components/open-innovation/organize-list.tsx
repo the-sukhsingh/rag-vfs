@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Plus } from 'lucide-react';
+import { ColoredButton } from '@/components/ui/colored-button';
 import type { Hackathon } from '@/lib/hackathon-types';
 import { CopyLink } from './copy-link';
 import { CreateHackathonForm } from './create-hackathon-form';
@@ -25,14 +26,10 @@ export function OrganizeList({ hackathons, name }: { hackathons: Hackathon[]; na
           <p className="text-sm text-muted-foreground">Signed in as {name}.</p>
         </div>
         {!creating && (
-          <button
-            type="button"
-            onClick={() => setCreating(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#1E66F5] hover:bg-[#1556E8] text-white text-sm font-semibold active:scale-[0.97] transition-[background-color,transform] duration-150"
-          >
-            <Plus className="size-4" aria-hidden />
+          <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => setCreating(true)}>
+            <Plus aria-hidden />
             New hackathon
-          </button>
+          </ColoredButton>
         )}
       </header>
 
