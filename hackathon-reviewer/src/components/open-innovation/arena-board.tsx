@@ -400,6 +400,11 @@ function Fighter({
         <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
           Demo <ExternalLink className="size-3" aria-hidden />
         </a>
+        {side.liveUrl && (
+          <a href={side.liveUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+            Live <ExternalLink className="size-3" aria-hidden />
+          </a>
+        )}
         <a href={side.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
           Code <ExternalLink className="size-3" aria-hidden />
         </a>

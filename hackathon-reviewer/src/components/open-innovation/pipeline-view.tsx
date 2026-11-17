@@ -14,6 +14,7 @@ import type {
   Dossier,
   FactCheck,
   JudgeVerdict,
+  LiveAnalysis,
   PipelineStep,
   StepEvent,
   Submission,
@@ -103,6 +104,8 @@ const VERDICT: Record<CheckedClaim['verdict'], { label: string; tone: string }> 
   unsupported: { label: 'Not in the code', tone: 'text-destructive bg-destructive/10' },
   unverified: { label: 'Unverified', tone: 'text-muted-foreground bg-muted' },
 };
+
+const SOURCE: Record<CheckedClaim['source'], string> = { demo: 'demo', readme: 'README', pitch: 'pitch', live: 'live site' };
 
 function youtubeId(url: string) {
   try {
@@ -206,6 +209,67 @@ function DemoEvidence({ url, title, step }: { url: string; title: string; step?:
   );
 }
 
+function LiveEvidence({ o }: { o: LiveAnalysis }) {
+  const host = (() => {
+    try {
+      return new URL(o.finalUrl ?? o.url).host;
+    } catch {
+      return o.url;
+    }
+  })();
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <span
+          className={`h-5 px-1.5 inline-flex items-center gap-1.5 rounded-md text-[11px] font-medium ${
+            o.reachable ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' : 'text-destructive bg-destructive/10'
+          }`}
+        >
+          <span className={`size-1.5 rounded-full ${o.reachable ? 'bg-emerald-500' : 'bg-destructive'}`} aria-hidden />
+          {o.reachable ? 'Up' : 'Did not load'}
+        </span>
+        <a href={o.finalUrl ?? o.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-foreground hover:text-[#1E66F5] transition-[color] duration-150">
+          {host}
+          <ExternalLink className="size-3 text-muted-foreground" aria-hidden />
+        </a>
+        {o.title && <span className="text-sm text-muted-foreground truncate">“{o.title}”</span>}
+        {o.httpStatus != null && <span className="ml-auto text-xs text-muted-foreground tabular-nums">HTTP {o.httpStatus}</span>}
+      </div>
+
+      {!o.reachable ? (
+        <Empty>
+          <span className="block font-medium text-foreground">The live link could not be read when the agents visited</span>
+          {o.problem && <span className="block mt-1 text-xs">{o.problem}</span>}
+          <span className="block mt-1 text-xs">The judges were told the link did not work.</span>
+        </Empty>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground leading-relaxed">{o.summary}</p>
+          {o.thinContent && (
+            <p className="text-xs text-amber-700 dark:text-amber-400">
+              The page had little readable text, likely because it is drawn by scripts in the browser. The agents could only read what the server sent.
+            </p>
+          )}
+          {o.features.length > 0 && (
+            <div className="space-y-2">
+              <h3 className="text-xs font-medium text-foreground">What a visitor can see or do</h3>
+              <ul className="rounded-xl border border-border/70 bg-card divide-y divide-border/60">
+                {o.features.map((f) => (
+                  <li key={f} className="px-4 py-2.5 text-sm text-foreground">
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {o.claims.length > 0 && <p className="text-xs text-muted-foreground">The site makes {o.claims.length} claims about what the product does. They are checked against the code under Claims.</p>}
+          {o.notes && <p className="text-xs text-muted-foreground">{o.notes}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
 function ClaimsEvidence({ o }: { o: FactCheck }) {
   if (o.claims.length === 0) return <Empty>No checkable claims were found in the demo, README or pitch.</Empty>;
   return (
@@ -221,7 +285,7 @@ function ClaimsEvidence({ o }: { o: FactCheck }) {
               <span className={`shrink-0 h-5 px-1.5 inline-flex items-center rounded-md text-[11px] font-medium ${VERDICT[c.verdict].tone}`}>{VERDICT[c.verdict].label}</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              From the {c.source}
+              From the {SOURCE[c.source] ?? c.source}
               {c.timestamp ? ` at ${c.timestamp}` : ''}. {c.reason}
               {c.downgraded && <span className="text-amber-700 dark:text-amber-400"> Downgraded because a cited line does not exist.</span>}
             </p>
@@ -360,6 +424,7 @@ export function PipelineView({ id }: { id: string }) {
   const stages: Stage[] = [
     { id: 'code', title: 'Reading the code', status: step('code')?.status ?? 'waiting', line: line('code', step('code')) },
     { id: 'demo', title: 'Watching the demo', status: step('demo')?.status ?? 'waiting', line: line('demo', step('demo')) },
+    ...(s.liveUrl ? [{ id: 'live', title: 'Visiting the live site', status: step('live')?.status ?? 'waiting', line: line('live', step('live')) } as Stage] : []),
     { id: 'factcheck', title: 'Checking every claim against the code', status: step('factcheck')?.status ?? 'waiting', line: line('factcheck', step('factcheck')) },
     {
       id: 'judges',
@@ -401,6 +466,12 @@ export function PipelineView({ id }: { id: string }) {
                 Demo video
                 <ExternalLink className="size-3" aria-hidden />
               </a>
+              {s.liveUrl && (
+                <a href={s.liveUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-[color] duration-150">
+                  Live site
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>
+              )}
             </div>
           </div>
 
@@ -513,6 +584,11 @@ export function PipelineView({ id }: { id: string }) {
             <TabsPrimitive.Trigger value="demo" className={TAB}>
               Demo
             </TabsPrimitive.Trigger>
+            {s.liveUrl && (
+              <TabsPrimitive.Trigger value="live" className={TAB}>
+                Live site
+              </TabsPrimitive.Trigger>
+            )}
             <TabsPrimitive.Trigger value="claims" className={TAB}>
               Claims
               {facts?.status === 'done' && (facts.output as FactCheck).total > 0 && (
@@ -534,6 +610,11 @@ export function PipelineView({ id }: { id: string }) {
           <TabsPrimitive.Content value="demo" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
             <DemoEvidence url={s.demoUrl} title={s.teamName} step={step('demo')} />
           </TabsPrimitive.Content>
+          {s.liveUrl && (
+            <TabsPrimitive.Content value="live" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
+              {step('live')?.status === 'done' && step('live')?.output ? <LiveEvidence o={step('live')!.output as LiveAnalysis} /> : <StepNotice step={step('live')} what="live-site review" />}
+            </TabsPrimitive.Content>
+          )}
           <TabsPrimitive.Content value="claims" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
             {facts?.status === 'done' ? <ClaimsEvidence o={facts.output as FactCheck} /> : <StepNotice step={facts} what="fact-check" />}
           </TabsPrimitive.Content>

@@ -8,7 +8,7 @@ import { ColoredButton } from '@/components/ui/colored-button';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
-type Fields = 'teamName' | 'repoUrl' | 'demoUrl' | 'pitch';
+type Fields = 'teamName' | 'repoUrl' | 'demoUrl' | 'liveUrl' | 'pitch';
 
 const inputClass =
   'w-full text-sm h-9 px-3 rounded-lg border bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 transition-colors shadow-2xs';
@@ -21,6 +21,7 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
     teamName: existing?.teamName ?? '',
     repoUrl: existing?.repoUrl ?? '',
     demoUrl: existing?.demoUrl ?? '',
+    liveUrl: existing?.liveUrl ?? '',
     pitch: existing?.pitch ?? '',
   });
   const [errors, setErrors] = useState<Partial<Record<Fields, string>>>({});
@@ -58,7 +59,7 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
     }
   };
 
-  const field = (k: Fields, label: string, hint: string, input: React.ReactNode) => (
+  const field = (k: Fields, label: React.ReactNode, hint: string, input: React.ReactNode) => (
     <div className="space-y-1.5">
       <label htmlFor={`f-${k}`} className="block text-xs font-semibold text-foreground">
         {label}
@@ -109,6 +110,14 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
           <input id="f-demoUrl" value={values.demoUrl} onChange={set('demoUrl')} placeholder="https://www.youtube.com/watch?v=…" className={`${inputClass} font-mono text-xs ${border('demoUrl')}`} aria-describedby="f-demoUrl-hint" aria-invalid={!!errors.demoUrl} />,
         )}
         {field(
+          'liveUrl',
+          <>
+            Live link <span className="font-normal text-muted-foreground">(optional)</span>
+          </>,
+          'Where the project runs, if it does. The agents visit it once and the judges see what it shows. Leave it empty for libraries and tools.',
+          <input id="f-liveUrl" type="url" inputMode="url" value={values.liveUrl} onChange={set('liveUrl')} placeholder="https://your-project.app" className={`${inputClass} font-mono text-xs ${border('liveUrl')}`} aria-describedby="f-liveUrl-hint" aria-invalid={!!errors.liveUrl} />,
+        )}
+        {field(
           'pitch',
           'Pitch',
           'What you built and who it is for, in a few sentences. The judges read this.',
@@ -132,7 +141,7 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
 
         <div className="flex items-center justify-between gap-4 pt-1">
           <p className="text-xs text-muted-foreground">
-            Code and demo are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
+            Code, demo and live link are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
           </p>
           <ColoredButton type="submit" color="blue" size="sm" disabled={submitting} className="h-9 px-4 font-semibold gap-1.5 shrink-0">
             {submitting ? (
