@@ -599,7 +599,14 @@ function BattlePanel({
 
 /* ---------- Page section ---------- */
 
-export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
+export function ArenaBoard({
+  hackathon,
+  extras = true,
+}: {
+  hackathon: Hackathon;
+  /** The eliminated list and earlier matches under the bracket. Off on the participant page, which shows the bracket only */
+  extras?: boolean;
+}) {
   const hackathonId = hackathon.id;
   const [data, setData] = useState<ArenaData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -786,6 +793,7 @@ export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
             )}
           </Bracket>
 
+          {extras && (
           <section aria-labelledby="out-h" className="space-y-2">
             <h3 id="out-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Eliminated{eliminated.length ? ` (${eliminated.length})` : ''}
@@ -805,10 +813,11 @@ export function ArenaBoard({ hackathon }: { hackathon: Hackathon }) {
               </ul>
             )}
           </section>
+          )}
         </>
       )}
 
-      {legacy.length > 0 && (
+      {extras && legacy.length > 0 && (
         <section aria-labelledby="old-h" className="space-y-2">
           <h3 id="old-h" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Earlier matches</h3>
           <ul className="space-y-1.5">

@@ -66,12 +66,6 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         {cta && <div className="shrink-0">{cta}</div>}
       </header>
 
-      {arena && (
-        <section aria-labelledby="arena-h" id="arena" className="scroll-mt-28">
-          <ArenaBoard hackathon={hackathon} />
-        </section>
-      )}
-
       <section aria-labelledby="board-h" className="space-y-4 scroll-mt-28">
         <Heading
           id="board-h"
@@ -80,6 +74,12 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         />
         <SubmissionsBoard hackathon={hackathon} submissions={visible} standings={standings ? Object.fromEntries(standings) : null} />
       </section>
+
+      {arena && (
+        <section aria-labelledby="arena-h" id="arena" className="scroll-mt-28">
+          <ArenaBoard hackathon={hackathon} extras={false} />
+        </section>
+      )}
 
       <section aria-labelledby="judges-h" className="space-y-4">
         <Heading
