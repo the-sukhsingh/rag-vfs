@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
-import { HackathonSwitcher } from '@/components/hackathon-switcher';
 import { useAuth } from '@/components/auth-context';
 
 export function Navbar() {
@@ -22,9 +21,6 @@ export function Navbar() {
 
   const { user } = useAuth();
   const navLinks = [
-    { href: '/hackathons', label: 'Hackathons' },
-    { href: '/leaderboard', label: 'Leaderboard' },
-    { href: '/arena', label: 'Arena' },
     ...(user?.role === 'organizer'
       ? [{ href: '/organize', label: 'Organize' }]
       : user?.role === 'participant'
@@ -35,7 +31,7 @@ export function Navbar() {
   return (
     <div className="fixed top-4 inset-x-0 max-w-5xl mx-auto z-50 w-full px-4 pointer-events-none flex flex-col items-center">
       <header className="pointer-events-auto w-full max-w-5xl xl:max-w-6xl rounded-full border border-slate-200/90 dark:border-border/80 bg-white/90 dark:bg-card/90 backdrop-blur-md shadow-sm px-4 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-4 transition-[background-color,border-color,box-shadow] duration-200 ease-out-emil">
-        {/* Left Segment: Brand & Emblem + Hackathon Switcher */}
+        {/* Left Segment: Brand */}
         <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
           <Link
             href="/"
@@ -48,11 +44,6 @@ export function Navbar() {
               Kiroween
             </span>
           </Link>
-
-          <span className="text-slate-300 dark:text-neutral-700 hidden sm:inline text-xs font-mono">/</span>
-
-          {/* Google Cloud Style Project/Hackathon Switcher */}
-          <HackathonSwitcher />
         </div>
 
         {/* Center Segment: Redesigned Nav Links */}
@@ -87,7 +78,7 @@ export function Navbar() {
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-accent text-slate-600 dark:text-slate-300 transition-[transform,background-color,color] duration-150 ease-out-emil active:scale-90 focus:outline-none"
+            className={`${navLinks.length ? '' : 'hidden '}md:hidden p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-accent text-slate-600 dark:text-slate-300 transition-[transform,background-color,color] duration-150 ease-out-emil active:scale-90 focus:outline-none`}
             aria-label="Toggle navigation menu"
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -96,7 +87,7 @@ export function Navbar() {
       </header>
 
       {/* Mobile Navigation Dropdown */}
-      {mobileMenuOpen && (
+      {mobileMenuOpen && navLinks.length > 0 && (
         <div className="md:hidden w-full max-w-sm mt-2 pointer-events-auto rounded-2xl border border-slate-200/90 dark:border-border/80 bg-white/95 dark:bg-card/95 backdrop-blur-md shadow-lg p-2.5 flex flex-col gap-1 origin-top animate-in fade-in-0 zoom-in-95 duration-150 ease-out-emil">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
