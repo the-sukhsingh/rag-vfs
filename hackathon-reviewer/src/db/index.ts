@@ -140,6 +140,17 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS matches_hackathon_idx ON matches (hackathon_id);
 
+    CREATE TABLE IF NOT EXISTS match_turns (
+      match_id TEXT NOT NULL,
+      seq INTEGER NOT NULL,
+      round INTEGER NOT NULL,
+      role TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (match_id, seq)
+    );
+
     CREATE TABLE IF NOT EXISTS votes (
       match_id TEXT NOT NULL,
       user_id TEXT NOT NULL,
@@ -153,6 +164,15 @@ export async function ensureDatabaseInitialized(): Promise<void> {
   const hackathonCols = await client.execute('PRAGMA table_info(hackathons)');
   if (!hackathonCols.rows.some((r) => String(r.name) === 'config_json')) {
     await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
+  }
+
+  // Matches created before the AI debate existed
+  const matchCols = await client.execute('PRAGMA table_info(matches)');
+  if (!matchCols.rows.some((r) => String(r.name) === 'battle_status')) {
+    await client.execute("ALTER TABLE matches ADD COLUMN battle_status TEXT NOT NULL DEFAULT 'none'");
+  }
+  if (!matchCols.rows.some((r) => String(r.name) === 'battle_error')) {
+    await client.execute('ALTER TABLE matches ADD COLUMN battle_error TEXT');
   }
 
   // Two roles only: the old judge and organizer roles become organizer,

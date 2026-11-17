@@ -98,11 +98,33 @@ export const matches = sqliteTable(
     judgeWeight: integer('judge_weight').notNull(),
     winnerId: text('winner_id'),
     resultJson: text('result_json'),
+    /** none | pending | running | done | failed: the AI debate that runs alongside voting */
+    battleStatus: text('battle_status').notNull().default('none'),
+    battleError: text('battle_error'),
     createdAt: text('created_at').notNull(),
     closedAt: text('closed_at'),
   },
   (table) => ({
     hackathonIdx: index('matches_hackathon_idx').on(table.hackathonId),
+  })
+);
+
+/** One spoken turn of a match's debate: the moderator's questions and each project's answers. */
+export const matchTurns = sqliteTable(
+  'match_turns',
+  {
+    matchId: text('match_id').notNull(),
+    seq: integer('seq').notNull(),
+    round: integer('round').notNull(),
+    /** moderator | a | b */
+    role: text('role').notNull(),
+    /** intro | question | answer | closing */
+    kind: text('kind').notNull(),
+    content: text('content').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.matchId, table.seq] }),
   })
 );
 

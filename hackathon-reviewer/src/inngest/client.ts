@@ -5,8 +5,14 @@ export interface SubmissionCreatedEvent {
   data: { submissionId: string };
 }
 
+export interface MatchCreatedEvent {
+  name: 'open-innovation/match.created';
+  data: { matchId: string };
+}
+
 export type ReviewerEvents = {
   'open-innovation/submission.created': SubmissionCreatedEvent;
+  'open-innovation/match.created': MatchCreatedEvent;
 };
 
 // In development, isDev is enabled automatically or via INNGEST_DEV=1

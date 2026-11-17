@@ -11,6 +11,7 @@ import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { getHackathonById } from '@/lib/hackathons';
 import { getSubmissionsByIds, listSubmissions } from './store';
+import { startBattle } from './battle';
 import { scoreMatch, type ArenaMatch, type MatchSide, type Submission } from './types';
 
 export class ArenaError extends Error {
@@ -65,8 +66,9 @@ export async function generateMatchups(hackathonId: string): Promise<number> {
 
   const db = getDb();
   for (const { a, b } of chosen) {
+    const id = `match_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
     await db.insert(schema.matches).values({
-      id: `match_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+      id,
       hackathonId,
       aId: a.id,
       bId: b.id,
@@ -74,6 +76,8 @@ export async function generateMatchups(hackathonId: string): Promise<number> {
       judgeWeight: config.arena.judgeWeight,
       createdAt: now(),
     });
+    // The debate runs while the audience votes; a failure to queue it is recorded on the match
+    await startBattle(id);
   }
   return chosen.length;
 }

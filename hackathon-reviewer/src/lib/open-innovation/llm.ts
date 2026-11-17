@@ -105,6 +105,14 @@ export async function geminiJson<T>(opts: {
   return parseOrRepair(text, model, opts.schemaHint, opts.validate);
 }
 
+/** Free-text answer (the debate turns). Empty answers are an error, never a blank turn. */
+export async function geminiText(opts: { system: string; user: string }): Promise<{ text: string; model: string }> {
+  const { text, model } = await generate(opts.system, [{ type: 'text', text: opts.user }]);
+  const clean = text.trim();
+  if (!clean) throw new ModelError('Gemini returned an empty answer.');
+  return { text: clean, model };
+}
+
 /** Gemini watches a public YouTube video and answers in JSON. */
 export async function geminiVideoJson<T>(opts: {
   videoUrl: string;
