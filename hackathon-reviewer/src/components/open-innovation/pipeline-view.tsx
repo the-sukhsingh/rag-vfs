@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Check, ExternalLink, Loader2, RotateCcw, X } from 'lucide-react';
+import * as TabsPrimitive from '@radix-ui/react-tabs';
+import { ArrowLeft, Check, ExternalLink, Loader2, Pencil, RotateCcw, X } from 'lucide-react';
 import { Markdown } from '@/components/open-innovation/markdown';
+import { JudgingBreakdown } from '@/components/open-innovation/judging-breakdown';
 import type {
   CheckedClaim,
   Citation,
@@ -25,6 +27,8 @@ interface Snapshot {
   hackathon: { id: string; name: string } | null;
   scoresHidden: boolean;
 }
+
+const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
 
 /* ---------- Live data ---------- */
 
@@ -79,50 +83,11 @@ function useSubmissionStream(id: string) {
 
 /* ---------- Small parts ---------- */
 
-const STATUS_LABEL: Record<PipelineStep['status'], string> = {
-  waiting: 'Waiting',
-  running: 'Running',
-  done: 'Done',
-  failed: 'Failed',
-};
-
-function StatusPill({ status }: { status: PipelineStep['status'] }) {
-  const tone =
-    status === 'done'
-      ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10'
-      : status === 'failed'
-        ? 'text-destructive bg-destructive/10'
-        : status === 'running'
-          ? 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10'
-          : 'text-muted-foreground bg-muted/70';
-  return (
-    <span className={`inline-flex items-center gap-1 h-5 px-2 rounded-full text-[11px] font-medium ${tone}`}>
-      {status === 'running' && <Loader2 className="size-3 animate-spin" aria-hidden />}
-      {status === 'done' && <Check className="size-3" aria-hidden />}
-      {status === 'failed' && <X className="size-3" aria-hidden />}
-      {STATUS_LABEL[status]}
-    </span>
-  );
-}
-
-function ProgressBar({ value, status }: { value: number; status: PipelineStep['status'] }) {
-  const v = status === 'done' ? 100 : Math.max(0, Math.min(100, value));
-  const color = status === 'failed' ? 'bg-destructive/70' : status === 'done' ? 'bg-emerald-500' : 'bg-[#1E66F5]';
-  return (
-    <div className="h-1 rounded-full bg-muted overflow-hidden" aria-hidden>
-      <div
-        className={`h-full w-full origin-left rounded-full ${color} transition-transform duration-500 ease-out-emil`}
-        style={{ transform: `scaleX(${v / 100})` }}
-      />
-    </div>
-  );
-}
-
 function CitationChip({ c }: { c: Citation }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 px-1.5 h-5 rounded font-mono text-[11px] ${
-        c.verified ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : 'bg-destructive/10 text-destructive line-through'
+      className={`inline-flex items-center px-1.5 h-5 rounded-md font-mono text-[11px] ${
+        c.verified ? 'bg-muted text-foreground/80' : 'bg-destructive/10 text-destructive line-through'
       }`}
       title={c.verified ? 'These lines exist in the repository' : 'These lines do not exist in the repository'}
     >
@@ -132,40 +97,12 @@ function CitationChip({ c }: { c: Citation }) {
   );
 }
 
-const VERDICT_TONE: Record<CheckedClaim['verdict'], string> = {
-  supported: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10',
-  partial: 'text-amber-700 dark:text-amber-400 bg-amber-500/10',
-  unsupported: 'text-destructive bg-destructive/10',
-  unverified: 'text-muted-foreground bg-muted/70',
+const VERDICT: Record<CheckedClaim['verdict'], { label: string; tone: string }> = {
+  supported: { label: 'Supported', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
+  partial: { label: 'Partly', tone: 'text-amber-700 dark:text-amber-400 bg-amber-500/10' },
+  unsupported: { label: 'Not in the code', tone: 'text-destructive bg-destructive/10' },
+  unverified: { label: 'Unverified', tone: 'text-muted-foreground bg-muted' },
 };
-
-/* ---------- Step details ---------- */
-
-function CodeDetails({ o }: { o: CodeAnalysis }) {
-  return (
-    <div className="space-y-3 text-sm">
-      <p className="text-muted-foreground leading-relaxed">{o.summary}</p>
-      {o.stack.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {o.stack.map((s) => (
-            <span key={s} className="px-2 h-6 inline-flex items-center rounded-md bg-muted/70 text-xs text-foreground">
-              {s}
-            </span>
-          ))}
-        </div>
-      )}
-      <ul className="space-y-2">
-        {o.features.map((f) => (
-          <li key={f.name} className="space-y-1">
-            <div className="font-medium text-foreground">{f.name}</div>
-            <div className="text-xs text-muted-foreground">{f.detail}</div>
-            <div className="flex flex-wrap gap-1">{f.citations.map((c, i) => <CitationChip key={i} c={c} />)}</div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 function youtubeId(url: string) {
   try {
@@ -177,211 +114,174 @@ function youtubeId(url: string) {
   }
 }
 
-function DemoDetails({ o }: { o: DemoAnalysis }) {
-  return (
-    <div className="space-y-3 text-sm">
-      <p className="text-muted-foreground leading-relaxed">{o.summary}</p>
-      <ol className="space-y-1">
-        {o.screens.map((s, i) => (
-          <li key={i} className="flex gap-3 text-xs">
-            <span className="font-mono text-muted-foreground w-11 shrink-0 tabular-nums">{s.timestamp ?? ''}</span>
-            <span className="text-foreground">{s.description}</span>
-          </li>
-        ))}
-      </ol>
-      {o.presentationNotes && <p className="text-xs text-muted-foreground">{o.presentationNotes}</p>}
-    </div>
-  );
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
-function FactDetails({ o }: { o: FactCheck }) {
+/** A step that failed or has not produced anything yet, said plainly */
+function StepNotice({ step, what }: { step?: PipelineStep; what: string }) {
+  if (step?.status === 'failed') {
+    return (
+      <Empty>
+        <span className="block font-medium text-foreground">The {what} did not finish</span>
+        {step.error && <span className="block mt-1 text-xs">{step.error}</span>}
+      </Empty>
+    );
+  }
+  return <Empty>{step?.status === 'running' ? `The ${what} is in progress.` : `The ${what} has not started yet.`}</Empty>;
+}
+
+/* ---------- Evidence ---------- */
+
+function CodeEvidence({ o }: { o: CodeAnalysis }) {
   return (
-    <ul className="divide-y divide-border/60 text-sm">
-      {o.claims.map((c, i) => (
-        <li key={i} className="py-2.5 first:pt-0 space-y-1">
-          <div className="flex items-start gap-2">
-            <span className={`shrink-0 h-5 px-2 inline-flex items-center rounded-full text-[11px] font-medium capitalize ${VERDICT_TONE[c.verdict]}`}>
-              {c.verdict}
+    <div className="space-y-5">
+      <div className="space-y-3">
+        <p className="text-sm text-muted-foreground leading-relaxed">{o.summary}</p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {o.stack.map((s) => (
+            <span key={s} className="px-2 h-6 inline-flex items-center rounded-md bg-muted text-xs text-foreground">
+              {s}
             </span>
-            <span className="text-foreground">{c.claim}</span>
-          </div>
-          <div className="pl-1 text-xs text-muted-foreground">
-            From the {c.source}
-            {c.timestamp ? ` at ${c.timestamp}` : ''}. {c.reason}
-            {c.downgraded && <span className="text-amber-700 dark:text-amber-400"> Downgraded: a cited line does not exist.</span>}
-          </div>
-          {c.citations.length > 0 && <div className="flex flex-wrap gap-1 pl-1">{c.citations.map((x, j) => <CitationChip key={j} c={x} />)}</div>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function JudgeDetails({ o }: { o: JudgeVerdict }) {
-  if (o.error) return <p className="text-sm text-destructive">{o.error}</p>;
-  return (
-    <div className="space-y-3 text-sm">
-      <ul className="space-y-1.5">
-        {o.criteria.map((c) => (
-          <li key={c.name} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3">
-            <span className="text-foreground">{c.name}</span>
-            <span className="font-mono tabular-nums text-foreground">{c.score} / 10</span>
-            <span className="col-span-2 text-xs text-muted-foreground">{c.note}</span>
+          ))}
+          <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+            {o.stats.files} files · {o.stats.lines.toLocaleString('en-US')} lines · {o.citationsValid} of {o.citationsChecked} citations exist
+          </span>
+        </div>
+      </div>
+      <ul className="rounded-xl border border-border/70 bg-card divide-y divide-border/60">
+        {o.features.map((f) => (
+          <li key={f.name} className="px-4 py-3 space-y-1.5">
+            <div className="text-sm font-medium text-foreground">{f.name}</div>
+            <p className="text-xs text-muted-foreground leading-relaxed">{f.detail}</p>
+            {f.citations.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {f.citations.map((c, i) => (
+                  <CitationChip key={i} c={c} />
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ul>
-      {o.summary && <p className="text-muted-foreground leading-relaxed">{o.summary}</p>}
-      {(o.strengths.length > 0 || o.concerns.length > 0) && (
-        <div className="grid sm:grid-cols-2 gap-3 text-xs">
-          <div>
-            <div className="font-medium text-foreground mb-1">Strengths</div>
-            <ul className="list-disc pl-4 space-y-0.5 text-muted-foreground">{o.strengths.map((s) => <li key={s}>{s}</li>)}</ul>
-          </div>
-          <div>
-            <div className="font-medium text-foreground mb-1">Concerns</div>
-            <ul className="list-disc pl-4 space-y-0.5 text-muted-foreground">{o.concerns.map((s) => <li key={s}>{s}</li>)}</ul>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
 
-function DossierDetails({ o }: { o: Dossier }) {
-  const sc = o.scoring;
+function DemoEvidence({ url, title, step }: { url: string; title: string; step?: PipelineStep }) {
+  const vid = youtubeId(url);
+  const o = step?.status === 'done' ? (step.output as DemoAnalysis) : null;
   return (
-    <div className="space-y-5 text-sm">
-      <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">Project document</h4>
-        <p className="text-xs text-muted-foreground">Every fact the debate AIs can draw on for this project. It contains no scores.</p>
-        <div className="rounded-lg border border-border/60 bg-background/60 p-3 max-h-[28rem] overflow-y-auto">
-          <Markdown text={o.document} />
+    <div className="space-y-5">
+      {vid && (
+        <div className="aspect-video w-full rounded-xl overflow-hidden bg-muted outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10">
+          <iframe
+            className="w-full h-full"
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`}
+            title={`${title} demo video`}
+            allow="accelerometer; encrypted-media; picture-in-picture"
+            allowFullScreen
+          />
         </div>
-      </section>
-      <section className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-foreground">How it was judged</h4>
-        {!sc ? (
-          <p className="text-xs text-muted-foreground">The marking explanation is hidden while this project is in an open arena match.</p>
-        ) : (
-          <div className="space-y-3">
-            <ul className="grid sm:grid-cols-2 gap-1.5 text-xs">
-              {sc.judges.map((j) => (
-                <li key={j.id} className="flex items-center justify-between gap-3 rounded-lg border border-border/60 px-3 py-1.5">
-                  <span className="text-foreground">
-                    {j.name} <span className="text-muted-foreground">weight {j.weight}</span>
-                  </span>
-                  <span className="font-mono tabular-nums text-foreground">{j.score ?? 'no score'}</span>
+      )}
+      {o ? (
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground leading-relaxed">{o.summary}</p>
+          {o.screens.length > 0 && (
+            <ol className="rounded-xl border border-border/70 bg-card divide-y divide-border/60">
+              {o.screens.map((s, i) => (
+                <li key={i} className="flex gap-4 px-4 py-2.5 text-sm">
+                  <span className="w-11 shrink-0 tabular-nums text-muted-foreground">{s.timestamp ?? '–'}</span>
+                  <span className="text-foreground">{s.description}</span>
                 </li>
               ))}
-            </ul>
-            {sc.deductions.length > 0 && (
-              <div className="space-y-1.5">
-                <div className="text-xs font-medium text-foreground">Where marks were lost</div>
-                <ul className="space-y-1.5 text-xs">
-                  {sc.deductions.map((d, n) => (
-                    <li key={n} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
-                      <span className="text-foreground">
-                        {d.judge.replace(/ judge$/i, '')}: {d.criterion}
-                      </span>
-                      <span className="font-mono tabular-nums text-muted-foreground">
-                        {d.score} / 10, lost {d.lost}
-                      </span>
-                      <span className="col-span-2 text-muted-foreground">{d.reason}</span>
-                    </li>
-                  ))}
-                </ul>
+            </ol>
+          )}
+          {o.presentationNotes && <p className="text-xs text-muted-foreground">{o.presentationNotes}</p>}
+        </div>
+      ) : (
+        <StepNotice step={step} what="demo analysis" />
+      )}
+    </div>
+  );
+}
+
+function ClaimsEvidence({ o }: { o: FactCheck }) {
+  if (o.claims.length === 0) return <Empty>No checkable claims were found in the demo, README or pitch.</Empty>;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        <span className="font-semibold text-foreground tabular-nums">{o.supported}</span> of {o.total} claims are backed by the code. Every cited line was checked against the repository.
+      </p>
+      <ul className="rounded-xl border border-border/70 bg-card divide-y divide-border/60">
+        {o.claims.map((c, i) => (
+          <li key={i} className="px-4 py-3 space-y-1.5">
+            <div className="flex items-start justify-between gap-3">
+              <span className="text-sm text-foreground">{c.claim}</span>
+              <span className={`shrink-0 h-5 px-1.5 inline-flex items-center rounded-md text-[11px] font-medium ${VERDICT[c.verdict].tone}`}>{VERDICT[c.verdict].label}</span>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              From the {c.source}
+              {c.timestamp ? ` at ${c.timestamp}` : ''}. {c.reason}
+              {c.downgraded && <span className="text-amber-700 dark:text-amber-400"> Downgraded because a cited line does not exist.</span>}
+            </p>
+            {c.citations.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {c.citations.map((x, j) => (
+                  <CitationChip key={j} c={x} />
+                ))}
               </div>
             )}
-            <div className="rounded-lg border border-border/60 bg-background/60 p-3">
-              <Markdown text={sc.explanation} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- Review progress (only while the review runs) ---------- */
+
+type Stage = { id: string; title: string; status: PipelineStep['status']; line: string | null };
+
+function Progress({ stages }: { stages: Stage[] }) {
+  return (
+    <section aria-label="Review progress" className="rounded-xl border border-border/70 bg-card">
+      <ol className="divide-y divide-border/60">
+        {stages.map((s) => (
+          <li key={s.id} className="flex items-start gap-3 px-4 py-3" aria-current={s.status === 'running' ? 'step' : undefined}>
+            <span
+              className={`mt-0.5 size-5 shrink-0 grid place-items-center rounded-full ${
+                s.status === 'done'
+                  ? 'bg-[#1E66F5] text-white'
+                  : s.status === 'failed'
+                    ? 'bg-destructive/10 text-destructive'
+                    : s.status === 'running'
+                      ? 'text-[#1E66F5]'
+                      : 'border border-border text-transparent'
+              }`}
+              aria-hidden
+            >
+              {s.status === 'done' ? <Check className="size-3" /> : s.status === 'failed' ? <X className="size-3" /> : s.status === 'running' ? <Loader2 className="size-4 animate-spin" /> : null}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className={`text-sm ${s.status === 'waiting' ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>{s.title}</p>
+              {s.line && <p className={`text-xs truncate ${s.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>{s.line}</p>}
             </div>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function details(step: PipelineStep) {
-  const o = step.output as Record<string, unknown> | null;
-  if (!o || o.hidden) return null;
-  if (step.step === 'code') return <CodeDetails o={o as unknown as CodeAnalysis} />;
-  if (step.step === 'demo') return <DemoDetails o={o as unknown as DemoAnalysis} />;
-  if (step.step === 'factcheck') return <FactDetails o={o as unknown as FactCheck} />;
-  if (step.step === 'dossier') return <DossierDetails o={o as unknown as Dossier} />;
-  if (step.step.startsWith('judge:')) return <JudgeDetails o={o as unknown as JudgeVerdict} />;
-  return null;
-}
-
-/* ---------- Step card ---------- */
-
-function StepCard({
-  title,
-  subtitle,
-  step,
-  events,
-  compact,
-}: {
-  title: string;
-  subtitle: string;
-  step?: PipelineStep;
-  events: StepEvent[];
-  compact?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const status = step?.status ?? 'waiting';
-  const body = step ? details(step) : null;
-  const recent = events.slice(compact ? -2 : -4);
-  return (
-    <article className="rounded-xl border border-border/70 bg-card/60 shadow-2xs p-4 space-y-3 min-w-0" aria-busy={status === 'running'}>
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-          <p className="text-xs text-muted-foreground">{subtitle}</p>
-        </div>
-        <StatusPill status={status} />
-      </header>
-      <ProgressBar value={step?.progress ?? 0} status={status} />
-      {(step?.summary || step?.error) && (
-        <p className={`text-xs ${step?.error ? 'text-destructive' : 'text-foreground'}`}>{step?.error ?? step?.summary}</p>
-      )}
-      {recent.length > 0 && status === 'running' && (
-        <ul className="space-y-0.5 font-mono text-[11px] text-muted-foreground" aria-live="polite">
-          {recent.map((e) => (
-            <li key={e.id} className={`truncate ${e.level === 'warn' ? 'text-amber-700 dark:text-amber-400' : e.level === 'error' ? 'text-destructive' : ''}`}>
-              {e.message}
-            </li>
-          ))}
-        </ul>
-      )}
-      {body && (
-        <div>
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="text-xs font-medium text-[#1E66F5] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#1E66F5]/50 rounded-sm"
-          >
-            {open ? 'Hide details' : 'Show details'}
-          </button>
-          {open && <div className="pt-3 mt-3 border-t border-border/60">{body}</div>}
-        </div>
-      )}
-    </article>
-  );
-}
-
-function Joint({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center py-1" aria-hidden>
-      <span className="w-px h-4 bg-border" />
-      <span className="text-[11px] text-muted-foreground px-2">{label}</span>
-      <span className="w-px h-4 bg-border" />
-    </div>
+            <span className="sr-only">{s.status}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
 /* ---------- Page ---------- */
+
+const secondary =
+  'inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50';
+
+const TAB =
+  'relative py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-[color] duration-150 focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]';
 
 export function PipelineView({ id }: { id: string }) {
   const { snap, error, restart } = useSubmissionStream(id);
@@ -398,32 +298,38 @@ export function PipelineView({ id }: { id: string }) {
       .catch(() => {});
   }, [id, finishedNow]);
 
-  const byStep = useMemo(() => {
-    const m = new Map<string, StepEvent[]>();
-    for (const e of snap?.events ?? []) m.set(e.step, [...(m.get(e.step) ?? []), e]);
+  const lastLine = useMemo(() => {
+    const m = new Map<string, StepEvent>();
+    for (const e of snap?.events ?? []) m.set(e.step.startsWith('judge:') ? 'judges' : e.step, e);
     return m;
   }, [snap?.events]);
-  const step = (k: string) => snap?.steps.find((s) => s.step === k);
 
   if (error) {
     return (
-      <div className="max-w-4xl mx-auto pt-36 pb-20 text-center space-y-3">
+      <div className="max-w-3xl mx-auto px-4 pt-36 pb-20 text-center space-y-3">
         <p className="text-sm font-medium text-foreground">{error}</p>
-        <Link href="/leaderboard" className="text-sm text-[#1E66F5] hover:underline">Back to the leaderboard</Link>
+        <Link href="/" className="text-sm text-[#1E66F5] hover:underline">
+          Go home
+        </Link>
       </div>
     );
   }
   if (!snap) {
     return (
-      <div className="max-w-4xl mx-auto pt-36 pb-20 text-center text-sm text-muted-foreground">
+      <div className="max-w-3xl mx-auto px-4 pt-36 pb-20 text-center text-sm text-muted-foreground">
         <Loader2 className="size-4 animate-spin inline mr-2" aria-hidden />
-        Loading the pipeline
+        Loading the project
       </div>
     );
   }
 
   const s = snap.submission;
   const finished = s.status === 'judged' || s.status === 'failed';
+  const step = (k: string) => snap.steps.find((x) => x.step === k);
+  const judgeSteps = snap.judges.map((j) => step(`judge:${j.id}`));
+  const anyJudged = judgeSteps.some((x) => x?.status === 'done' || x?.status === 'failed');
+  const dossierStep = step('dossier');
+  const dossier = dossierStep?.status === 'done' ? (dossierStep.output as Partial<Dossier>) : null;
 
   const rerun = async () => {
     setRerunError(null);
@@ -438,133 +344,206 @@ export function PipelineView({ id }: { id: string }) {
     }
   };
 
-  const vid = youtubeId(s.demoUrl);
+  // One line per stage; the judges are a single stage
+  const judgeStatus: PipelineStep['status'] = judgeSteps.every((x) => x?.status === 'done')
+    ? 'done'
+    : judgeSteps.some((x) => x?.status === 'running' || x?.status === 'done')
+      ? judgeSteps.every((x) => x?.status === 'done' || x?.status === 'failed')
+        ? 'failed'
+        : 'running'
+      : judgeSteps.every((x) => x?.status === 'failed')
+        ? 'failed'
+        : 'waiting';
+  const line = (k: string, st?: PipelineStep) => (st?.status === 'failed' ? st.error : st?.status === 'done' ? st.summary : st?.status === 'running' ? (lastLine.get(k)?.message ?? null) : null);
+  const judgesDone = judgeSteps.filter((x) => x?.status === 'done').length;
+  const stages: Stage[] = [
+    { id: 'code', title: 'Reading the code', status: step('code')?.status ?? 'waiting', line: line('code', step('code')) },
+    { id: 'demo', title: 'Watching the demo', status: step('demo')?.status ?? 'waiting', line: line('demo', step('demo')) },
+    { id: 'factcheck', title: 'Checking every claim against the code', status: step('factcheck')?.status ?? 'waiting', line: line('factcheck', step('factcheck')) },
+    {
+      id: 'judges',
+      title: `Scoring by ${snap.judges.length} AI judges`,
+      status: judgeStatus,
+      line: judgeStatus === 'waiting' ? null : `${judgesDone} of ${snap.judges.length} judges done`,
+    },
+    ...(dossierStep ? [{ id: 'dossier', title: 'Writing the project document', status: dossierStep.status, line: line('dossier', dossierStep) }] : []),
+  ];
+
+  const verdicts = snap.judges.map((j, k) => {
+    const st = judgeSteps[k];
+    const o = st?.output as (JudgeVerdict & { hidden?: boolean }) | null;
+    const verdict: JudgeVerdict | null = o && !o.hidden ? o : st?.status === 'failed' ? { persona: j.id, score: null, criteria: [], summary: '', strengths: [], concerns: [], error: st.error ?? 'This judge did not finish.' } : null;
+    return { id: j.id, name: j.name, weight: j.weight, verdict };
+  });
+
+  const code = step('code');
+  const facts = step('factcheck');
 
   return (
-    <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-8">
-      <Link href={`/hackathons/${s.hackathonId}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-3.5" aria-hidden />
-        <span>{snap.hackathon?.name ?? 'Hackathon'}</span>
-      </Link>
+    <div className="max-w-4xl w-full mx-auto px-4 sm:px-6 pt-32 pb-24 font-sans space-y-12">
+      <div className="space-y-6">
+        <Link href={`/hackathons/${s.hackathonId}`} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-[color] duration-150">
+          <ArrowLeft className="size-3.5" aria-hidden />
+          {snap.hackathon?.name ?? 'Hackathon'}
+        </Link>
 
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-        <div className="space-y-2 min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">{s.teamName}</h1>
-          <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">{s.pitch}</p>
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <a href={s.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
-              <span className="font-mono">{s.repoUrl.replace('https://github.com/', '')}</span>
-              <ExternalLink className="size-3" aria-hidden />
-            </a>
-            <a href={s.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
-              <span>Demo video</span>
-              <ExternalLink className="size-3" aria-hidden />
-            </a>
-          </div>
-        </div>
-        <div className="sm:text-right shrink-0 space-y-1">
-          <div className="text-xs text-muted-foreground">
-            {snap.scoresHidden ? 'Score' : s.status === 'judged' ? 'Weighted judge score' : s.status === 'failed' ? 'Pipeline' : 'Pipeline running'}
-          </div>
-          {snap.scoresHidden ? (
-            <div className="text-sm text-foreground max-w-[16rem]">Hidden while this project is in an open arena match.</div>
-          ) : s.score != null ? (
-            <div className="text-4xl font-extrabold tabular-nums text-foreground">
-              {s.score}
-              <span className="text-sm font-normal text-muted-foreground"> / 100</span>
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div className="space-y-2.5 min-w-0 max-w-2xl">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground [text-wrap:balance]">{s.teamName}</h1>
+            <p className="text-base text-muted-foreground leading-relaxed [text-wrap:pretty]">{s.pitch}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-sm">
+              <a href={s.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-[color] duration-150">
+                {s.repoUrl.replace('https://github.com/', '')}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+              <a href={s.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-[color] duration-150">
+                Demo video
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
             </div>
-          ) : (
-            <StatusPill status={s.status === 'failed' ? 'failed' : finished ? 'done' : 'running'} />
-          )}
-        </div>
-      </header>
+          </div>
 
-      {vid && (
-        <div className="aspect-video w-full max-w-2xl rounded-xl overflow-hidden border border-border/70 bg-muted">
-          <iframe
-            className="w-full h-full"
-            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}`}
-            title={`${s.teamName} demo video`}
-            allow="accelerometer; encrypted-media; picture-in-picture"
-            allowFullScreen
-          />
+          <div className="shrink-0 sm:text-right">
+            {snap.scoresHidden ? (
+              <>
+                <div className="text-xs text-muted-foreground">Score</div>
+                <div className="text-sm text-foreground max-w-[14rem]">Hidden while the project is in the arena</div>
+              </>
+            ) : s.score != null ? (
+              <>
+                <div className="text-xs text-muted-foreground">Score</div>
+                <div className="tabular-nums">
+                  <span className="text-5xl font-extrabold tracking-tight text-foreground">{s.score}</span>
+                  <span className="text-base text-muted-foreground"> /100</span>
+                </div>
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-muted text-sm text-muted-foreground">
+                {finished ? (
+                  'No score'
+                ) : (
+                  <>
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    Under review
+                  </>
+                )}
+              </span>
+            )}
+          </div>
+        </header>
+
+        {finished && (viewer.canEdit || viewer.canManage) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {viewer.canEdit && (
+              <Link href={`/hackathons/${s.hackathonId}/submit`} className={secondary}>
+                <Pencil className="size-3.5" aria-hidden />
+                Edit and resubmit
+              </Link>
+            )}
+            {viewer.canManage && (
+              <button type="button" onClick={rerun} disabled={rerunning} className={secondary}>
+                {rerunning ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <RotateCcw className="size-3.5" aria-hidden />}
+                Re-run review
+              </button>
+            )}
+            {rerunError && (
+              <p role="alert" className="text-xs text-destructive">
+                {rerunError}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {!finished && (
+        <section aria-labelledby="progress-h" className="space-y-4">
+          <div className="space-y-1">
+            <h2 id="progress-h" className="text-lg font-bold tracking-tight text-foreground">
+              Review in progress
+            </h2>
+            <p className="text-sm text-muted-foreground">Agents read the code, watch the demo and check each claim before the judges score. This page updates live.</p>
+          </div>
+          <Progress stages={stages} />
+        </section>
+      )}
+
+      {finished && s.status === 'failed' && !anyJudged && (
+        <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 space-y-1">
+          <p className="text-sm font-medium text-foreground">The review could not finish</p>
+          <p className="text-xs text-muted-foreground">
+            {stages.find((x) => x.status === 'failed')?.line ?? 'A step failed.'} {viewer.canManage ? 'Re-run the review once the problem is fixed.' : 'The organizers can re-run it.'}
+          </p>
         </div>
       )}
 
-      <section aria-labelledby="pipeline-h" className="space-y-1">
-        <div className="flex items-center justify-between gap-3 pb-3">
-          <h2 id="pipeline-h" className="text-sm font-semibold text-foreground">Agent pipeline</h2>
-          {finished && (viewer.canManage || viewer.canEdit) && (
-            <div className="flex items-center gap-2">
-              {viewer.canEdit && (
-                <Link
-                  href={`/hackathons/${s.hackathonId}/submit`}
-                  className="inline-flex items-center h-8 px-3 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150"
-                >
-                  Edit and resubmit
-                </Link>
-              )}
-              {viewer.canManage && (
-                <button
-                  type="button"
-                  onClick={rerun}
-                  disabled={rerunning}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden />
-                  Re-run review
-                </button>
-              )}
-            </div>
+      {(anyJudged || snap.scoresHidden) && (
+        <section aria-labelledby="judged-h" className="space-y-4">
+          <div className="space-y-1">
+            <h2 id="judged-h" className="text-lg font-bold tracking-tight text-foreground">
+              How it was judged
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {snap.judges.length} AI judges scored the same evidence, each on its own criteria and without seeing the others. Open a judge to see its reasoning.
+            </p>
+          </div>
+          {snap.scoresHidden ? (
+            <Empty>The judges’ scores and reasoning are hidden while this project is still in the arena, so voters judge the projects themselves.</Empty>
+          ) : (
+            <JudgingBreakdown judges={verdicts} score={s.score} explanation={dossier?.scoring?.explanation ?? null} />
           )}
-        </div>
-        {rerunError && <p role="alert" className="text-xs text-destructive pb-2">{rerunError}</p>}
+        </section>
+      )}
 
-        <div className="grid md:grid-cols-2 gap-3">
-          <StepCard title="Code" subtitle="Clone, pack and analyse the repository" step={step('code')} events={byStep.get('code') ?? []} />
-          <StepCard title="Demo" subtitle="Gemini watches the YouTube demo" step={step('demo')} events={byStep.get('demo') ?? []} />
+      <section aria-labelledby="evidence-h" className="space-y-4">
+        <div className="space-y-1">
+          <h2 id="evidence-h" className="text-lg font-bold tracking-tight text-foreground">
+            The evidence
+          </h2>
+          <p className="text-sm text-muted-foreground">What the agents found. The judges scored from this and nothing else.</p>
         </div>
-        <Joint label="Fact-check waits for code and demo" />
-        <StepCard
-          title="Fact-check"
-          subtitle="Every claim checked against the code, every cited line checked against the clone"
-          step={step('factcheck')}
-          events={byStep.get('factcheck') ?? []}
-        />
-        <Joint label="Judges wait for everything and score in parallel, blind to each other" />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {snap.judges.map((j) => (
-            <StepCard
-              key={j.id}
-              compact
-              title={j.name.replace(/ judge$/i, '')}
-              subtitle={`Judge, weight ${j.weight}`}
-              step={step(`judge:${j.id}`)}
-              events={byStep.get(`judge:${j.id}`) ?? []}
-            />
-          ))}
-        </div>
-        <Joint label="Then the project document is written and the marks are explained" />
-        <StepCard
-          title="Project document"
-          subtitle="Every fact about the project for the debate, and how the marks were given"
-          step={step('dossier')}
-          events={byStep.get('dossier') ?? []}
-        />
-      </section>
+        <TabsPrimitive.Root defaultValue="code">
+          <TabsPrimitive.List aria-label="Evidence" className="flex gap-6 border-b border-border/70 overflow-x-auto">
+            <TabsPrimitive.Trigger value="code" className={TAB}>
+              Code
+            </TabsPrimitive.Trigger>
+            <TabsPrimitive.Trigger value="demo" className={TAB}>
+              Demo
+            </TabsPrimitive.Trigger>
+            <TabsPrimitive.Trigger value="claims" className={TAB}>
+              Claims
+              {facts?.status === 'done' && (facts.output as FactCheck).total > 0 && (
+                <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">
+                  {(facts.output as FactCheck).supported}/{(facts.output as FactCheck).total}
+                </span>
+              )}
+            </TabsPrimitive.Trigger>
+            {dossier?.document && (
+              <TabsPrimitive.Trigger value="document" className={TAB}>
+                Project document
+              </TabsPrimitive.Trigger>
+            )}
+          </TabsPrimitive.List>
 
-      <section aria-labelledby="log-h" className="space-y-2">
-        <h2 id="log-h" className="text-sm font-semibold text-foreground">Full log</h2>
-        <div className="max-h-72 overflow-y-auto rounded-xl border border-border/70 bg-card/60 p-3 font-mono text-[11px] space-y-0.5">
-          {snap.events.length === 0 && <p className="text-muted-foreground">Nothing yet. The pipeline starts once Inngest picks up the run.</p>}
-          {snap.events.map((e) => (
-            <div key={e.id} className={`grid grid-cols-[4rem_6.5rem_minmax(0,1fr)] gap-2 ${e.level === 'error' ? 'text-destructive' : e.level === 'warn' ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'}`}>
-              <span className="tabular-nums">{new Date(e.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}</span>
-              <span className="truncate">{e.step.replace('judge:', 'judge ')}</span>
-              <span className="text-foreground/90 break-words">{e.message}</span>
-            </div>
-          ))}
-        </div>
+          <TabsPrimitive.Content value="code" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
+            {code?.status === 'done' ? <CodeEvidence o={code.output as CodeAnalysis} /> : <StepNotice step={code} what="code analysis" />}
+          </TabsPrimitive.Content>
+          <TabsPrimitive.Content value="demo" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
+            <DemoEvidence url={s.demoUrl} title={s.teamName} step={step('demo')} />
+          </TabsPrimitive.Content>
+          <TabsPrimitive.Content value="claims" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
+            {facts?.status === 'done' ? <ClaimsEvidence o={facts.output as FactCheck} /> : <StepNotice step={facts} what="fact-check" />}
+          </TabsPrimitive.Content>
+          {dossier?.document && (
+            <TabsPrimitive.Content value="document" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">Every fact about the project, written for the arena debate. It contains no scores.</p>
+                <div className="rounded-xl border border-border/70 bg-card p-5">
+                  <Markdown text={dossier.document} />
+                </div>
+              </div>
+            </TabsPrimitive.Content>
+          )}
+        </TabsPrimitive.Root>
       </section>
     </div>
   );
