@@ -95,7 +95,7 @@ async function voteCounts(matchIds: string[]) {
   return map;
 }
 
-export async function listMatches(hackathonId: string, userId: string | null): Promise<ArenaMatch[]> {
+export async function listMatches(hackathonId: string, userId: string | null, includeLive = false): Promise<ArenaMatch[]> {
   await ensureDatabaseInitialized();
   const db = getDb();
   const rows = await db.select().from(schema.matches).where(eq(schema.matches.hackathonId, hackathonId));
@@ -145,6 +145,7 @@ export async function listMatches(hackathonId: string, userId: string | null): P
       myVote: mine.get(r.id) ?? null,
       ownMatch: !!userId && [subs.get(r.aId), subs.get(r.bId)].some((s) => s?.submittedBy === userId),
       totalVotes: closed ? c.a + c.b : null,
+      liveVotes: includeLive && !closed ? c : null,
       createdAt: r.createdAt,
       closedAt: r.closedAt,
     };

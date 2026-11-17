@@ -8,13 +8,15 @@ export async function GET(req: Request) {
   const hackathonId = new URL(req.url).searchParams.get('hackathonId');
   if (!hackathonId) return NextResponse.json({ success: false, error: 'hackathonId is required' }, { status: 400 });
   const user = await getSessionUser();
-  const matches = await listMatches(hackathonId, user?.id ?? null);
+  const canManage = await canManageHackathon(user, hackathonId);
+  // Live vote counts are for organizers only; voters never see them.
+  const matches = await listMatches(hackathonId, user?.id ?? null, canManage);
   return NextResponse.json({
     success: true,
     matches,
     signedIn: !!user,
     userId: user?.id ?? null,
-    canManage: await canManageHackathon(user, hackathonId),
+    canManage,
   });
 }
 

@@ -226,6 +226,8 @@ export interface ArenaMatch {
   /** True when the signed-in user's own project is in this match (they cannot vote) */
   ownMatch: boolean;
   totalVotes: number | null;
+  /** Running vote counts while the match is open. Only sent to organizers. */
+  liveVotes: { a: number; b: number } | null;
   createdAt: string;
   closedAt: string | null;
 }
