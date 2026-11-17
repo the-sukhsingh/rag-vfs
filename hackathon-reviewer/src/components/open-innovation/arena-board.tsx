@@ -234,7 +234,7 @@ function Bracket({
     >
       <div
         style={{ width, height, transform: `translate(${tx}px, ${ty}px) scale(${z})`, transformOrigin: '0 0' }}
-        className="absolute left-0 top-0 transition-transform duration-[800ms] ease-[cubic-bezier(0.22,0.8,0.2,1)] motion-reduce:transition-none will-change-transform"
+        className="absolute left-0 top-0 transition-transform [transition-duration:800ms] [transition-timing-function:cubic-bezier(0.22,0.8,0.2,1)] motion-reduce:transition-none will-change-transform"
       >
         {Array.from({ length: rounds }, (_, ri) => (
           <span
