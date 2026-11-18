@@ -15,6 +15,7 @@ import type * as documents from "../documents.js";
 import type * as embeddings from "../embeddings.js";
 import type * as groups from "../groups.js";
 import type * as lib_chatModel from "../lib/chatModel.js";
+import type * as lib_citations from "../lib/citations.js";
 import type * as lib_ownership from "../lib/ownership.js";
 import type * as lib_promptPlaceholder from "../lib/promptPlaceholder.js";
 import type * as lib_serverAuth from "../lib/serverAuth.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   embeddings: typeof embeddings;
   groups: typeof groups;
   "lib/chatModel": typeof lib_chatModel;
+  "lib/citations": typeof lib_citations;
   "lib/ownership": typeof lib_ownership;
   "lib/promptPlaceholder": typeof lib_promptPlaceholder;
   "lib/serverAuth": typeof lib_serverAuth;
