@@ -117,43 +117,39 @@ export function LinkletterHero() {
     <section id="mockup" className="w-full bg-white pt-6 sm:pt-8 md:pt-10 pb-0 overflow-hidden text-center relative">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col items-center">
         {/* Headline */}
-        <div className="space-y-3 sm:space-y-3.5 max-w-2xl mx-auto">
+        <div className="max-w-2xl mx-auto">
           <h1 className="font-serif text-[38px] sm:text-[48px] lg:text-[56px] font-normal text-neutral-900 tracking-[-0.025em] leading-[1.09]">
             For the support you've <br />
+            been meaning to{' '}
             <span className="relative inline-block whitespace-nowrap">
-              <span>been meaning to trust.</span>
-
+              trust.
               <svg
-                className="absolute -bottom-1.5 sm:-bottom-2 left-0 w-full h-3 sm:h-3.5 text-[#d95829] pointer-events-none overflow-visible"
-                viewBox="0 0 320 14"
-                fill="currentColor"
+                className="absolute -bottom-1 sm:-bottom-1.5 left-0 w-full h-2 text-[#d95829] pointer-events-none overflow-visible"
+                viewBox="0 0 100 8"
+                fill="none"
                 preserveAspectRatio="none"
+                aria-hidden="true"
               >
-                <path d="M 2 7.5 C 45 3.2, 125 2.2, 210 3.8 C 260 4.8, 298 6.6, 318 8.6 C 320 8.9, 319 10.2, 316 10.6 C 285 12.5, 195 12.8, 110 11.2 C 55 10.1, 15 9.5, 2 8.8 C 0.8 8.6, 0.8 7.9, 2 7.5 Z" />
+                <path d="M2 5.5C30 2.5 70 2 98 4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               </svg>
             </span>
           </h1>
 
-          <p className="text-[13px] sm:text-[14px] text-neutral-600 max-w-md mx-auto leading-relaxed font-sans pt-0.5">
-            Docket turns your documentation into an audited virtual file system — ready to verify every answer down to the line.
+          <p className="mt-5 sm:mt-6 text-[15px] text-neutral-500 max-w-sm sm:max-w-md mx-auto leading-relaxed font-sans text-balance">
+            Answers from your docs, checked line by line before your customers see them.
           </p>
         </div>
 
         {/* CTA */}
-        <div className="pt-3 sm:pt-4 space-y-1.5 flex flex-col items-center">
+        <div className="mt-7 sm:mt-8 flex flex-col items-center gap-3">
           <Link
             to="/knowledge"
-            className="h-9 inline-flex items-center gap-2 rounded-full bg-[#1c1917] hover:bg-[#2c2825] px-5 text-xs font-medium text-white transition-all shadow-xs cursor-pointer active:scale-[0.98]"
+            className="h-10 inline-flex items-center rounded-full bg-[#1c1917] hover:bg-[#2c2825] px-6 text-[13px] font-medium text-white transition-[background-color,transform] duration-150 ease-out cursor-pointer active:scale-[0.96]"
           >
-            <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
-            </svg>
-            <span>Build your first Docket</span>
+            Build your first Docket
           </Link>
 
-          <p className="text-[11px] text-neutral-500 font-sans block">
-            First Docket on us — no credit card, 2 minutes.
-          </p>
+          <p className="text-xs text-neutral-400 font-sans">Free to start. No credit card.</p>
         </div>
 
         {/* ================================================================ */}
