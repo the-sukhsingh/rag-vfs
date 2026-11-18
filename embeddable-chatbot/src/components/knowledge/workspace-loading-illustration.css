@@ -1,0 +1,195 @@
+/* All rules belong to this example. */
+.lk {
+  /* The page is the ground: no plate, the window only runs off the foot. */
+  & .ss-stage {
+    overflow: hidden;
+    background: transparent;
+  }
+
+  .lk-win {
+    position: absolute;
+    top: 16px;
+    left: 40px;
+    width: 640px;
+    height: 360px;
+    background: var(--ss-surface);
+    box-shadow: var(--ss-shadow-hero);
+  }
+
+  /* Phone column: whole across with a gutter each side, no sidebar, a shadow that fits inside the gutter. */
+  & [data-layout="compact"] .lk-win {
+    left: 16px;
+    width: 326px;
+    box-shadow: var(--ss-shadow-ground);
+  }
+
+  .lk-win .ss-window__body {
+    background: var(--ss-surface);
+  }
+
+  .lk-body {
+    display: flex;
+    height: 100%;
+  }
+
+  .lk-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    width: 148px;
+    padding: 16px 12px;
+    border-right: 1px solid var(--ss-line);
+    background: var(--ss-canvas);
+  }
+
+  .lk-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 6px 12px;
+  }
+
+  .lk-mark {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: var(--ss-text-strong);
+  }
+
+  .lk-brand__name {
+    font-family: Newsreader, Georgia, serif;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    color: var(--ss-text-strong);
+  }
+
+  .lk-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 8px;
+  }
+
+  .lk-nav[data-on] {
+    background: var(--ss-line-faint);
+  }
+
+  .lk-nav__label {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 14px;
+    color: var(--ss-text-strong);
+  }
+
+  .lk-main {
+    flex: 1;
+    min-width: 0;
+    padding: 16px 20px;
+  }
+
+  .lk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 26px;
+    margin-bottom: 14px;
+  }
+
+  .lk-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 18px;
+    color: var(--ss-text-strong);
+  }
+
+  .lk-cards {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .lk-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--ss-line);
+    border-radius: 10px;
+  }
+
+  /* One grid for the head and every row, so the columns line up */
+  .lk-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px 64px;
+    align-items: center;
+    height: 36px;
+    border-bottom: 1px solid var(--ss-line-faint);
+  }
+
+  .lk-row--head {
+    height: 28px;
+  }
+
+  & [data-layout="compact"] .lk-row {
+    grid-template-columns: minmax(0, 1fr) 44px 48px;
+  }
+
+  & [data-layout="compact"] .lk-main {
+    padding: 16px;
+  }
+
+  .lk-th {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--ss-text-faint);
+  }
+
+  .lk-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lk-num {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* The sweep: faint and slow, top to bottom (--i offsets each bar's start). */
+  .lk-sk {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lk-sk::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+    transform: translateX(-100%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .lk-sk::after {
+      animation: lk-sweep 1.9s cubic-bezier(0.45, 0, 0.1, 1) infinite;
+      animation-delay: calc(var(--i, 0) * 90ms);
+    }
+  }
+}
+
+@keyframes lk-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
+  }
+}
