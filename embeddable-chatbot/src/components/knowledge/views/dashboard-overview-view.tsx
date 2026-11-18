@@ -6,9 +6,6 @@ import {
   Maximize2,
   X,
   Search,
-  ChevronUp,
-  ChevronDown,
-  ChevronsUpDown,
   ExternalLink,
 } from 'lucide-react';
 import {
@@ -25,6 +22,21 @@ import { GroupTab } from './group-detail-view';
 import type { StatsRange } from '@/lib/telemetry/overview-stats';
 import { StatCards } from '../stats/stat-cards';
 import { useOverviewStats } from '../stats/use-overview-stats';
+import {
+  SortTh,
+  TableFrame,
+  TableHead,
+  TablePager,
+  Th,
+  applySort,
+  tableClass,
+  tbodyClass,
+  usePaged,
+  useCycleSort,
+} from '../table-kit';
+
+type GroupSortCol = 'name' | 'createdAt' | 'documentCount' | 'apiKeyCount' | 'tokens' | 'spend';
+type ChatSortCol = 'name' | 'date' | 'type' | 'duration' | 'tokens' | 'spend' | 'status';
 
 export interface DashboardOverviewViewProps {
   documents: DocumentItem[];
@@ -52,15 +64,13 @@ export function DashboardOverviewView({
 
   // Bot Groups Table State
   const [groupSearch, setGroupSearch] = useState('');
-  const [groupSortCol, setGroupSortCol] = useState<'name' | 'createdAt' | 'documentCount' | 'apiKeyCount' | 'tokens' | 'spend'>('tokens');
-  const [groupSortDir, setGroupSortDir] = useState<'asc' | 'desc'>('desc');
+  const [groupSort, toggleGroupSort] = useCycleSort<GroupSortCol>({ col: 'tokens', dir: 'desc' });
   const [isGroupsModalOpen, setIsGroupsModalOpen] = useState(false);
 
   // Recent Conversations Table State
   const [chatSearch, setChatSearch] = useState('');
   const [chatTypeFilter, setChatTypeFilter] = useState<string>('all');
-  const [chatSortCol, setChatSortCol] = useState<'name' | 'date' | 'type' | 'duration' | 'tokens' | 'spend' | 'status'>('date');
-  const [chatSortDir, setChatSortDir] = useState<'asc' | 'desc'>('desc');
+  const [chatSort, toggleChatSort] = useCycleSort<ChatSortCol>({ col: 'date', dir: 'desc' });
   const [isChatsModalOpen, setIsChatsModalOpen] = useState(false);
 
   // Accessibility & Focus Management Refs
@@ -165,33 +175,23 @@ export function DashboardOverviewView({
       );
     }
 
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (groupSortCol) {
+    return applySort(result, groupSort, (a, b, col) => {
+      switch (col) {
         case 'name':
-          cmp = a.name.localeCompare(b.name);
-          break;
+          return a.name.localeCompare(b.name);
         case 'createdAt':
-          cmp = a.createdAt.localeCompare(b.createdAt);
-          break;
+          return a.createdAt.localeCompare(b.createdAt);
         case 'documentCount':
-          cmp = a.documentCount - b.documentCount;
-          break;
+          return a.documentCount - b.documentCount;
         case 'apiKeyCount':
-          cmp = a.apiKeyCount - b.apiKeyCount;
-          break;
+          return a.apiKeyCount - b.apiKeyCount;
         case 'tokens':
-          cmp = a.tokensUsed - b.tokensUsed;
-          break;
+          return a.tokensUsed - b.tokensUsed;
         case 'spend':
-          cmp = a.totalSpend - b.totalSpend;
-          break;
+          return a.totalSpend - b.totalSpend;
       }
-      return groupSortDir === 'asc' ? cmp : -cmp;
     });
-
-    return result;
-  }, [groups, filterGroup, groupSearch, groupSortCol, groupSortDir]);
+  }, [groups, filterGroup, groupSearch, groupSort]);
 
   // Filtered & Sorted Chats
   const processedChats = useMemo(() => {
@@ -212,55 +212,29 @@ export function DashboardOverviewView({
       );
     }
 
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (chatSortCol) {
+    return applySort(result, chatSort, (a, b, col) => {
+      switch (col) {
         case 'name':
-          cmp = a.name.localeCompare(b.name);
-          break;
+          return a.name.localeCompare(b.name);
         case 'date':
-          cmp = a.date.localeCompare(b.date);
-          break;
+          return a.date.localeCompare(b.date);
         case 'type':
-          cmp = a.type.localeCompare(b.type);
-          break;
+          return a.type.localeCompare(b.type);
         case 'duration':
-          cmp = parseInt(a.duration) - parseInt(b.duration);
-          break;
+          return parseInt(a.duration) - parseInt(b.duration);
         case 'tokens':
-          cmp = a.tokens - b.tokens;
-          break;
+          return a.tokens - b.tokens;
         case 'spend':
-          cmp = parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
-          break;
+          return parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
         case 'status':
-          cmp = a.status.localeCompare(b.status);
-          break;
+          return a.status.localeCompare(b.status);
       }
-      return chatSortDir === 'asc' ? cmp : -cmp;
     });
+  }, [chats, chatTypeFilter, chatSearch, chatSort]);
 
-    return result;
-  }, [chats, chatTypeFilter, chatSearch, chatSortCol, chatSortDir]);
-
-  // Handlers for Column Sort
-  const toggleGroupSort = (col: typeof groupSortCol) => {
-    if (groupSortCol === col) {
-      setGroupSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setGroupSortCol(col);
-      setGroupSortDir('desc');
-    }
-  };
-
-  const toggleChatSort = (col: typeof chatSortCol) => {
-    if (chatSortCol === col) {
-      setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setChatSortCol(col);
-      setChatSortDir('desc');
-    }
-  };
+  // Full lists in the dialogs page; the dashboard cards show a short preview.
+  const pagedGroups = usePaged(processedGroups, [groupSearch, filterGroup, groupSort]);
+  const pagedChats = usePaged(processedChats, [chatSearch, chatTypeFilter, chatSort]);
 
   // Preview subsets (show top 3 on dashboard card)
   const previewGroups = processedGroups.slice(0, 3);
@@ -385,170 +359,18 @@ export function DashboardOverviewView({
         </div>
 
         {/* Sleek, Clean Table Container */}
-        <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
-          <table className="w-full text-left text-xs" aria-label="Bot Groups Table">
-            <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
-              <tr>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'name' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('name')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('name');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Group Name</span>
-                    {groupSortCol === 'name' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'createdAt' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('createdAt')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('createdAt');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Date Created</span>
-                    {groupSortCol === 'createdAt' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'documentCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('documentCount')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('documentCount');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Docs</span>
-                    {groupSortCol === 'documentCount' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'apiKeyCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('apiKeyCount')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('apiKeyCount');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Keys</span>
-                    {groupSortCol === 'apiKeyCount' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'tokens' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('tokens')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('tokens');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Tokens</span>
-                    {groupSortCol === 'tokens' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={groupSortCol === 'spend' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleGroupSort('spend')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleGroupSort('spend');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Spend</span>
-                    {groupSortCol === 'spend' ? (
-                      groupSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th className="py-3 px-4 text-right font-medium">Quick Open</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-neutral-800">
+        <TableFrame label="Bot groups">
+          <table className={tableClass} aria-label="Bot Groups Table">
+            <TableHead>
+              <SortTh label="Group" col="name" sort={groupSort} onSort={toggleGroupSort} />
+              <SortTh label="Created" col="createdAt" sort={groupSort} onSort={toggleGroupSort} />
+              <SortTh label="Docs" col="documentCount" sort={groupSort} onSort={toggleGroupSort} align="right" />
+              <SortTh label="Keys" col="apiKeyCount" sort={groupSort} onSort={toggleGroupSort} align="right" />
+              <SortTh label="Tokens" col="tokens" sort={groupSort} onSort={toggleGroupSort} align="right" />
+              <SortTh label="Spend" col="spend" sort={groupSort} onSort={toggleGroupSort} align="right" />
+              <Th align="right">Open</Th>
+            </TableHead>
+            <tbody className={tbodyClass}>
               {previewGroups.map((group, idx) => {
                 const folderColors: Array<'blue' | 'green' | 'pink' | 'orange'> = [
                   'blue',
@@ -571,9 +393,9 @@ export function DashboardOverviewView({
                         onSelectGroup(group.id, 'docs');
                       }
                     }}
-                    className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                    className="cursor-pointer hover:bg-neutral-50/60 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                   >
-                    <td className="py-3.5 px-4 font-medium">
+                    <td className="py-3 px-4 font-medium">
                       <div className="flex items-center gap-2.5">
                         <ElegantFolderIcon color={folderColor} />
                         <div className="flex flex-col">
@@ -584,22 +406,22 @@ export function DashboardOverviewView({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-neutral-500 font-mono text-[11px]">
+                    <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
                       {group.createdAt}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-right text-neutral-600">
+                    <td className="py-3 px-4 font-mono text-right text-neutral-600">
                       {group.documentCount}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-right text-neutral-600">
+                    <td className="py-3 px-4 font-mono text-right text-neutral-600">
                       {group.apiKeyCount}
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-right text-neutral-900">
+                    <td className="py-3 px-4 font-mono text-right text-neutral-900">
                       {group.tokensFormatted}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-semibold text-right text-neutral-900">
+                    <td className="py-3 px-4 font-mono font-semibold text-right text-neutral-900">
                       {group.spendFormatted}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-4 text-right">
                       <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 hover:bg-neutral-900 hover:text-white px-3 py-1 text-[11px] font-medium text-neutral-800 transition-colors duration-150">
                         <span>Open</span>
                         <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
@@ -610,7 +432,7 @@ export function DashboardOverviewView({
               })}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
 
         {/* Footer info: preview count and button to maximize */}
         <div className="flex items-center justify-between text-xs text-neutral-400 pt-1 px-1">
@@ -695,178 +517,26 @@ export function DashboardOverviewView({
         </div>
 
         {/* Sleek, Clean Table Container */}
-        <div className="rounded-2xl bg-white overflow-hidden shadow-xs border border-neutral-100">
-          <table className="w-full text-left text-xs" aria-label="Recent Conversations Table">
-            <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
-              <tr>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'name' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('name')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('name');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Session</span>
-                    {chatSortCol === 'name' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'date' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('date')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('date');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Date & Time</span>
-                    {chatSortCol === 'date' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'type' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('type')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('type');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>Channel</span>
-                    {chatSortCol === 'type' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'duration' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('duration')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('duration');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Duration</span>
-                    {chatSortCol === 'duration' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'tokens' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('tokens')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('tokens');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Tokens</span>
-                    {chatSortCol === 'tokens' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={chatSortCol === 'spend' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleChatSort('spend')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleChatSort('spend');
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center justify-end gap-1">
-                    <span>Spend</span>
-                    {chatSortCol === 'spend' ? (
-                      chatSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-                <th className="py-3 px-4 text-right font-medium">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-neutral-800">
+        <TableFrame label="Recent conversations">
+          <table className={tableClass} aria-label="Recent Conversations Table">
+            <TableHead>
+              <SortTh label="Session" col="name" sort={chatSort} onSort={toggleChatSort} />
+              <SortTh label="Date" col="date" sort={chatSort} onSort={toggleChatSort} />
+              <SortTh label="Channel" col="type" sort={chatSort} onSort={toggleChatSort} />
+              <SortTh label="Duration" col="duration" sort={chatSort} onSort={toggleChatSort} align="right" />
+              <SortTh label="Tokens" col="tokens" sort={chatSort} onSort={toggleChatSort} align="right" />
+              <SortTh label="Spend" col="spend" sort={chatSort} onSort={toggleChatSort} align="right" />
+              <SortTh label="Status" col="status" sort={chatSort} onSort={toggleChatSort} align="right" />
+            </TableHead>
+            <tbody className={tbodyClass}>
               {previewChats.map((chat) => (
                 <tr
                   key={chat.id}
                   tabIndex={0}
                   role="row"
-                  className="hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                  className="hover:bg-neutral-50/60 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                 >
-                  <td className="py-3.5 px-4">
+                  <td className="py-3 px-4">
                     <div className="flex flex-col">
                       <span className="font-medium text-neutral-900">{chat.name}</span>
                       <span className="text-[11px] text-neutral-500 font-mono truncate max-w-xs">
@@ -874,12 +544,12 @@ export function DashboardOverviewView({
                       </span>
                     </div>
                   </td>
-                  <td className="py-3.5 px-4 text-neutral-500 font-mono text-[11px]">
+                  <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
                     {chat.date}
                   </td>
-                  <td className="py-3.5 px-4 font-mono">
+                  <td className="py-3 px-4 font-mono">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${
+                      className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-medium border ${
                         chat.type === 'web-embed'
                           ? 'bg-sky-50 text-sky-700 border-sky-200/60'
                           : chat.type === 'api-request'
@@ -890,16 +560,16 @@ export function DashboardOverviewView({
                       {chat.type}
                     </span>
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-right text-neutral-600">
+                  <td className="py-3 px-4 font-mono text-right text-neutral-600">
                     {chat.duration}
                   </td>
-                  <td className="py-3.5 px-4 font-mono text-right text-neutral-900">
+                  <td className="py-3 px-4 font-mono text-right text-neutral-900">
                     {chat.tokens.toLocaleString()}
                   </td>
-                  <td className="py-3.5 px-4 font-mono font-medium text-right text-neutral-900">
+                  <td className="py-3 px-4 font-mono font-medium text-right text-neutral-900">
                     {chat.spend}
                   </td>
-                  <td className="py-3.5 px-4 text-right">
+                  <td className="py-3 px-4 text-right">
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/60 px-2.5 py-0.5 text-[10px] font-mono">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                       {chat.status}
@@ -909,7 +579,7 @@ export function DashboardOverviewView({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
 
         {/* Footer info: preview count and button to maximize */}
         <div className="flex items-center justify-between text-xs text-neutral-400 pt-1 px-1">
@@ -1008,171 +678,19 @@ export function DashboardOverviewView({
             </div>
 
             {/* Modal Table Area (Scrollable with all rows) */}
-            <div className="flex-1 overflow-y-auto mt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full text-left text-xs" aria-label="Maximized Bot Groups Table">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0 z-10 border-b border-neutral-200/60">
-                  <tr>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'name' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('name')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('name');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Group Name</span>
-                        {groupSortCol === 'name' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'createdAt' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('createdAt')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('createdAt');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Date Created</span>
-                        {groupSortCol === 'createdAt' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'documentCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('documentCount')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('documentCount');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Documents</span>
-                        {groupSortCol === 'documentCount' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'apiKeyCount' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('apiKeyCount')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('apiKeyCount');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>API Keys</span>
-                        {groupSortCol === 'apiKeyCount' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'tokens' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('tokens')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('tokens');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Tokens Used</span>
-                        {groupSortCol === 'tokens' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={groupSortCol === 'spend' ? (groupSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleGroupSort('spend')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleGroupSort('spend');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Total Spend</span>
-                        {groupSortCol === 'spend' ? (
-                          groupSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th className="py-3 px-4 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedGroups.map((group, idx) => {
+            <TableFrame label="All bot groups" fill className="mt-4" footer={<TablePager paged={pagedGroups} noun="groups" />}>
+              <table className={tableClass} aria-label="Maximized Bot Groups Table">
+                <TableHead>
+                  <SortTh label="Group" col="name" sort={groupSort} onSort={toggleGroupSort} />
+                  <SortTh label="Created" col="createdAt" sort={groupSort} onSort={toggleGroupSort} />
+                  <SortTh label="Docs" col="documentCount" sort={groupSort} onSort={toggleGroupSort} align="right" />
+                  <SortTh label="Keys" col="apiKeyCount" sort={groupSort} onSort={toggleGroupSort} align="right" />
+                  <SortTh label="Tokens" col="tokens" sort={groupSort} onSort={toggleGroupSort} align="right" />
+                  <SortTh label="Spend" col="spend" sort={groupSort} onSort={toggleGroupSort} align="right" />
+                  <Th align="right">Open</Th>
+                </TableHead>
+                <tbody className={tbodyClass}>
+                  {pagedGroups.rows.map((group, idx) => {
                     const folderColors: Array<'blue' | 'green' | 'pink' | 'orange'> = [
                       'blue',
                       'green',
@@ -1200,7 +718,7 @@ export function DashboardOverviewView({
                             onSelectGroup(group.id, 'docs');
                           }
                         }}
-                        className="cursor-pointer hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                        className="cursor-pointer hover:bg-neutral-50/60 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                       >
                         <td className="py-4 px-4 font-medium">
                           <div className="flex items-center gap-3">
@@ -1241,7 +759,7 @@ export function DashboardOverviewView({
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableFrame>
           </div>
         </div>,
         document.body
@@ -1345,176 +863,24 @@ export function DashboardOverviewView({
             </div>
 
             {/* Modal Table Area (Scrollable with all rows) */}
-            <div className="flex-1 overflow-y-auto mt-4 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-              <table className="w-full text-left text-xs" aria-label="Maximized Conversations History Table">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0 z-10 border-b border-neutral-200/60">
-                  <tr>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'name' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('name')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('name');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Session & Query</span>
-                        {chatSortCol === 'name' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'date' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('date')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('date');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Date & Time</span>
-                        {chatSortCol === 'date' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'type' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('type')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('type');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center gap-1">
-                        <span>Channel</span>
-                        {chatSortCol === 'type' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'duration' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('duration')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('duration');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Duration</span>
-                        {chatSortCol === 'duration' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'tokens' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('tokens')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('tokens');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Tokens</span>
-                        {chatSortCol === 'tokens' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th
-                      tabIndex={0}
-                      role="columnheader"
-                      aria-sort={chatSortCol === 'spend' ? (chatSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                      onClick={() => toggleChatSort('spend')}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          toggleChatSort('spend');
-                        }
-                      }}
-                      className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                    >
-                      <div className="flex items-center justify-end gap-1">
-                        <span>Spend</span>
-                        {chatSortCol === 'spend' ? (
-                          chatSortDir === 'asc' ? (
-                            <ChevronUp className="h-3 w-3 text-neutral-900" />
-                          ) : (
-                            <ChevronDown className="h-3 w-3 text-neutral-900" />
-                          )
-                        ) : (
-                          <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                        )}
-                      </div>
-                    </th>
-                    <th className="py-3 px-4 text-right font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedChats.map((chat) => (
+            <TableFrame label="All conversations" fill className="mt-4" footer={<TablePager paged={pagedChats} noun="conversations" />}>
+              <table className={tableClass} aria-label="Maximized Conversations History Table">
+                <TableHead>
+                  <SortTh label="Session" col="name" sort={chatSort} onSort={toggleChatSort} />
+                  <SortTh label="Date" col="date" sort={chatSort} onSort={toggleChatSort} />
+                  <SortTh label="Channel" col="type" sort={chatSort} onSort={toggleChatSort} />
+                  <SortTh label="Duration" col="duration" sort={chatSort} onSort={toggleChatSort} align="right" />
+                  <SortTh label="Tokens" col="tokens" sort={chatSort} onSort={toggleChatSort} align="right" />
+                  <SortTh label="Spend" col="spend" sort={chatSort} onSort={toggleChatSort} align="right" />
+                  <SortTh label="Status" col="status" sort={chatSort} onSort={toggleChatSort} align="right" />
+                </TableHead>
+                <tbody className={tbodyClass}>
+                  {pagedChats.rows.map((chat) => (
                     <tr
                       key={chat.id}
                       tabIndex={0}
                       role="row"
-                      className="hover:bg-neutral-50/70 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                      className="hover:bg-neutral-50/60 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
                     >
                       <td className="py-4 px-4">
                         <div className="flex flex-col">
@@ -1561,7 +927,7 @@ export function DashboardOverviewView({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableFrame>
           </div>
         </div>,
         document.body
