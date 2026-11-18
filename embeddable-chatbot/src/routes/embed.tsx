@@ -93,6 +93,25 @@ function saveHistory(key: string, messages: ChatMessage[]) {
   } catch {}
 }
 
+/** Turns sent with each question; the server applies the real limits. */
+const MAX_SENT_TURNS = 10;
+const MAX_SENT_CHARS = 1_000;
+
+/**
+ * Earlier turns to send with a question: no error bubbles, no welcome message, and not the
+ * question being retried (it's sent as `message`).
+ */
+function recentHistory(messages: ChatMessage[], retryQuery?: string) {
+  const turns = messages.filter((m) => !m.error);
+  if (retryQuery && turns.at(-1)?.role === 'user' && turns.at(-1)?.content === retryQuery) turns.pop();
+  const firstUser = turns.findIndex((m) => m.role === 'user');
+  if (firstUser === -1) return [];
+  return turns
+    .slice(firstUser)
+    .slice(-MAX_SENT_TURNS)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_SENT_CHARS) }));
+}
+
 function EmbedChatPage() {
   const search = Route.useSearch();
   const key = search.key || search.workspaceId;
@@ -232,7 +251,12 @@ function EmbedChatPage() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ apiKey: key, message: query, hostOrigin: embeddingOrigin(search.host) }),
+        body: JSON.stringify({
+          apiKey: key,
+          message: query,
+          hostOrigin: embeddingOrigin(search.host),
+          history: recentHistory(messages, opts?.retry ? query : undefined),
+        }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
