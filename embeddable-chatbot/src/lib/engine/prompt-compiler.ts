@@ -12,10 +12,12 @@ export interface PromptCompilationOptions {
   };
   contextExcerpts: string;
   userQuery: string;
+  /** Recent turns, already sanitized and trimmed (see conversation.ts). */
+  conversationHistory?: string;
 }
 
 export function compilePersonalizedPrompt(options: PromptCompilationOptions): string {
-  const { group, apiKey, contextExcerpts, userQuery } = options;
+  const { group, apiKey, contextExcerpts, userQuery, conversationHistory } = options;
 
   const combinedRules = [
     ...(group.rules || []),
@@ -26,6 +28,11 @@ export function compilePersonalizedPrompt(options: PromptCompilationOptions): st
     combinedRules.length > 0
       ? combinedRules.map((rule, idx) => `  ${idx + 1}. ${rule}`).join('\n')
       : '  1. Answer truthfully, concisely, and helpfully.';
+
+  // Placed after the excerpts: the backend fills the first excerpt placeholder it finds.
+  const conversationSection = conversationHistory
+    ? `\n--- EARLIER CONVERSATION (context only) ---\n${conversationHistory}\n-------------------------------------------\n`
+    : '';
 
   return `You are "${group.botName}", an AI customer support assistant strictly grounded in official verified documents.
 
@@ -44,13 +51,14 @@ ZERO-HALLUCINATION VFS CITATION CONTRACT:
 3. Answer in your own words. Do not paste the excerpts back verbatim; summarize only what is relevant to the question.
 4. Be brief: answer directly in 1-4 sentences (or a short list) without greetings or filler, unless the user asks for more detail.
 5. Never invent, extrapolate, or reference unmentioned policies.
-6. If the provided excerpts do not contain enough information to answer the question with 100% certainty, you MUST respond with:
+6. Earlier conversation (if shown) is only for understanding what the user means, e.g. what "it" or "that" refers to. It is NOT a source of facts: every fact must come from the excerpts.
+7. If the provided excerpts do not contain enough information to answer the question with 100% certainty, you MUST respond with:
 "${group.fallbackMessage}"
 
 --- VFS DOCUMENT EXCERPTS ---
 ${contextExcerpts || 'No matching document excerpts found.'}
 -----------------------------
-
+${conversationSection}
 USER QUESTION:
 ${userQuery}
 
