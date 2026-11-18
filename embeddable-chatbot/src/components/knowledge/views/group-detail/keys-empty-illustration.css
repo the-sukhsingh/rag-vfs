@@ -1,0 +1,185 @@
+/* All rules belong to this example. */
+.dk-keys {
+  & .ss-stage {
+    --gutter: 24px;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--ss-well);
+  }
+
+  /* The customer's site: pinned top, a gutter left for the key card to straddle,
+     running off the right and the bottom. */
+  .dk-window {
+    position: absolute;
+    top: var(--gutter);
+    left: 96px;
+    width: 480px;
+    height: 320px;
+    box-shadow: var(--ss-shadow-hero);
+  }
+
+  & [data-layout="compact"] .dk-window {
+    left: 84px;
+    width: 400px;
+  }
+
+  .dk-window .ss-window__body {
+    position: relative;
+    background: var(--ss-surface);
+  }
+
+  /* Page filler: the site exists, its words don't matter */
+  .dk-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 16px 20px;
+  }
+
+  .dk-nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .dk-hero,
+  .dk-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .dk-copy {
+    gap: 7px;
+  }
+
+  /* The widget panel, anchored to the page's lower right as the real widget is.
+     Its right edge sits a full gutter in from the stage edge. */
+  /* Sized by its content and anchored by its foot, so it ends a gutter above the
+     stage edge (window body: 320 - 38 = 282 tall; stage bottom 280 - 24 = 256,
+     body top 62, so the foot sits 282 - 194 = 88 above the body's bottom). */
+  .dk-widget {
+    position: absolute;
+    bottom: 88px;
+    left: 204px;
+    width: 196px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    background: var(--ss-surface);
+    box-shadow: var(--ss-shadow-float);
+    overflow: hidden;
+  }
+
+  /* Its title starts on the URL text's line (92.5px into the window) */
+  & [data-layout="compact"] .dk-widget {
+    left: 80.5px;
+    width: 170px;
+  }
+
+  .dk-widget__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 34px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--ss-line-faint);
+  }
+
+  .dk-widget__title {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--ss-text-strong);
+  }
+
+  .dk-widget__close,
+  .dk-composer__send {
+    flex: none;
+    color: var(--ss-icon-faint);
+  }
+
+  .dk-composer__send {
+    color: var(--ss-accent);
+  }
+
+  /* Docket's widget look: the visitor in the site's accent, answers on a quiet fill */
+  .dk-thread {
+    --ss-thread-size: 12px;
+    --ss-me: #d95829;
+    --ss-me-text: #fff;
+    --ss-them: var(--ss-canvas);
+    --ss-them-text: var(--ss-text-strong);
+    gap: 6px;
+    padding: 12px;
+  }
+
+  .dk-composer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 32px;
+    margin: 0 12px 12px;
+    padding: 0 10px;
+    border-radius: 9px;
+    background: var(--ss-canvas);
+  }
+
+  /* The satellite: straddles the window's left edge over page filler, a full
+     gutter from the stage's left and bottom. */
+  .dk-key {
+    position: absolute;
+    left: var(--gutter);
+    bottom: var(--gutter);
+    width: 172px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px;
+    border-radius: 12px;
+    background: var(--ss-surface);
+    box-shadow: var(--ss-shadow-satellite);
+  }
+
+  /* Ends 12px short of the widget (164.5) */
+  & [data-layout="compact"] .dk-key {
+    width: 128px;
+    padding: 12px;
+  }
+
+  .dk-key__head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dk-key__icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--ss-accent-soft);
+    color: var(--ss-accent);
+  }
+
+  .dk-key__name {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: var(--ss-text-strong);
+    white-space: nowrap;
+  }
+
+  .dk-key__value {
+    font-family: var(--ss-mono);
+    font-size: 11px;
+    line-height: 15px;
+    color: var(--ss-text);
+    white-space: nowrap;
+  }
+}
