@@ -16,6 +16,8 @@ import {
   Home,
   BookOpen,
   FolderPlus,
+  Wallet,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth/auth-context';
 import { DocumentItem, GroupItem } from './knowledge-data';
@@ -210,8 +212,8 @@ function NavItem({
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'flex items-center rounded-full text-xs transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
-        collapsed ? 'h-8 w-8 justify-center mx-auto' : 'w-full gap-2.5 px-3 py-1.5 text-left',
+        'flex items-center rounded-full text-[13px] transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+        collapsed ? 'h-8 w-8 justify-center mx-auto' : 'w-full gap-2.5 px-3 py-[7px] text-left',
         active
           ? 'bg-neutral-200/70 text-neutral-900 font-medium'
           : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -489,7 +491,7 @@ export function KnowledgeSidebar({
                       type="button"
                       data-stagger
                       onClick={() => onSelectDoc(doc.id)}
-                      className={`group flex w-full items-center rounded-full px-3 py-1.5 text-xs text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
+                      className={`group flex w-full items-center rounded-full px-3 py-[7px] text-[13px] text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                         isSelected
                           ? 'bg-neutral-200/70 text-neutral-900 font-medium'
                           : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -523,7 +525,7 @@ export function KnowledgeSidebar({
                   type="button"
                   data-stagger
                   onClick={onTriggerUpload}
-                  className="mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
+                  className="mt-1 flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
                 >
                   <Plus className="h-3 w-3" strokeWidth={1.5} />
                   <span>Upload document</span>
@@ -575,7 +577,7 @@ export function KnowledgeSidebar({
                     <div key={group.id} data-stagger className="flex flex-col">
                       <div
                         onClick={() => handleGroupClick(group.id)}
-                        className={`group flex items-center rounded-full px-2.5 py-1.5 text-xs cursor-pointer transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
+                        className={`group flex items-center justify-between gap-2 rounded-full px-2.5 py-[7px] text-[13px] cursor-pointer transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                           isGroupActive
                             ? 'text-neutral-900 font-medium hover:bg-neutral-200/40'
                             : 'text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900'
@@ -606,6 +608,14 @@ export function KnowledgeSidebar({
                             )}
                           </div>
                         </div>
+                        {group.documentCount > 0 && (
+                          <span
+                            className="shrink-0 text-[11px] font-normal tabular-nums text-neutral-400"
+                            title={`${group.documentCount} ${group.documentCount === 1 ? 'document' : 'documents'}`}
+                          >
+                            {group.documentCount}
+                          </span>
+                        )}
                       </div>
 
                       {/* initial={false}: pages already open when the sidebar re-opens join the
@@ -631,7 +641,7 @@ export function KnowledgeSidebar({
                                       variants={reduceMotion ? groupPageItemReducedVariants : groupPageItemVariants}
                                       onClick={() => onSelectGroup(group.id, tab)}
                                       aria-current={active ? 'page' : undefined}
-                                      className={`flex w-full items-center gap-2 rounded-full px-2.5 py-1.5 text-[11px] font-medium text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
+                                      className={`flex w-full items-center gap-2 rounded-full px-2.5 py-1.5 text-[12px] font-medium text-left transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900 ${
                                         active
                                           ? 'bg-neutral-200/70 text-neutral-900'
                                           : 'text-neutral-500 hover:bg-neutral-200/40 hover:text-neutral-800'
@@ -666,7 +676,7 @@ export function KnowledgeSidebar({
                     type="button"
                     data-stagger
                     onClick={() => setIsCreateGroupOpen(true)}
-                    className="mt-1 flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
+                    className="mt-1 flex items-center gap-2 rounded-full px-3 py-1.5 text-[12px] text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 transition-colors duration-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
                   >
                     <Plus className="h-3 w-3" strokeWidth={1.5} />
                     <span>New group</span>
@@ -679,37 +689,71 @@ export function KnowledgeSidebar({
             </>
           )}
         </div>
+      </div>
 
-        {/* Docs: product documentation */}
+      {/* Docked footer: help, credits and the account, the things you reach for from anywhere. */}
+      <div className={cn('border-t border-neutral-200/80 p-3', collapsed ? 'flex flex-col items-center gap-1.5' : 'space-y-0.5')}>
         <Link
           to="/docs"
           data-stagger
           title={collapsed ? 'Docs' : undefined}
           aria-label={collapsed ? 'Docs' : undefined}
           className={cn(
-            'flex items-center rounded-full text-xs text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
-            collapsed ? 'h-8 w-8 justify-center mx-auto' : 'gap-2.5 px-3 py-1.5'
+            'flex items-center rounded-full text-[13px] text-neutral-700 hover:bg-neutral-200/40 hover:text-neutral-900 transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+            collapsed ? 'h-8 w-8 justify-center' : 'gap-2.5 px-3 py-[7px]'
           )}
         >
           <BookOpen className="h-4 w-4 shrink-0 text-neutral-500" strokeWidth={1.5} />
           {!collapsed && <span>Docs</span>}
         </Link>
-      </div>
 
-      {/* Account: avatar (menu with details and sign-out) and the credit balance. */}
-      <div className={cn('p-3', collapsed ? 'flex flex-col items-center gap-2' : 'flex items-center justify-between gap-2')}>
-        <div ref={accountRef} data-stagger className="relative inline-flex">
+        {/* Credits: links to billing for top-ups. */}
+        {isAuthenticated && (
+          <Link
+            to="/billing"
+            data-stagger
+            title={collapsed ? `Credits: ${balanceText}` : 'Manage credits'}
+            aria-label={`Credits: ${balanceText}${isLow ? ', low balance' : ''}. Manage credits`}
+            className={cn(
+              'group flex items-center rounded-full transition-colors duration-100 hover:bg-neutral-200/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
+              collapsed ? 'h-8 w-8 justify-center' : 'gap-2.5 px-3 py-[7px]'
+            )}
+          >
+            {collapsed ? (
+              <Wallet className={cn('h-4 w-4', isLow ? 'text-amber-600' : 'text-neutral-500')} strokeWidth={1.5} />
+            ) : (
+              <>
+                <Wallet className={cn('h-4 w-4 shrink-0', isLow ? 'text-amber-600' : 'text-neutral-500')} strokeWidth={1.5} />
+                <span className="text-[13px] text-neutral-700 group-hover:text-neutral-900">Credits</span>
+                <TextMorph
+                  as="span"
+                  duration={220}
+                  ease="cubic-bezier(0.23, 1, 0.32, 1)"
+                  className={cn(
+                    'ml-auto inline-block whitespace-nowrap tabular-nums text-[13px] font-medium',
+                    isLow ? 'text-amber-700' : 'text-neutral-900'
+                  )}
+                >
+                  {balanceText}
+                </TextMorph>
+              </>
+            )}
+          </Link>
+        )}
+
+        {/* Account: who is signed in, with the sign-out menu. */}
+        <div ref={accountRef} data-stagger className={cn('relative', collapsed ? 'pt-1' : 'pt-1.5')}>
           <button
             ref={avatarRef}
             type="button"
             onClick={() => {
-              // Anchor the menu to the avatar: above it when expanded, beside it when collapsed.
+              // Anchor the menu to the row: above it when expanded, beside the avatar when collapsed.
               const rect = avatarRef.current?.getBoundingClientRect();
               if (rect) {
                 setMenuPos(
                   collapsed
                     ? { left: rect.right + 8, bottom: window.innerHeight - rect.bottom }
-                    : { left: rect.left, bottom: window.innerHeight - rect.top + 8 }
+                    : { left: rect.left, bottom: window.innerHeight - rect.top + 6 }
                 );
               }
               setAccountOpen((v) => !v);
@@ -717,11 +761,28 @@ export function KnowledgeSidebar({
             aria-haspopup="menu"
             aria-expanded={accountOpen}
             aria-label={`Account: ${user?.name || user?.email || 'not signed in'}`}
-            title={user?.name || user?.email || 'Account'}
-            className="rounded-full transition-transform duration-150 active:scale-[0.96] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-neutral-900"
+            title={collapsed ? user?.name || user?.email || 'Account' : undefined}
+            className={cn(
+              'flex items-center rounded-2xl text-left transition-[background-color,transform] duration-150 active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900',
+              collapsed ? 'rounded-full' : 'w-full gap-2.5 px-2 py-1.5 hover:bg-neutral-200/50',
+              accountOpen && !collapsed && 'bg-neutral-200/50'
+            )}
           >
-            <DitherAvatar size={32} />
+            <DitherAvatar size={collapsed ? 32 : 30} />
             <span className="sr-only">{userInitial}</span>
+            {!collapsed && (
+              <>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[13px] font-medium leading-tight text-neutral-900">
+                    {user?.name || 'Guest'}
+                  </span>
+                  <span className="truncate text-[11px] leading-tight text-neutral-500">
+                    {user?.email || 'Not signed in'}
+                  </span>
+                </span>
+                <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-neutral-400" strokeWidth={1.5} />
+              </>
+            )}
           </button>
 
           {accountOpen &&
@@ -762,41 +823,7 @@ export function KnowledgeSidebar({
               document.body
             )}
         </div>
-
-        {/* Credits: links to billing for top-ups. */}
-        {isAuthenticated && (
-          <Link
-            to="/billing"
-            data-stagger
-            title={collapsed ? `Credits: ${balanceText}` : 'Manage credits'}
-            aria-label={`Credits: ${balanceText}${isLow ? ', low balance' : ''}. Manage credits`}
-            className={cn(
-              'group flex items-center rounded-full transition-colors duration-100 hover:bg-neutral-200/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900',
-              collapsed ? 'justify-center px-1 py-0.5' : 'flex-col items-end px-3 py-1'
-            )}
-          >
-            {!collapsed && (
-              <span className="flex items-center gap-1.5 text-[10px] text-neutral-400 leading-none">
-                {isLow && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-amber-500" />}
-                Credits
-              </span>
-            )}
-            <TextMorph
-              as="span"
-              duration={220}
-              ease="cubic-bezier(0.23, 1, 0.32, 1)"
-              className={cn(
-                'inline-block whitespace-nowrap tabular-nums font-medium leading-tight',
-                collapsed ? 'text-[10px]' : 'mt-0.5 text-xs',
-                isLow ? 'text-amber-700' : 'text-neutral-900'
-              )}
-            >
-              {balanceText}
-            </TextMorph>
-          </Link>
-        )}
       </div>
-
       {isCreateGroupOpen && onCreateGroup && (
         <CreateGroupModal onCreate={onCreateGroup} onClose={() => setIsCreateGroupOpen(false)} />
       )}
