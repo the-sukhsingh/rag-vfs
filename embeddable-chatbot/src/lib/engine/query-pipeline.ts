@@ -1,8 +1,7 @@
-import { VerificationHarness } from '@core/rag-vfs-engine';
+import { VerificationHarness, type VirtualFileSystem } from '@core/rag-vfs-engine';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
 import { getCachedGroupVfsSession, getOrCreateGroupVfsSession } from './vfs-session';
-import { lexicalSearch } from './lexical-search';
-import { formatExcerpts } from '../../../convex/lib/citations';
+import { formatExcerpts, type Excerpt } from '../../../convex/lib/citations';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
 import { buildRetrievalQuery, formatHistory, sanitizeHistory } from './conversation';
@@ -86,7 +85,7 @@ export async function processChatbotQuery(options: {
   // and vector search alone is used.
   const retrievalQuery = buildRetrievalQuery(history, userQuery);
   const warmSession = getCachedGroupVfsSession(groupId);
-  const lexicalExcerpts = warmSession ? lexicalSearch(warmSession.vfs, retrievalQuery) : [];
+  const lexicalExcerpts = warmSession ? keywordExcerpts(warmSession.vfs, retrievalQuery) : [];
 
   const [groupDocs, answered] = await Promise.all([
     adapter.getGroupDocuments(groupId),
@@ -136,17 +135,14 @@ export async function processChatbotQuery(options: {
   let excerpts = answered.excerpts;
   if (excerpts.length === 0 && !warmSession) {
     // Cold cache and no vector hits: the keyword search didn't get to run yet.
-    excerpts = lexicalSearch(session.vfs, retrievalQuery);
+    excerpts = keywordExcerpts(session.vfs, retrievalQuery);
   }
   const contextBlocks = formatExcerpts(excerpts);
   let candidateAnswer = '';
 
   if (answered.answer) {
-    // Some models (e.g. gpt-oss) cite with full-width brackets 【file:1-5】 or swap the
-    // hyphens in file names for Unicode dashes; normalize both so the verifier matches.
-    candidateAnswer = answered.answer
-      .replace(/【([^】\n]{1,200})】/g, ' [$1]')
-      .replace(/\[[^\]\n]{1,200}\]/g, (tag) => tag.replace(/[\u2010-\u2015\u2212]/g, '-'));
+    // The verifier accepts any citation style models produce (【】 brackets, Unicode dashes).
+    candidateAnswer = answered.answer;
   } else if (excerpts.length > 0) {
     // Both models failed (rate limit, outage, missing key). Pasting raw excerpts reads as a
     // broken bot, so say so plainly; the query is not charged.
@@ -167,7 +163,7 @@ export async function processChatbotQuery(options: {
   const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, session.vfs);
 
   const citations = verification.citations.map((c) => ({
-    file: session.displayName(c.citation.filePath),
+    file: session.displayName(c.correctedFilePath ?? c.citation.filePath),
     startLine: c.correctedLines?.start ?? c.originalLines.start,
     endLine: c.correctedLines?.end ?? c.originalLines.end,
     verified: c.state === 'verified' || c.state === 'auto_corrected',
@@ -230,4 +226,12 @@ export async function processChatbotQuery(options: {
   };
 }
 
-
+/** Keyword hits from the package's VFS search, as excerpts for the prompt. */
+function keywordExcerpts(vfs: VirtualFileSystem, query: string): Excerpt[] {
+  return vfs.searchKeywords(query, { maxResults: 4, contextLines: 2 }).map((h) => ({
+    fileName: h.file.replace(/^\/+/, ''),
+    startLine: h.startLine,
+    endLine: h.endLine,
+    text: h.content,
+  }));
+}
