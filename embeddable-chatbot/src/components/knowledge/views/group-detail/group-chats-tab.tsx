@@ -1,12 +1,20 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import { Search, Trash2 } from 'lucide-react';
 import {
-  Search,
-  Maximize2,
-  ArrowUpDown,
-  Trash2,
-  X,
-} from 'lucide-react';
+  EmptyRow,
+  SortTh,
+  TableFrame,
+  TableHead,
+  TablePager,
+  Th,
+  applySort,
+  tableClass,
+  tbodyClass,
+  tdClass,
+  trClass,
+  useCycleSort,
+  usePaged,
+} from '../../table-kit';
 import { ChatHistoryItem, GroupItem } from '../../knowledge-data';
 import {
   Select,
@@ -15,6 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+
+type ChatSortCol = 'name' | 'date' | 'type' | 'duration' | 'tokens' | 'spend';
 
 export interface GroupChatsTabProps {
   activeGroup: GroupItem;
@@ -31,9 +41,7 @@ export function GroupChatsTab({
 }: GroupChatsTabProps) {
   const [chatSearch, setChatSearch] = useState('');
   const [chatChannelFilter, setChatChannelFilter] = useState<string>('all');
-  const [chatSortCol, setChatSortCol] = useState<'name' | 'date' | 'type' | 'duration' | 'tokens' | 'spend'>('date');
-  const [chatSortDir, setChatSortDir] = useState<'asc' | 'desc'>('desc');
-  const [isChatsModalOpen, setIsChatsModalOpen] = useState(false);
+  const [chatSort, toggleChatSort] = useCycleSort<ChatSortCol>({ col: 'date', dir: 'desc' });
   const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
   const [confirmClearChats, setConfirmClearChats] = useState(false);
   const deleteChatBtnRef = useRef<HTMLDivElement>(null);
@@ -55,7 +63,6 @@ export function GroupChatsTab({
       if (e.key === 'Escape') {
         setConfirmDeleteChatId(null);
         setConfirmClearChats(false);
-        setIsChatsModalOpen(false);
       }
     };
 
@@ -67,17 +74,6 @@ export function GroupChatsTab({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [confirmDeleteChatId, confirmClearChats]);
-
-  // Lock scroll when modal is open
-  useEffect(() => {
-    if (isChatsModalOpen) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [isChatsModalOpen]);
 
   // Processed chats: filter & sort
   const processedChats = useMemo(() => {
@@ -94,32 +90,25 @@ export function GroupChatsTab({
           c.type.toLowerCase().includes(q)
       );
     }
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (chatSortCol) {
+    return applySort(result, chatSort, (a, b, col) => {
+      switch (col) {
         case 'name':
-          cmp = a.name.localeCompare(b.name);
-          break;
+          return a.name.localeCompare(b.name);
         case 'date':
-          cmp = a.date.localeCompare(b.date);
-          break;
+          return a.date.localeCompare(b.date);
         case 'type':
-          cmp = a.type.localeCompare(b.type);
-          break;
+          return a.type.localeCompare(b.type);
         case 'duration':
-          cmp = parseInt(a.duration) - parseInt(b.duration);
-          break;
+          return parseInt(a.duration) - parseInt(b.duration);
         case 'tokens':
-          cmp = a.tokens - b.tokens;
-          break;
+          return a.tokens - b.tokens;
         case 'spend':
-          cmp = parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
-          break;
+          return parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
       }
-      return chatSortDir === 'asc' ? cmp : -cmp;
     });
-    return result;
-  }, [groupChats, chatChannelFilter, chatSearch, chatSortCol, chatSortDir]);
+  }, [groupChats, chatChannelFilter, chatSearch, chatSort]);
+
+  const paged = usePaged(processedChats, [chatSearch, chatChannelFilter, chatSort]);
 
   return (
     <div className="space-y-4">
@@ -130,7 +119,7 @@ export function GroupChatsTab({
             <h3 className="text-sm font-semibold text-neutral-900">
               Chat Sessions & Conversation Logs
             </h3>
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+            <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
               {processedChats.length} sessions
             </span>
           </div>
@@ -196,104 +185,37 @@ export function GroupChatsTab({
             )}
           </div>
 
-          {/* Maximize */}
-          <button
-            onClick={() => setIsChatsModalOpen(true)}
-            className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
-            title="Maximize Chats Table"
-          >
-            <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
         </div>
       </div>
 
-      {/* Sleek Minimal Table Design */}
-      <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
-        <table className="w-full min-w-[650px] text-left text-xs">
-          <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
-            <tr>
-              <th
-                onClick={() => {
-                  if (chatSortCol === 'name') setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setChatSortCol('name'); setChatSortDir('asc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Session ID</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th className="py-3 px-4 font-medium text-neutral-500">User Prompt Preview</th>
-              <th className="py-3 px-4 font-medium text-neutral-500">Channel</th>
-              <th
-                onClick={() => {
-                  if (chatSortCol === 'date') setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setChatSortCol('date'); setChatSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Date & Time</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (chatSortCol === 'duration') setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setChatSortCol('duration'); setChatSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Duration</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (chatSortCol === 'tokens') setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setChatSortCol('tokens'); setChatSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Tokens</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (chatSortCol === 'spend') setChatSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setChatSortCol('spend'); setChatSortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Spend</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th className="py-3 px-4 text-right font-medium text-neutral-500">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-100 text-neutral-800">
-            {processedChats.map((chat) => (
-              <tr key={chat.id} className="hover:bg-neutral-50/60 transition-colors duration-100">
-                <td className="py-3 px-4 font-mono text-neutral-900 font-medium">{chat.name}</td>
-                <td className="py-3 px-4 text-neutral-600 truncate max-w-xs font-mono text-[11px]">
+      <TableFrame label="Chat sessions" footer={<TablePager paged={paged} noun="sessions" />}>
+        <table className={tableClass}>
+          <TableHead>
+            <SortTh label="Session" col="name" sort={chatSort} onSort={toggleChatSort} />
+            <Th>Prompt</Th>
+            <SortTh label="Channel" col="type" sort={chatSort} onSort={toggleChatSort} />
+            <SortTh label="Date" col="date" sort={chatSort} onSort={toggleChatSort} />
+            <SortTh label="Duration" col="duration" sort={chatSort} onSort={toggleChatSort} />
+            <SortTh label="Tokens" col="tokens" sort={chatSort} onSort={toggleChatSort} />
+            <SortTh label="Spend" col="spend" sort={chatSort} onSort={toggleChatSort} />
+            <Th align="right">Actions</Th>
+          </TableHead>          <tbody className={tbodyClass}>
+            {paged.rows.map((chat) => (
+              <tr key={chat.id} className={trClass}>
+                <td className={`${tdClass} font-mono text-neutral-900 font-medium`}>{chat.name}</td>
+                <td className={`${tdClass} text-neutral-600 truncate max-w-xs font-mono text-[11px]`}>
                   {chat.userQuery}
                 </td>
-                <td className="py-3 px-4">
-                  <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
+                <td className={tdClass}>
+                  <span className="whitespace-nowrap rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
                     {chat.type}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">{chat.date}</td>
-                <td className="py-3 px-4 font-mono text-neutral-600">{chat.duration}</td>
-                <td className="py-3 px-4 font-mono text-neutral-600">{chat.tokens.toLocaleString()}</td>
-                <td className="py-3 px-4 font-mono font-semibold text-neutral-900">{chat.spend}</td>
-                <td className="py-3 px-4 text-right">
+                <td className={`${tdClass} whitespace-nowrap text-neutral-500 font-mono text-[11px]`}>{chat.date}</td>
+                <td className={`${tdClass} font-mono text-neutral-600`}>{chat.duration}</td>
+                <td className={`${tdClass} font-mono text-neutral-600`}>{chat.tokens.toLocaleString()}</td>
+                <td className={`${tdClass} font-mono font-semibold text-neutral-900`}>{chat.spend}</td>
+                <td className={`${tdClass} text-right`}>
                   <div
                     className="inline-flex items-center gap-1.5 justify-end"
                     ref={confirmDeleteChatId === chat.id ? deleteChatBtnRef : undefined}
@@ -321,73 +243,10 @@ export function GroupChatsTab({
                 </td>
               </tr>
             ))}
-            {processedChats.length === 0 && (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-neutral-400 text-xs italic">
-                  No chat sessions match your filter.
-                </td>
-              </tr>
-            )}
+            {processedChats.length === 0 && <EmptyRow colSpan={8}>No chat sessions match your filter.</EmptyRow>}
           </tbody>
         </table>
-      </div>
-
-      {/* FULLSCREEN MAXIMIZE MODAL */}
-      {mounted && isChatsModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-neutral-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-              <div>
-                <h3 className="text-base font-semibold text-neutral-900">
-                  {activeGroup.name} • Chat Conversations Full Session History
-                </h3>
-                <p className="text-xs text-neutral-500">
-                  All user queries, channels, execution duration, tokens, and verification status.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsChatsModalOpen(false)}
-                className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
-              <table className="w-full min-w-[650px] text-left text-xs">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4 font-medium">Session ID</th>
-                    <th className="py-3 px-4 font-medium">User Prompt</th>
-                    <th className="py-3 px-4 font-medium">Channel</th>
-                    <th className="py-3 px-4 font-medium">Date & Time</th>
-                    <th className="py-3 px-4 font-medium">Duration</th>
-                    <th className="py-3 px-4 font-medium">Tokens</th>
-                    <th className="py-3 px-4 text-right font-medium">Spend</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedChats.map((c) => (
-                    <tr key={c.id} className="hover:bg-neutral-50/60">
-                      <td className="py-3 px-4 font-mono font-medium text-neutral-900">{c.name}</td>
-                      <td className="py-3 px-4 text-neutral-700 font-mono text-[11px] max-w-sm truncate">{c.userQuery}</td>
-                      <td className="py-3 px-4">
-                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                          {c.type}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">{c.date}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{c.duration}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{c.tokens.toLocaleString()}</td>
-                      <td className="py-3 px-4 text-right font-mono font-semibold text-neutral-900">{c.spend}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      </TableFrame>
     </div>
   );
 }

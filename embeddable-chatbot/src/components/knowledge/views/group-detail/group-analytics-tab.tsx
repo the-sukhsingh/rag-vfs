@@ -1,11 +1,20 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useMemo } from 'react';
+import { Search } from 'lucide-react';
 import {
-  Search,
-  Maximize2,
-  ArrowUpDown,
-  X,
-} from 'lucide-react';
+  EmptyRow,
+  SortTh,
+  TableFrame,
+  TableHead,
+  TablePager,
+  Th,
+  applySort,
+  tableClass,
+  tbodyClass,
+  tdClass,
+  trClass,
+  useCycleSort,
+  usePaged,
+} from '../../table-kit';
 import {
   DocumentItem,
   GroupItem,
@@ -30,6 +39,9 @@ function downloadCsv(filename: string, header: string[], rows: Array<Array<strin
   URL.revokeObjectURL(url);
 }
 
+type AnalyticsSortCol = 'intent' | 'endpoint' | 'requests' | 'latency' | 'hitRate' | 'confidence';
+type UsageSortCol = 'model' | 'input' | 'output' | 'total' | 'spend' | 'date';
+
 export interface GroupAnalyticsTabProps {
   activeGroup: GroupItem;
   groupDocs: DocumentItem[];
@@ -47,38 +59,11 @@ export function GroupAnalyticsTab({
 }: GroupAnalyticsTabProps) {
   // Analytics Query Table
   const [analyticsSearch, setAnalyticsSearch] = useState('');
-  const [analyticsSortCol, setAnalyticsSortCol] = useState<'intent' | 'endpoint' | 'requests' | 'latency' | 'hitRate' | 'confidence'>('requests');
-  const [analyticsSortDir, setAnalyticsSortDir] = useState<'asc' | 'desc'>('desc');
-  const [isAnalyticsModalOpen, setIsAnalyticsModalOpen] = useState(false);
+  const [analyticsSort, toggleAnalyticsSort] = useCycleSort<AnalyticsSortCol>({ col: 'requests', dir: 'desc' });
 
   // Analytics Usage Table
   const [usageSearch, setUsageSearch] = useState('');
-  const [usageSortCol, setUsageSortCol] = useState<'model' | 'input' | 'output' | 'total' | 'spend' | 'date'>('total');
-  const [usageSortDir, setUsageSortDir] = useState<'asc' | 'desc'>('desc');
-  const [isUsageModalOpen, setIsUsageModalOpen] = useState(false);
-
-  // Escape closes the full-screen tables
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsAnalyticsModalOpen(false);
-        setIsUsageModalOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Lock scroll when modals are open
-  useEffect(() => {
-    if (isAnalyticsModalOpen || isUsageModalOpen) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [isAnalyticsModalOpen, isUsageModalOpen]);
+  const [usageSort, toggleUsageSort] = useCycleSort<UsageSortCol>({ col: 'total', dir: 'desc' });
 
   // Same cards and source as the dashboard, scoped to this group. The 30-day
   // window matches the dashboard's default, so the numbers agree when filtered.
@@ -111,32 +96,25 @@ export function GroupAnalyticsTab({
           item.endpoint.toLowerCase().includes(q)
       );
     }
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (analyticsSortCol) {
+    return applySort(result, analyticsSort, (a, b, col) => {
+      switch (col) {
         case 'intent':
-          cmp = a.intent.localeCompare(b.intent);
-          break;
+          return a.intent.localeCompare(b.intent);
         case 'endpoint':
-          cmp = a.endpoint.localeCompare(b.endpoint);
-          break;
+          return a.endpoint.localeCompare(b.endpoint);
         case 'requests':
-          cmp = a.requests - b.requests;
-          break;
+          return a.requests - b.requests;
         case 'latency':
-          cmp = a.avgLatencyMs - b.avgLatencyMs;
-          break;
+          return a.avgLatencyMs - b.avgLatencyMs;
         case 'hitRate':
-          cmp = parseFloat(a.hitRate) - parseFloat(b.hitRate);
-          break;
+          return parseFloat(a.hitRate) - parseFloat(b.hitRate);
         case 'confidence':
-          cmp = parseFloat(a.confidence) - parseFloat(b.confidence);
-          break;
+          return parseFloat(a.confidence) - parseFloat(b.confidence);
       }
-      return analyticsSortDir === 'asc' ? cmp : -cmp;
     });
-    return result;
-  }, [activeGroupAnalytics, analyticsSearch, analyticsSortCol, analyticsSortDir]);
+  }, [activeGroupAnalytics, analyticsSearch, analyticsSort]);
+
+  const pagedAnalytics = usePaged(processedAnalytics, [analyticsSearch, analyticsSort]);
 
   // Usage Filter & Sort
   const processedUsage = useMemo(() => {
@@ -149,32 +127,25 @@ export function GroupAnalyticsTab({
           u.date.toLowerCase().includes(q)
       );
     }
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (usageSortCol) {
+    return applySort(result, usageSort, (a, b, col) => {
+      switch (col) {
         case 'model':
-          cmp = a.model.localeCompare(b.model);
-          break;
+          return a.model.localeCompare(b.model);
         case 'input':
-          cmp = a.inputTokens - b.inputTokens;
-          break;
+          return a.inputTokens - b.inputTokens;
         case 'output':
-          cmp = a.outputTokens - b.outputTokens;
-          break;
+          return a.outputTokens - b.outputTokens;
         case 'total':
-          cmp = a.totalTokens - b.totalTokens;
-          break;
+          return a.totalTokens - b.totalTokens;
         case 'spend':
-          cmp = parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
-          break;
+          return parseFloat(a.spend.replace('$', '')) - parseFloat(b.spend.replace('$', ''));
         case 'date':
-          cmp = a.date.localeCompare(b.date);
-          break;
+          return a.date.localeCompare(b.date);
       }
-      return usageSortDir === 'asc' ? cmp : -cmp;
     });
-    return result;
-  }, [groupUsage, usageSearch, usageSortCol, usageSortDir]);
+  }, [groupUsage, usageSearch, usageSort]);
+
+  const pagedUsage = usePaged(processedUsage, [usageSearch, usageSort]);
 
   return (
     <div className="space-y-8">
@@ -219,112 +190,43 @@ export function GroupAnalyticsTab({
             >
               Export Report
             </button>
-
-            <button
-              onClick={() => setIsAnalyticsModalOpen(true)}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
-              title="Maximize Query Telemetry Table"
-            >
-              <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-            </button>
           </div>
         </div>
 
         {/* Telemetry Table */}
-        <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
-          <table className="w-full min-w-[650px] text-left text-xs">
-            <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
-              <tr>
-                <th
-                  onClick={() => {
-                    if (analyticsSortCol === 'intent') setAnalyticsSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setAnalyticsSortCol('intent'); setAnalyticsSortDir('asc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Source Document</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (analyticsSortCol === 'endpoint') setAnalyticsSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setAnalyticsSortCol('endpoint'); setAnalyticsSortDir('asc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Endpoint</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (analyticsSortCol === 'requests') setAnalyticsSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setAnalyticsSortCol('requests'); setAnalyticsSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Requests</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (analyticsSortCol === 'latency') setAnalyticsSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setAnalyticsSortCol('latency'); setAnalyticsSortDir('asc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Avg Latency</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (analyticsSortCol === 'hitRate') setAnalyticsSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setAnalyticsSortCol('hitRate'); setAnalyticsSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Hit Rate</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th className="py-3 px-4 text-right font-medium text-neutral-500">Confidence</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-neutral-800">
-              {processedAnalytics.map((item) => (
-                <tr key={item.id} className="hover:bg-neutral-50/60 transition-colors duration-100">
-                  <td className="py-3 px-4 font-medium text-neutral-900">{item.intent}</td>
-                  <td className="py-3 px-4 font-mono text-neutral-500">{item.endpoint}</td>
-                  <td className="py-3 px-4 font-mono font-medium">{item.requests.toLocaleString()}</td>
-                  <td className="py-3 px-4 font-mono text-neutral-600">{item.avgLatencyMs}ms</td>
-                  <td className="py-3 px-4 font-mono">
+        <TableFrame label="Query retrieval telemetry" footer={<TablePager paged={pagedAnalytics} noun="documents" />}>
+          <table className={tableClass}>
+            <TableHead>
+              <SortTh label="Source document" col="intent" sort={analyticsSort} onSort={toggleAnalyticsSort} />
+              <SortTh label="Endpoint" col="endpoint" sort={analyticsSort} onSort={toggleAnalyticsSort} />
+              <SortTh label="Requests" col="requests" sort={analyticsSort} onSort={toggleAnalyticsSort} />
+              <SortTh label="Avg latency" col="latency" sort={analyticsSort} onSort={toggleAnalyticsSort} />
+              <SortTh label="Hit rate" col="hitRate" sort={analyticsSort} onSort={toggleAnalyticsSort} />
+              <SortTh label="Confidence" col="confidence" sort={analyticsSort} onSort={toggleAnalyticsSort} align="right" />
+            </TableHead>
+            <tbody className={tbodyClass}>
+              {pagedAnalytics.rows.map((item) => (
+                <tr key={item.id} className={trClass}>
+                  <td className={`${tdClass} font-medium text-neutral-900`}>{item.intent}</td>
+                  <td className={`${tdClass} font-mono text-neutral-500`}>{item.endpoint}</td>
+                  <td className={`${tdClass} font-mono font-medium`}>{item.requests.toLocaleString()}</td>
+                  <td className={`${tdClass} font-mono text-neutral-600`}>{item.avgLatencyMs}ms</td>
+                  <td className={`${tdClass} font-mono`}>
                     <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] font-semibold">
                       {item.hitRate}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-neutral-700 font-medium">
+                  <td className={`${tdClass} text-right font-mono text-neutral-700 font-medium`}>
                     {item.confidence}
                   </td>
                 </tr>
               ))}
               {processedAnalytics.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-neutral-400 text-xs italic">
-                    {activeGroupAnalytics.length === 0 ? 'No queries yet for this group.' : 'No telemetry matches your filter.'}
-                  </td>
-                </tr>
+                <EmptyRow colSpan={6}>{activeGroupAnalytics.length === 0 ? 'No queries yet for this group.' : 'No telemetry matches your filter.'}</EmptyRow>
               )}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       </div>
 
       {/* ----------------------------------------------------------------- */}
@@ -365,217 +267,47 @@ export function GroupAnalyticsTab({
             >
               Download CSV
             </button>
-
-            <button
-              onClick={() => setIsUsageModalOpen(true)}
-              className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
-              title="Maximize Usage Table"
-            >
-              <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-            </button>
           </div>
         </div>
 
         {/* Usage Table */}
-        <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
-          <table className="w-full min-w-[650px] text-left text-xs">
-            <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
-              <tr>
-                <th
-                  onClick={() => {
-                    if (usageSortCol === 'model') setUsageSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setUsageSortCol('model'); setUsageSortDir('asc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Model</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (usageSortCol === 'input') setUsageSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setUsageSortCol('input'); setUsageSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Input Tokens</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (usageSortCol === 'output') setUsageSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setUsageSortCol('output'); setUsageSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Output Tokens</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (usageSortCol === 'total') setUsageSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setUsageSortCol('total'); setUsageSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Total Tokens</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th
-                  onClick={() => {
-                    if (usageSortCol === 'spend') setUsageSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                    else { setUsageSortCol('spend'); setUsageSortDir('desc'); }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span>Total Spend</span>
-                    <ArrowUpDown className="h-3 w-3 opacity-40" />
-                  </div>
-                </th>
-                <th className="py-3 px-4 text-right font-medium text-neutral-500">Billing Period</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 text-neutral-800">
-              {processedUsage.map((u) => (
-                <tr key={u.id} className="hover:bg-neutral-50/60 transition-colors duration-100">
-                  <td className="py-3 px-4 font-medium text-neutral-900">{u.model}</td>
-                  <td className="py-3 px-4 font-mono text-neutral-600">
+        <TableFrame label="Model usage" footer={<TablePager paged={pagedUsage} noun="periods" />}>
+          <table className={tableClass}>
+            <TableHead>
+              <SortTh label="Model" col="model" sort={usageSort} onSort={toggleUsageSort} />
+              <SortTh label="Input tokens" col="input" sort={usageSort} onSort={toggleUsageSort} />
+              <SortTh label="Output tokens" col="output" sort={usageSort} onSort={toggleUsageSort} />
+              <SortTh label="Total tokens" col="total" sort={usageSort} onSort={toggleUsageSort} />
+              <SortTh label="Spend" col="spend" sort={usageSort} onSort={toggleUsageSort} />
+              <SortTh label="Billing period" col="date" sort={usageSort} onSort={toggleUsageSort} align="right" />
+            </TableHead>
+            <tbody className={tbodyClass}>
+              {pagedUsage.rows.map((u) => (
+                <tr key={u.id} className={trClass}>
+                  <td className={`${tdClass} font-medium text-neutral-900`}>{u.model}</td>
+                  <td className={`${tdClass} font-mono text-neutral-600`}>
                     {u.inputTokens.toLocaleString()}
                   </td>
-                  <td className="py-3 px-4 font-mono text-neutral-600">
+                  <td className={`${tdClass} font-mono text-neutral-600`}>
                     {u.outputTokens.toLocaleString()}
                   </td>
-                  <td className="py-3 px-4 font-mono font-medium text-neutral-900">
+                  <td className={`${tdClass} font-mono font-medium text-neutral-900`}>
                     {u.totalTokens.toLocaleString()}
                   </td>
-                  <td className="py-3 px-4 font-mono text-neutral-900 font-semibold">
+                  <td className={`${tdClass} font-mono text-neutral-900 font-semibold`}>
                     {u.spend}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono text-neutral-500">{u.date}</td>
+                  <td className={`${tdClass} text-right font-mono text-neutral-500`}>{u.date}</td>
                 </tr>
               ))}
               {processedUsage.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-neutral-400 text-xs italic">
-                    {groupUsage.length === 0 ? 'No usage yet for this group.' : 'No usage logs match your search.'}
-                  </td>
-                </tr>
+                <EmptyRow colSpan={6}>{groupUsage.length === 0 ? 'No usage yet for this group.' : 'No usage logs match your search.'}</EmptyRow>
               )}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       </div>
 
-      {/* FULLSCREEN MAXIMIZE MODAL: TELEMETRY */}
-      {mounted && isAnalyticsModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-neutral-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-              <div>
-                <h3 className="text-base font-semibold text-neutral-900">
-                  {activeGroup.name} â€¢ Query Retrieval Telemetry Full View
-                </h3>
-                <p className="text-xs text-neutral-500">
-                  Complete intent pattern confidence, latency, and hit rate logs.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsAnalyticsModalOpen(false)}
-                className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
-              <table className="w-full min-w-[650px] text-left text-xs">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4 font-medium">Source Document</th>
-                    <th className="py-3 px-4 font-medium">Endpoint</th>
-                    <th className="py-3 px-4 font-medium">Requests</th>
-                    <th className="py-3 px-4 font-medium">Avg Latency</th>
-                    <th className="py-3 px-4 font-medium">Hit Rate</th>
-                    <th className="py-3 px-4 text-right font-medium">Confidence</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedAnalytics.map((item) => (
-                    <tr key={item.id} className="hover:bg-neutral-50/60">
-                      <td className="py-3 px-4 font-medium text-neutral-900">{item.intent}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-500">{item.endpoint}</td>
-                      <td className="py-3 px-4 font-mono font-medium">{item.requests.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{item.avgLatencyMs}ms</td>
-                      <td className="py-3 px-4 font-mono text-emerald-700 font-semibold">{item.hitRate}</td>
-                      <td className="py-3 px-4 text-right font-mono text-neutral-700">{item.confidence}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* FULLSCREEN MAXIMIZE MODAL: USAGE */}
-      {mounted && isUsageModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-neutral-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-              <div>
-                <h3 className="text-base font-semibold text-neutral-900">
-                  {activeGroup.name} â€¢ Model Usage & Token Allocation Full Logs
-                </h3>
-                <p className="text-xs text-neutral-500">
-                  Complete billing period token consumption metrics and spend attribution.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsUsageModalOpen(false)}
-                className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
-              <table className="w-full min-w-[650px] text-left text-xs">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4 font-medium">Model</th>
-                    <th className="py-3 px-4 font-medium">Input Tokens</th>
-                    <th className="py-3 px-4 font-medium">Output Tokens</th>
-                    <th className="py-3 px-4 font-medium">Total Tokens</th>
-                    <th className="py-3 px-4 font-medium">Total Spend</th>
-                    <th className="py-3 px-4 text-right font-medium">Billing Period</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedUsage.map((u) => (
-                    <tr key={u.id} className="hover:bg-neutral-50/60">
-                      <td className="py-3 px-4 font-medium text-neutral-900">{u.model}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{u.inputTokens.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{u.outputTokens.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-mono font-medium text-neutral-900">{u.totalTokens.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-mono font-semibold text-neutral-900">{u.spend}</td>
-                      <td className="py-3 px-4 text-right font-mono text-neutral-500">{u.date}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
     </div>
   );
 }
