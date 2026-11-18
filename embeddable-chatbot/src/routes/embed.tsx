@@ -1,22 +1,27 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback, type CSSProperties } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
-import { Send, Loader2, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Send, Check, Copy, RotateCcw, Trash2, X, AlertTriangle } from 'lucide-react';
 
 interface EmbedSearchParams {
-  workspaceId?: string;
   key?: string;
+  workspaceId?: string;
+  accent?: string;
+  theme?: 'light' | 'dark' | 'auto';
+  host?: string;
+  title?: string;
 }
 
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+
 export const Route = createFileRoute('/embed')({
-  validateSearch: (search: Record<string, unknown>): EmbedSearchParams => {
-    return {
-      workspaceId: (search.workspaceId as string) || (search.key as string) || 'acme-saas',
-      key: (search.key as string) || undefined,
-    };
-  },
+  validateSearch: (search: Record<string, unknown>): EmbedSearchParams => ({
+    key: str(search.key),
+    workspaceId: str(search.workspaceId),
+    accent: str(search.accent),
+    theme: search.theme === 'light' || search.theme === 'dark' ? search.theme : 'auto',
+    host: str(search.host),
+    title: str(search.title),
+  }),
   component: EmbedChatPage,
 });
 
@@ -26,91 +31,213 @@ interface ChatMessage {
   verified?: boolean;
   score?: number;
   citations?: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
-  latencyMs?: number;
-  costUSD?: number;
+  error?: boolean;
+  retryQuery?: string;
+}
+
+interface WidgetConfig {
+  botName: string;
+  welcomeMessage: string;
+  accentColor: string;
+  quickPrompts: string[];
+}
+
+const DEFAULT_ACCENT = '#10b981';
+const MAX_STORED = 50;
+
+function safeColor(value: string | undefined, fallback: string) {
+  return value && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value) ? value : fallback;
+}
+
+/** Picks black or white text for readable contrast on the accent color. */
+function contrastText(hex: string) {
+  let h = hex.slice(1);
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111111' : '#ffffff';
+}
+
+function storageKeyFor(key: string) {
+  return `docket-chat:${key}`;
+}
+
+/**
+ * Origin of the page embedding this iframe. The browser-supplied referrer wins
+ * over the `host` query param so a page cannot claim another site's origin.
+ */
+function embeddingOrigin(hostParam: string | undefined): string | undefined {
+  try {
+    if (document.referrer) {
+      const ref = new URL(document.referrer).origin;
+      if (ref !== window.location.origin) return ref;
+    }
+  } catch {}
+  return hostParam;
+}
+
+function loadHistory(key: string): ChatMessage[] | null {
+  try {
+    const raw = localStorage.getItem(storageKeyFor(key));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveHistory(key: string, messages: ChatMessage[]) {
+  try {
+    const clean = messages.filter((m) => !m.error).slice(-MAX_STORED);
+    localStorage.setItem(storageKeyFor(key), JSON.stringify(clean));
+  } catch {}
 }
 
 function EmbedChatPage() {
   const search = Route.useSearch();
-  const workspaceSlug = search.workspaceId || search.key || 'acme-saas';
+  const key = search.key || search.workspaceId;
 
-  const [botName, setBotName] = useState<string>('Support Assistant');
-  const [quickPrompts, setQuickPrompts] = useState<string[]>([
-    'What is your refund policy?',
-    'What are your pricing plans?',
-    'How is data encrypted?',
-  ]);
-
+  const [config, setConfig] = useState<WidgetConfig | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      role: 'assistant',
-      content:
-        'Hello! How can I help you today? I answer questions using verified documentation with exact line references.',
-      verified: true,
-      score: 100,
-    },
-  ]);
   const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [dark, setDark] = useState(search.theme === 'dark');
+  const accent = safeColor(search.accent, safeColor(config?.accentColor, DEFAULT_ACCENT));
 
-  // Fetch group branding
+  const endRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const configRef = useRef<WidgetConfig | null>(null);
+  configRef.current = config;
+
+  const welcome = useCallback(
+    (cfg: WidgetConfig): ChatMessage[] => [
+      { role: 'assistant', content: cfg.welcomeMessage, verified: true, score: 100 },
+    ],
+    []
+  );
+
+  // Theme: "auto" follows the visitor's system preference.
   useEffect(() => {
-    fetch(`/api/groups?slug=${encodeURIComponent(workspaceSlug)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.group) {
-          if (data.group.botName) setBotName(data.group.botName);
-          if (data.group.quickPrompts && data.group.quickPrompts.length > 0) {
-            setQuickPrompts(data.group.quickPrompts);
-          }
-          if (data.group.welcomeMessage) {
-            setMessages([
-              {
-                role: 'assistant',
-                content: data.group.welcomeMessage,
-                verified: true,
-                score: 100,
-              },
-            ]);
-          }
+    if (search.theme !== 'auto') {
+      setDark(search.theme === 'dark');
+      return;
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    setDark(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setDark(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [search.theme]);
+
+  // Load branding and stored history.
+  useEffect(() => {
+    if (!key) {
+      setFatal('This chat widget is missing its key. Add data-key="pk_live_..." to the script tag.');
+      return;
+    }
+    let cancelled = false;
+    const qs = new URLSearchParams({ key });
+    const host = embeddingOrigin(search.host);
+    if (host) qs.set('host', host);
+    fetch(`/api/widget-config?${qs.toString()}`)
+      .then(async (res) => ({ res, data: await res.json().catch(() => null) }))
+      .then(({ res, data }) => {
+        if (cancelled) return;
+        if (!res.ok || !data?.success) {
+          setFatal(data?.error || 'This chat widget is not available. Check the key and allowed domains.');
+          return;
         }
+        const c = data.config;
+        const cfg: WidgetConfig = {
+          botName: c.botName || 'Assistant',
+          welcomeMessage: c.welcomeMessage || 'Hello! How can I help you?',
+          accentColor: c.accentColor,
+          quickPrompts: Array.isArray(c.quickPrompts) ? c.quickPrompts : [],
+        };
+        setConfig(cfg);
+        setMessages(loadHistory(key) ?? welcome(cfg));
       })
-      .catch(() => {});
-  }, [workspaceSlug]);
+      .catch(() => {
+        if (!cancelled) setFatal('Could not reach the chat service. Please try again later.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key, search.host, welcome]);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  // Persist the conversation.
+  useEffect(() => {
+    if (key && config && messages.length > 0) saveHistory(key, messages);
+  }, [key, config, messages]);
 
   useEffect(() => {
-    scrollToBottom();
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, isLoading]);
 
-  const handleSend = async (textToSend?: string) => {
-    const query = textToSend || input;
-    if (!query.trim() || isLoading) return;
-
-    const userMsg: ChatMessage = { role: 'user', content: query };
-    setMessages((prev) => [...prev, userMsg]);
+  const clearChat = useCallback(() => {
+    if (!key) return;
+    try {
+      localStorage.removeItem(storageKeyFor(key));
+    } catch {}
     setInput('');
+    setIsLoading(false);
+    if (configRef.current) setMessages(welcome(configRef.current));
+  }, [key, welcome]);
+
+  const postToParent = useCallback(
+    (type: string) => {
+      if (window.parent === window) return;
+      window.parent.postMessage({ source: 'docket-embed', type }, embeddingOrigin(search.host) || '*');
+    },
+    [search.host]
+  );
+
+  // Commands from the host page (loader script).
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent) return;
+      const d = e.data;
+      if (!d || d.source !== 'docket-widget') return;
+      if (d.type === 'clear') clearChat();
+      if (d.type === 'opened') textareaRef.current?.focus();
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [clearChat]);
+
+  const resizeTextarea = () => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  };
+
+  const send = async (text: string, opts?: { retry?: boolean }) => {
+    const query = text.trim();
+    if (!query || isLoading || !key) return;
+
+    setMessages((prev) => {
+      const base = opts?.retry ? prev.filter((m) => !m.error) : prev;
+      return [...base, ...(opts?.retry ? [] : [{ role: 'user', content: query } as ChatMessage])];
+    });
+    if (!opts?.retry) {
+      setInput('');
+      requestAnimationFrame(resizeTextarea);
+    }
     setIsLoading(true);
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workspaceId: workspaceSlug,
-          message: query,
-        }),
+        body: JSON.stringify({ apiKey: key, message: query, hostOrigin: embeddingOrigin(search.host) }),
       });
-
-      const data = await res.json();
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to process query');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Request failed (${res.status})`);
       }
-
       setMessages((prev) => [
         ...prev,
         {
@@ -119,8 +246,6 @@ function EmbedChatPage() {
           verified: data.verified,
           score: data.score,
           citations: data.citations,
-          latencyMs: data.latencyMs,
-          costUSD: data.costUSD,
         },
       ]);
     } catch (err: any) {
@@ -128,8 +253,9 @@ function EmbedChatPage() {
         ...prev,
         {
           role: 'assistant',
-          content: `Unable to inspect knowledge documents: ${err.message}`,
-          verified: false,
+          content: `Something went wrong: ${err?.message || 'network error'}`,
+          error: true,
+          retryQuery: query,
         },
       ]);
     } finally {
@@ -137,107 +263,203 @@ function EmbedChatPage() {
     }
   };
 
-  return (
-    <div className="flex flex-col h-screen max-h-screen bg-background text-foreground font-sans text-xs">
-      {/* Minimal Header */}
-      <div className="px-4 py-3 border-b border-border bg-background flex items-center justify-between">
-        <div>
-          <div className="font-medium text-foreground">{botName}</div>
-          <div className="text-[10px] text-muted-foreground font-mono">
-            {workspaceSlug}
-          </div>
-        </div>
-        <div className="text-[11px] text-muted-foreground font-mono">
-          VFS Grounded
+  const copy = async (idx: number, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIdx(idx);
+      setTimeout(() => setCopiedIdx((c) => (c === idx ? null : c)), 1500);
+    } catch {}
+  };
+
+  const themeClass = dark ? 'dark' : 'light';
+  const accentFg = contrastText(accent);
+  const hasUserMessages = messages.some((m) => m.role === 'user');
+
+  if (fatal) {
+    return (
+      <div className={`${themeClass} h-screen`}>
+        <div className="h-full flex flex-col items-center justify-center gap-3 p-6 text-center bg-background text-foreground text-sm">
+          <AlertTriangle className="w-8 h-8 text-muted-foreground" aria-hidden />
+          <div className="font-medium">Chat unavailable</div>
+          <p className="text-muted-foreground max-w-[280px]">{fatal}</p>
+          <button
+            type="button"
+            onClick={() => postToParent('close')}
+            className="mt-1 px-3 py-1.5 rounded-md border border-border text-xs hover:bg-muted"
+          >
+            Close
+          </button>
         </div>
       </div>
+    );
+  }
 
-      {/* Messages Viewport */}
-      <ScrollArea className="flex-1 p-4">
-        <div className="space-y-3 pr-2">
-          {messages.map((m, idx) => (
-            <div
-              key={idx}
-              className={`flex flex-col ${
-                m.role === 'user' ? 'items-end' : 'items-start'
-              }`}
+  return (
+    <div className={`${themeClass} h-screen`}>
+      <div className="flex flex-col h-full bg-background text-foreground font-sans text-[13px]">
+        {/* Header */}
+        <div
+          className="px-4 py-3 flex items-center justify-between gap-2 shrink-0"
+          style={{ backgroundColor: accent, color: accentFg }}
+        >
+          <div className="min-w-0">
+            <div className="font-semibold truncate">{config?.botName || search.title || 'Assistant'}</div>
+            <div className="text-[11px] opacity-80">Answers cite verified documentation</div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={clearChat}
+              disabled={!config || (!hasUserMessages && messages.length <= 1)}
+              title="Clear chat"
+              aria-label="Clear chat"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-md hover:bg-black/15 disabled:opacity-40 disabled:hover:bg-transparent"
             >
+              <Trash2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => postToParent('close')}
+              title="Close"
+              aria-label="Close chat"
+              className="h-8 w-8 inline-flex items-center justify-center rounded-md hover:bg-black/15"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3" role="log" aria-live="polite">
+          {!config && (
+            <div className="space-y-2" aria-label="Loading">
+              <div className="h-10 w-2/3 rounded-lg bg-muted animate-pulse" />
+              <div className="h-10 w-1/2 rounded-lg bg-muted animate-pulse" />
+            </div>
+          )}
+
+          {messages.map((m, idx) => (
+            <div key={idx} className={`group flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}>
               <div
-                className={`p-3 rounded-lg max-w-[85%] leading-relaxed ${
+                className={`px-3 py-2 rounded-2xl max-w-[88%] leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-foreground text-background font-normal'
-                    : 'bg-muted/50 border border-border text-foreground'
+                    ? 'rounded-br-sm'
+                    : m.error
+                      ? 'rounded-bl-sm border border-destructive/40 bg-destructive/10 text-foreground'
+                      : 'rounded-bl-sm bg-muted text-foreground'
                 }`}
+                style={m.role === 'user' ? { backgroundColor: accent, color: accentFg } : undefined}
               >
-                <div className="whitespace-pre-wrap">{m.content}</div>
+                <div className="whitespace-pre-wrap break-words">{m.content}</div>
 
                 {m.role === 'assistant' && m.verified && m.citations && m.citations.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-border flex flex-wrap gap-1 font-mono text-[10px] text-muted-foreground">
+                  <div className="mt-2 pt-2 border-t border-border/60 flex flex-wrap gap-1 font-mono text-[10px] text-muted-foreground">
                     <span className="flex items-center gap-1 text-foreground">
                       <Check className="w-3 h-3" />
                       Verified:
                     </span>
                     {m.citations.map((c, i) => (
-                      <span key={i} className="bg-muted px-1.5 py-0.5 rounded text-foreground">
+                      <span key={i} className="bg-background/70 px-1.5 py-0.5 rounded text-foreground">
                         {c.file}#L{c.startLine}-{c.endLine}
                       </span>
                     ))}
                   </div>
                 )}
+
+                {m.error && m.retryQuery && (
+                  <button
+                    type="button"
+                    onClick={() => send(m.retryQuery!, { retry: true })}
+                    disabled={isLoading}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium underline underline-offset-2 disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3 h-3" /> Retry
+                  </button>
+                )}
               </div>
+
+              {m.role === 'assistant' && !m.error && idx > 0 && (
+                <button
+                  type="button"
+                  onClick={() => copy(idx, m.content)}
+                  aria-label="Copy reply"
+                  className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground opacity-60 group-hover:opacity-100 focus:opacity-100"
+                >
+                  {copiedIdx === idx ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                  {copiedIdx === idx ? 'Copied' : 'Copy'}
+                </button>
+              )}
             </div>
           ))}
 
           {isLoading && (
-            <div className="flex items-center gap-2 text-muted-foreground text-xs font-mono p-2 rounded bg-muted/30 w-fit">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              Verifying line citations against VFS...
+            <div className="flex items-center gap-1 px-3 py-3 rounded-2xl rounded-bl-sm bg-muted w-fit" aria-label="Assistant is typing">
+              {[0, 150, 300].map((d) => (
+                <span
+                  key={d}
+                  className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-bounce"
+                  style={{ animationDelay: `${d}ms` }}
+                />
+              ))}
             </div>
           )}
-
-          <div ref={messagesEndRef} />
+          <div ref={endRef} />
         </div>
-      </ScrollArea>
 
-      {/* Quick Prompts */}
-      {quickPrompts.length > 0 && (
-        <div className="px-3 py-1.5 border-t border-border bg-muted/10 flex items-center gap-1.5 overflow-x-auto text-[11px]">
-          {quickPrompts.map((prompt, i) => (
-            <button
-              key={i}
-              onClick={() => handleSend(prompt)}
-              className="px-2 py-1 rounded bg-muted/60 hover:bg-muted text-foreground shrink-0 transition"
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-      )}
+        {/* Quick prompts */}
+        {config && !hasUserMessages && config.quickPrompts.length > 0 && (
+          <div className="px-3 pb-2 flex flex-wrap gap-1.5">
+            {config.quickPrompts.map((p, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => send(p)}
+                disabled={isLoading}
+                className="px-2.5 py-1 rounded-full border border-border bg-background hover:bg-muted text-xs text-left"
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
 
-      {/* Input Form */}
-      <div className="p-3 border-t border-border bg-background">
+        {/* Composer */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            handleSend();
+            send(input);
           }}
-          className="flex items-center gap-2"
+          className="p-3 border-t border-border flex items-end gap-2 shrink-0"
         >
-          <Input
-            type="text"
+          <textarea
+            ref={textareaRef}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            rows={1}
+            disabled={!config}
+            onChange={(e) => {
+              setInput(e.target.value);
+              resizeTextarea();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                send(input);
+              }
+            }}
             placeholder="Ask a question..."
-            className="flex-1 text-xs h-9 bg-background"
+            aria-label="Message"
+            className="flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-[13px] leading-snug outline-none focus-visible:ring-2 focus-visible:ring-offset-0 max-h-[120px]"
+            style={{ '--tw-ring-color': accent } as CSSProperties}
           />
-          <Button
+          <button
             type="submit"
-            size="icon"
-            disabled={!input.trim() || isLoading}
-            className="h-9 w-9 shrink-0"
+            disabled={!config || !input.trim() || isLoading}
+            aria-label="Send message"
+            className="h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-lg disabled:opacity-40 transition-transform active:scale-95"
+            style={{ backgroundColor: accent, color: accentFg }}
           >
-            <Send className="w-3.5 h-3.5" />
-          </Button>
+            <Send className="w-4 h-4" />
+          </button>
         </form>
       </div>
     </div>
