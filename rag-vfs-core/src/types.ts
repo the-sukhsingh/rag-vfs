@@ -104,6 +104,10 @@ export interface Citation {
   startLine: number;
   endLine: number;
   snippet?: string;
+  /** False for citations like [policy.md] that name a file but no lines. */
+  hasLineRange?: boolean;
+  /** Character offset of aw in the verified text. */
+  index?: number;
 }
 
 export type VerificationState = 'verified' | 'auto_corrected' | 'hallucinated' | 'file_not_found';
@@ -113,6 +117,12 @@ export interface CitationVerification {
   state: VerificationState;
   originalLines: { start: number; end: number };
   correctedLines?: { start: number; end: number };
+  /** Set when the supporting lines were found in a different file than the one cited. */
+  correctedFilePath?: string;
+  /** Share (0-1) of the claim's content terms found in the verified lines. */
+  support?: number;
+  /** The sentence the citation was checked against. */
+  claim?: string;
   actualContent?: string;
   reason?: string;
   confidence: number;
@@ -130,3 +140,40 @@ export interface VerificationReport {
   allVerified: boolean;
 }
 
+export interface VerificationOptions {
+  /**
+   * Minimum share (0-1) of a claim's content terms that must appear in the cited lines.
+   * Lower accepts looser paraphrases; higher catches more unsupported claims. Default 0.34.
+   */
+  minSupport?: number;
+  /** Lines around the cited range that also count as support (citations are often off by a line or two). Default 2. */
+  tolerance?: number;
+  /** Search the cited file for better-supporting lines when the cited ones don't support the claim. Default true. */
+  autoCorrect?: boolean;
+  /** Also search other files when the cited file doesn't support the claim. Default true. */
+  searchOtherFiles?: boolean;
+}
+
+export interface KeywordSearchOptions {
+  /** Only search under this path. */
+  path?: string;
+  /** Maximum hits returned. Default 5. */
+  maxResults?: number;
+  /** Lines of context on each side of a matching line. Default 2. */
+  contextLines?: number;
+  /** Lines longer than this are cut in the returned text. Default 400. */
+  maxLineChars?: number;
+}
+
+export interface KeywordHit {
+  file: string;
+  /** The best matching line. */
+  line: number;
+  startLine: number;
+  endLine: number;
+  /** Lines startLine..endLine joined by "\n". */
+  content: string;
+  numberedLines: Array<{ line: number; text: string }>;
+  score: number;
+  matchedTerms: string[];
+}
