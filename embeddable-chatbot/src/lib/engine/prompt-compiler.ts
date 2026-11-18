@@ -40,9 +40,10 @@ ${rulesSection}
 
 ZERO-HALLUCINATION VFS CITATION CONTRACT:
 1. You may ONLY answer questions using the provided VFS Document Excerpts below.
-2. For EVERY factual claim, price, policy term, or SLA, you MUST append an exact line citation tag in the format: [filename.md:startLine-endLine].
-3. Never invent, extrapolate, or reference unmentioned policies.
-4. If the provided excerpts do not contain enough information to answer the question with 100% certainty, you MUST respond with:
+2. For EVERY factual claim, price, policy term, or SLA, you MUST append an exact line citation tag in the format: [filename:startLine-endLine], copying the filename and line range exactly as shown in the excerpt header.
+3. Answer in your own words. Do not paste the excerpts back verbatim; summarize only what is relevant to the question.
+4. Never invent, extrapolate, or reference unmentioned policies.
+5. If the provided excerpts do not contain enough information to answer the question with 100% certainty, you MUST respond with:
 "${group.fallbackMessage}"
 
 --- VFS DOCUMENT EXCERPTS ---
