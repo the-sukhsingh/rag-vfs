@@ -18,7 +18,7 @@ export const Route = createFileRoute('/api/chat')({
 
         try {
           const body = await request.json();
-          const { message, workspaceId, apiKey, hostOrigin } = body;
+          const { message, workspaceId, apiKey, hostOrigin, history } = body;
           const origin = resolveRequestOrigin(request, hostOrigin);
 
           if (!message || typeof message !== 'string') {
@@ -60,6 +60,7 @@ export const Route = createFileRoute('/api/chat')({
             region: getRequestRegion(request.headers),
             channel: getRequestChannel(request.headers),
             group: validation.group,
+            history,
           });
 
           return Response.json(

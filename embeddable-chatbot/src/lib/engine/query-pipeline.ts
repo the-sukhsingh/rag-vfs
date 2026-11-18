@@ -3,6 +3,7 @@ import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
 import { getOrCreateGroupVfsSession } from './vfs-session';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
+import { buildRetrievalQuery, formatHistory, sanitizeHistory } from './conversation';
 import { CONTEXT_PLACEHOLDER } from '../../../convex/lib/promptPlaceholder';
 import { calculateQueryCostUSD } from '../billing/calculator';
 import type { TrafficRegion, QueryChannel } from '../telemetry/request-meta';
@@ -30,6 +31,8 @@ export async function processChatbotQuery(options: {
   channel?: QueryChannel;
   /** The group, when the caller already loaded it (e.g. during API key validation). */
   group?: GroupRecord;
+  /** Earlier turns as sent by the client; validated and trimmed here. */
+  history?: unknown;
 }): Promise<ChatbotResponse> {
   const startTime = Date.now();
   const { adapter, groupId, userQuery, userId = 'default-user', apiKeyId } = options;
@@ -60,6 +63,10 @@ export async function processChatbotQuery(options: {
     };
   }
 
+  // Conversation memory: only the recent turns that fit the budget reach the model.
+  const history = sanitizeHistory(options.history);
+  const historyText = formatHistory(history);
+
   // 3. One backend call does the credit check, vector search and generation; the documents
   // for the verification VFS load in parallel. Excerpts are filled in by the backend.
   const promptTemplate = compilePersonalizedPrompt({
@@ -70,10 +77,17 @@ export async function processChatbotQuery(options: {
     },
     contextExcerpts: CONTEXT_PLACEHOLDER,
     userQuery,
+    conversationHistory: historyText || undefined,
   });
   const [groupDocs, answered] = await Promise.all([
     adapter.getGroupDocuments(groupId),
-    adapter.answerQuery({ groupId, userId, query: userQuery, topK: 5, promptTemplate }),
+    adapter.answerQuery({
+      groupId,
+      userId,
+      query: buildRetrievalQuery(history, userQuery),
+      topK: 5,
+      promptTemplate,
+    }),
   ]);
   const { balanceUSD, chunks: topChunks } = answered;
 
@@ -118,7 +132,11 @@ export async function processChatbotQuery(options: {
       .join('\n\n');
 
     if (answered.answer) {
-      candidateAnswer = answered.answer;
+      // Some models (e.g. gpt-oss) cite with full-width brackets 【file:1-5】 or swap the
+      // hyphens in file names for Unicode dashes; normalize both so the verifier matches.
+      candidateAnswer = answered.answer
+        .replace(/【([^】\n]{1,200})】/g, ' [$1]')
+        .replace(/\[[^\]\n]{1,200}\]/g, (tag) => tag.replace(/[\u2010-\u2015\u2212]/g, '-'));
     } else {
       if (answered.generationError) {
         console.error('[chat] answer generation failed, using excerpt fallback:', answered.generationError);
@@ -153,7 +171,7 @@ export async function processChatbotQuery(options: {
   const finalReply = isVerified ? verification.badgedText : group.fallbackMessage;
 
   // 8. Cost Metering & Credit Deduction
-  const inputTokens = Math.round((userQuery.length + contextBlocks.length) / 4);
+  const inputTokens = Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4);
   const outputTokens = Math.round(finalReply.length / 4);
   const costUSD = calculateQueryCostUSD({
     inputTokens,
