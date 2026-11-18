@@ -314,8 +314,11 @@ export const searchGroup = action({
   },
 });
 
-/** Upper bound on excerpt text in a prompt (~3k tokens): keeps latency and cost flat for big documents. */
-const MAX_CONTEXT_CHARS = 12_000;
+/**
+ * Upper bound on excerpt text in a prompt (~2k tokens): keeps latency, cost and rate-limit
+ * usage flat for big documents. Merged, line-numbered excerpts make this plenty.
+ */
+const MAX_CONTEXT_CHARS = 8_000;
 const MAX_LEXICAL_EXCERPTS = 6;
 const MAX_LEXICAL_EXCERPT_CHARS = 4_000;
 
