@@ -1,8 +1,11 @@
-﻿import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
-import { internal } from './_generated/api';
+import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
+import type { ActionCtx } from './_generated/server';
+import { api, internal } from './_generated/api';
 import { v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
 import { assertServer } from './lib/serverAuth';
+import { generateChatAnswer } from './lib/chatModel';
+import { CONTEXT_PLACEHOLDER } from './lib/promptPlaceholder';
 
 /**
  * Chunking, embedding and vector search for documents.
@@ -14,10 +17,6 @@ import { assertServer } from './lib/serverAuth';
 
 const DIMENSIONS = 768;
 const GEMINI_MODEL = 'models/gemini-embedding-001';
-// Tried in order: Google retires older models for new keys (404) and flash models
-// often return 503 under load, so generation falls through to the next one.
-const GEMINI_GEN_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
-const GEMINI_GEN_TIMEOUT_MS = 12_000;
 const GEMINI_TIMEOUT_MS = 15_000;
 const GEMINI_BATCH = 100;
 const CHUNK_LINES = 25;
@@ -252,44 +251,108 @@ type ChunkHit = {
   score: number;
 };
 
+async function searchChunks(
+  ctx: ActionCtx,
+  groupId: string,
+  query: string,
+  topKArg: number
+): Promise<ChunkHit[]> {
+  // Independent round trips: run the group lookup and the query embedding together.
+  const [docIds, [vector]]: [Id<'documents'>[], number[][]] = await Promise.all([
+    ctx.runQuery(internal.embeddings.groupDocumentIds, { groupId }),
+    embedTexts([query], 'RETRIEVAL_QUERY'),
+  ]);
+  if (docIds.length === 0) return [];
+
+  const topK = Math.max(1, Math.min(topKArg, MAX_VECTOR_RESULTS));
+  const allowed = new Set<string>(docIds);
+
+  // Small groups filter inside the index; large ones over-fetch and filter after.
+  const results =
+    docIds.length <= MAX_FILTER_DOCS
+      ? await ctx.vectorSearch('documentChunks', 'by_embedding', {
+          vector,
+          limit: topK,
+          filter: (q) => q.or(...docIds.map((id) => q.eq('documentId', id))),
+        })
+      : await ctx.vectorSearch('documentChunks', 'by_embedding', {
+          vector,
+          limit: MAX_VECTOR_RESULTS,
+        });
+
+  const hydrated: Array<Omit<ChunkHit, 'score'> | null> = await ctx.runQuery(
+    internal.embeddings.hydrateChunks,
+    { ids: results.map((r) => r._id) }
+  );
+
+  const hits: ChunkHit[] = [];
+  hydrated.forEach((chunk, i) => {
+    if (chunk && allowed.has(chunk.documentId)) {
+      hits.push({ ...chunk, score: Math.round(results[i]._score * 100) / 100 });
+    }
+  });
+  return hits.slice(0, topK);
+}
+
 export const searchGroup = action({
   args: { secret: v.string(), groupId: v.string(), query: v.string(), topK: v.number() },
   handler: async (ctx, args): Promise<ChunkHit[]> => {
     assertServer(args.secret);
-    const docIds: Id<'documents'>[] = await ctx.runQuery(internal.embeddings.groupDocumentIds, {
-      groupId: args.groupId,
-    });
-    if (docIds.length === 0) return [];
+    return await searchChunks(ctx, args.groupId, args.query, args.topK);
+  },
+});
 
-    const topK = Math.max(1, Math.min(args.topK, MAX_VECTOR_RESULTS));
-    const [vector] = await embedTexts([args.query], 'RETRIEVAL_QUERY');
-    const allowed = new Set<string>(docIds);
+/**
+ * Balance check, retrieval and answer generation in one call, so a chat message costs the
+ * app server a single round trip to Convex instead of three. `promptTemplate` is the
+ * compiled prompt with CONTEXT_PLACEHOLDER where the excerpts go.
+ */
+export const answerQuery = action({
+  args: {
+    secret: v.string(),
+    groupId: v.string(),
+    userId: v.string(),
+    query: v.string(),
+    topK: v.number(),
+    promptTemplate: v.string(),
+  },
+  handler: async (
+    ctx,
+    args
+  ): Promise<{
+    balanceUSD: number;
+    chunks: ChunkHit[];
+    answer: string | null;
+    generationError?: string;
+    timings: { retrievalMs: number; generationMs: number };
+  }> => {
+    assertServer(args.secret);
+    const t0 = Date.now();
+    const [balanceUSD, chunks]: [number, ChunkHit[]] = await Promise.all([
+      ctx.runQuery(api.credits.getBalance, { secret: args.secret, userId: args.userId }),
+      searchChunks(ctx, args.groupId, args.query, args.topK),
+    ]);
+    // Nothing to ground on, or no credit to pay for generation: let the caller decide.
+    const retrievalMs = Date.now() - t0;
+    if (balanceUSD <= 0.0001 || chunks.length === 0) {
+      return { balanceUSD, chunks, answer: null, timings: { retrievalMs, generationMs: 0 } };
+    }
 
-    // Small groups filter inside the index; large ones over-fetch and filter after.
-    const results =
-      docIds.length <= MAX_FILTER_DOCS
-        ? await ctx.vectorSearch('documentChunks', 'by_embedding', {
-            vector,
-            limit: topK,
-            filter: (q) => q.or(...docIds.map((id) => q.eq('documentId', id))),
-          })
-        : await ctx.vectorSearch('documentChunks', 'by_embedding', {
-            vector,
-            limit: MAX_VECTOR_RESULTS,
-          });
-
-    const hydrated: Array<Omit<ChunkHit, 'score'> | null> = await ctx.runQuery(
-      internal.embeddings.hydrateChunks,
-      { ids: results.map((r) => r._id) }
-    );
-
-    const hits: ChunkHit[] = [];
-    hydrated.forEach((chunk, i) => {
-      if (chunk && allowed.has(chunk.documentId)) {
-        hits.push({ ...chunk, score: Math.round(results[i]._score * 100) / 100 });
-      }
-    });
-    return hits.slice(0, topK);
+    const context = chunks
+      .map((c) => `[${c.fileName}:${c.startLine}-${c.endLine}]:\n${c.text}`)
+      .join('\n\n');
+    try {
+      const answer = await generateChatAnswer(args.promptTemplate.replace(CONTEXT_PLACEHOLDER, () => context));
+      return { balanceUSD, chunks, answer, timings: { retrievalMs, generationMs: Date.now() - t0 - retrievalMs } };
+    } catch (err) {
+      return {
+        balanceUSD,
+        chunks,
+        answer: null,
+        generationError: err instanceof Error ? err.message : 'Generation failed.',
+        timings: { retrievalMs, generationMs: Date.now() - t0 - retrievalMs },
+      };
+    }
   },
 });
 
@@ -338,54 +401,12 @@ export const hydrateChunks = internalQuery({
 // Answer generation
 // ---------------------------------------------------------------------------
 
-/** Writes an answer from retrieved excerpts with Gemini. Returns null when no key is configured. */
+/** Writes an answer from retrieved excerpts with the model set in convex/lib/chatModel.ts. */
 export const generateAnswer = action({
   args: { secret: v.string(), prompt: v.string() },
   handler: async (_ctx, args): Promise<string | null> => {
     assertServer(args.secret);
-    const apiKey = env.GEMINI_API_KEY;
-    if (!apiKey) return null;
-
-    const errors: string[] = [];
-    for (const model of GEMINI_GEN_MODELS) {
-      try {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            signal: AbortSignal.timeout(GEMINI_GEN_TIMEOUT_MS),
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: args.prompt }] }],
-              generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
-            }),
-          }
-        );
-        if (!res.ok) {
-          const detail = (await res.text()).slice(0, 200);
-          // Bad request or auth problems won't be fixed by another model.
-          if (res.status === 400 || res.status === 401 || res.status === 403) {
-            throw new Error(`Gemini generation failed (${res.status}): ${detail}`);
-          }
-          errors.push(`${model}: ${res.status}`);
-          continue;
-        }
-        const data = await res.json();
-        const parts: Array<{ text?: string; thought?: boolean }> =
-          data.candidates?.[0]?.content?.parts ?? [];
-        const text = parts
-          .filter((p) => !p.thought)
-          .map((p) => p.text ?? '')
-          .join('')
-          .trim();
-        if (text) return text;
-        errors.push(`${model}: empty response`);
-      } catch (err) {
-        if (err instanceof Error && err.message.startsWith('Gemini generation failed')) throw err;
-        errors.push(`${model}: ${err instanceof Error ? err.message : 'request failed'}`);
-      }
-    }
-    throw new Error(`Gemini generation failed for all models (${errors.join('; ')})`);
+    return await generateChatAnswer(args.prompt);
   },
 });
 
