@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuth } from '@/lib/auth/auth-context';
 import { authFetch } from '@/lib/auth/auth-fetch';
-import { Loader2 } from 'lucide-react';
+import { WorkspaceLoading } from '@/components/knowledge/workspace-loading';
 import type { DocumentItem, GroupItem } from '@/components/knowledge/knowledge-data';
 import {
   analyticsFromLogs,
@@ -471,21 +471,7 @@ function KnowledgeRoute() {
   // Render
   // ---------------------------------------------------------------------------
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-[#faf9f6] flex flex-col items-center justify-center font-sans">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-neutral-900 text-white flex items-center justify-center font-mono font-bold text-sm shadow-xs">
-            K
-          </div>
-          <div className="flex items-center gap-2 text-xs text-neutral-500 font-mono">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d95a2b]" />
-            <span>Verifying workspace session...</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (isLoading) return <WorkspaceLoading />;
 
   if (!isAuthenticated) return null;
 
