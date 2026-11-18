@@ -6,6 +6,7 @@ import type { Id } from './_generated/dataModel';
 import { assertServer } from './lib/serverAuth';
 import { generateChatAnswer } from './lib/chatModel';
 import { CONTEXT_PLACEHOLDER } from './lib/promptPlaceholder';
+import { citationName, formatExcerpts, mergeExcerpts, type Excerpt } from './lib/citations';
 
 /**
  * Chunking, embedding and vector search for documents.
@@ -119,12 +120,23 @@ async function embedTexts(texts: string[], task: EmbedTask): Promise<number[][]>
   return out;
 }
 function chunkLines(content: string) {
-  const lines = content.split('\n');
+  // Split like the VFS does (/\r?\n/) so chunk line numbers match what verification reads.
+  const lines = content.split(/\r?\n/);
   const chunks: Array<{ text: string; startLine: number; endLine: number }> = [];
   for (let i = 0; i < lines.length; i += CHUNK_LINES - CHUNK_OVERLAP) {
     const slice = lines.slice(i, i + CHUNK_LINES);
-    const text = slice.join('\n').trim();
-    if (text) chunks.push({ text, startLine: i + 1, endLine: Math.min(i + slice.length, lines.length) });
+    // Skip blank edge lines without shifting the range: text must be exactly lines start..end.
+    let first = 0;
+    let last = slice.length - 1;
+    while (first <= last && !slice[first].trim()) first++;
+    while (last >= first && !slice[last].trim()) last--;
+    if (first <= last) {
+      chunks.push({
+        text: slice.slice(first, last + 1).join('\n'),
+        startLine: i + first + 1,
+        endLine: i + last + 1,
+      });
+    }
     if (i + CHUNK_LINES >= lines.length) break;
   }
   return chunks;
@@ -302,9 +314,16 @@ export const searchGroup = action({
   },
 });
 
+/** Upper bound on excerpt text in a prompt (~3k tokens): keeps latency and cost flat for big documents. */
+const MAX_CONTEXT_CHARS = 12_000;
+const MAX_LEXICAL_EXCERPTS = 6;
+const MAX_LEXICAL_EXCERPT_CHARS = 4_000;
+
 /**
  * Balance check, retrieval and answer generation in one call, so a chat message costs the
- * app server a single round trip to Convex instead of three. `promptTemplate` is the
+ * app server a single round trip to Convex. Vector hits are merged with the keyword
+ * excerpts the app server found in its VFS (`lexicalExcerpts`), overlapping ranges are
+ * folded together, and the result is capped at MAX_CONTEXT_CHARS. `promptTemplate` is the
  * compiled prompt with CONTEXT_PLACEHOLDER where the excerpts go.
  */
 export const answerQuery = action({
@@ -315,6 +334,11 @@ export const answerQuery = action({
     query: v.string(),
     topK: v.number(),
     promptTemplate: v.string(),
+    lexicalExcerpts: v.optional(
+      v.array(
+        v.object({ fileName: v.string(), startLine: v.number(), endLine: v.number(), text: v.string() })
+      )
+    ),
   },
   handler: async (
     ctx,
@@ -322,6 +346,7 @@ export const answerQuery = action({
   ): Promise<{
     balanceUSD: number;
     chunks: ChunkHit[];
+    excerpts: Excerpt[];
     answer: string | null;
     generationError?: string;
     timings: { retrievalMs: number; generationMs: number };
@@ -332,25 +357,41 @@ export const answerQuery = action({
       ctx.runQuery(api.credits.getBalance, { secret: args.secret, userId: args.userId }),
       searchChunks(ctx, args.groupId, args.query, args.topK),
     ]);
-    // Nothing to ground on, or no credit to pay for generation: let the caller decide.
+
+    // Best vector hit first, then exact keyword hits, then the remaining vector hits.
+    const vectorExcerpts: Excerpt[] = chunks.map((c) => ({
+      fileName: citationName(c.fileName),
+      startLine: c.startLine,
+      endLine: c.endLine,
+      text: c.text,
+    }));
+    const lexical: Excerpt[] = (args.lexicalExcerpts ?? [])
+      .slice(0, MAX_LEXICAL_EXCERPTS)
+      .map((e) => ({ ...e, fileName: citationName(e.fileName), text: e.text.slice(0, MAX_LEXICAL_EXCERPT_CHARS) }));
+    const excerpts = mergeExcerpts(
+      [...vectorExcerpts.slice(0, 1), ...lexical, ...vectorExcerpts.slice(1)],
+      MAX_CONTEXT_CHARS
+    );
+
     const retrievalMs = Date.now() - t0;
-    if (balanceUSD <= 0.0001 || chunks.length === 0) {
-      return { balanceUSD, chunks, answer: null, timings: { retrievalMs, generationMs: 0 } };
+    // Nothing to ground on, or no credit to pay for generation: let the caller decide.
+    if (balanceUSD <= 0.0001 || excerpts.length === 0) {
+      return { balanceUSD, chunks, excerpts, answer: null, timings: { retrievalMs, generationMs: 0 } };
     }
 
-    const context = chunks
-      .map((c) => `[${c.fileName}:${c.startLine}-${c.endLine}]:\n${c.text}`)
-      .join('\n\n');
+    const context = formatExcerpts(excerpts);
+    const timings = () => ({ retrievalMs, generationMs: Date.now() - t0 - retrievalMs });
     try {
       const answer = await generateChatAnswer(args.promptTemplate.replace(CONTEXT_PLACEHOLDER, () => context));
-      return { balanceUSD, chunks, answer, timings: { retrievalMs, generationMs: Date.now() - t0 - retrievalMs } };
+      return { balanceUSD, chunks, excerpts, answer, timings: timings() };
     } catch (err) {
       return {
         balanceUSD,
         chunks,
+        excerpts,
         answer: null,
         generationError: err instanceof Error ? err.message : 'Generation failed.',
-        timings: { retrievalMs, generationMs: Date.now() - t0 - retrievalMs },
+        timings: timings(),
       };
     }
   },
