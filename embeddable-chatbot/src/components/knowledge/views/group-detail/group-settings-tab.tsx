@@ -1,18 +1,5 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import {
-  Sliders,
-  Sparkles,
-  ShieldCheck,
-  Globe,
-  AlertTriangle,
-  Trash2,
-  Plus,
-  X,
-  Check,
-  MessageSquare,
-  Bot,
-  ExternalLink,
-} from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
+import { X } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '../../../ui/morph-copy-button';
 import { UnsavedChangesBar, type SaveStatus } from './unsaved-changes-bar';
@@ -28,38 +15,39 @@ export interface GroupSettingsTabProps {
 
 type ToneOption = 'professional' | 'friendly' | 'concise' | 'technical';
 
-const TONE_PRESETS: Array<{
-  id: ToneOption;
-  label: string;
-  desc: string;
-  sample: string;
-}> = [
+const TONE_PRESETS: Array<{ id: ToneOption; label: string; desc: string; sample: string }> = [
   {
     id: 'friendly',
     label: 'Friendly',
-    desc: 'Warm, approachable, empathetic customer tone.',
-    sample: '“Happy to help! According to our refund terms (Lines 12-18), you qualify for a full refund.”',
+    desc: 'Warm and approachable',
+    sample: 'Happy to help! You can get a full refund within 14 days of purchase.',
   },
   {
     id: 'professional',
     label: 'Professional',
-    desc: 'Measured, precise enterprise B2B demeanor.',
-    sample: '“Per official policy specifications (Section 4, Lines 42-68), all terms are strictly enforced.”',
+    desc: 'Measured and precise',
+    sample: 'Refunds are available within 14 days of purchase, as set out in our refund policy.',
   },
   {
     id: 'concise',
     label: 'Concise',
-    desc: 'Ultra-direct, minimal tokens, bulleted clarity.',
-    sample: '“• Return window: 30 days.\n• Processing SLA: 3-5 business days.\n• Line source: L14-L19.”',
+    desc: 'Short and to the point',
+    sample: 'Full refund within 14 days of purchase.',
   },
   {
     id: 'technical',
     label: 'Technical',
-    desc: 'Engineering-focused, code-oriented syntax.',
-    sample: '“Assertion matched in /docs/vfs.ts#L42. Returns 200 OK with deterministic SHA-256 seal.”',
+    desc: 'Exact, for developers',
+    sample: 'Refund window: 14 days from the purchase timestamp. Request via POST /v1/refunds.',
   },
 ];
 
+const INSTRUCTION_SUGGESTIONS = [
+  'Cite exact file & line numbers',
+  'Never speculate on unverified pricing',
+  'Format code examples cleanly',
+  'Offer escalation link on uncertainty',
+];
 /** What each settings field shows for a group, with defaults filled in for unset ones. */
 function settingsBaseline(group: GroupItem) {
   return {
@@ -127,19 +115,15 @@ export function GroupSettingsTab({
   const [verificationThreshold, setVerificationThreshold] = useState<number>(base.verificationThreshold);
   const [fallbackMessage, setFallbackMessage] = useState(base.fallbackMessage);
   const [bannedKeywords, setBannedKeywords] = useState<string[]>(base.bannedKeywords);
-  const [newKeywordInput, setNewKeywordInput] = useState('');
 
   // 4. Widget & Origins
   const [allowedOrigins, setAllowedOrigins] = useState<string[]>(base.allowedOrigins);
-  const [newOriginInput, setNewOriginInput] = useState('');
   const [position, setPosition] = useState<'bottom-right' | 'bottom-left'>(base.position);
   const [quickPrompts, setQuickPrompts] = useState<string[]>(base.quickPrompts);
-  const [newPromptInput, setNewPromptInput] = useState('');
 
   // Danger zone state
   const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
   const [deleteConfirmationSlug, setDeleteConfirmationSlug] = useState('');
-  const deleteBtnRef = useRef<HTMLDivElement>(null);
 
   const applyBaseline = (b: SettingsBaseline) => {
     setName(b.name);
@@ -250,54 +234,6 @@ export function GroupSettingsTab({
     else showStatusFor('saved', 1600);
   };
 
-  // Banned keyword actions
-  const handleAddKeyword = () => {
-    const kw = newKeywordInput.trim().toLowerCase();
-    if (!kw) return;
-    if (bannedKeywords.includes(kw)) {
-      setNewKeywordInput('');
-      return;
-    }
-    setBannedKeywords([...bannedKeywords, kw]);
-    setNewKeywordInput('');
-  };
-
-  const handleRemoveKeyword = (kw: string) => {
-    setBannedKeywords(bannedKeywords.filter((k) => k !== kw));
-  };
-
-  // Origin actions
-  const handleAddOrigin = () => {
-    const origin = newOriginInput.trim();
-    if (!origin) return;
-    if (allowedOrigins.includes(origin)) {
-      setNewOriginInput('');
-      return;
-    }
-    setAllowedOrigins([...allowedOrigins, origin]);
-    setNewOriginInput('');
-  };
-
-  const handleRemoveOrigin = (orig: string) => {
-    setAllowedOrigins(allowedOrigins.filter((o) => o !== orig));
-  };
-
-  // Quick prompt actions
-  const handleAddPrompt = () => {
-    const p = newPromptInput.trim();
-    if (!p) return;
-    if (quickPrompts.includes(p)) {
-      setNewPromptInput('');
-      return;
-    }
-    setQuickPrompts([...quickPrompts, p]);
-    setNewPromptInput('');
-  };
-
-  const handleRemovePrompt = (prompt: string) => {
-    setQuickPrompts(quickPrompts.filter((p) => p !== prompt));
-  };
-
   // Execute group deletion
   const handleExecuteDeleteGroup = () => {
     onDeleteGroup(activeGroup.id);
@@ -305,604 +241,434 @@ export function GroupSettingsTab({
     onBackToDashboard();
   };
 
+  const ids = useId();
+  const selectedTone = TONE_PRESETS.find((t) => t.id === tone) ?? TONE_PRESETS[0];
+
   return (
-    <div className="space-y-8 pb-16">
-      {/* 1. Header & Title Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200/80 pb-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-neutral-900">Workspace Settings</h2>
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-mono text-neutral-600">
-              {activeGroup.slug}
-            </span>
-          </div>
-          <p className="text-xs text-neutral-500 mt-1">
-            Configure persona, deterministic assertion thresholds, guardrails, and client embed rules.
-          </p>
-        </div>
-      </div>
+    <div className="pb-24">
+      <header className="pb-6">
+        <h2 className="text-base font-semibold text-neutral-900">Settings</h2>
+        <p className="mt-1 text-[13px] text-neutral-500">
+          How this assistant answers, what it refuses, and where it can be embedded.
+        </p>
+      </header>
 
-      {/* ========================================================================= */}
-      {/* SECTION 1: IDENTITY & ENDPOINT SPECIFICATIONS */}
-      {/* ========================================================================= */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
-        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-            <Sliders className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Identity & Public Endpoint
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              The internal identifier and REST endpoint used by third-party widgets.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
-          {/* Group Name */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Workspace Name
-            </label>
+      <div className="divide-y divide-neutral-200/70 border-t border-neutral-200/70">
+        <Section title="General" description="How this group is named and addressed.">
+          <Field label="Name" htmlFor={`${ids}-name`}>
             <input
+              id={`${ids}-name`}
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Acme Cloud SaaS"
-              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+              placeholder="Acme Cloud SaaS"
+              className={inputClass}
             />
-            <p className="text-[11px] text-neutral-400 mt-1">
-              Internal label displayed in the knowledge base and sidebar.
-            </p>
-          </div>
+          </Field>
 
-          {/* Group Slug */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Endpoint Slug Identifier
-            </label>
-            <div className="flex items-center rounded-xl bg-neutral-50/70 border border-neutral-200 px-3 py-2 text-xs font-mono text-neutral-600 focus-within:bg-white focus-within:ring-1 focus-within:ring-neutral-900 transition">
-              <span className="text-neutral-400 select-none">docket.ai/api/v1/</span>
+          <Field label="Slug" htmlFor={`${ids}-slug`} hint="Sent as groupId in API calls.">
+            <div className={`${inputClass} flex items-center gap-0.5 pr-1 font-mono focus-within:border-neutral-400 focus-within:ring-[3px] focus-within:ring-neutral-900/[0.06]`}>
+              <span className="select-none text-neutral-400">docket.ai/api/v1/</span>
               <input
+                id={`${ids}-slug`}
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="acme-saas"
-                className="bg-transparent font-mono text-neutral-900 focus:outline-none flex-1 ml-0.5"
+                className="min-w-0 flex-1 bg-transparent text-neutral-900 focus:outline-none"
               />
               <MorphCopyButton
                 textToCopy={`https://docket.ai/api/v1/query?groupId=${slug}`}
                 iconOnly
                 size="xs"
                 variant="ghost"
-                title="Copy Full Endpoint URL"
-                className="ml-1"
+                title="Copy endpoint URL"
               />
             </div>
-            <p className="text-[11px] text-neutral-400 mt-1">
-              Used in API calls as <code className="font-mono text-neutral-600">groupId</code> or URL routing.
-            </p>
-          </div>
+          </Field>
 
-          {/* Description */}
-          <div className="md:col-span-2">
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Workspace Description & Scope
-            </label>
+          <Field label="Description" htmlFor={`${ids}-desc`} optional>
             <textarea
+              id={`${ids}-desc`}
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Provide context regarding the purpose and documents linked to this assistant..."
-              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+              placeholder="What this assistant covers, for your team."
+              className={textareaClass}
             />
-          </div>
-        </div>
-      </div>
+          </Field>
+        </Section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 2: PERSONA, CONVERSATIONAL TONE & WELCOME GREETING */}
-      {/* ========================================================================= */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
-        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-            <Bot className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Assistant Persona & Conversational Tone
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              Customize how the bot presents itself to external customers and internal teams.
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-5 text-xs">
-          {/* Bot Display Name */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Client Widget Display Name
-            </label>
+        <Section title="Assistant" description="How the bot introduces itself and how it talks.">
+          <Field label="Display name" htmlFor={`${ids}-bot`} hint="Shown in the widget header.">
             <input
+              id={`${ids}-bot`}
               type="text"
               value={botName}
               onChange={(e) => setBotName(e.target.value)}
-              placeholder="e.g. Acme Support Copilot"
-              className="max-w-md w-full rounded-xl bg-neutral-50/70 border border-neutral-200 px-3.5 py-2 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
+              placeholder="Acme Support"
+              className={inputClass}
             />
-            <p className="text-[11px] text-neutral-400 mt-1">
-              Header title shown to visitors when the chatbot drawer expands.
-            </p>
-          </div>
+          </Field>
 
-          {/* Tone Presets Selector */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-2">
-              Conversational Tone Preset
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <Field label="Tone">
+            <div role="radiogroup" aria-label="Tone" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {TONE_PRESETS.map((t) => {
-                const isSelected = tone === t.id;
+                const selected = tone === t.id;
                 return (
-                  <div
+                  <button
                     key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
                     onClick={() => setTone(t.id)}
-                    className={`rounded-xl border p-3.5 cursor-pointer transition flex flex-col justify-between gap-2.5 ${
-                      isSelected
-                        ? 'border-neutral-900 bg-neutral-900 text-white shadow-xs'
-                        : 'border-neutral-200/80 bg-neutral-50/50 hover:bg-neutral-100/70 text-neutral-800'
+                    className={`rounded-lg border px-3 py-2 text-left transition-[border-color,box-shadow,background-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+                      selected
+                        ? 'border-neutral-900 bg-white shadow-[0_0_0_1px_rgb(23,23,23)]'
+                        : 'border-neutral-200 bg-white hover:border-neutral-300'
                     }`}
                   >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-xs tracking-tight">{t.label}</span>
-                        {isSelected && <Check className="h-3.5 w-3.5 text-white" />}
-                      </div>
-                      <p
-                        className={`text-[11px] mt-1 leading-snug ${
-                          isSelected ? 'text-neutral-300' : 'text-neutral-500'
-                        }`}
-                      >
-                        {t.desc}
-                      </p>
-                    </div>
-                    <div
-                      className={`rounded-lg p-2 text-[10px] font-mono leading-tight ${
-                        isSelected ? 'bg-neutral-800 text-neutral-300' : 'bg-neutral-100 text-neutral-600'
-                      }`}
-                    >
-                      {t.sample}
-                    </div>
-                  </div>
+                    <span className="block text-[13px] font-medium text-neutral-900">{t.label}</span>
+                    <span className="block text-[12px] leading-snug text-neutral-500">{t.desc}</span>
+                  </button>
                 );
               })}
             </div>
-          </div>
+            <p className="mt-2 text-[12px] italic text-neutral-500">“{selectedTone.sample}”</p>
+          </Field>
 
-          {/* Welcome Message */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Welcome Greeting Message
-            </label>
+          <Field label="Welcome message" htmlFor={`${ids}-welcome`}>
             <textarea
+              id={`${ids}-welcome`}
               rows={2}
               value={welcomeMessage}
               onChange={(e) => setWelcomeMessage(e.target.value)}
-              placeholder="First greeting displayed upon opening the chat widget..."
-              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+              placeholder="The first message visitors see."
+              className={textareaClass}
             />
-          </div>
+          </Field>
 
-          {/* System Grounding Prompt */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="text-neutral-700 font-medium">
-                System Grounding Directive
-              </label>
-              <span className="text-[10px] text-neutral-400 font-mono">
-                Appended to all POSIX RAG pipeline runs
-              </span>
-            </div>
+          <Field label="Instructions" htmlFor={`${ids}-prompt`} hint="Added to every answer request.">
             <textarea
-              rows={3}
+              id={`${ids}-prompt`}
+              rows={4}
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
-              placeholder="Instructions governing answer style, citation policy, and compliance..."
-              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs font-mono text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none leading-relaxed text-[11px]"
+              placeholder="Style, citation and compliance rules for answers."
+              className={`${textareaClass} leading-relaxed`}
             />
-            {/* Quick Directive Append Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-[10px] text-neutral-400 font-medium">Quick Directives:</span>
-              {[
-                'Cite exact file & line numbers',
-                'Never speculate on unverified pricing',
-                'Format code examples cleanly',
-                'Offer escalation link on uncertainty',
-              ].map((chip) => (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {INSTRUCTION_SUGGESTIONS.filter((chip) => !systemPrompt.includes(chip)).map((chip) => (
                 <button
                   key={chip}
                   type="button"
-                  onClick={() => {
-                    if (!systemPrompt.includes(chip)) {
-                      setSystemPrompt((prev) => `${prev.trim()} ${chip}.`);
-                    }
-                  }}
-                  className="rounded-full border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 px-2.5 py-0.5 text-[10px] transition cursor-pointer"
+                  onClick={() => setSystemPrompt((prev) => `${prev.trim()} ${chip}.`.trim())}
+                  className="rounded-md px-2 py-0.5 text-[12px] text-neutral-500 transition-colors duration-150 hover:bg-neutral-100 hover:text-neutral-900"
                 >
                   + {chip}
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-      </div>
+          </Field>
+        </Section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 3: DETERMINISTIC GUARDRAILS & VERIFICATION POLICY */}
-      {/* ========================================================================= */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
-        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Deterministic Verification & Anti-Hallucination Guardrails
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              Guarantees every output is asserted against audited document spans in POSIX VFS memory.
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-6 text-xs">
-          {/* Verification Confidence Slider */}
-          <div className="rounded-xl border border-neutral-100 bg-neutral-50/60 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <span className="font-medium text-neutral-900 text-xs">
-                  Line-Level Assertion Caliper Threshold
-                </span>
-                <p className="text-[11px] text-neutral-500 mt-0.5">
-                  Minimum citation confidence score required before returning an answer.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-mono font-semibold ${
-                    verificationThreshold >= 85
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : verificationThreshold >= 70
-                      ? 'bg-blue-100 text-blue-800'
-                      : 'bg-amber-100 text-amber-800'
-                  }`}
-                >
-                  {verificationThreshold}% Confidence
-                </span>
-              </div>
-            </div>
-
-            <div className="space-y-1 pt-1">
+        <Section title="Answers" description="When the bot answers, and what it says when it can't.">
+          <Field label="Verification threshold" htmlFor={`${ids}-threshold`}>
+            <div className="flex items-center gap-4">
               <input
+                id={`${ids}-threshold`}
                 type="range"
                 min="50"
                 max="95"
                 step="5"
                 value={verificationThreshold}
                 onChange={(e) => setVerificationThreshold(parseInt(e.target.value, 10))}
-                className="w-full accent-neutral-900 cursor-pointer"
+                className="h-1.5 flex-1 cursor-pointer accent-neutral-900"
               />
-              <div className="flex justify-between text-[10px] text-neutral-400 font-mono">
-                <span>50% (Loose recall)</span>
-                <span className="text-neutral-700 font-medium">80% (Recommended Standard)</span>
-                <span>95% (Strict Zero-Hallucination)</span>
-              </div>
+              <span className="w-10 text-right font-mono text-[13px] tabular-nums text-neutral-900">
+                {verificationThreshold}%
+              </span>
             </div>
-          </div>
+            <div className="mt-1 flex justify-between text-[11px] text-neutral-400">
+              <span>Lenient</span>
+              <span>Strict</span>
+            </div>
+            <p className="mt-1.5 text-[12px] text-neutral-500">
+              Answers whose citations score below {verificationThreshold}% are replaced by the fallback message. 80% is
+              recommended.
+            </p>
+          </Field>
 
-          {/* Fallback Message */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Unverified Inquiry Fallback Message
-            </label>
+          <Field label="Fallback message" htmlFor={`${ids}-fallback`}>
             <textarea
+              id={`${ids}-fallback`}
               rows={2}
               value={fallbackMessage}
               onChange={(e) => setFallbackMessage(e.target.value)}
-              placeholder="Message sent when inquiry facts cannot be proven to an audited line..."
-              className="w-full rounded-xl bg-neutral-50/70 border border-neutral-200 p-3 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition resize-none"
+              placeholder="Sent when the docs don't cover a question."
+              className={textareaClass}
             />
-            <p className="text-[11px] text-neutral-400 mt-1">
-              Returned instantly if citation confidence falls below {verificationThreshold}%.
-            </p>
-          </div>
+          </Field>
 
-          {/* Banned Keywords Chips */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Banned Keywords & Topic Guardrails
-            </label>
-            <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              {bannedKeywords.map((kw) => (
-                <span
-                  key={kw}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 border border-neutral-200/80 px-3 py-1 text-xs text-neutral-800 font-mono"
+          <Field label="Blocked topics" htmlFor={`${ids}-banned`} hint="Questions containing these get the fallback message.">
+            <TagInput
+              id={`${ids}-banned`}
+              values={bannedKeywords}
+              onChange={setBannedKeywords}
+              normalize={(v) => v.toLowerCase()}
+              placeholder="Add a word or phrase"
+              mono
+            />
+          </Field>
+        </Section>
+
+        <Section title="Widget" description="Where the chat can run and what it offers first.">
+          <Field label="Allowed domains" htmlFor={`${ids}-origins`} hint="Use * to allow any site.">
+            <TagInput
+              id={`${ids}-origins`}
+              values={allowedOrigins}
+              onChange={setAllowedOrigins}
+              placeholder="https://example.com"
+              minCount={1}
+              mono
+            />
+          </Field>
+
+          <Field label="Position">
+            <div role="radiogroup" aria-label="Widget position" className="inline-flex rounded-lg bg-neutral-100 p-0.5">
+              {(
+                [
+                  ['bottom-right', 'Bottom right'],
+                  ['bottom-left', 'Bottom left'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={position === value}
+                  onClick={() => setPosition(value)}
+                  className={`rounded-md px-3 py-1 text-[13px] transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+                    position === value
+                      ? 'bg-white font-medium text-neutral-900 shadow-[0_1px_2px_rgba(0,0,0,0.08),0_0_0_1px_rgba(0,0,0,0.04)]'
+                      : 'text-neutral-500 hover:text-neutral-900'
+                  }`}
                 >
-                  <span>{kw}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveKeyword(kw)}
-                    className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
+                  {label}
+                </button>
               ))}
             </div>
+          </Field>
 
-            <div className="flex gap-2 max-w-md">
-              <input
-                type="text"
-                value={newKeywordInput}
-                onChange={(e) => setNewKeywordInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddKeyword();
-                  }
-                }}
-                placeholder="Add restricted word or jailbreak term..."
-                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
-              />
-              <button
-                type="button"
-                onClick={handleAddKeyword}
-                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+          <Field label="Suggested questions" htmlFor={`${ids}-prompts`} hint="Shown as buttons when the chat opens.">
+            <TagInput
+              id={`${ids}-prompts`}
+              values={quickPrompts}
+              onChange={setQuickPrompts}
+              placeholder="How do I upgrade?"
+            />
+          </Field>
+        </Section>
 
-      {/* ========================================================================= */}
-      {/* SECTION 4: CLIENT WIDGET, QUICK PROMPTS & CORS ORIGINS */}
-      {/* ========================================================================= */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-xs space-y-6">
-        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-            <Globe className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold text-neutral-900 uppercase tracking-wider">
-              Client Widget & Cross-Origin Security (CORS)
-            </h3>
-            <p className="text-[11px] text-neutral-500">
-              Domain whitelist and interface settings for embeddable customer widgets.
+        <Section title="Delete group" description="This can't be undone." danger>
+          <div className="space-y-3">
+            <p className="text-[13px] leading-relaxed text-neutral-600">
+              Deletes this group, revokes its {groupKeys.length} API {groupKeys.length === 1 ? 'key' : 'keys'} and its
+              chat history. Its documents stay in your library.
             </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
-          {/* Widget Screen Position */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Widget Screen Dock Position
-            </label>
-            <div className="inline-flex rounded-full bg-neutral-100 p-1 border border-neutral-200/80">
-              <button
-                type="button"
-                onClick={() => setPosition('bottom-right')}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  position === 'bottom-right'
-                    ? 'bg-white text-neutral-900 shadow-xs'
-                    : 'text-neutral-500 hover:text-neutral-900'
-                }`}
-              >
-                Bottom-Right (Standard)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPosition('bottom-left')}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition cursor-pointer ${
-                  position === 'bottom-left'
-                    ? 'bg-white text-neutral-900 shadow-xs'
-                    : 'text-neutral-500 hover:text-neutral-900'
-                }`}
-              >
-                Bottom-Left
-              </button>
-            </div>
-            <p className="text-[11px] text-neutral-400 mt-1">
-              Coordinates on external customer sites where the floating button appears.
-            </p>
-          </div>
-
-          {/* Allowed Web Origins (CORS) */}
-          <div>
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Allowed Domain Origins (CORS Whitelist)
-            </label>
-            <div className="flex flex-wrap items-center gap-1.5 mb-2">
-              {allowedOrigins.map((orig) => (
-                <span
-                  key={orig}
-                  className="inline-flex items-center gap-1 rounded-full bg-neutral-100 border border-neutral-200 px-2.5 py-0.5 text-xs font-mono text-neutral-700"
-                >
-                  <span>{orig}</span>
-                  {allowedOrigins.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveOrigin(orig)}
-                      className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </span>
-              ))}
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newOriginInput}
-                onChange={(e) => setNewOriginInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddOrigin();
-                  }
-                }}
-                placeholder="e.g. https://mycompany.com or *"
-                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
-              />
-              <button
-                type="button"
-                onClick={handleAddOrigin}
-                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Starter Prompts */}
-          <div className="md:col-span-2">
-            <label className="block text-neutral-700 font-medium mb-1.5">
-              Starter Quick Prompts
-            </label>
-            <p className="text-[11px] text-neutral-500 mb-2">
-              Interactive question pills shown to the user when opening the chat widget.
-            </p>
-            <div className="flex flex-wrap items-center gap-2 mb-2.5">
-              {quickPrompts.map((p) => (
-                <span
-                  key={p}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-neutral-50 border border-neutral-200 px-3 py-1 text-xs text-neutral-800"
-                >
-                  <MessageSquare className="h-3 w-3 text-neutral-400" />
-                  <span>{p}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemovePrompt(p)}
-                    className="text-neutral-400 hover:text-red-600 transition cursor-pointer"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-
-            <div className="flex gap-2 max-w-lg">
-              <input
-                type="text"
-                value={newPromptInput}
-                onChange={(e) => setNewPromptInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleAddPrompt();
-                  }
-                }}
-                placeholder="Add suggested prompt (e.g. How do I upgrade?)..."
-                className="flex-1 rounded-full bg-neutral-50/70 border border-neutral-200 px-3.5 py-1.5 text-xs text-neutral-900 focus:bg-white focus:outline-none focus:ring-1 focus:ring-neutral-900 transition"
-              />
-              <button
-                type="button"
-                onClick={handleAddPrompt}
-                className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-3.5 py-1.5 text-xs text-white hover:bg-neutral-800 transition cursor-pointer shrink-0"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Prompt</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ========================================================================= */}
-      {/* SECTION 5: DANGER ZONE */}
-      {/* ========================================================================= */}
-      <div className="rounded-2xl border border-red-200 bg-red-50/20 p-6 shadow-xs space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-red-100 pb-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-100 text-red-700">
-            <AlertTriangle className="h-4 w-4" />
-          </div>
-          <div>
-            <h3 className="text-xs font-semibold text-red-800 uppercase tracking-wider">
-              Danger Zone
-            </h3>
-            <p className="text-[11px] text-red-600">
-              Irreversible workspace actions for {activeGroup.name}.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
-          <div className="max-w-xl text-neutral-600 space-y-1">
-            <p>
-              Deleting this bot group will unlink all attached documents, revoke all{' '}
-              <strong className="text-neutral-900">{groupKeys.length} API keys</strong>, and purge conversation logs.
-            </p>
-            <p className="text-[11px] text-neutral-500">
-              Note: Unlinked documents will remain safely preserved in your overall knowledge library.
-            </p>
-          </div>
-
-          <div ref={deleteBtnRef} className="shrink-0">
             {confirmDeleteGroup ? (
-              <div className="flex flex-col gap-2 p-3 bg-red-50 border border-red-200 rounded-xl">
-                <p className="text-[11px] text-red-700 font-medium">
-                  Type <span className="font-mono font-bold">{activeGroup.slug}</span> to confirm:
-                </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor={`${ids}-confirm`} className="sr-only">
+                  Type {activeGroup.slug} to confirm
+                </label>
                 <input
+                  id={`${ids}-confirm`}
                   type="text"
+                  autoFocus
                   value={deleteConfirmationSlug}
                   onChange={(e) => setDeleteConfirmationSlug(e.target.value)}
-                  placeholder={activeGroup.slug}
-                  className="rounded-lg bg-white border border-red-300 px-2.5 py-1 text-xs font-mono text-neutral-900 focus:outline-none focus:ring-1 focus:ring-red-600"
+                  placeholder={`Type ${activeGroup.slug}`}
+                  className={`${inputClass} w-56 font-mono`}
                 />
-                <div className="flex items-center gap-2 justify-end pt-1">
-                  <button
-                    onClick={() => {
-                      setConfirmDeleteGroup(false);
-                      setDeleteConfirmationSlug('');
-                    }}
-                    className="px-3 py-1 text-[11px] text-neutral-600 hover:text-neutral-900 rounded-full bg-neutral-200/60 hover:bg-neutral-200 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleExecuteDeleteGroup}
-                    disabled={deleteConfirmationSlug !== activeGroup.slug}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-1 text-[11px] font-medium text-white hover:bg-red-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                    <span>Permanently Delete</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={handleExecuteDeleteGroup}
+                  disabled={deleteConfirmationSlug !== activeGroup.slug}
+                  className="h-9 rounded-lg bg-red-600 px-3.5 text-[13px] font-medium text-white transition-[background-color,opacity] duration-150 hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Delete permanently
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmDeleteGroup(false);
+                    setDeleteConfirmationSlug('');
+                  }}
+                  className="h-9 rounded-lg px-3 text-[13px] text-neutral-600 transition-colors duration-150 hover:bg-neutral-100 hover:text-neutral-900"
+                >
+                  Cancel
+                </button>
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setConfirmDeleteGroup(true)}
-                className="h-8 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-white hover:bg-red-50 text-red-600 px-4 text-xs font-medium transition cursor-pointer shadow-xs whitespace-nowrap"
+                className="h-9 rounded-lg border border-red-200 bg-white px-3.5 text-[13px] font-medium text-red-600 transition-colors duration-150 hover:border-red-300 hover:bg-red-50"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Delete Bot Group</span>
+                Delete group
               </button>
             )}
           </div>
-        </div>
+        </Section>
       </div>
 
       <UnsavedChangesBar dirty={isDirty} status={saveStatus} onDiscard={handleReset} onSave={handleSave} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Building blocks
+// ---------------------------------------------------------------------------
+
+const inputClass =
+  'h-9 w-full rounded-lg border border-neutral-200 bg-white px-3 text-[13px] text-neutral-900 placeholder:text-neutral-400 transition-[border-color,box-shadow] duration-150 focus:border-neutral-400 focus:outline-none focus:ring-[3px] focus:ring-neutral-900/[0.06]';
+
+const textareaClass = inputClass.replace('h-9 ', '') + ' resize-none py-2';
+
+/** One settings group: title and one-line purpose on the left, fields on the right. */
+function Section({
+  title,
+  description,
+  danger,
+  children,
+}: {
+  title: string;
+  description: string;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-x-10 gap-y-4 py-8 md:grid-cols-[200px_minmax(0,1fr)]">
+      <div>
+        <h3 className={`text-[14px] font-medium ${danger ? 'text-red-600' : 'text-neutral-900'}`}>{title}</h3>
+        <p className="mt-1 text-[13px] leading-snug text-neutral-500">{description}</p>
+      </div>
+      <div className="max-w-xl space-y-6">{children}</div>
+    </section>
+  );
+}
+
+function Field({
+  label,
+  htmlFor,
+  hint,
+  optional,
+  children,
+}: {
+  label: string;
+  htmlFor?: string;
+  hint?: string;
+  optional?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3">
+        {htmlFor ? (
+          <label htmlFor={htmlFor} className="text-[13px] font-medium text-neutral-800">
+            {label}
+          </label>
+        ) : (
+          <span className="text-[13px] font-medium text-neutral-800">{label}</span>
+        )}
+        {optional && <span className="text-[12px] text-neutral-400">Optional</span>}
+      </div>
+      {children}
+      {hint && <p className="mt-1.5 text-[12px] text-neutral-500">{hint}</p>}
+    </div>
+  );
+}
+
+/**
+ * Chips and a text field in one box. Enter adds the draft, Backspace on an empty draft
+ * removes the last chip, and duplicates are ignored.
+ */
+function TagInput({
+  id,
+  values,
+  onChange,
+  placeholder,
+  normalize = (v) => v,
+  minCount = 0,
+  mono,
+}: {
+  id: string;
+  values: string[];
+  onChange: (next: string[]) => void;
+  placeholder: string;
+  normalize?: (value: string) => string;
+  minCount?: number;
+  mono?: boolean;
+}) {
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const canRemove = values.length > minCount;
+
+  const add = () => {
+    const value = normalize(draft.trim());
+    if (value && !values.includes(value)) onChange([...values, value]);
+    setDraft('');
+  };
+
+  return (
+    <div
+      onClick={() => inputRef.current?.focus()}
+      className="flex min-h-9 w-full cursor-text flex-wrap items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-1.5 py-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-neutral-400 focus-within:ring-[3px] focus-within:ring-neutral-900/[0.06]"
+    >
+      {values.map((v) => (
+        <span
+          key={v}
+          className={`inline-flex h-6 max-w-full items-center gap-1 rounded-md bg-neutral-100 pl-2 text-[12px] text-neutral-800 ${
+            canRemove ? 'pr-0.5' : 'pr-2'
+          } ${mono ? 'font-mono' : ''}`}
+        >
+          <span className="truncate">{v}</span>
+          {canRemove && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange(values.filter((x) => x !== v));
+              }}
+              aria-label={`Remove ${v}`}
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 transition-colors duration-150 hover:bg-neutral-200 hover:text-neutral-900"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </span>
+      ))}
+      <input
+        ref={inputRef}
+        id={id}
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            add();
+          } else if (e.key === 'Backspace' && !draft && canRemove) {
+            onChange(values.slice(0, -1));
+          }
+        }}
+        onBlur={add}
+        placeholder={placeholder}
+        className={`h-6 min-w-[10rem] flex-1 bg-transparent px-1.5 text-[13px] text-neutral-900 placeholder:text-neutral-400 focus:outline-none ${
+          mono ? 'font-mono' : ''
+        }`}
+      />
     </div>
   );
 }
