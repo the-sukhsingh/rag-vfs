@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
-import { Ban, Check, FileCode, FileText, MemoryStick, X } from 'lucide-react';
+import { Ban, Check, FileCode, FileText, MemoryStick, X, Zap } from 'lucide-react';
 
 // ============================================================================
 // The workflow as one stage that changes scene. Left: six steps in the order
 // data moves. Right: a terracotta stage; the active step's component rises
-// from its foot. The steps advance on their own once the section is in view,
-// and stop for good when the visitor picks one. Poster (server render, reduced
+// from its foot. The steps advance on their own once the section is in view;
+// picking one jumps there and the cycle carries on from it. Poster (server render, reduced
 // motion) is step 4, the one that shows the idea: a claim pinned to its lines.
 // ============================================================================
 
@@ -50,6 +50,32 @@ function Question({ children, on }: { children: string; on: boolean }) {
       <p className="rounded-2xl rounded-br-md bg-[#1c1917] px-3.5 py-2 text-[13px] leading-5 text-white">{children}</p>
     </div>
   );
+}
+
+/**
+ * Phase counter for a scene: 0 while inactive, then 1..n as each time (ms after the scene
+ * becomes active) passes. Reduced motion jumps straight to the final phase.
+ */
+function usePhases(on: boolean, times: number[]) {
+  const reduce = useReducedMotion() ?? false;
+  const [phase, setPhase] = useState(0);
+  const key = times.join(',');
+
+  useEffect(() => {
+    if (!on) {
+      setPhase(0);
+      return;
+    }
+    if (reduce) {
+      setPhase(times.length);
+      return;
+    }
+    const ids = times.map((t, i) => window.setTimeout(() => setPhase(i + 1), t));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands in for `times`
+  }, [on, reduce, key]);
+
+  return phase;
 }
 
 // ---------------------------------------------------------------------------
@@ -121,28 +147,43 @@ function SealScene({ on }: { on: boolean }) {
 }
 
 function AskScene({ on }: { on: boolean }) {
+  // Question lands, a short search, then the reply: the point is how fast it comes back.
+  const phase = usePhases(on, [100, 550, 1350]);
+  const searching = phase === 2;
+  const replied = phase >= 3;
+
   return (
     <Widget>
       <div className="space-y-2 pb-1">
         <Filler w="80%" />
         <Filler w="52%" />
       </div>
-      <Question on={on}>What is the API rate limit?</Question>
-      <p
-        className={`flex items-center gap-1.5 text-[13px] leading-6 text-neutral-400 ${ease} ${on ? 'opacity-100' : 'opacity-0'}`}
-        style={delay(700)}
-      >
-        Searching
-        <span className="flex gap-0.5">
-          {[0, 1, 2].map((i) => (
-            <span
-              key={i}
-              className="h-1 w-1 animate-pulse rounded-full bg-neutral-400"
-              style={{ animationDelay: `${i * 160}ms` }}
-            />
-          ))}
-        </span>
-      </p>
+      <Question on={phase >= 1}>What is the API rate limit?</Question>
+      <div className="relative min-h-[64px]">
+        <p
+          className={`absolute left-0 top-0 flex items-center gap-1.5 text-[13px] leading-6 text-neutral-400 transition-opacity duration-200 motion-reduce:transition-none ${
+            searching ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          Searching
+          <span className="flex gap-0.5">
+            {[0, 1, 2].map((i) => (
+              <span
+                key={i}
+                className="h-1 w-1 animate-pulse rounded-full bg-neutral-400"
+                style={{ animationDelay: `${i * 160}ms` }}
+              />
+            ))}
+          </span>
+        </p>
+        <div className={`space-y-1.5 ${ease} ${replied ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
+          <p className="text-[13px] leading-5 text-neutral-700">Free plans allow 60 requests per minute, paid plans 600.</p>
+          <p className="flex items-center gap-1 text-[11px] text-neutral-400">
+            <Zap className="h-3 w-3 text-[#d95829]" strokeWidth={2} />
+            Answered in 0.8s
+          </p>
+        </div>
+      </div>
     </Widget>
   );
 }
@@ -252,13 +293,14 @@ const STEPS = [
 
 export function DocketWorkflowSection() {
   const [active, setActive] = useState(POSTER_STEP);
-  const [auto, setAuto] = useState(true);
+  // Bumped on every pick: restarts the advance timer and the progress bar from the picked step.
+  const [cycle, setCycle] = useState(0);
   const stageRef = useRef<HTMLDivElement>(null);
   const inView = useInView(stageRef, { margin: '-15% 0px -15% 0px', once: true });
   const reduce = useReducedMotion() ?? false;
   const started = useRef(false);
 
-  const playing = inView && auto && !reduce;
+  const playing = inView && !reduce;
 
   // Start from the first step when the stage first scrolls into view, then advance.
   useEffect(() => {
@@ -269,11 +311,13 @@ export function DocketWorkflowSection() {
     }
     const id = window.setInterval(() => setActive((a) => (a + 1) % STEPS.length), STEP_MS);
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, cycle]);
 
+  // Picking a step shows it now and keeps the cycle going from there.
   const pick = (i: number) => {
-    setAuto(false);
+    started.current = true;
     setActive(i);
+    setCycle((c) => c + 1);
   };
 
   return (
@@ -347,6 +391,7 @@ export function DocketWorkflowSection() {
                           <span className="mt-3 block h-0.5 overflow-hidden rounded-full bg-neutral-200">
                             {on && playing && (
                               <motion.span
+                                key={cycle}
                                 className="block h-full origin-left bg-[#d95829]"
                                 initial={{ scaleX: 0 }}
                                 animate={{ scaleX: 1 }}
