@@ -46,6 +46,9 @@ export function GroupKeysTab({
 
   // Keys are never readable after creation, so snippets use a placeholder.
   const activeKeyPrefix = 'YOUR_API_KEY';
+  const widgetSnippet = `<script src="${
+    mounted ? window.location.origin : 'https://YOUR_HOST'
+  }/widget.js" data-key="pk_live_YOUR_PUBLIC_KEY"></script>`;
 
   const handleRunTestQuery = async () => {
     if (!testQuery.trim()) return;
@@ -280,6 +283,26 @@ export function GroupKeysTab({
             )}
           </tbody>
         </table>
+      </div>
+
+      {/* Widget embed snippet */}
+      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col gap-3">
+        <div>
+          <h3 className="text-xs font-semibold text-neutral-900">Embed the chat widget</h3>
+          <p className="text-[11px] text-neutral-500 mt-0.5">
+            Paste this before the closing body tag of any page. Use a publishable (pk_) key. Keys are shown
+            only once at creation, so replace the placeholder with yours.
+          </p>
+        </div>
+        <div className="relative rounded-xl bg-neutral-950 p-3.5 text-neutral-200 font-mono text-[11px] overflow-x-auto">
+          <MorphCopyButton
+            textToCopy={widgetSnippet}
+            variant="terminal"
+            size="xs"
+            className="absolute top-2.5 right-2.5"
+          />
+          <pre className="text-emerald-400 font-mono leading-relaxed select-all pr-10">{widgetSnippet}</pre>
+        </div>
       </div>
 
       {/* External Website Integration & Live REST Playground */}

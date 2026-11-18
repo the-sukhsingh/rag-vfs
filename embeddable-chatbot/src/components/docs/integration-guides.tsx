@@ -5,7 +5,7 @@ export function IntegrationGuidesSection() {
   const htmlSnippet = `<!-- 1. Place this script tag right before your closing </body> tag -->
 <script 
   src="https://rag-vfs-bot.kiroween.dev/widget.js" 
-  data-workspace-id="acme-saas"
+  data-key="pk_live_YOUR_PUBLIC_KEY"
   data-accent-color="#18181b"
   data-position="bottom-right">
 </script>`;
@@ -26,7 +26,7 @@ export default function RootLayout({
         {/* Load RAG-VFS Chatbot Widget asynchronously */}
         <Script
           src="https://rag-vfs-bot.kiroween.dev/widget.js"
-          data-workspace-id="acme-saas"
+          data-key={process.env.NEXT_PUBLIC_DOCKET_KEY}
           strategy="lazyOnload"
         />
       </body>
@@ -37,7 +37,7 @@ export default function RootLayout({
   const tanstackSnippet = `// src/components/ChatWidget.tsx (TanStack Start / React Vite)
 import { useEffect } from 'react';
 
-export function ChatWidget({ workspaceId = 'acme-saas' }: { workspaceId?: string }) {
+export function ChatWidget({ publicKey = 'pk_live_YOUR_PUBLIC_KEY' }: { publicKey?: string }) {
   useEffect(() => {
     // Check if widget script already exists
     if (document.getElementById('rag-vfs-script')) return;
@@ -45,15 +45,16 @@ export function ChatWidget({ workspaceId = 'acme-saas' }: { workspaceId?: string
     const script = document.createElement('script');
     script.id = 'rag-vfs-script';
     script.src = 'https://rag-vfs-bot.kiroween.dev/widget.js';
-    script.setAttribute('data-workspace-id', workspaceId);
+    script.setAttribute('data-key', publicKey);
     script.async = true;
     document.body.appendChild(script);
 
     return () => {
       // Optional cleanup on unmount
-      document.getElementById('rag-vfs-widget-root')?.remove();
+      window.DocketWidget?.destroy();
+      script.remove();
     };
-  }, [workspaceId]);
+  }, [publicKey]);
 
   return null;
 }`;

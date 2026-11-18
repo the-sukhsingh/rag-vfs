@@ -1,4 +1,4 @@
-export interface DocItem {
+﻿export interface DocItem {
   id: string;
   title: string;
   category: string;
@@ -61,7 +61,7 @@ export const DOC_CATEGORIES: DocCategory[] = [
         id: 'gemini-vectors',
         title: 'Gemini 768d Embeddings',
         category: 'vfs-engine',
-        description: 'High-dimension text-embedding-004 vectors with cosine distance pre-filtering.',
+        description: 'High-dimension gemini-embedding-001 vectors with cosine distance pre-filtering.',
         badge: '768d',
       },
       {
@@ -197,11 +197,9 @@ export const CODE_SNIPPETS = {
   html: `<!-- Docket Embeddable Widget: Place before closing </body> tag -->
 <script 
   src="https://docket.ai/widget.js" 
-  data-workspace-id="group_acme"
-  data-public-key="pk_live_docket_acme92"
+  data-key="pk_live_YOUR_PUBLIC_KEY"
   data-accent-color="#d95a2b"
-  data-position="bottom-right"
-  async>
+  data-position="bottom-right">
 </script>`,
 
   nextjs: `// app/layout.tsx (Next.js 14/15 App Router)
@@ -216,8 +214,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Zero-Hallucination Docket Widget */}
         <Script
           src="https://docket.ai/widget.js"
-          data-workspace-id="group_acme"
-          data-public-key={process.env.NEXT_PUBLIC_DOCKET_KEY}
+          data-key={process.env.NEXT_PUBLIC_DOCKET_KEY}
           data-accent-color="#d95a2b"
           strategy="lazyOnload"
         />
@@ -230,25 +227,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 import { useEffect } from 'react';
 
 interface DocketWidgetProps {
-  groupId?: string;
+  publicKey?: string;
 }
 
-export function DocketWidget({ groupId = 'group_acme' }: DocketWidgetProps) {
+export function DocketWidget({ publicKey = 'pk_live_YOUR_PUBLIC_KEY' }: DocketWidgetProps) {
   useEffect(() => {
     if (document.getElementById('docket-widget-script')) return;
 
     const script = document.createElement('script');
     script.id = 'docket-widget-script';
     script.src = 'https://docket.ai/widget.js';
-    script.setAttribute('data-workspace-id', groupId);
+    script.setAttribute('data-key', publicKey);
     script.setAttribute('data-accent-color', '#d95a2b');
     script.async = true;
     document.body.appendChild(script);
 
     return () => {
-      document.getElementById('docket-widget-root')?.remove();
+      window.DocketWidget?.destroy();
+      script.remove();
     };
-  }, [groupId]);
+  }, [publicKey]);
 
   return null;
 }`,
@@ -340,7 +338,7 @@ export const RESPONSE_EXAMPLE_200 = `{
   "verified": true,
   "metadata": {
     "model": "gemini-1.5-flash",
-    "embeddingModel": "text-embedding-004",
+    "embeddingModel": "gemini-embedding-001",
     "vfsSectorHash": "0x8f2d...b4",
     "ramHit": true
   }
@@ -349,3 +347,4 @@ export const RESPONSE_EXAMPLE_200 = `{
 export const RESPONSE_EXAMPLE_401 = `{
   "error": "Unauthorized: Invalid or missing API key. Provide Bearer dkt_live_... in Authorization header."
 }`;
+

@@ -15,7 +15,7 @@ export function IntegrationPreviewSection() {
       code: `<!-- Add right before closing </body> -->
 <script 
   src="https://rag-vfs.internal/widget.js" 
-  data-workspace-id="acme-saas"
+  data-key="pk_live_YOUR_PUBLIC_KEY"
   data-theme="light"
   data-position="bottom-right">
 </script>`,
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <Script
           src="https://rag-vfs.internal/widget.js"
-          data-workspace-id="acme-saas"
+          data-key={process.env.NEXT_PUBLIC_DOCKET_KEY}
           strategy="lazyOnload"
         />
       </body>
@@ -49,12 +49,13 @@ export function ChatWidget() {
   useEffect(() => {
     const script = document.createElement('script');
     script.src = 'https://rag-vfs.internal/widget.js';
-    script.setAttribute('data-workspace-id', 'acme-saas');
+    script.setAttribute('data-key', 'pk_live_YOUR_PUBLIC_KEY');
     script.async = true;
     document.body.appendChild(script);
 
     return () => {
-      document.getElementById('rag-vfs-widget-root')?.remove();
+      window.DocketWidget?.destroy();
+      script.remove();
     };
   }, []);
 

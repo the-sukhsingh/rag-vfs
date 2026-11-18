@@ -1,4 +1,4 @@
-import React, { useState, type ReactNode } from 'react';
+﻿import React, { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight, ArrowLeft, ChevronRight } from 'lucide-react';
 import { CodeBlock, type CodeLanguage } from './code-block';
@@ -56,7 +56,7 @@ const PIPELINE = [
     title: 'Gemini 768-dimensional indexing',
     body: (
       <>
-        Chunks are embedded with Gemini <code>text-embedding-004</code>, mapping semantic clusters to line offsets in
+        Chunks are embedded with Gemini <code>gemini-embedding-001</code>, mapping semantic clusters to line offsets in
         RAM.
       </>
     ),
@@ -336,7 +336,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
               disabled={isQuerying}
               className="h-10 shrink-0 cursor-pointer rounded-full bg-neutral-900 px-5 text-sm font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-50 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100"
             >
-              {isQuerying ? 'Sending…' : 'Send request'}
+              {isQuerying ? 'Sendingâ€¦' : 'Send request'}
             </button>
           </div>
 
@@ -344,7 +344,7 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
             <CodeBlock
               code={JSON.stringify(testResponse, null, 2)}
               language="json"
-              fileName={`Response · ${testResponse.latencyMs || 42} ms`}
+              fileName={`Response Â· ${testResponse.latencyMs || 42} ms`}
             />
           )}
         </div>
@@ -384,3 +384,4 @@ export function DocsContentSections({ activeDocId, onNavigateDoc }: DocsContentS
     </article>
   );
 }
+

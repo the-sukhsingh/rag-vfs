@@ -94,6 +94,19 @@ export function CreateApiKeyModal({ groupName, onCreate, onClose }: CreateApiKey
     }
   };
 
+  const handleCopySnippet = async () => {
+    if (!rawKey) return;
+    const snippet = `<script src="${window.location.origin}/widget.js" data-key="${rawKey}"></script>`;
+    if (await writeClipboard(snippet)) {
+      setRawKey(null);
+      setCopied(true);
+      setCopyFailed(false);
+      setConfirmClose(false);
+    } else {
+      setCopyFailed(true);
+    }
+  };
+
   const handleDone = () => {
     if (!copied && !confirmClose) {
       setConfirmClose(true);
@@ -251,6 +264,27 @@ export function CreateApiKeyModal({ groupName, onCreate, onClose }: CreateApiKey
                 {copied ? 'Copied' : 'Copy key'}
               </button>
             </div>
+
+            {keyType === 'publishable' && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-neutral-700">Embed snippet</span>
+                  <button
+                    type="button"
+                    onClick={handleCopySnippet}
+                    disabled={!rawKey}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-neutral-700 hover:text-neutral-900 disabled:opacity-50 cursor-pointer disabled:cursor-default"
+                  >
+                    <Copy className="h-3 w-3" strokeWidth={1.75} />
+                    Copy snippet
+                  </button>
+                </div>
+                <pre className="rounded-2xl bg-neutral-950 text-emerald-400 font-mono text-[11px] p-3 overflow-x-auto whitespace-pre-wrap break-all select-all">
+                  {`<script src="${typeof window !== 'undefined' ? window.location.origin : ''}/widget.js" data-key="${rawKey ?? displayKey}"></script>`}
+                </pre>
+                <p className="text-[11px] text-neutral-500">Paste before the closing body tag. Nothing else is needed.</p>
+              </div>
+            )}
 
             <p aria-live="polite" className="text-xs min-h-4">
               {copyFailed ? (

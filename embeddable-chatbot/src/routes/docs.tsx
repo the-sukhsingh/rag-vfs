@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+﻿import { createFileRoute } from '@tanstack/react-router';
 import { useState, useEffect } from 'react';
 import { DocsHeader } from '@/components/docs/docs-header';
 import { DocsSidebar } from '@/components/docs/docs-sidebar';
@@ -43,7 +43,7 @@ const DEFAULT_HEADINGS: Record<string, TocHeading[]> = {
   ],
   'gemini-vectors': [
     { id: 'overview', title: 'Gemini 768d Embeddings', level: 2 },
-    { id: 'pipeline', title: 'text-embedding-004 Indexing', level: 2 },
+    { id: 'pipeline', title: 'gemini-embedding-001 Indexing', level: 2 },
     { id: 'snippets', title: 'Vector Query Code', level: 2 },
     { id: 'tester', title: 'Live Query Assertion', level: 2 },
   ],
@@ -221,3 +221,4 @@ function DocsPage() {
     </div>
   );
 }
+

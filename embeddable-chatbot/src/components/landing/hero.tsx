@@ -55,7 +55,7 @@ export function HeroSection() {
   const [activePromptIdx, setActivePromptIdx] = useState(0);
 
   const activePrompt = SAMPLE_PROMPTS[activePromptIdx];
-  const snippet = `<script src="https://rag-vfs.internal/widget.js" data-workspace-id="acme-saas"></script>`;
+  const snippet = `<script src="https://rag-vfs.internal/widget.js" data-key="pk_live_YOUR_PUBLIC_KEY"></script>`;
 
   return (
     <section className="pt-6 sm:pt-10 pb-12 sm:pb-16 max-w-6xl mx-auto px-4 sm:px-6">
