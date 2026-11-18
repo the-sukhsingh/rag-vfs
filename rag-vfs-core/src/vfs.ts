@@ -13,10 +13,25 @@ import type {
   GrepMatch,
   CatResult,
   StatResult,
+  KeywordSearchOptions,
+  KeywordHit,
 } from './types';
+import { searchKeywords } from './keyword-search';
+
+const encoder = new TextEncoder();
+
+/** Lowercase name with everything but letters and digits removed: "Refund Policy (2024).pdf" ~ "refund-policy-2024.pdf". */
+const looseName = (name: string) =>
+  name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
 export class VirtualFileSystem {
   private root: VirtualDirectory;
+  /** Lookup tables for resolvePath; rebuilt lazily after writes. */
+  private pathIndex: {
+    byLowerPath: Map<string, string>;
+    byLowerName: Map<string, string[]>;
+    byLooseName: Map<string, string[]>;
+  } | null = null;
 
   constructor() {
     this.root = this.createDirectoryNode('/', '');
@@ -62,7 +77,8 @@ export class VirtualFileSystem {
       isDir: false,
       content,
       lines,
-      size: Buffer.byteLength(content, 'utf8'),
+      // TextEncoder works in Node, browsers, edge and serverless runtimes (Buffer is Node-only).
+      size: encoder.encode(content).length,
       lineCount: lines.length,
       createdAt: Date.now(),
       updatedAt: Date.now(),
@@ -111,6 +127,7 @@ export class VirtualFileSystem {
 
     const fileNode = this.createFileNode(normalized, fileName, content);
     currentDir.children.set(fileName, fileNode);
+    this.pathIndex = null;
     return fileNode;
   }
 
@@ -287,7 +304,7 @@ export class VirtualFileSystem {
    */
   public grep(
     pattern: string | RegExp,
-    options: { path?: string; ignoreCase?: boolean; maxResults?: number } = {}
+    options: { path?: string; ignoreCase?: boolean; maxResults?: number; fixedString?: boolean } = {}
   ): GrepResult {
     const targetPath = this.normalizePath(options.path || '/');
     const node = this.getNode(targetPath);
@@ -296,13 +313,7 @@ export class VirtualFileSystem {
       throw new Error(`Search path not found: ${targetPath}`);
     }
 
-    let regex: RegExp;
-    if (pattern instanceof RegExp) {
-      regex = pattern;
-    } else {
-      const flags = options.ignoreCase ? 'i' : '';
-      regex = new RegExp(pattern, flags);
-    }
+    const regex = VirtualFileSystem.toLineRegex(pattern, options);
 
     const matches: GrepMatch[] = [];
     const matchedFilesSet = new Set<string>();
@@ -343,6 +354,85 @@ export class VirtualFileSystem {
       totalMatches: matches.length,
       filesMatched: matchedFilesSet.size,
     };
+  }
+
+  /**
+   * A regex safe to run line by line. Global/sticky flags are dropped (they make .test()
+   * stateful and skip matches); `fixedString` or an invalid pattern string matches literally.
+   */
+  private static toLineRegex(
+    pattern: string | RegExp,
+    options: { ignoreCase?: boolean; fixedString?: boolean }
+  ): RegExp {
+    if (pattern instanceof RegExp) {
+      let flags = pattern.flags.replace(/[gy]/g, '');
+      if (options.ignoreCase && !flags.includes('i')) flags += 'i';
+      return new RegExp(pattern.source, flags);
+    }
+    const flags = options.ignoreCase ? 'i' : '';
+    const literal = () => new RegExp(pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), flags);
+    if (options.fixedString) return literal();
+    try {
+      return new RegExp(pattern, flags);
+    } catch {
+      return literal();
+    }
+  }
+
+  /**
+   * Finds a mounted file for a path as an LLM might write it: exact path, then
+   * case-insensitive path, then a unique file with the same name, then a unique file whose
+   * name matches ignoring case, spaces and punctuation ("Refund Policy (2024).pdf" vs
+   * "refund-policy-2024.pdf"). Returns the mounted path, or null.
+   */
+  public resolvePath(rawPath: string): string | null {
+    const normalized = this.normalizePath(rawPath);
+    const node = this.getNode(normalized);
+    if (node && !node.isDir) return normalized;
+
+    if (!this.pathIndex) {
+      const byLowerPath = new Map<string, string>();
+      const byLowerName = new Map<string, string[]>();
+      const byLooseName = new Map<string, string[]>();
+      const push = (m: Map<string, string[]>, k: string, v: string) => {
+        const list = m.get(k);
+        if (list) list.push(v);
+        else m.set(k, [v]);
+      };
+      for (const f of this.getAllFiles()) {
+        byLowerPath.set(f.path.toLowerCase(), f.path);
+        push(byLowerName, f.name.toLowerCase(), f.path);
+        push(byLooseName, looseName(f.name), f.path);
+      }
+      this.pathIndex = { byLowerPath, byLowerName, byLooseName };
+    }
+
+    const { byLowerPath, byLowerName, byLooseName } = this.pathIndex;
+    const exact = byLowerPath.get(normalized.toLowerCase());
+    if (exact) return exact;
+    const name = normalized.split('/').pop() ?? '';
+    const sameName = byLowerName.get(name.toLowerCase());
+    if (sameName?.length === 1) return sameName[0];
+    const loose = looseName(name);
+    const similar = loose ? byLooseName.get(loose) : undefined;
+    if (similar?.length === 1) return similar[0];
+    return null;
+  }
+
+  /** The mounted file at a path (resolved like resolvePath), or null. */
+  public getFile(rawPath: string): VirtualFile | null {
+    const resolved = this.resolvePath(rawPath);
+    const node = resolved ? this.getNode(resolved) : null;
+    return node && !node.isDir ? (node as VirtualFile) : null;
+  }
+
+  /**
+   * Keyword retrieval: lines containing the query's distinctive terms (rare terms and
+   * numbers weigh more), with surrounding context. Uses a cached per-file token index, so
+   * repeated searches over the same files are fast.
+   */
+  public searchKeywords(query: string, options: KeywordSearchOptions = {}): KeywordHit[] {
+    return searchKeywords(this, query, options);
   }
 
   /**
