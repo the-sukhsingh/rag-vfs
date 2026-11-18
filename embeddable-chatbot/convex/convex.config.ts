@@ -7,5 +7,7 @@ export default defineApp({
     APP_SERVER_SECRET: v.optional(v.string()),
     // Optional: real Gemini embeddings. Without it, a deterministic local embedding is used.
     GEMINI_API_KEY: v.optional(v.string()),
+    // Optional: needed only when CHAT_MODEL in convex/lib/chatModel.ts is a "groq:" model.
+    GROQ_API_KEY: v.optional(v.string()),
   },
 });
