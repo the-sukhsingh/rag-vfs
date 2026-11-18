@@ -14,7 +14,10 @@ import { assertServer } from './lib/serverAuth';
 
 const DIMENSIONS = 768;
 const GEMINI_MODEL = 'models/gemini-embedding-001';
-const GEMINI_GEN_MODEL = 'gemini-2.5-flash';
+// Tried in order: Google retires older models for new keys (404) and flash models
+// often return 503 under load, so generation falls through to the next one.
+const GEMINI_GEN_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const GEMINI_GEN_TIMEOUT_MS = 12_000;
 const GEMINI_TIMEOUT_MS = 15_000;
 const GEMINI_BATCH = 100;
 const CHUNK_LINES = 25;
@@ -343,25 +346,46 @@ export const generateAnswer = action({
     const apiKey = env.GEMINI_API_KEY;
     if (!apiKey) return null;
 
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_GEN_MODEL}:generateContent`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        signal: AbortSignal.timeout(30_000),
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: args.prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1024, thinkingConfig: { thinkingBudget: 0 } },
-        }),
+    const errors: string[] = [];
+    for (const model of GEMINI_GEN_MODELS) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            signal: AbortSignal.timeout(GEMINI_GEN_TIMEOUT_MS),
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: args.prompt }] }],
+              generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
+            }),
+          }
+        );
+        if (!res.ok) {
+          const detail = (await res.text()).slice(0, 200);
+          // Bad request or auth problems won't be fixed by another model.
+          if (res.status === 400 || res.status === 401 || res.status === 403) {
+            throw new Error(`Gemini generation failed (${res.status}): ${detail}`);
+          }
+          errors.push(`${model}: ${res.status}`);
+          continue;
+        }
+        const data = await res.json();
+        const parts: Array<{ text?: string; thought?: boolean }> =
+          data.candidates?.[0]?.content?.parts ?? [];
+        const text = parts
+          .filter((p) => !p.thought)
+          .map((p) => p.text ?? '')
+          .join('')
+          .trim();
+        if (text) return text;
+        errors.push(`${model}: empty response`);
+      } catch (err) {
+        if (err instanceof Error && err.message.startsWith('Gemini generation failed')) throw err;
+        errors.push(`${model}: ${err instanceof Error ? err.message : 'request failed'}`);
       }
-    );
-    if (!res.ok) {
-      throw new Error(`Gemini generation failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     }
-    const data = await res.json();
-    const parts: Array<{ text?: string }> = data.candidates?.[0]?.content?.parts ?? [];
-    const text = parts.map((p) => p.text ?? '').join('').trim();
-    return text || null;
+    throw new Error(`Gemini generation failed for all models (${errors.join('; ')})`);
   },
 });
 
