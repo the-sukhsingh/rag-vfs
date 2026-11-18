@@ -56,6 +56,15 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
 
 const maskKey = (raw: string) => `${raw.slice(0, 12)}...${raw.slice(-4)}`;
 
+/**
+ * Successful key validations (including the group settings) are reused for a short time so
+ * each chat message doesn't pay one or two extra Convex round trips. Trade-off: a revoked
+ * key, or edited group settings, take up to VALIDATION_CACHE_TTL_MS to apply to chat.
+ */
+const VALIDATION_CACHE_TTL_MS = 30_000;
+const VALIDATION_CACHE_MAX = 1_000;
+const validationCache = new Map<string, { result: KeyValidationResult; expiresAt: number }>();
+
 /** Exactly the editable group fields; Convex rejects unknown fields (e.g. id, createdAt). */
 function pickSettings(s: GroupSettings): GroupSettings {
   return {
@@ -235,11 +244,35 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     return call(() => this.db.action(api.embeddings.generateAnswer, { secret: this.secret, prompt }));
   }
 
+  async answerQuery(params: {
+    groupId: string;
+    userId: string;
+    query: string;
+    topK: number;
+    promptTemplate: string;
+  }) {
+    return call(() => this.db.action(api.embeddings.answerQuery, { secret: this.secret, ...params }));
+  }
+
   // ---------------------------------------------------------------------------
   // API keys
   // ---------------------------------------------------------------------------
 
   async validateApiKey(token: string, origin?: string): Promise<KeyValidationResult> {
+    const cacheKey = `${token.trim()}\n${origin ?? ''}`;
+    const cached = validationCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) return cached.result;
+
+    const result = await this.validateApiKeyUncached(token, origin);
+    // Only successes are cached, so a fixed key or origin works on the next try.
+    if (result.valid) {
+      if (validationCache.size >= VALIDATION_CACHE_MAX) validationCache.clear();
+      validationCache.set(cacheKey, { result, expiresAt: Date.now() + VALIDATION_CACHE_TTL_MS });
+    }
+    return result;
+  }
+
+  private async validateApiKeyUncached(token: string, origin?: string): Promise<KeyValidationResult> {
     const cleanToken = token.trim();
     if (!cleanToken) return { valid: false, error: 'Invalid API key or workspace token' };
     await this.ensureDemoData();

@@ -151,6 +151,24 @@ export interface IKnowledgeStoreAdapter {
 
   generateAnswer(prompt: string): Promise<string | null>;
 
+  /**
+   * Balance check + retrieval + generation in one backend call. `promptTemplate` contains
+   * CONTEXT_PLACEHOLDER (convex/lib/promptPlaceholder.ts) where the excerpts are inserted.
+   */
+  answerQuery(params: {
+    groupId: string;
+    userId: string;
+    query: string;
+    topK: number;
+    promptTemplate: string;
+  }): Promise<{
+    balanceUSD: number;
+    chunks: ChunkRecord[];
+    answer: string | null;
+    generationError?: string;
+    timings?: { retrievalMs: number; generationMs: number };
+  }>;
+
   // API keys
   validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
   listApiKeys(userId: string, groupId?: string): Promise<ApiKeyRecord[]>;
