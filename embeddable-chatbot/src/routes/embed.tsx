@@ -61,6 +61,13 @@ function storageKeyFor(key: string) {
   return `docket-chat:${key}`;
 }
 
+function stripCitationBadges(text: string) {
+  return text
+    .replace(/\s*\[(?:VERIFIED|UNVERIFIED)\b[^\]]*\]/g, '')
+    .replace(/[ \t]+([.,;:!?)])/g, '$1')
+    .trim();
+}
+
 /**
  * Origin of the page embedding this iframe. The browser-supplied referrer wins
  * over the `host` query param so a page cannot claim another site's origin.
@@ -80,7 +87,13 @@ function loadHistory(key: string): ChatMessage[] | null {
     const raw = localStorage.getItem(storageKeyFor(key));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+    if (!Array.isArray(parsed) || parsed.length === 0) return null;
+    // Replies saved before citations were taken out of the text still carry badges.
+    return parsed.map((m: ChatMessage) =>
+      m.role === 'assistant' && typeof m.content === 'string'
+        ? { ...m, content: stripCitationBadges(m.content) }
+        : m
+    );
   } catch {
     return null;
   }
@@ -375,20 +388,6 @@ function EmbedChatPage() {
                 style={m.role === 'user' ? { backgroundColor: accent, color: accentFg } : undefined}
               >
                 <div className="whitespace-pre-wrap break-words">{m.content}</div>
-
-                {m.role === 'assistant' && m.verified && m.citations && m.citations.length > 0 && (
-                  <div className="mt-2 pt-2 border-t border-border/60 flex flex-wrap gap-1 font-mono text-[10px] text-muted-foreground">
-                    <span className="flex items-center gap-1 text-foreground">
-                      <Check className="w-3 h-3" />
-                      Verified:
-                    </span>
-                    {m.citations.map((c, i) => (
-                      <span key={i} className="bg-background/70 px-1.5 py-0.5 rounded text-foreground">
-                        {c.file}#L{c.startLine}-{c.endLine}
-                      </span>
-                    ))}
-                  </div>
-                )}
 
                 {m.error && m.retryQuery && (
                   <button
