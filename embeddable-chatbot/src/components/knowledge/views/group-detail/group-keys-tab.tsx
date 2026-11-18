@@ -170,13 +170,13 @@ const { reply } = await res.json();`,
                         </span>
                       </div>
                     </td>
-                    <td className={` font-mono text-neutral-500`}>{key.prefix}</td>
-                    <td className={` text-neutral-500`}>{key.createdAt}</td>
-                    <td className={` text-neutral-500`}>{key.lastUsed}</td>
-                    <td className={` text-right font-mono font-medium text-neutral-800`}>
+                    <td className={`${tdClass} font-mono text-neutral-500`}>{key.prefix}</td>
+                    <td className={`${tdClass} text-neutral-500`}>{key.createdAt}</td>
+                    <td className={`${tdClass} text-neutral-500`}>{key.lastUsed}</td>
+                    <td className={`${tdClass} text-right font-mono font-medium text-neutral-800`}>
                       {key.requests.toLocaleString()}
                     </td>
-                    <td className={` text-right`}>
+                    <td className={`${tdClass} text-right`}>
                       <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
                     </td>
                   </tr>
@@ -281,9 +281,9 @@ function CreateButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-neutral-900 pl-3 pr-3.5 text-[13px] font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-neutral-800 active:scale-[0.96]"
+      className="inline-flex h-8 items-center gap-1.5 rounded-full bg-neutral-900 pl-3 pr-3.5 text-xs font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-neutral-800 active:scale-[0.96]"
     >
-      <Plus className="h-4 w-4" strokeWidth={2} />
+      <Plus className="h-3.5 w-3.5" strokeWidth={2} />
       Create key
     </button>
   );
