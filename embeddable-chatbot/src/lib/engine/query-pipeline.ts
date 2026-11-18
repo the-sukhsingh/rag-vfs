@@ -1,8 +1,9 @@
-﻿import { VerificationHarness } from '@core/rag-vfs-engine';
+import { VerificationHarness } from '@core/rag-vfs-engine';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
 import { getOrCreateGroupVfsSession } from './vfs-session';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
+import { CONTEXT_PLACEHOLDER } from '../../../convex/lib/promptPlaceholder';
 import { calculateQueryCostUSD } from '../billing/calculator';
 import type { TrafficRegion, QueryChannel } from '../telemetry/request-meta';
 
@@ -27,36 +28,19 @@ export async function processChatbotQuery(options: {
   additionalRules?: string[];
   region?: TrafficRegion;
   channel?: QueryChannel;
+  /** The group, when the caller already loaded it (e.g. during API key validation). */
+  group?: GroupRecord;
 }): Promise<ChatbotResponse> {
   const startTime = Date.now();
   const { adapter, groupId, userQuery, userId = 'default-user', apiKeyId } = options;
 
-  // 1. Fetch Group Metadata & Documents
-  const [group, groupDocs, balanceUSD] = await Promise.all([
-    adapter.getGroup(groupId),
-    adapter.getGroupDocuments(groupId),
-    adapter.getUserBalanceUSD(userId),
-  ]);
-
+  // 1. Group settings (usually already loaded during API key validation)
+  const group = options.group ?? (await adapter.getGroup(groupId));
   if (!group) {
     throw new Error(`Knowledge group not found: ${groupId}`);
   }
 
-  // 2. Credit Gate Check ($USD Balance)
-  if (balanceUSD <= 0.0001) {
-    return {
-      reply:
-        'Query paused: Your account balance is $0.00. Please top up your credits in the dashboard to resume bot responses.',
-      verified: false,
-      score: 0,
-      citations: [],
-      latencyMs: Date.now() - startTime,
-      costUSD: 0,
-      remainingBalanceUSD: balanceUSD,
-    };
-  }
-
-  // 3. Pre-Execution Guardrails (< 5ms)
+  // 2. Pre-Execution Guardrails (< 5ms, local)
   const guardrailCheck = runPreExecutionGuardrails(
     userQuery,
     group.bannedKeywords,
@@ -71,8 +55,39 @@ export async function processChatbotQuery(options: {
       citations: [],
       latencyMs: Date.now() - startTime,
       costUSD: 0,
-      remainingBalanceUSD: balanceUSD,
+      remainingBalanceUSD: await adapter.getUserBalanceUSD(userId),
       blockedByGuardrail: true,
+    };
+  }
+
+  // 3. One backend call does the credit check, vector search and generation; the documents
+  // for the verification VFS load in parallel. Excerpts are filled in by the backend.
+  const promptTemplate = compilePersonalizedPrompt({
+    group,
+    apiKey: {
+      overrideSystemPrompt: options.overrideSystemPrompt,
+      additionalRules: options.additionalRules,
+    },
+    contextExcerpts: CONTEXT_PLACEHOLDER,
+    userQuery,
+  });
+  const [groupDocs, answered] = await Promise.all([
+    adapter.getGroupDocuments(groupId),
+    adapter.answerQuery({ groupId, userId, query: userQuery, topK: 5, promptTemplate }),
+  ]);
+  const { balanceUSD, chunks: topChunks } = answered;
+
+  // 4. Credit Gate Check ($USD Balance); the backend skips generation in this case
+  if (balanceUSD <= 0.0001) {
+    return {
+      reply:
+        'Query paused: Your account balance is $0.00. Please top up your credits in the dashboard to resume bot responses.',
+      verified: false,
+      score: 0,
+      citations: [],
+      latencyMs: Date.now() - startTime,
+      costUSD: 0,
+      remainingBalanceUSD: balanceUSD,
     };
   }
 
@@ -90,45 +105,24 @@ export async function processChatbotQuery(options: {
     };
   }
 
-  // 4. Ephemeral In-Memory VFS Session
+  // 5. Ephemeral In-Memory VFS Session
   const session = getOrCreateGroupVfsSession(groupId, groupDocs);
 
-  // 5. Macro Vector Search
-  const topChunks = await adapter.searchChunksByGroup({
-    groupId,
-    query: userQuery,
-    topK: 5,
-  });
-
-  // 6. Micro VFS Line Extraction (vfs.cat / vfs.grep) + grounded generation
+  // 6. Grounded answer, or an excerpt / grep fallback when generation wasn't possible
   let contextBlocks = '';
   let candidateAnswer = '';
 
   if (topChunks.length > 0) {
     contextBlocks = topChunks
-      .map((chunk) => {
-        const cat = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
-        return `[${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n${cat.text}`;
-      })
+      .map((chunk) => `[${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n${chunk.text}`)
       .join('\n\n');
 
-    try {
-      const prompt = compilePersonalizedPrompt({
-        group,
-        apiKey: {
-          overrideSystemPrompt: options.overrideSystemPrompt,
-          additionalRules: options.additionalRules,
-        },
-        contextExcerpts: contextBlocks,
-        userQuery,
-      });
-      const generated = await adapter.generateAnswer(prompt);
-      if (generated) candidateAnswer = generated;
-    } catch (err) {
-      console.error('[chat] answer generation failed, using excerpt fallback:', err);
-    }
-
-    if (!candidateAnswer) {
+    if (answered.answer) {
+      candidateAnswer = answered.answer;
+    } else {
+      if (answered.generationError) {
+        console.error('[chat] answer generation failed, using excerpt fallback:', answered.generationError);
+      }
       const chunk = topChunks[0];
       const catResult = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
       candidateAnswer = `Based on our official documentation in [${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n\n${catResult.text}\n\nAll terms are enforced deterministically.`;
@@ -145,8 +139,7 @@ export async function processChatbotQuery(options: {
     } else {
       candidateAnswer = group.fallbackMessage;
     }
-  }
-  // 7. Deterministic Anti-Hallucination Verification Harness
+  }  // 7. Deterministic Anti-Hallucination Verification Harness
   const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, session.vfs);
 
   const citations = verification.citations.map((c) => ({
@@ -168,12 +161,17 @@ export async function processChatbotQuery(options: {
     vectorSearches: 1,
   });
 
-  const deductResult = await adapter.deductQueryCredits({
-    userId,
-    groupId,
-    costUSD,
-    querySnippet: userQuery,
-  });
+  // The deduction is the last write; reply without waiting for it and report the
+  // expected balance. Failures are logged rather than failing an answered query.
+  adapter
+    .deductQueryCredits({
+      userId,
+      groupId,
+      costUSD,
+      querySnippet: userQuery,
+    })
+    .catch((err) => console.error('[chat] credit deduction failed:', err));
+  const remainingBalanceUSD = Math.max(0, balanceUSD - costUSD);
 
   const latencyMs = Date.now() - startTime;
 
@@ -204,7 +202,7 @@ export async function processChatbotQuery(options: {
     citations,
     latencyMs,
     costUSD,
-    remainingBalanceUSD: deductResult.balanceUSD,
+    remainingBalanceUSD,
   };
 }
 

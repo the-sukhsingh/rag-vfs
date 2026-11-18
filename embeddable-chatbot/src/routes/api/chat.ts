@@ -59,6 +59,7 @@ export const Route = createFileRoute('/api/chat')({
             additionalRules: validation.additionalRules,
             region: getRequestRegion(request.headers),
             channel: getRequestChannel(request.headers),
+            group: validation.group,
           });
 
           return Response.json(

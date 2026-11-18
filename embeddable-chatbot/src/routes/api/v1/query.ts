@@ -119,6 +119,7 @@ export const Route = createFileRoute('/api/v1/query')({
             additionalRules: validation.additionalRules,
             region: getRequestRegion(request.headers),
             channel: getRequestChannel(request.headers),
+            group: validation.group,
           });
 
           return Response.json(
