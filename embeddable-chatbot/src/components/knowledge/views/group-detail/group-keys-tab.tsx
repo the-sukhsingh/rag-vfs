@@ -1,10 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import { CreateApiKeyModal, type ApiKeyType, type CreateApiKeyResult } from './create-api-key-modal';
 import { ConfirmDeleteButton } from './confirm-delete-button';
 import { KeysEmptyIllustration } from './keys-empty-illustration';
+import {
+  EmptyRow,
+  SortTh,
+  TableFrame,
+  TableHead,
+  TablePager,
+  Th,
+  applySort,
+  tableClass,
+  tbodyClass,
+  tdClass,
+  trClass,
+  useCycleSort,
+  usePaged,
+} from '../../table-kit';
 
 export interface GroupKeysTabProps {
   activeGroup: GroupItem;
@@ -28,7 +43,7 @@ const SEARCH_FROM = 6;
 
 export function GroupKeysTab({ activeGroup, groupKeys, onAddApiKey, onDeleteKey, mounted }: GroupKeysTabProps) {
   const [keySearch, setKeySearch] = useState('');
-  const [sort, setSort] = useState<{ col: SortCol; dir: 'asc' | 'desc' }>({ col: 'createdAt', dir: 'desc' });
+  const [sort, toggleSort] = useCycleSort<SortCol>({ col: 'createdAt', dir: 'desc' });
   const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
   const [snippet, setSnippet] = useState<SnippetKind>('widget');
   const [testQuery, setTestQuery] = useState('What is the refund policy?');
@@ -83,16 +98,12 @@ const { reply } = await res.json();`,
     const list = q
       ? groupKeys.filter((k) => k.name.toLowerCase().includes(q) || k.prefix.toLowerCase().includes(q))
       : [...groupKeys];
-    list.sort((a, b) => {
-      const cmp =
-        sort.col === 'requests' ? a.requests - b.requests : String(a[sort.col]).localeCompare(String(b[sort.col]));
-      return sort.dir === 'asc' ? cmp : -cmp;
-    });
-    return list;
+    return applySort(list, sort, (a, b, col) =>
+      col === 'requests' ? a.requests - b.requests : String(a[col]).localeCompare(String(b[col]))
+    );
   }, [groupKeys, keySearch, sort]);
 
-  const toggleSort = (col: SortCol) =>
-    setSort((s) => (s.col === col ? { col, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: col === 'name' ? 'asc' : 'desc' }));
+  const paged = usePaged(keys, [keySearch, sort]);
 
   const openCreate = () => setIsCreateKeyOpen(true);
 
@@ -136,52 +147,44 @@ const { reply } = await res.json();`,
         </div>
 
         {hasKeys ? (
-          <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
-            <table className="w-full min-w-[620px] text-left text-[13px]">
-              <thead className="border-b border-neutral-200/70 text-[12px] text-neutral-500">
-                <tr>
-                  <SortHeader label="Name" col="name" sort={sort} onSort={toggleSort} />
-                  <th className="px-4 py-2.5 font-medium">Key</th>
-                  <SortHeader label="Created" col="createdAt" sort={sort} onSort={toggleSort} />
-                  <SortHeader label="Last used" col="lastUsed" sort={sort} onSort={toggleSort} />
-                  <SortHeader label="Requests" col="requests" sort={sort} onSort={toggleSort} align="right" />
-                  <th className="w-12 px-2 py-2.5">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {keys.map((key) => (
-                  <tr key={key.id} className="transition-colors duration-100 hover:bg-neutral-50/70">
-                    <td className="px-4 py-3">
+          <TableFrame label="API keys" footer={<TablePager paged={paged} noun="keys" />}>
+            <table className={tableClass}>
+              <TableHead>
+                <SortTh label="Name" col="name" sort={sort} onSort={toggleSort} />
+                <Th>Key</Th>
+                <SortTh label="Created" col="createdAt" sort={sort} onSort={toggleSort} />
+                <SortTh label="Last used" col="lastUsed" sort={sort} onSort={toggleSort} />
+                <SortTh label="Requests" col="requests" sort={sort} onSort={toggleSort} align="right" />
+                <Th className="w-12">
+                  <span className="sr-only">Actions</span>
+                </Th>
+              </TableHead>
+              <tbody className={tbodyClass}>
+                {paged.rows.map((key) => (
+                  <tr key={key.id} className={trClass}>
+                    <td className={tdClass}>
                       <div className="flex items-center gap-2">
                         <span className="font-medium text-neutral-900">{key.name}</span>
-                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600">
-                          {key.prefix.startsWith('sk_') ? 'Secret' : 'Publishable'}
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[10px] font-mono text-neutral-500">
+                          {key.prefix.startsWith('sk_') ? 'secret' : 'publishable'}
                         </span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-[12px] text-neutral-600">{key.prefix}</td>
-                    <td className="px-4 py-3 text-neutral-500">{key.createdAt}</td>
-                    <td className="px-4 py-3 text-neutral-500">{key.lastUsed}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-neutral-800">
+                    <td className={` font-mono text-neutral-500`}>{key.prefix}</td>
+                    <td className={` text-neutral-500`}>{key.createdAt}</td>
+                    <td className={` text-neutral-500`}>{key.lastUsed}</td>
+                    <td className={` text-right font-mono font-medium text-neutral-800`}>
                       {key.requests.toLocaleString()}
                     </td>
-                    <td className="px-2 py-2 text-right">
+                    <td className={` text-right`}>
                       <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
                     </td>
                   </tr>
                 ))}
-                {keys.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-[13px] text-neutral-500">
-                      No keys match “{keySearch}”.
-                    </td>
-                  </tr>
-                )}
+                {keys.length === 0 && <EmptyRow colSpan={6}>No keys match “{keySearch}”.</EmptyRow>}
               </tbody>
             </table>
-          </div>
+          </TableFrame>
         ) : (
           <div className="flex flex-col items-center rounded-2xl border border-neutral-200/80 bg-white px-6 pb-10 pt-6 text-center">
             <div className="w-full max-w-[520px]">
@@ -283,39 +286,5 @@ function CreateButton({ onClick }: { onClick: () => void }) {
       <Plus className="h-4 w-4" strokeWidth={2} />
       Create key
     </button>
-  );
-}
-
-function SortHeader({
-  label,
-  col,
-  sort,
-  onSort,
-  align = 'left',
-}: {
-  label: string;
-  col: SortCol;
-  sort: { col: SortCol; dir: 'asc' | 'desc' };
-  onSort: (col: SortCol) => void;
-  align?: 'left' | 'right';
-}) {
-  const active = sort.col === col;
-  const Arrow = sort.dir === 'asc' ? ArrowUp : ArrowDown;
-  return (
-    <th
-      className={`px-4 py-2.5 font-medium ${align === 'right' ? 'text-right' : ''}`}
-      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-    >
-      <button
-        type="button"
-        onClick={() => onSort(col)}
-        className={`inline-flex items-center gap-1 transition-colors duration-150 hover:text-neutral-900 ${
-          active ? 'text-neutral-900' : ''
-        } ${align === 'right' ? 'flex-row-reverse' : ''}`}
-      >
-        {label}
-        <Arrow className={`h-3 w-3 ${active ? 'opacity-70' : 'opacity-0'}`} aria-hidden="true" />
-      </button>
-    </th>
   );
 }

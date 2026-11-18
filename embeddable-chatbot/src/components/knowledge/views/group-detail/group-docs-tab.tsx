@@ -1,16 +1,20 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import { Search, Plus, Unlink } from 'lucide-react';
 import {
-  Search,
-  Plus,
-  Maximize2,
-  ChevronUp,
-  ChevronDown,
-  ChevronsUpDown,
-  Trash2,
-  Unlink,
-  X,
-} from 'lucide-react';
+  EmptyRow,
+  SortTh,
+  TableFrame,
+  TableHead,
+  TablePager,
+  Th,
+  applySort,
+  tableClass,
+  tbodyClass,
+  tdClass,
+  trClass,
+  useCycleSort,
+  usePaged,
+} from '../../table-kit';
 import { DocumentItem, GroupItem } from '../../knowledge-data';
 import { GenericDocIcon } from '../../knowledge-icons';
 import { AttachDocumentsModal, type AttachDocumentsResult } from './attach-documents-modal';
@@ -25,10 +29,10 @@ import {
 type DocSortCol = 'name' | 'format' | 'size' | 'queries' | 'accuracy';
 
 const SORT_COLUMNS: { col: DocSortCol; label: string }[] = [
-  { col: 'name', label: 'Document Name' },
+  { col: 'name', label: 'Document' },
   { col: 'format', label: 'Format' },
   { col: 'size', label: 'Size' },
-  { col: 'queries', label: 'Total Queries' },
+  { col: 'queries', label: 'Queries' },
   { col: 'accuracy', label: 'Accuracy' },
 ];
 
@@ -60,9 +64,7 @@ export function GroupDocsTab({
   const attachedIds = useMemo(() => new Set(groupDocs.map((d) => d.id)), [groupDocs]);
   const [docSearch, setDocSearch] = useState('');
   const [docFormatFilter, setDocFormatFilter] = useState<string>('all');
-  const [docSortCol, setDocSortCol] = useState<DocSortCol>('name');
-  const [docSortDir, setDocSortDir] = useState<'asc' | 'desc'>('asc');
-  const [isDocsModalOpen, setIsDocsModalOpen] = useState(false);
+  const [docSort, toggleDocSort] = useCycleSort<DocSortCol>({ col: 'name', dir: 'asc' });
   const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<string | null>(null);
   const deleteDocBtnRef = useRef<HTMLDivElement>(null);
 
@@ -78,7 +80,6 @@ export function GroupDocsTab({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setConfirmDeleteDocId(null);
-        setIsDocsModalOpen(false);
       }
     };
 
@@ -90,26 +91,6 @@ export function GroupDocsTab({
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [confirmDeleteDocId]);
-
-  // Lock scroll when modal is open
-  useEffect(() => {
-    if (isDocsModalOpen) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [isDocsModalOpen]);
-
-  const toggleDocSort = (col: DocSortCol) => {
-    if (docSortCol === col) {
-      setDocSortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setDocSortCol(col);
-      setDocSortDir('desc');
-    }
-  };
 
   // Processed docs: filter & sort
   const processedDocs = useMemo(() => {
@@ -126,29 +107,22 @@ export function GroupDocsTab({
           d.tags.some((t) => t.toLowerCase().includes(q))
       );
     }
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (docSortCol) {
+    return applySort(result, docSort, (a, b, col) => {
+      switch (col) {
         case 'name':
-          cmp = a.name.localeCompare(b.name);
-          break;
+          return a.name.localeCompare(b.name);
         case 'format':
-          cmp = a.format.localeCompare(b.format);
-          break;
+          return a.format.localeCompare(b.format);
         case 'size':
-          cmp = a.sizeBytes - b.sizeBytes;
-          break;
+          return a.sizeBytes - b.sizeBytes;
         case 'queries':
-          cmp = a.queryCount - b.queryCount;
-          break;
+          return a.queryCount - b.queryCount;
         case 'accuracy':
-          cmp = parseFloat(a.accuracy) - parseFloat(b.accuracy);
-          break;
+          return parseFloat(a.accuracy) - parseFloat(b.accuracy);
       }
-      return docSortDir === 'asc' ? cmp : -cmp;
-    });
-    return result;
-  }, [groupDocs, docFormatFilter, docSearch, docSortCol, docSortDir]);
+    });  }, [groupDocs, docFormatFilter, docSearch, docSort]);
+
+  const paged = usePaged(processedDocs, [docSearch, docFormatFilter, docSort]);
 
   return (
     <div className="space-y-4">
@@ -215,58 +189,25 @@ export function GroupDocsTab({
             <span className="whitespace-nowrap">Attach Document</span>
           </button>
 
-          {/* Maximize Table Button */}
-          <button
-            onClick={() => setIsDocsModalOpen(true)}
-            className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
-            title="Maximize Documents Table"
-          >
-            <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
         </div>
       </div>
 
-      {/* Sleek Minimal Table Design */}
-      <div className="w-full min-w-0 rounded-2xl border border-neutral-100 bg-white overflow-x-auto shadow-xs">
-        <table className="w-full min-w-[650px] text-left text-xs">
-          <thead className="bg-neutral-50/80 text-neutral-500 border-b border-neutral-100">
-            <tr>
-              {SORT_COLUMNS.map(({ col, label }) => (
-                <th
-                  key={col}
-                  tabIndex={0}
-                  role="columnheader"
-                  aria-sort={docSortCol === col ? (docSortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
-                  onClick={() => toggleDocSort(col)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleDocSort(col);
-                    }
-                  }}
-                  className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 rounded-sm"
-                >
-                  <div className="flex items-center gap-1">
-                    <span>{label}</span>
-                    {docSortCol === col ? (
-                      docSortDir === 'asc' ? (
-                        <ChevronUp className="h-3 w-3 text-neutral-900" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3 text-neutral-900" />
-                      )
-                    ) : (
-                      <ChevronsUpDown className="h-3 w-3 text-neutral-300" />
-                    )}
-                  </div>
-                </th>
-              ))}
-              <th className="w-36 py-3 px-4 text-right font-medium text-neutral-500">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-100 text-neutral-800">
-            {processedDocs.map((doc) => (
-              <tr key={doc.id} className="hover:bg-neutral-50/60 transition-colors duration-100">
-                <td className="py-3 px-4 font-medium">
+      <TableFrame
+        label="Documents"
+        footer={<TablePager paged={paged} noun="documents" />}
+      >
+        <table className={tableClass}>
+          <TableHead>
+            {SORT_COLUMNS.map(({ col, label }) => (
+              <SortTh key={col} label={label} col={col} sort={docSort} onSort={toggleDocSort} />
+            ))}
+            <Th align="right" className="w-36">
+              Actions
+            </Th>
+          </TableHead>          <tbody className={tbodyClass}>
+            {paged.rows.map((doc) => (
+              <tr key={doc.id} className={trClass}>
+                <td className={`${tdClass} font-medium`}>
                   <div className="flex items-center gap-2.5">
                     <GenericDocIcon format={doc.format} />
                     <button
@@ -285,21 +226,21 @@ export function GroupDocsTab({
                     ))}
                   </div>
                 </td>
-                <td className="py-3 px-4 font-mono text-neutral-500 uppercase">
+                <td className={`${tdClass} font-mono text-neutral-500 uppercase`}>
                   {doc.format}
                 </td>
-                <td className="py-3 px-4 font-mono text-neutral-500">
+                <td className={`${tdClass} font-mono text-neutral-500`}>
                   {doc.sizeFormatted}
                 </td>
-                <td className="py-3 px-4 font-mono text-neutral-800 font-medium">
+                <td className={`${tdClass} font-mono text-neutral-800 font-medium`}>
                   {doc.queryCount.toLocaleString()}
                 </td>
-                <td className="py-3 px-4 font-mono">
+                <td className={`${tdClass} font-mono`}>
                   <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[11px] font-semibold">
                     {doc.accuracy}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-right">
+                <td className={`${tdClass} text-right`}>
                   <div
                     className="inline-flex items-center gap-1.5 justify-end"
                     ref={confirmDeleteDocId === doc.id ? deleteDocBtnRef : undefined}
@@ -332,81 +273,11 @@ export function GroupDocsTab({
               </tr>
             ))}
             {processedDocs.length === 0 && (
-              <tr>
-                <td colSpan={6} className="py-8 text-center text-neutral-400 text-xs italic">
-                  No documents match your filter.
-                </td>
-              </tr>
+              <EmptyRow colSpan={6}>No documents match your filter.</EmptyRow>
             )}
           </tbody>
         </table>
-      </div>
-
-      {/* FULLSCREEN MAXIMIZE MODAL */}
-      {mounted && isDocsModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-neutral-200">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-              <div>
-                <h3 className="text-base font-semibold text-neutral-900">
-                  {activeGroup.name} • Knowledge Base Documents
-                </h3>
-                <p className="text-xs text-neutral-500">
-                  Full multi-cluster knowledge base document partitions and retrieval metrics.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsDocsModalOpen(false)}
-                className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
-              <table className="w-full min-w-[650px] text-left text-xs">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4 font-medium">Document Name</th>
-                    <th className="py-3 px-4 font-medium">Format</th>
-                    <th className="py-3 px-4 font-medium">Size</th>
-                    <th className="py-3 px-4 font-medium">Total Queries</th>
-                    <th className="py-3 px-4 font-medium">Accuracy</th>
-                    <th className="py-3 px-4 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedDocs.map((doc) => (
-                    <tr key={doc.id} className="hover:bg-neutral-50/60">
-                      <td className="py-3 px-4 font-medium flex items-center gap-2">
-                        <GenericDocIcon format={doc.format} />
-                        <span>{doc.name}</span>
-                      </td>
-                      <td className="py-3 px-4 font-mono uppercase text-neutral-500">{doc.format}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-500">{doc.sizeFormatted}</td>
-                      <td className="py-3 px-4 font-mono font-medium">{doc.queryCount.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-mono text-emerald-700 font-semibold">{doc.accuracy}</td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => {
-                            setIsDocsModalOpen(false);
-                            onSelectDoc(doc.id);
-                          }}
-                          className="h-7 inline-flex items-center rounded-full bg-neutral-100 px-3 text-xs text-neutral-800 hover:bg-neutral-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                        >
-                          Open Document
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      </TableFrame>
     </div>
   );
 }
