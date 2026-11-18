@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { errorResponse, requireUser } from '@/lib/auth/require-user';
-import type { GroupRecord, GroupSettings } from '@/lib/storage/adapter';
+import type { GroupSettings } from '@/lib/storage/adapter';
+import { publicGroup } from '@/lib/storage/public-group';
 
 const TONES = ['professional', 'friendly', 'concise', 'technical'] as const;
 const POSITIONS = ['bottom-right', 'bottom-left'] as const;
@@ -36,18 +37,6 @@ function parseSettings(body: any): GroupSettings | string {
 }
 
 /** Fields the public widget needs for branding; owner data and prompts stay private. */
-function publicGroup(g: GroupRecord) {
-  return {
-    id: g.id,
-    name: g.name,
-    slug: g.slug,
-    botName: g.botName,
-    welcomeMessage: g.welcomeMessage,
-    accentColor: g.accentColor,
-    position: g.position,
-    quickPrompts: g.quickPrompts,
-  };
-}
 
 export const Route = createFileRoute('/api/groups')({
   server: {

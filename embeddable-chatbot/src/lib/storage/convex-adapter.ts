@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   ApiKeyRecord,
   ChunkRecord,
   CreditTransactionRecord,
@@ -231,6 +231,10 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     return call(() => this.db.action(api.embeddings.searchGroup, { secret: this.secret, ...params }));
   }
 
+  async generateAnswer(prompt: string): Promise<string | null> {
+    return call(() => this.db.action(api.embeddings.generateAnswer, { secret: this.secret, prompt }));
+  }
+
   // ---------------------------------------------------------------------------
   // API keys
   // ---------------------------------------------------------------------------
@@ -415,3 +419,4 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
 }
 
 export const knowledgeStore = new ConvexKnowledgeStoreAdapter();
+

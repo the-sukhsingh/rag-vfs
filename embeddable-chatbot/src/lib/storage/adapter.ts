@@ -1,4 +1,4 @@
-export interface DocumentRecord {
+﻿export interface DocumentRecord {
   id: string;
   userId: string;
   name: string;
@@ -149,6 +149,8 @@ export interface IKnowledgeStoreAdapter {
   // Retrieval
   searchChunksByGroup(params: { groupId: string; query: string; topK: number }): Promise<ChunkRecord[]>;
 
+  generateAnswer(prompt: string): Promise<string | null>;
+
   // API keys
   validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
   listApiKeys(userId: string, groupId?: string): Promise<ApiKeyRecord[]>;
@@ -200,3 +202,4 @@ export interface IKnowledgeStoreAdapter {
   getUserByToken(token: string): Promise<any | null>;
   logout(token: string): Promise<boolean>;
 }
+

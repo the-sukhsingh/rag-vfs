@@ -2,35 +2,24 @@ import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
 import { getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
-
-function corsHeaders(origin: string | null = '*') {
-  return {
-    'Access-Control-Allow-Origin': origin || '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin, Accept',
-  };
-}
+import { corsHeaders, extractToken, resolveRequestOrigin, toOrigin } from '@/lib/auth/request-origin';
 
 export const Route = createFileRoute('/api/chat')({
   server: {
     handlers: {
       OPTIONS: async ({ request }) => {
-        const origin = request.headers.get('origin');
         return new Response(null, {
           status: 204,
-          headers: corsHeaders(origin),
+          headers: corsHeaders(toOrigin(request.headers.get('origin'))),
         });
       },
       POST: async ({ request }) => {
-        const origin = request.headers.get('origin') || request.headers.get('referer');
-        const cors = corsHeaders(origin);
+        const cors = corsHeaders(toOrigin(request.headers.get('origin')));
 
         try {
-          const authHeader = request.headers.get('authorization');
-          let bearerToken = authHeader?.replace(/^Bearer\s+/i, '');
-
           const body = await request.json();
-          const { message, workspaceId, apiKey } = body;
+          const { message, workspaceId, apiKey, hostOrigin } = body;
+          const origin = resolveRequestOrigin(request, hostOrigin);
 
           if (!message || typeof message !== 'string') {
             return Response.json(
@@ -40,7 +29,13 @@ export const Route = createFileRoute('/api/chat')({
           }
 
           // Resolve credential
-          const tokenToValidate = bearerToken || apiKey || workspaceId || 'acme-saas';
+          const tokenToValidate = extractToken(request, apiKey, workspaceId);
+          if (!tokenToValidate) {
+            return Response.json(
+              { success: false, error: 'Missing API key.' },
+              { status: 401, headers: cors }
+            );
+          }
           const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin || undefined);
 
           if (!validation.valid || !validation.groupId) {
