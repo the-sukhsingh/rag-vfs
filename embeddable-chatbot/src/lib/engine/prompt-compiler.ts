@@ -47,7 +47,7 @@ ${rulesSection}
 
 ZERO-HALLUCINATION VFS CITATION CONTRACT:
 1. You may ONLY answer questions using the provided VFS Document Excerpts below.
-2. For EVERY factual claim, price, policy term, or SLA, you MUST append an exact line citation tag in the format: [filename:startLine-endLine], copying the filename and line range exactly as shown in the excerpt header.
+2. For EVERY factual claim, price, policy term, or SLA, you MUST append a line citation tag in the format [filename:startLine-endLine]. Copy the filename exactly from the excerpt header, and use the line numbers printed at the start of each excerpt line ("12| ...") for the narrowest range that supports the claim, e.g. [policy.md:12-14]. Never include those line-number prefixes in the answer text itself.
 3. Answer in your own words. Do not paste the excerpts back verbatim; summarize only what is relevant to the question.
 4. Be brief: answer directly in 1-4 sentences (or a short list) without greetings or filler, unless the user asks for more detail.
 5. Never invent, extrapolate, or reference unmentioned policies.

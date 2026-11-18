@@ -1,4 +1,6 @@
-﻿export interface DocumentRecord {
+import type { Excerpt } from '../../../convex/lib/citations';
+
+export interface DocumentRecord {
   id: string;
   userId: string;
   name: string;
@@ -161,9 +163,13 @@ export interface IKnowledgeStoreAdapter {
     query: string;
     topK: number;
     promptTemplate: string;
+    /** Keyword hits from the app's VFS, merged with the vector hits by the backend. */
+    lexicalExcerpts?: Excerpt[];
   }): Promise<{
     balanceUSD: number;
     chunks: ChunkRecord[];
+    /** The merged, budgeted excerpts the answer was generated from. */
+    excerpts: Excerpt[];
     answer: string | null;
     generationError?: string;
     timings?: { retrievalMs: number; generationMs: number };

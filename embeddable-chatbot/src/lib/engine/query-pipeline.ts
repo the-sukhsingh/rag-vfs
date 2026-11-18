@@ -1,6 +1,8 @@
 import { VerificationHarness } from '@core/rag-vfs-engine';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
-import { getOrCreateGroupVfsSession } from './vfs-session';
+import { getCachedGroupVfsSession, getOrCreateGroupVfsSession } from './vfs-session';
+import { lexicalSearch } from './lexical-search';
+import { formatExcerpts } from '../../../convex/lib/citations';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
 import { buildRetrievalQuery, formatHistory, sanitizeHistory } from './conversation';
@@ -79,17 +81,25 @@ export async function processChatbotQuery(options: {
     userQuery,
     conversationHistory: historyText || undefined,
   });
+  // Keyword retrieval (vfs.grep/cat) on the group's VFS from the previous request. It runs
+  // locally before the backend call, so it adds no round trip; on a cold cache it is skipped
+  // and vector search alone is used.
+  const retrievalQuery = buildRetrievalQuery(history, userQuery);
+  const warmSession = getCachedGroupVfsSession(groupId);
+  const lexicalExcerpts = warmSession ? lexicalSearch(warmSession.vfs, retrievalQuery) : [];
+
   const [groupDocs, answered] = await Promise.all([
     adapter.getGroupDocuments(groupId),
     adapter.answerQuery({
       groupId,
       userId,
-      query: buildRetrievalQuery(history, userQuery),
+      query: retrievalQuery,
       topK: 5,
       promptTemplate,
+      lexicalExcerpts,
     }),
   ]);
-  const { balanceUSD, chunks: topChunks } = answered;
+  const { balanceUSD } = answered;
 
   // 4. Credit Gate Check ($USD Balance); the backend skips generation in this case
   if (balanceUSD <= 0.0001) {
@@ -119,49 +129,45 @@ export async function processChatbotQuery(options: {
     };
   }
 
-  // 5. Ephemeral In-Memory VFS Session
+  // 5. VFS of the current documents (re-mounted only when they changed); verification reads it.
   const session = getOrCreateGroupVfsSession(groupId, groupDocs);
 
-  // 6. Grounded answer, or an excerpt / grep fallback when generation wasn't possible
-  let contextBlocks = '';
+  // 6. Grounded answer, or a quoted excerpt when generation wasn't possible
+  let excerpts = answered.excerpts;
+  if (excerpts.length === 0 && !warmSession) {
+    // Cold cache and no vector hits: the keyword search didn't get to run yet.
+    excerpts = lexicalSearch(session.vfs, retrievalQuery);
+  }
+  const contextBlocks = formatExcerpts(excerpts);
   let candidateAnswer = '';
 
-  if (topChunks.length > 0) {
-    contextBlocks = topChunks
-      .map((chunk) => `[${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n${chunk.text}`)
-      .join('\n\n');
-
-    if (answered.answer) {
-      // Some models (e.g. gpt-oss) cite with full-width brackets 【file:1-5】 or swap the
-      // hyphens in file names for Unicode dashes; normalize both so the verifier matches.
-      candidateAnswer = answered.answer
-        .replace(/【([^】\n]{1,200})】/g, ' [$1]')
-        .replace(/\[[^\]\n]{1,200}\]/g, (tag) => tag.replace(/[\u2010-\u2015\u2212]/g, '-'));
-    } else {
-      if (answered.generationError) {
-        console.error('[chat] answer generation failed, using excerpt fallback:', answered.generationError);
-      }
-      const chunk = topChunks[0];
-      const catResult = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
-      candidateAnswer = `Based on our official documentation in [${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n\n${catResult.text}\n\nAll terms are enforced deterministically.`;
-    }
+  if (answered.answer) {
+    // Some models (e.g. gpt-oss) cite with full-width brackets 【file:1-5】 or swap the
+    // hyphens in file names for Unicode dashes; normalize both so the verifier matches.
+    candidateAnswer = answered.answer
+      .replace(/【([^】\n]{1,200})】/g, ' [$1]')
+      .replace(/\[[^\]\n]{1,200}\]/g, (tag) => tag.replace(/[\u2010-\u2015\u2212]/g, '-'));
+  } else if (excerpts.length > 0) {
+    // Both models failed (rate limit, outage, missing key). Pasting raw excerpts reads as a
+    // broken bot, so say so plainly; the query is not charged.
+    console.error('[chat] answer generation failed:', answered.generationError);
+    return {
+      reply: "Sorry, I couldn't put together an answer right now. Please try again in a moment.",
+      verified: false,
+      score: 0,
+      citations: [],
+      latencyMs: Date.now() - startTime,
+      costUSD: 0,
+      remainingBalanceUSD: balanceUSD,
+    };
   } else {
-    // Fallback: fast regex grep across mounted VFS files
-    const firstWord = userQuery.split(/\s+/)[0] || 'terms';
-    const matches = session.grepPattern(firstWord).slice(0, 2);
-
-    if (matches.length > 0) {
-      const match = matches[0];
-      const cleanPath = match.file.replace(/^\//, '');
-      candidateAnswer = `Per our verified policy in [${cleanPath}:${match.line}-${match.line + 2}]:\n${match.content}`;
-    } else {
-      candidateAnswer = group.fallbackMessage;
-    }
-  }  // 7. Deterministic Anti-Hallucination Verification Harness
+    candidateAnswer = group.fallbackMessage;
+  }
+  // 7. Deterministic Anti-Hallucination Verification Harness
   const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, session.vfs);
 
   const citations = verification.citations.map((c) => ({
-    file: c.citation.filePath.replace(/^\//, ''),
+    file: session.displayName(c.citation.filePath),
     startLine: c.correctedLines?.start ?? c.originalLines.start,
     endLine: c.correctedLines?.end ?? c.originalLines.end,
     verified: c.state === 'verified' || c.state === 'auto_corrected',
