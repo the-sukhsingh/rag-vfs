@@ -170,7 +170,11 @@ export async function processChatbotQuery(options: {
   }));
 
   const isVerified = verification.score >= (group.verificationThreshold || 80);
-  const finalReply = isVerified ? verification.badgedText : group.fallbackMessage;
+  // Citations are checked above and returned as structured `citations`; the reply itself
+  // reads as plain prose, without inline [file:lines] tags or verification badges.
+  const finalReply = isVerified
+    ? removeCitationTags(candidateAnswer, verification.citations.map((c) => c.citation))
+    : group.fallbackMessage;
 
   // 8. Cost Metering & Credit Deduction
   const inputTokens = Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4);
@@ -234,4 +238,25 @@ function keywordExcerpts(vfs: VirtualFileSystem, query: string): Excerpt[] {
     endLine: h.endLine,
     text: h.content,
   }));
+}
+
+/** Cuts each parsed citation out of the text (by position) and tidies the spacing left behind. */
+function removeCitationTags(text: string, citations: Array<{ raw: string; index?: number }>): string {
+  let out = text;
+  const located = citations.filter((c) => typeof c.index === 'number').sort((a, b) => b.index! - a.index!);
+  for (const c of located) {
+    const before = out.slice(0, c.index!);
+    const after = out.slice(c.index! + c.raw.length);
+    // "are【file:1-2】theoretical" must not become "aretheoretical".
+    const glue = /[\p{L}\p{N}]$/u.test(before) && /^[\p{L}\p{N}]/u.test(after) ? ' ' : '';
+    out = before + glue + after;
+  }
+  return out
+    .replace(/[ \t]+([.,;:!?)\]。、])/g, '$1') // "cards ." -> "cards."
+    .replace(/\(\s*\)|\[\s*\]/g, '') // brackets that only held a citation
+    .replace(/\s*\(\s*(?:see|source|sources|ref|refs|cf\.?|per)\s*:?\s*\)/gi, '') // "(see [x.md:1])" leftovers
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/(?:^|\n)\s*(?:Sources?|Citations?|References?)\s*:?\s*$/gim, '') // label left with nothing after it
+    .trim();
 }
