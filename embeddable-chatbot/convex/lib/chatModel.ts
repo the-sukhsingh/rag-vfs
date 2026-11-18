@@ -10,13 +10,13 @@ import { env } from '../_generated/server';
  *
  * Embeddings are not affected; they always use Gemini (see convex/embeddings.ts).
  */
-export const CHAT_MODEL = 'groq:openai/gpt-oss-20b';
+export const CHAT_MODEL: string = 'groq:openai/gpt-oss-20b';
 
 /**
  * Used only when CHAT_MODEL errors or hasn't answered after HEDGE_AFTER_MS, so one slow or
  * overloaded request doesn't stall the chat. Skipped if it is the same as CHAT_MODEL.
  */
-const FALLBACK_MODEL = 'gemini:gemini-3.1-flash-lite';
+const FALLBACK_MODEL: string = 'gemini:gemini-3.1-flash-lite';
 const HEDGE_AFTER_MS = 1_500;
 const REQUEST_TIMEOUT_MS = 8_000;
 const MAX_OUTPUT_TOKENS = 700;
