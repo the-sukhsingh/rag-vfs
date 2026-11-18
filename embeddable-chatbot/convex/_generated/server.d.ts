@@ -32,6 +32,7 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly APP_SERVER_SECRET: string | undefined;
   readonly GEMINI_API_KEY: string | undefined;
+  readonly GROQ_API_KEY: string | undefined;
 };
 
 /**
