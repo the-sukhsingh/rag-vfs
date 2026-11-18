@@ -1,5 +1,5 @@
-/**
- * Gemini Embedding Engine (text-embedding-004 · 768 Dimensions)
+﻿/**
+ * Gemini Embedding Engine (gemini-embedding-001 Â· 768 Dimensions)
  * Provides 768-dimensional dense vector embeddings for Convex vector indexing
  * and POSIX VFS macro retrieval.
  *
@@ -8,7 +8,7 @@
  */
 
 export const GEMINI_EMBEDDING_DIMENSIONS = 768;
-export const GEMINI_MODEL_NAME = 'models/text-embedding-004';
+export const GEMINI_MODEL_NAME = 'models/gemini-embedding-001';
 
 /** Abort a hung embedding request; callers fall back to the deterministic vector. */
 const EMBEDDING_TIMEOUT_MS = 15_000;
@@ -111,7 +111,7 @@ function getGeminiApiKey(explicitKey?: string): string {
 }
 
 /**
- * Generates 768-dimensional vector embedding for a single text using Gemini text-embedding-004
+ * Generates 768-dimensional vector embedding for a single text using Gemini gemini-embedding-001
  */
 export async function getGeminiEmbedding(text: string, customApiKey?: string): Promise<number[]> {
   const apiKey = getGeminiApiKey(customApiKey);
@@ -121,7 +121,7 @@ export async function getGeminiEmbedding(text: string, customApiKey?: string): P
   }
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`;
     const response = await fetch(url, {
       method: 'POST',
       signal: AbortSignal.timeout(EMBEDDING_TIMEOUT_MS),
@@ -169,7 +169,7 @@ export async function getGeminiBatchEmbeddings(
   }
 
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:batchEmbedContents?key=${apiKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents?key=${apiKey}`;
     const requests = texts.map((text) => ({
       model: GEMINI_MODEL_NAME,
       content: { parts: [{ text }] },
@@ -202,3 +202,4 @@ export async function getGeminiBatchEmbeddings(
     return texts.map((t) => generateDeterministic768dEmbedding(t));
   }
 }
+

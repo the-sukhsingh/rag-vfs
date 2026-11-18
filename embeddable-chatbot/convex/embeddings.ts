@@ -1,4 +1,4 @@
-import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
+﻿import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
 import { internal } from './_generated/api';
 import { v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
@@ -8,12 +8,13 @@ import { assertServer } from './lib/serverAuth';
  * Chunking, embedding and vector search for documents.
  *
  * Both document chunks and search queries are embedded here, so they always
- * use the same model: Gemini text-embedding-004 (768-d) when GEMINI_API_KEY is
+ * use the same model: Gemini gemini-embedding-001 (768-d) when GEMINI_API_KEY is
  * set on the deployment, otherwise a deterministic local embedding.
  */
 
 const DIMENSIONS = 768;
-const GEMINI_MODEL = 'models/text-embedding-004';
+const GEMINI_MODEL = 'models/gemini-embedding-001';
+const GEMINI_GEN_MODEL = 'gemini-2.5-flash';
 const GEMINI_TIMEOUT_MS = 15_000;
 const GEMINI_BATCH = 100;
 const CHUNK_LINES = 25;
@@ -54,51 +55,67 @@ function deterministicEmbedding(text: string): number[] {
   return magnitude > 0 ? vector.map((x) => x / magnitude) : vector;
 }
 
-async function geminiBatch(texts: string[], apiKey: string): Promise<(number[] | null)[]> {
+type EmbedTask = 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY';
+
+/** gemini-embedding-001 only returns unit-length vectors at 3072-d; shortened vectors must be re-normalized. */
+function normalize(values: number[]): number[] {
+  const mag = Math.sqrt(values.reduce((s, x) => s + x * x, 0));
+  return mag > 0 ? values.map((x) => x / mag) : values;
+}
+
+async function geminiBatch(texts: string[], apiKey: string, task: EmbedTask): Promise<number[][]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/${GEMINI_MODEL}:batchEmbedContents?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/${GEMINI_MODEL}:batchEmbedContents`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         signal: controller.signal,
         body: JSON.stringify({
           requests: texts.map((text) => ({
             model: GEMINI_MODEL,
             content: { parts: [{ text }] },
+            taskType: task,
             outputDimensionality: DIMENSIONS,
           })),
         }),
       }
     );
-    if (!res.ok) return texts.map(() => null);
+    if (!res.ok) {
+      const detail = (await res.text()).slice(0, 300);
+      throw new Error(`Gemini embedding request failed (${res.status}): ${detail}`);
+    }
     const data = await res.json();
     const embeddings: Array<{ values?: number[] }> = data.embeddings ?? [];
     return texts.map((_, i) => {
       const values = embeddings[i]?.values;
-      return Array.isArray(values) && values.length === DIMENSIONS ? values : null;
+      if (!Array.isArray(values) || values.length !== DIMENSIONS) {
+        throw new Error('Gemini returned a malformed embedding.');
+      }
+      return normalize(values);
     });
-  } catch {
-    return texts.map(() => null);
   } finally {
     clearTimeout(timer);
   }
 }
 
-/** Embeds texts with Gemini when configured; any text Gemini fails on falls back locally. */
-async function embedTexts(texts: string[]): Promise<number[][]> {
+/**
+ * Embeds texts with Gemini when GEMINI_API_KEY is set. A Gemini failure throws instead of
+ * silently falling back, because mixing local and Gemini vectors makes every search return
+ * the same unrelated chunks. Without a key, the deterministic local embedding is used.
+ */
+async function embedTexts(texts: string[], task: EmbedTask): Promise<number[][]> {
   const apiKey = env.GEMINI_API_KEY;
   const out: number[][] = [];
   for (let i = 0; i < texts.length; i += GEMINI_BATCH) {
     const batch = texts.slice(i, i + GEMINI_BATCH);
-    const remote = apiKey ? await geminiBatch(batch, apiKey) : batch.map(() => null);
-    batch.forEach((text, j) => out.push(remote[j] ?? deterministicEmbedding(text)));
+    if (apiKey) out.push(...(await geminiBatch(batch, apiKey, task)));
+    else out.push(...batch.map(deterministicEmbedding));
   }
   return out;
 }
-
 function chunkLines(content: string) {
   const lines = content.split('\n');
   const chunks: Array<{ text: string; startLine: number; endLine: number }> = [];
@@ -128,7 +145,7 @@ export const indexDocument = internalAction({
       await ctx.runMutation(internal.embeddings.clearChunks, { documentId: args.documentId });
 
       const chunks = chunkLines(doc.content);
-      const vectors = await embedTexts(chunks.map((c) => c.text));
+      const vectors = await embedTexts(chunks.map((c) => c.text), 'RETRIEVAL_DOCUMENT');
 
       for (let i = 0; i < chunks.length; i += INSERT_BATCH) {
         await ctx.runMutation(internal.embeddings.insertChunks, {
@@ -242,7 +259,7 @@ export const searchGroup = action({
     if (docIds.length === 0) return [];
 
     const topK = Math.max(1, Math.min(args.topK, MAX_VECTOR_RESULTS));
-    const [vector] = await embedTexts([args.query]);
+    const [vector] = await embedTexts([args.query], 'RETRIEVAL_QUERY');
     const allowed = new Set<string>(docIds);
 
     // Small groups filter inside the index; large ones over-fetch and filter after.
@@ -310,5 +327,66 @@ export const hydrateChunks = internalQuery({
         };
       })
     );
+  },
+});
+
+
+// ---------------------------------------------------------------------------
+// Answer generation
+// ---------------------------------------------------------------------------
+
+/** Writes an answer from retrieved excerpts with Gemini. Returns null when no key is configured. */
+export const generateAnswer = action({
+  args: { secret: v.string(), prompt: v.string() },
+  handler: async (_ctx, args): Promise<string | null> => {
+    assertServer(args.secret);
+    const apiKey = env.GEMINI_API_KEY;
+    if (!apiKey) return null;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_GEN_MODEL}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: args.prompt }] }],
+          generationConfig: { temperature: 0.2, maxOutputTokens: 1024, thinkingConfig: { thinkingBudget: 0 } },
+        }),
+      }
+    );
+    if (!res.ok) {
+      throw new Error(`Gemini generation failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+    }
+    const data = await res.json();
+    const parts: Array<{ text?: string }> = data.candidates?.[0]?.content?.parts ?? [];
+    const text = parts.map((p) => p.text ?? '').join('').trim();
+    return text || null;
+  },
+});
+
+/** Operator tool: re-embeds every document, e.g. after changing the embedding model. Run `npx convex run embeddings:reindexAll`. */
+export const reindexAll = internalAction({
+  args: {},
+  handler: async (ctx): Promise<number> => {
+    const ids: Id<'documents'>[] = await ctx.runQuery(internal.embeddings.allDocumentIds, {});
+    for (const documentId of ids) {
+      await ctx.runMutation(internal.embeddings.markPendingById, { documentId });
+      await ctx.scheduler.runAfter(0, internal.embeddings.indexDocument, { documentId });
+    }
+    return ids.length;
+  },
+});
+
+export const allDocumentIds = internalQuery({
+  args: {},
+  handler: async (ctx) => (await ctx.db.query('documents').take(1000)).map((d) => d._id),
+});
+
+export const markPendingById = internalMutation({
+  args: { documentId: v.id('documents') },
+  handler: async (ctx, args) => {
+    await ctx.db.patch('documents', args.documentId, { status: 'pending', updatedAt: Date.now() });
+    return null;
   },
 });

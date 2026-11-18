@@ -1,4 +1,4 @@
-import { VerificationHarness } from '@core/rag-vfs-engine';
+﻿import { VerificationHarness } from '@core/rag-vfs-engine';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
 import { getOrCreateGroupVfsSession } from './vfs-session';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
@@ -97,19 +97,42 @@ export async function processChatbotQuery(options: {
   const topChunks = await adapter.searchChunksByGroup({
     groupId,
     query: userQuery,
-    topK: 2,
+    topK: 5,
   });
 
-  // 6. Micro VFS Line Extraction (vfs.cat / vfs.grep)
+  // 6. Micro VFS Line Extraction (vfs.cat / vfs.grep) + grounded generation
   let contextBlocks = '';
   let candidateAnswer = '';
 
   if (topChunks.length > 0) {
-    const chunk = topChunks[0];
-    const catResult = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
-    contextBlocks = `[${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n${catResult.text}`;
+    contextBlocks = topChunks
+      .map((chunk) => {
+        const cat = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
+        return `[${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n${cat.text}`;
+      })
+      .join('\n\n');
 
-    candidateAnswer = `Based on our official documentation in [${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n\n${catResult.text}\n\nAll terms are enforced deterministically.`;
+    try {
+      const prompt = compilePersonalizedPrompt({
+        group,
+        apiKey: {
+          overrideSystemPrompt: options.overrideSystemPrompt,
+          additionalRules: options.additionalRules,
+        },
+        contextExcerpts: contextBlocks,
+        userQuery,
+      });
+      const generated = await adapter.generateAnswer(prompt);
+      if (generated) candidateAnswer = generated;
+    } catch (err) {
+      console.error('[chat] answer generation failed, using excerpt fallback:', err);
+    }
+
+    if (!candidateAnswer) {
+      const chunk = topChunks[0];
+      const catResult = session.catLines(chunk.fileName, chunk.startLine, chunk.endLine);
+      candidateAnswer = `Based on our official documentation in [${chunk.fileName}:${chunk.startLine}-${chunk.endLine}]:\n\n${catResult.text}\n\nAll terms are enforced deterministically.`;
+    }
   } else {
     // Fallback: fast regex grep across mounted VFS files
     const firstWord = userQuery.split(/\s+/)[0] || 'terms';
@@ -123,7 +146,6 @@ export async function processChatbotQuery(options: {
       candidateAnswer = group.fallbackMessage;
     }
   }
-
   // 7. Deterministic Anti-Hallucination Verification Harness
   const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, session.vfs);
 
@@ -185,4 +207,5 @@ export async function processChatbotQuery(options: {
     remainingBalanceUSD: deductResult.balanceUSD,
   };
 }
+
 
