@@ -1,23 +1,10 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import {
-  Search,
-  Plus,
-  Maximize2,
-  ArrowUpDown,
-  Key,
-  Copy,
-  X,
-  Code2,
-  Terminal,
-  Play,
-  CheckCircle2,
-  ExternalLink,
-} from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ArrowDown, ArrowUp, Plus, Search } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '@/components/ui/morph-copy-button';
 import { CreateApiKeyModal, type ApiKeyType, type CreateApiKeyResult } from './create-api-key-modal';
 import { ConfirmDeleteButton } from './confirm-delete-button';
+import { KeysEmptyIllustration } from './keys-empty-illustration';
 
 export interface GroupKeysTabProps {
   activeGroup: GroupItem;
@@ -27,158 +14,90 @@ export interface GroupKeysTabProps {
   mounted: boolean;
 }
 
-export function GroupKeysTab({
-  activeGroup,
-  groupKeys,
-  onAddApiKey,
-  onDeleteKey,
-  mounted,
-}: GroupKeysTabProps) {
+type SortCol = 'name' | 'createdAt' | 'lastUsed' | 'requests';
+type SnippetKind = 'widget' | 'curl' | 'js';
+
+const SNIPPET_TABS: Array<{ id: SnippetKind; label: string }> = [
+  { id: 'widget', label: 'Website widget' },
+  { id: 'curl', label: 'cURL' },
+  { id: 'js', label: 'JavaScript' },
+];
+
+/** Search shows up once a list is long enough to need it. */
+const SEARCH_FROM = 6;
+
+export function GroupKeysTab({ activeGroup, groupKeys, onAddApiKey, onDeleteKey, mounted }: GroupKeysTabProps) {
   const [keySearch, setKeySearch] = useState('');
-  const [keySortCol, setKeySortCol] = useState<'name' | 'createdAt' | 'lastUsed' | 'requests'>('name');
-  const [keySortDir, setKeySortDir] = useState<'asc' | 'desc'>('asc');
-  const [isKeysModalOpen, setIsKeysModalOpen] = useState(false);
+  const [sort, setSort] = useState<{ col: SortCol; dir: 'asc' | 'desc' }>({ col: 'createdAt', dir: 'desc' });
   const [isCreateKeyOpen, setIsCreateKeyOpen] = useState(false);
-  const [apiSnippetType, setApiSnippetType] = useState<'curl' | 'js'>('curl');
+  const [snippet, setSnippet] = useState<SnippetKind>('widget');
   const [testQuery, setTestQuery] = useState('What is the refund policy?');
   const [testLoading, setTestLoading] = useState(false);
-  const [testResult, setTestResult] = useState<any | null>(null);
+  const [testResult, setTestResult] = useState<{ ok: boolean; reply: string; latencyMs?: number } | null>(null);
 
-  // Keys are never readable after creation, so snippets use a placeholder.
-  const activeKeyPrefix = 'YOUR_API_KEY';
-  const widgetSnippet = `<script src="${
-    mounted ? window.location.origin : 'https://YOUR_HOST'
-  }/widget.js" data-key="pk_live_YOUR_PUBLIC_KEY"></script>`;
+  const hasKeys = groupKeys.length > 0;
+  const host = mounted ? window.location.origin : 'https://YOUR_HOST';
+  // Keys are never readable after creation, so snippets use placeholders.
+  const snippets: Record<SnippetKind, string> = {
+    widget: `<script src="${host}/widget.js" data-key="pk_live_YOUR_PUBLIC_KEY"></script>`,
+    curl: `curl -X POST ${host}/api/v1/query \\
+  -H "Authorization: Bearer YOUR_SECRET_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "query": "What is the refund policy?", "groupId": "${activeGroup.id}" }'`,
+    js: `const res = await fetch("${host}/api/v1/query", {
+  method: "POST",
+  headers: {
+    Authorization: "Bearer YOUR_SECRET_KEY",
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ query: "What is the refund policy?", groupId: "${activeGroup.id}" }),
+});
+const { reply } = await res.json();`,
+  };
 
-  const handleRunTestQuery = async () => {
-    if (!testQuery.trim()) return;
+  const runTest = async () => {
+    const query = testQuery.trim();
+    if (!query || testLoading) return;
     setTestLoading(true);
     try {
       const res = await fetch('/api/v1/query', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: testQuery.trim(),
-          groupId: activeGroup.id,
-        }),
+        body: JSON.stringify({ query, groupId: activeGroup.id }),
       });
-      const data = await res.json();
-      setTestResult(data);
-      if (data.success) {
-      } else {
-      }
-    } catch (err: any) {
+      const data = await res.json().catch(() => null);
+      setTestResult(
+        data?.success
+          ? { ok: true, reply: data.reply, latencyMs: data.latencyMs }
+          : { ok: false, reply: data?.error || `Request failed (${res.status})` }
+      );
+    } catch {
+      setTestResult({ ok: false, reply: 'Could not reach the API.' });
     } finally {
       setTestLoading(false);
     }
   };
 
-  // Escape closes the maximized table (the create-key modal and the delete
-  // confirmation handle their own Escape).
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isCreateKeyOpen) setIsKeysModalOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isCreateKeyOpen]);
-
-  // Lock scroll when modal is open
-  useEffect(() => {
-    if (isKeysModalOpen) {
-      const prev = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prev;
-      };
-    }
-  }, [isKeysModalOpen]);
-
-  // Processed keys: filter & sort
-  const processedKeys = useMemo(() => {
-    let result = [...groupKeys];
-    if (keySearch.trim()) {
-      const q = keySearch.toLowerCase();
-      result = result.filter(
-        (k) =>
-          k.name.toLowerCase().includes(q) ||
-          k.prefix.toLowerCase().includes(q) ||
-          k.createdAt.toLowerCase().includes(q)
-      );
-    }
-    result.sort((a, b) => {
-      let cmp = 0;
-      switch (keySortCol) {
-        case 'name':
-          cmp = a.name.localeCompare(b.name);
-          break;
-        case 'createdAt':
-          cmp = a.createdAt.localeCompare(b.createdAt);
-          break;
-        case 'lastUsed':
-          cmp = a.lastUsed.localeCompare(b.lastUsed);
-          break;
-        case 'requests':
-          cmp = a.requests - b.requests;
-          break;
-      }
-      return keySortDir === 'asc' ? cmp : -cmp;
+  const keys = useMemo(() => {
+    const q = keySearch.trim().toLowerCase();
+    const list = q
+      ? groupKeys.filter((k) => k.name.toLowerCase().includes(q) || k.prefix.toLowerCase().includes(q))
+      : [...groupKeys];
+    list.sort((a, b) => {
+      const cmp =
+        sort.col === 'requests' ? a.requests - b.requests : String(a[sort.col]).localeCompare(String(b[sort.col]));
+      return sort.dir === 'asc' ? cmp : -cmp;
     });
-    return result;
-  }, [groupKeys, keySearch, keySortCol, keySortDir]);
+    return list;
+  }, [groupKeys, keySearch, sort]);
+
+  const toggleSort = (col: SortCol) =>
+    setSort((s) => (s.col === col ? { col, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: col === 'name' ? 'asc' : 'desc' }));
+
+  const openCreate = () => setIsCreateKeyOpen(true);
 
   return (
-    <div className="space-y-4">
-      {/* Table Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-sm font-semibold text-neutral-900">
-              Scoped API Keys
-            </h3>
-            <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-              {processedKeys.length} active
-            </span>
-          </div>
-          <p className="text-xs text-neutral-500 mt-0.5">
-            Secret tokens for authorizing client chatbots and external agent calls for {activeGroup.name}.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          {/* Search */}
-          <div className="relative shrink-0">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-neutral-400" />
-            <input
-              type="text"
-              placeholder="Search keys..."
-              value={keySearch}
-              onChange={(e) => setKeySearch(e.target.value)}
-              className="h-8 rounded-full bg-neutral-100/90 pl-8 pr-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:bg-white focus:ring-1 focus:ring-neutral-900 border border-neutral-200/40 w-44 sm:w-52"
-            />
-          </div>
-
-          {/* Generate Key Button */}
-          <button
-            onClick={() => setIsCreateKeyOpen(true)}
-            className="h-8 inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-3.5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer shadow-xs whitespace-nowrap shrink-0"
-          >
-            <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-            <span className="whitespace-nowrap">Generate Key</span>
-          </button>
-
-          {/* Maximize */}
-          <button
-            onClick={() => setIsKeysModalOpen(true)}
-            className="h-8 w-8 inline-flex items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer shrink-0"
-            title="Maximize API Keys Table"
-          >
-            <Maximize2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-          </button>
-        </div>
-      </div>
-
-      {/* Generate Key Modal: name the key, then reveal it once */}
+    <div className="space-y-10 pb-16">
       {mounted && isCreateKeyOpen && (
         <CreateApiKeyModal
           groupName={activeGroup.name}
@@ -187,322 +106,216 @@ export function GroupKeysTab({
         />
       )}
 
-      {/* Sleek Minimal Table Design */}
-      <div className="w-full min-w-0 rounded-2xl border border-neutral-200/80 bg-white overflow-x-auto shadow-xs">
-        <table className="w-full min-w-[650px] text-left text-xs">
-          <thead className="bg-neutral-50 border-b border-neutral-200/70 text-neutral-500">
-            <tr>
-              <th
-                onClick={() => {
-                  if (keySortCol === 'name') setKeySortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setKeySortCol('name'); setKeySortDir('asc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Key Name</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th className="py-3 px-4 font-medium text-neutral-500">Key</th>
-              <th
-                onClick={() => {
-                  if (keySortCol === 'createdAt') setKeySortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setKeySortCol('createdAt'); setKeySortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Created</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (keySortCol === 'lastUsed') setKeySortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setKeySortCol('lastUsed'); setKeySortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Last Used</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th
-                onClick={() => {
-                  if (keySortCol === 'requests') setKeySortDir((d) => (d === 'asc' ? 'desc' : 'asc'));
-                  else { setKeySortCol('requests'); setKeySortDir('desc'); }
-                }}
-                className="py-3 px-4 font-medium cursor-pointer hover:text-neutral-900 select-none"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span>Requests</span>
-                  <ArrowUpDown className="h-3 w-3 opacity-40" />
-                </div>
-              </th>
-              <th className="py-3 px-4 font-medium text-neutral-500">Status</th>
-              <th className="py-3 px-4 text-right font-medium text-neutral-500">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-100 text-neutral-800">
-            {processedKeys.map((key) => (
-              <tr key={key.id} className="hover:bg-neutral-50/60 transition-colors duration-100">
-                <td className="py-3 px-4 font-medium text-neutral-900">
-                  <div className="flex items-center gap-2">
-                    <Key className="h-3.5 w-3.5 text-neutral-400" />
-                    <span>{key.name}</span>
-                  </div>
-                </td>
-                <td className="py-3 px-4 font-mono text-neutral-600">
-                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px]">
-                    {key.prefix}
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-neutral-500">{key.createdAt}</td>
-                <td className="py-3 px-4 text-neutral-500">{key.lastUsed}</td>
-                <td className="py-3 px-4 font-mono font-medium text-neutral-800">
-                  {key.requests.toLocaleString()}
-                </td>
-                <td className="py-3 px-4 font-mono">
-                  <span className="inline-flex items-center gap-1 text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full text-[10px] font-semibold">
-                    active
-                  </span>
-                </td>
-                <td className="py-3 px-4 text-right">
-                  <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
-                </td>
-              </tr>
-            ))}
-            {processedKeys.length === 0 && (
-              <tr>
-                <td colSpan={7} className="py-8 text-center text-neutral-400 text-xs italic">
-                  No API keys match your search.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Widget embed snippet */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col gap-3">
-        <div>
-          <h3 className="text-xs font-semibold text-neutral-900">Embed the chat widget</h3>
-          <p className="text-[11px] text-neutral-500 mt-0.5">
-            Paste this before the closing body tag of any page. Use a publishable (pk_) key. Keys are shown
-            only once at creation, so replace the placeholder with yours.
-          </p>
-        </div>
-        <div className="relative rounded-xl bg-neutral-950 p-3.5 text-neutral-200 font-mono text-[11px] overflow-x-auto">
-          <MorphCopyButton
-            textToCopy={widgetSnippet}
-            variant="terminal"
-            size="xs"
-            className="absolute top-2.5 right-2.5"
-          />
-          <pre className="text-emerald-400 font-mono leading-relaxed select-all pr-10">{widgetSnippet}</pre>
-        </div>
-      </div>
-
-      {/* External Website Integration & Live REST Playground */}
-      <div className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs flex flex-col gap-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+      {/* Keys */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-neutral-800" />
-              <h3 className="text-xs font-semibold text-neutral-900">Third-Party Website & REST API Integration</h3>
-              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-mono text-neutral-600">
-                POST /api/v1/query
-              </span>
-            </div>
-            <p className="text-[11px] text-neutral-500 mt-0.5">
-              Call Docket from any external website, backend worker, or frontend widget. Vectors embedded with Gemini text-embedding-004 (768d).
+            <h2 className="text-base font-semibold text-neutral-900">API keys</h2>
+            <p className="mt-1 text-[13px] text-neutral-500">
+              Publishable keys run the website widget. Secret keys call the API from your servers.
             </p>
           </div>
-          <div className="flex items-center gap-1.5 self-start sm:self-auto">
-            <button
-              onClick={() => setApiSnippetType('curl')}
-              className={`px-3 py-1 text-xs rounded-full cursor-pointer transition-colors ${
-                apiSnippetType === 'curl'
-                  ? 'bg-neutral-900 text-white font-medium'
-                  : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
-              }`}
-            >
-              cURL
-            </button>
-            <button
-              onClick={() => setApiSnippetType('js')}
-              className={`px-3 py-1 text-xs rounded-full cursor-pointer transition-colors ${
-                apiSnippetType === 'js'
-                  ? 'bg-neutral-900 text-white font-medium'
-                  : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900'
-              }`}
-            >
-              JavaScript / TS
-            </button>
-          </div>
-        </div>
-
-        {/* Code Snippet Box */}
-        <div className="relative rounded-xl bg-neutral-950 p-3.5 text-neutral-200 font-mono text-[11px] overflow-x-auto">
-          <MorphCopyButton
-            textToCopy={
-              apiSnippetType === 'curl'
-                ? `curl -X POST https://docket.ai/api/v1/query \\\n  -H "Authorization: Bearer ${activeKeyPrefix}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "query": "What is the refund policy?",\n    "groupId": "${activeGroup.id}"\n  }'`
-                : `const res = await fetch("https://docket.ai/api/v1/query", {\n  method: "POST",\n  headers: {\n    "Authorization": "Bearer ${activeKeyPrefix}",\n    "Content-Type": "application/json"\n  },\n  body: JSON.stringify({\n    query: "What is the refund policy?",\n    groupId: "${activeGroup.id}"\n  })\n});\nconst data = await res.json();\nconsole.log(data.reply, data.citations);`
-            }
-            variant="terminal"
-            size="xs"
-            className="absolute top-2.5 right-2.5"
-          />
-          <pre className="text-emerald-400 font-mono leading-relaxed select-all">
-            {apiSnippetType === 'curl'
-              ? `curl -X POST https://docket.ai/api/v1/query \\
-  -H "Authorization: Bearer ${activeKeyPrefix}" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "query": "What is the refund policy?",
-    "groupId": "${activeGroup.id}"
-  }'`
-              : `const res = await fetch("https://docket.ai/api/v1/query", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer ${activeKeyPrefix}",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    query: "What is the refund policy?",
-    groupId: "${activeGroup.id}"
-  })
-});
-const data = await res.json();
-console.log(data.reply, data.citations);`}
-          </pre>
-        </div>
-
-        {/* Live Interactive API Tester */}
-        <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold text-neutral-800 flex items-center gap-1.5">
-              <Play className="h-3 w-3 text-neutral-700" />
-              Live Request Playground
-            </span>
-            <span className="text-[10px] text-neutral-500 font-mono">
-              Calls local endpoint /api/v1/query
-            </span>
-          </div>
-
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={testQuery}
-              onChange={(e) => setTestQuery(e.target.value)}
-              placeholder="Enter query to test third-party API endpoint..."
-              className="flex-1 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs text-neutral-900 focus:outline-none focus:ring-1 focus:ring-neutral-900"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleRunTestQuery();
-              }}
-            />
-            <button
-              onClick={handleRunTestQuery}
-              disabled={testLoading}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 transition cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-            >
-              {testLoading ? (
-                <span>Executing...</span>
-              ) : (
-                <>
-                  <Play className="h-3 w-3 fill-current" />
-                  <span>Send Request</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {testResult && (
-            <div className="rounded-lg border border-neutral-200 bg-white p-3 text-xs flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Status 200 OK ({testResult.latencyMs}ms)
-                </span>
-                <span className="text-[10px] text-neutral-500 font-mono">
-                  Score: {testResult.verificationScore ?? 100}%
-                </span>
-              </div>
-              <div className="text-neutral-800 font-sans leading-relaxed text-[11px] bg-neutral-50 p-2 rounded">
-                {testResult.reply}
-              </div>
-              {testResult.citations && testResult.citations.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {testResult.citations.map((c: any, idx: number) => (
-                    <span
-                      key={idx}
-                      className="rounded bg-neutral-100 text-neutral-700 px-2 py-0.5 text-[10px] font-mono border border-neutral-200/60"
-                    >
-                      {c.file} (Lines {c.startLine}-{c.endLine})
-                    </span>
-                  ))}
+          {hasKeys && (
+            <div className="flex items-center gap-2">
+              {groupKeys.length >= SEARCH_FROM && (
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                  <input
+                    type="search"
+                    aria-label="Search keys"
+                    placeholder="Search"
+                    value={keySearch}
+                    onChange={(e) => setKeySearch(e.target.value)}
+                    className="h-9 w-44 rounded-lg border border-neutral-200 bg-white pl-8 pr-3 text-[13px] text-neutral-900 placeholder:text-neutral-400 transition-[border-color,box-shadow] duration-150 focus:border-neutral-400 focus:outline-none focus:ring-[3px] focus:ring-neutral-900/[0.06]"
+                  />
                 </div>
               )}
+              <CreateButton onClick={openCreate} />
             </div>
           )}
         </div>
-      </div>
 
-      {/* FULLSCREEN MAXIMIZE MODAL */}
-      {mounted && isKeysModalOpen && createPortal(
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 sm:p-6">
-          <div className="relative w-full max-w-5xl h-[85vh] bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-neutral-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-200">
-              <div>
-                <h3 className="text-base font-semibold text-neutral-900">
-                  {activeGroup.name} • Scoped API Keys
-                </h3>
-                <p className="text-xs text-neutral-500">
-                  Full listing of active client tokens and authorization prefixes.
-                </p>
-              </div>
-              <button
-                onClick={() => setIsKeysModalOpen(false)}
-                className="rounded-full p-1.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900 transition-colors cursor-pointer"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto overflow-x-auto p-6">
-              <table className="w-full min-w-[650px] text-left text-xs">
-                <thead className="bg-neutral-50 text-neutral-500 sticky top-0">
-                  <tr>
-                    <th className="py-3 px-4 font-medium">Key Name</th>
-                    <th className="py-3 px-4 font-medium">Prefix</th>
-                    <th className="py-3 px-4 font-medium">Created</th>
-                    <th className="py-3 px-4 font-medium">Last Used</th>
-                    <th className="py-3 px-4 font-medium">Requests</th>
-                    <th className="py-3 px-4 text-right font-medium">Actions</th>
+        {hasKeys ? (
+          <div className="overflow-x-auto rounded-xl border border-neutral-200/80 bg-white">
+            <table className="w-full min-w-[620px] text-left text-[13px]">
+              <thead className="border-b border-neutral-200/70 text-[12px] text-neutral-500">
+                <tr>
+                  <SortHeader label="Name" col="name" sort={sort} onSort={toggleSort} />
+                  <th className="px-4 py-2.5 font-medium">Key</th>
+                  <SortHeader label="Created" col="createdAt" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Last used" col="lastUsed" sort={sort} onSort={toggleSort} />
+                  <SortHeader label="Requests" col="requests" sort={sort} onSort={toggleSort} align="right" />
+                  <th className="w-12 px-2 py-2.5">
+                    <span className="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-100">
+                {keys.map((key) => (
+                  <tr key={key.id} className="transition-colors duration-100 hover:bg-neutral-50/70">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-neutral-900">{key.name}</span>
+                        <span className="rounded-md bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-600">
+                          {key.prefix.startsWith('sk_') ? 'Secret' : 'Publishable'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[12px] text-neutral-600">{key.prefix}</td>
+                    <td className="px-4 py-3 text-neutral-500">{key.createdAt}</td>
+                    <td className="px-4 py-3 text-neutral-500">{key.lastUsed}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-neutral-800">
+                      {key.requests.toLocaleString()}
+                    </td>
+                    <td className="px-2 py-2 text-right">
+                      <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
+                    </td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 text-neutral-800">
-                  {processedKeys.map((key) => (
-                    <tr key={key.id} className="hover:bg-neutral-50/60">
-                      <td className="py-3 px-4 font-medium text-neutral-900">{key.name}</td>
-                      <td className="py-3 px-4 font-mono text-neutral-600">{key.prefix}</td>
-                      <td className="py-3 px-4 text-neutral-500">{key.createdAt}</td>
-                      <td className="py-3 px-4 text-neutral-500">{key.lastUsed}</td>
-                      <td className="py-3 px-4 font-mono font-medium">{key.requests.toLocaleString()}</td>
-                      <td className="py-3 px-4 text-right">
-                        <ConfirmDeleteButton itemName={key.name} onConfirm={() => onDeleteKey(key.id)} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                ))}
+                {keys.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-8 text-center text-[13px] text-neutral-500">
+                      No keys match “{keySearch}”.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center rounded-2xl border border-neutral-200/80 bg-white px-6 pb-10 pt-6 text-center">
+            <div className="w-full max-w-[520px]">
+              <KeysEmptyIllustration />
+            </div>
+            <h3 className="mt-7 text-[15px] font-semibold text-neutral-900">Create your first key</h3>
+            <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-neutral-500 text-balance">
+              A key connects {activeGroup.name} to your website or your backend. You'll see it once, so copy it when
+              it's created.
+            </p>
+            <div className="mt-5">
+              <CreateButton onClick={openCreate} />
             </div>
           </div>
-        </div>,
-        document.body
-      )}
+        )}
+      </section>
+
+      {/* Connect */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-neutral-900">Connect</h2>
+          <p className="mt-1 text-[13px] text-neutral-500">
+            Paste the widget before your page's closing body tag, or call the API with a secret key.
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-neutral-200/80 bg-white">
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-200/70 px-3 py-2">
+            <div role="tablist" aria-label="Snippet" className="flex gap-1">
+              {SNIPPET_TABS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={snippet === t.id}
+                  onClick={() => setSnippet(t.id)}
+                  className={`rounded-md px-2.5 py-1 text-[13px] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+                    snippet === t.id ? 'bg-neutral-100 font-medium text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <MorphCopyButton textToCopy={snippets[snippet]} size="xs" variant="ghost" />
+          </div>
+          <pre className="overflow-x-auto bg-neutral-950 px-4 py-3.5 font-mono text-[12px] leading-relaxed text-neutral-200">
+            {snippets[snippet]}
+          </pre>
+
+          {/* Try it */}
+          <div className="space-y-3 border-t border-neutral-200/70 p-3">
+            <div className="flex gap-2">
+              <label htmlFor="keys-test-query" className="sr-only">
+                Test question
+              </label>
+              <input
+                id="keys-test-query"
+                type="text"
+                value={testQuery}
+                onChange={(e) => setTestQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') runTest();
+                }}
+                placeholder="Ask a test question"
+                className="h-9 min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-3 text-[13px] text-neutral-900 placeholder:text-neutral-400 transition-[border-color,box-shadow] duration-150 focus:border-neutral-400 focus:outline-none focus:ring-[3px] focus:ring-neutral-900/[0.06]"
+              />
+              <button
+                type="button"
+                onClick={runTest}
+                disabled={testLoading || !testQuery.trim()}
+                className="h-9 shrink-0 rounded-lg border border-neutral-200 bg-white px-3.5 text-[13px] font-medium text-neutral-900 transition-[background-color,transform] duration-150 ease-out hover:bg-neutral-50 enabled:active:scale-[0.96] disabled:opacity-50"
+              >
+                {testLoading ? 'Sending…' : 'Send test'}
+              </button>
+            </div>
+            {testResult && (
+              <div className="rounded-lg bg-neutral-50 px-3 py-2.5 text-[13px] leading-relaxed" aria-live="polite">
+                <p className={testResult.ok ? 'text-neutral-800' : 'text-red-600'}>{testResult.reply}</p>
+                {testResult.ok && testResult.latencyMs !== undefined && (
+                  <p className="mt-1 text-[12px] text-neutral-500">Answered in {testResult.latencyMs} ms</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
+  );
+}
+
+function CreateButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-neutral-900 pl-3 pr-3.5 text-[13px] font-medium text-white transition-[background-color,transform] duration-150 ease-out hover:bg-neutral-800 active:scale-[0.96]"
+    >
+      <Plus className="h-4 w-4" strokeWidth={2} />
+      Create key
+    </button>
+  );
+}
+
+function SortHeader({
+  label,
+  col,
+  sort,
+  onSort,
+  align = 'left',
+}: {
+  label: string;
+  col: SortCol;
+  sort: { col: SortCol; dir: 'asc' | 'desc' };
+  onSort: (col: SortCol) => void;
+  align?: 'left' | 'right';
+}) {
+  const active = sort.col === col;
+  const Arrow = sort.dir === 'asc' ? ArrowUp : ArrowDown;
+  return (
+    <th
+      className={`px-4 py-2.5 font-medium ${align === 'right' ? 'text-right' : ''}`}
+      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(col)}
+        className={`inline-flex items-center gap-1 transition-colors duration-150 hover:text-neutral-900 ${
+          active ? 'text-neutral-900' : ''
+        } ${align === 'right' ? 'flex-row-reverse' : ''}`}
+      >
+        {label}
+        <Arrow className={`h-3 w-3 ${active ? 'opacity-70' : 'opacity-0'}`} aria-hidden="true" />
+      </button>
+    </th>
   );
 }
