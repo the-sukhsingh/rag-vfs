@@ -540,6 +540,13 @@ function KnowledgeRoute() {
 
   if (!isAuthenticated) return null;
 
+  // The URL names a document or group, but the data to show it hasn't arrived. Keep the loading
+  // screen instead of flashing the dashboard first. A failed load falls through to the page so
+  // the error banner and its Retry button stay reachable.
+  if ((search.doc || search.group) && !hasLoaded && !loadError) {
+    return <WorkspaceLoading message="Loading your workspace" />;
+  }
+
   return (
     <div className="relative w-full h-dvh overflow-hidden bg-neutral-100">
       {loadError && (
