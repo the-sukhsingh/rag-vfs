@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { pageZoom } from '@/lib/ui/page-zoom';
 import { AnimatePresence, motion, useAnimate, useReducedMotion, type Variants } from 'motion/react';
 import { useNavigate, Link } from '@tanstack/react-router';
 import {
@@ -750,10 +751,12 @@ export function KnowledgeSidebar({
               // Anchor the menu to the row: above it when expanded, beside the avatar when collapsed.
               const rect = avatarRef.current?.getBoundingClientRect();
               if (rect) {
+                // Rects are in screen pixels; fixed offsets inside the zoomed page are scaled by the zoom.
+                const z = pageZoom();
                 setMenuPos(
                   collapsed
-                    ? { left: rect.right + 8, bottom: window.innerHeight - rect.bottom }
-                    : { left: rect.left, bottom: window.innerHeight - rect.top + 6 }
+                    ? { left: (rect.right + 8) / z, bottom: (window.innerHeight - rect.bottom) / z }
+                    : { left: rect.left / z, bottom: (window.innerHeight - rect.top + 6) / z }
                 );
               }
               setAccountOpen((v) => !v);

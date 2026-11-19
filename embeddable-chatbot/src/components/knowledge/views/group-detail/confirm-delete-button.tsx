@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { pageZoom } from '@/lib/ui/page-zoom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Trash2 } from 'lucide-react';
 
@@ -51,9 +52,11 @@ export function ConfirmDeleteButton({
   const openCard = () => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) {
+      // Rects are in screen pixels; fixed offsets inside the zoomed page are scaled by the zoom.
+      const z = pageZoom();
       setAnchor({
-        bottom: window.innerHeight - rect.bottom - PAD,
-        right: window.innerWidth - rect.right - PAD,
+        bottom: (window.innerHeight - rect.bottom - PAD) / z,
+        right: (window.innerWidth - rect.right - PAD) / z,
       });
     }
   };
