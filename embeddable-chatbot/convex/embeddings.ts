@@ -6,6 +6,7 @@ import type { Id } from './_generated/dataModel';
 import { assertServer } from './lib/serverAuth';
 import { generateChatAnswer } from './lib/chatModel';
 import { CONTEXT_PLACEHOLDER } from './lib/promptPlaceholder';
+import { enforceQueryLimits, type LimitScope } from './lib/rateLimits';
 import { citationName, formatExcerpts, mergeExcerpts, type Excerpt } from './lib/citations';
 
 /**
@@ -342,6 +343,14 @@ export const answerQuery = action({
         v.object({ fileName: v.string(), startLine: v.number(), endLine: v.number(), text: v.string() })
       )
     ),
+    /** Who is asking, for rate limiting. Without it the request is limited as anonymous publishable traffic. */
+    client: v.optional(
+      v.object({
+        keyType: v.union(v.literal('publishable'), v.literal('secret')),
+        keyId: v.optional(v.string()),
+        ipHash: v.optional(v.string()),
+      })
+    ),
   },
   handler: async (
     ctx,
@@ -353,9 +362,31 @@ export const answerQuery = action({
     answer: string | null;
     generationError?: string;
     timings: { retrievalMs: number; generationMs: number };
+    /** Set when a rate limit refused the request; nothing else was done or charged. */
+    rateLimited?: { retryAfterMs: number; scope: LimitScope; limit: number; windowMs: number };
   }> => {
     assertServer(args.secret);
     const t0 = Date.now();
+
+    // First, before any retrieval or generation is paid for.
+    const decision = await enforceQueryLimits(ctx, {
+      keyType: args.client?.keyType ?? 'publishable',
+      keyId: args.client?.keyId,
+      ipHash: args.client?.ipHash,
+      groupId: args.groupId,
+    });
+    if (!decision.ok) {
+      const { ok: _ok, ...rateLimited } = decision;
+      return {
+        balanceUSD: 0,
+        chunks: [],
+        excerpts: [],
+        answer: null,
+        timings: { retrievalMs: 0, generationMs: 0 },
+        rateLimited,
+      };
+    }
+
     const [balanceUSD, chunks]: [number, ChunkHit[]] = await Promise.all([
       ctx.runQuery(api.credits.getBalance, { secret: args.secret, userId: args.userId }),
       searchChunks(ctx, args.groupId, args.query, args.topK),

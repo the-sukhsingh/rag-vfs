@@ -18,6 +18,7 @@ import type * as lib_chatModel from "../lib/chatModel.js";
 import type * as lib_citations from "../lib/citations.js";
 import type * as lib_ownership from "../lib/ownership.js";
 import type * as lib_promptPlaceholder from "../lib/promptPlaceholder.js";
+import type * as lib_rateLimits from "../lib/rateLimits.js";
 import type * as lib_serverAuth from "../lib/serverAuth.js";
 import type * as queryLogs from "../queryLogs.js";
 import type * as seed from "../seed.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   "lib/citations": typeof lib_citations;
   "lib/ownership": typeof lib_ownership;
   "lib/promptPlaceholder": typeof lib_promptPlaceholder;
+  "lib/rateLimits": typeof lib_rateLimits;
   "lib/serverAuth": typeof lib_serverAuth;
   queryLogs: typeof queryLogs;
   seed: typeof seed;
@@ -70,4 +72,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};
