@@ -8,6 +8,7 @@ export const headings: DocHeading[] = [
   { id: 'authentication', title: 'Authentication' },
   { id: 'request', title: 'Request' },
   { id: 'response', title: 'Response' },
+  { id: 'rate-limits', title: 'Rate limits' },
   { id: 'errors', title: 'Errors' },
   { id: 'health', title: 'Health check' },
 ];
@@ -34,6 +35,21 @@ const RESPONSE = `{
     "remainingBalanceUSD": 24.99,
     "blockedByGuardrail": false
   }
+}`;
+
+const RATE_LIMITED = `HTTP/1.1 429 Too Many Requests
+Retry-After: 2
+RateLimit-Limit: 30
+RateLimit-Remaining: 0
+RateLimit-Reset: 2
+RateLimit-Policy: 30;w=60
+
+{
+  "success": false,
+  "error": "Too many requests from your network. Please try again in 2 seconds.",
+  "code": "RATE_LIMITED",
+  "scope": "ip_key",
+  "retryAfterSeconds": 2
 }`;
 
 const ERROR = `{
@@ -123,6 +139,42 @@ export function RestApiPage() {
         <Code>reply</Code> that says answers are paused. Top up in Studio to resume.
       </Callout>
 
+      <H2 id="rate-limits">Rate limits</H2>
+      <P>
+        Requests are limited per key, per caller IP address and per day, so one caller cannot use up a key and a
+        leaked key can only be used at a bounded rate. Bursts are allowed: the numbers below are the sustained rate,
+        and the burst is how many requests can be made back to back.
+      </P>
+      <DocTable
+        head={['Limit', 'Publishable key', 'Secret key']}
+        rows={[
+          ['Per IP address, on one key', '30 per minute, burst 10', '240 per minute, burst 60'],
+          ['Per IP address, across all keys', '60 per minute, burst 20', 'No limit'],
+          ['Per key, all callers together', '120 per minute, burst 40', '600 per minute, burst 150'],
+          ['Per key, per day', '5,000', '50,000'],
+        ]}
+      />
+      <P>
+        When a limit is reached the API answers <Code>429</Code> and tells you when to try again. Wait that long, then
+        retry, and add some jitter if many workers share a key. Repeating the request at once only keeps it refused.
+      </P>
+      <div className="mt-3">
+        <CodeBlock language="bash" code={RATE_LIMITED} />
+      </div>
+      <DocTable
+        head={['Header', 'Meaning']}
+        rows={[
+          [<Code>Retry-After</Code>, 'Seconds to wait before the next request.'],
+          [<Code>RateLimit-Limit</Code>, 'Requests allowed per window by the limit that was reached.'],
+          [<Code>RateLimit-Remaining</Code>, 'Always 0 on a 429.'],
+          [<Code>RateLimit-Reset</Code>, 'Seconds until the limit resets.'],
+        ]}
+      />
+      <Callout title="Too many invalid keys">
+        An address that sends ten invalid or unauthorized keys in ten minutes is refused for the rest of that period,
+        with <Code>scope</Code> set to <Code>auth</Code>, even if its next request is valid.
+      </Callout>
+
       <H2 id="errors">Errors</H2>
       <P>
         Errors return <Code>success: false</Code> and a readable <Code>error</Code> message.
@@ -132,6 +184,7 @@ export function RestApiPage() {
         rows={[
           [<Code>400</Code>, 'The body has no query.'],
           [<Code>401</Code>, 'The key is invalid, deactivated, or not allowed from this origin. The body also carries code UNAUTHORIZED.'],
+          [<Code>429</Code>, 'A rate limit was reached. Wait for Retry-After seconds. The body carries code RATE_LIMITED.'],
           [<Code>500</Code>, 'Something went wrong on our side. Retry after a moment.'],
         ]}
       />
