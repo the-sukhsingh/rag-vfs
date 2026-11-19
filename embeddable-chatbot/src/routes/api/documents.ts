@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { errorResponse, requireUser } from '@/lib/auth/require-user';
-import { extractPdfText, isPdf } from '@/lib/pdf/extract-text';
+import { extractPdfPages, isPdf } from '@/lib/pdf/extract-text';
+import { cleanDocumentText, cleanPdfPages, detectKind } from '@/lib/ingest';
 
 export const Route = createFileRoute('/api/documents')({
   server: {
@@ -35,7 +36,11 @@ export const Route = createFileRoute('/api/documents')({
         }
       },
 
-      /** multipart/form-data with `file` (PDFs are text-extracted here), or JSON { name, content }. */
+      /**
+       * multipart/form-data with `file` (PDFs are text-extracted here), or JSON { name, content }.
+       * The text is cleaned once here (see src/lib/ingest) and stored; everything downstream, from
+       * chunking to citation line numbers, reads the cleaned text.
+       */
       POST: async ({ request }) => {
         const user = await requireUser(request);
         if (user instanceof Response) return user;
@@ -44,6 +49,8 @@ export const Route = createFileRoute('/api/documents')({
           let content: string | undefined;
           let fileType = 'text/markdown';
           let groupId: string | undefined;
+          const warnings: string[] = [];
+          let alreadyCleaned = false;
 
           const contentType = request.headers.get('content-type') || '';
           if (contentType.includes('multipart/form-data')) {
@@ -58,7 +65,10 @@ export const Route = createFileRoute('/api/documents')({
             if (isPdf(file)) {
               fileType = 'application/pdf';
               try {
-                content = await extractPdfText(await file.arrayBuffer());
+                const cleaned = cleanPdfPages(await extractPdfPages(await file.arrayBuffer()));
+                content = cleaned.text;
+                warnings.push(...cleaned.warnings);
+                alreadyCleaned = true;
               } catch {
                 return Response.json(
                   { success: false, error: 'Could not read this PDF. It may be corrupted or password-protected.' },
@@ -90,6 +100,18 @@ export const Route = createFileRoute('/api/documents')({
             );
           }
 
+          if (!alreadyCleaned) {
+            const cleaned = cleanDocumentText(content, detectKind(name, fileType));
+            content = cleaned.text;
+            warnings.push(...cleaned.warnings);
+            if (!content) {
+              return Response.json(
+                { success: false, error: 'This document has no readable text.' },
+                { status: 422 }
+              );
+            }
+          }
+
           // Stored and linked in one transaction; indexing is scheduled in Convex.
           // Poll GET ?id= for status.
           const document = await knowledgeStore.createDocument({
@@ -99,7 +121,10 @@ export const Route = createFileRoute('/api/documents')({
             fileType,
             groupId,
           });
-          return Response.json({ success: true, documentId: document.id, document }, { status: 201 });
+          return Response.json(
+            { success: true, documentId: document.id, document, warnings },
+            { status: 201 }
+          );
         } catch (err) {
           return errorResponse(err);
         }

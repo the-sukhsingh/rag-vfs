@@ -5,17 +5,13 @@ export function isPdf(file: { name?: string; type?: string }): boolean {
 }
 
 /**
- * Extract plain text from a PDF. Pages are separated by a blank line so the
- * line-based chunker in the indexer keeps page boundaries visible.
+ * Extract the text of each page of a PDF, in order. Cleaning (headers, footers, paragraphs)
+ * happens in src/lib/ingest, which needs the page boundaries.
  */
-export async function extractPdfText(data: ArrayBuffer | Uint8Array): Promise<string> {
+export async function extractPdfPages(data: ArrayBuffer | Uint8Array): Promise<string[]> {
   // Always hand pdf.js a plain Uint8Array: it rejects Node Buffers (a Uint8Array subclass).
   const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : Uint8Array.from(data);
   const pdf = await getDocumentProxy(bytes);
   const { text } = await extractText(pdf, { mergePages: false });
-  const pages = Array.isArray(text) ? text : [text];
-  return pages
-    .map((p) => p.trim())
-    .filter(Boolean)
-    .join('\n\n');
+  return Array.isArray(text) ? text : [text];
 }
