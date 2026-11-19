@@ -1,204 +1,163 @@
 import { Link } from '@tanstack/react-router';
 
+const SOCIALS = [
+  { label: 'X', href: 'https://x.com' },
+  { label: 'GitHub', href: 'https://github.com' },
+  { label: 'Discord', href: 'https://discord.com' },
+  { label: 'Instagram', href: 'https://instagram.com' },
+  { label: 'LinkedIn', href: 'https://linkedin.com' },
+];
+
+const LINK =
+  'rounded-sm text-neutral-500 transition-colors duration-150 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-[#fbfaf8]';
+
+function Column({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <nav aria-label={title} className="space-y-4 text-xs">
+      <span className="block font-medium text-neutral-900">{title}</span>
+      <ul className="space-y-3">{children}</ul>
+    </nav>
+  );
+}
+
 export function OpnestFooter() {
   return (
-    <footer id="contact" className="w-full bg-[#f4f5f6] pt-16 pb-4 overflow-hidden relative transition-colors">
-      <div className="max-w-6xl mx-auto px-6 sm:px-10 relative z-10 space-y-12">
-        
-        {/* Main Footer Row (Directly matching Opnest Image 1) */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 items-start">
-          
-          {/* Column 1 & 2: Brand, Tagline & Social Icons */}
-          <div className="col-span-2 space-y-4">
-            <Link to="/" className="flex items-center gap-2 font-bold text-base tracking-tight text-neutral-900">
-              <svg
-                className="h-5 w-5 text-neutral-900 fill-current"
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+    <footer
+      id="contact"
+      className="relative w-full overflow-hidden border-t border-neutral-200/60 bg-[#fbfaf8] pt-16"
+    >
+      <div className="relative z-10 mx-auto max-w-6xl space-y-14 px-6 sm:px-10">
+        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-10 md:grid-cols-6">
+          {/* Brand, tagline and socials */}
+          <div className="col-span-2 space-y-5">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2.5 text-neutral-900 transition-opacity hover:opacity-80"
+            >
+              <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
               </svg>
-              <span className="font-semibold text-lg tracking-tight text-neutral-900">
-                Docket
-              </span>
+              <span className="font-serif text-xl font-medium tracking-tight">Docket</span>
             </Link>
 
-            <p className="text-xs text-neutral-500 leading-relaxed max-w-xs">
+            <p className="max-w-xs text-xs leading-relaxed text-neutral-500 text-pretty">
               Built for people who believe accuracy should be the default.
             </p>
 
-            {/* Social Icons with soft reflections (Opnest Style) */}
-            <div className="flex items-center gap-4 text-neutral-800 pt-1">
-              <a
-                href="https://x.com"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-orange-500 transition-colors text-xs font-semibold"
-                title="X"
-              >
-                𝕏
-              </a>
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-orange-500 transition-colors text-xs font-semibold"
-                title="GitHub"
-              >
-                GitHub
-              </a>
-              <a
-                href="https://discord.com"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-orange-500 transition-colors text-xs font-semibold"
-                title="Discord"
-              >
-                Discord
-              </a>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-orange-500 transition-colors text-xs font-semibold"
-                title="Instagram"
-              >
-                Instagram
-              </a>
-              <a
-                href="https://linkedin.com"
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-orange-500 transition-colors text-xs font-semibold"
-                title="LinkedIn"
-              >
-                LinkedIn
-              </a>
-            </div>
-          </div>
-
-          {/* Column 3: Product */}
-          <div className="space-y-3 text-xs">
-            <span className="font-semibold text-neutral-900 block">
-              Product
-            </span>
-            <ul className="space-y-2.5 text-neutral-500">
-              <li>
-                <a href="#features" className="hover:text-neutral-900 transition-colors">
-                  Features
-                </a>
-              </li>
-              <li>
-                <Link to="/knowledge" className="hover:text-neutral-900 transition-colors">
-                  Integrations
-                </Link>
-              </li>
-              <li>
-                <Link to="/billing" className="hover:text-neutral-900 transition-colors">
-                  Pricing
-                </Link>
-              </li>
-              <li>
-                <Link to="/knowledge" className="hover:text-neutral-900 transition-colors">
-                  Roadmap
-                </Link>
-              </li>
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium">
+              {SOCIALS.map(({ label, href }) => (
+                <li key={label}>
+                  <a href={href} target="_blank" rel="noreferrer" className={LINK}>
+                    {label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Column 4: Resources */}
-          <div className="space-y-3 text-xs">
-            <span className="font-semibold text-neutral-900 block">
-              Resources
-            </span>
-            <ul className="space-y-2.5 text-neutral-500">
-              <li>
-                <Link to="/docs" className="hover:text-neutral-900 transition-colors">
-                  Blog
-                </Link>
-              </li>
-              <li>
-                <Link to="/docs" className="hover:text-neutral-900 transition-colors">
-                  Documentation
-                </Link>
-              </li>
-              <li>
-                <Link to="/docs" className="hover:text-neutral-900 transition-colors">
-                  Help center
-                </Link>
-              </li>
-              <li>
-                <Link to="/knowledge" className="hover:text-neutral-900 transition-colors">
-                  Community
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <Column title="Product">
+            <li>
+              <a href="#features" className={LINK}>
+                Features
+              </a>
+            </li>
+            <li>
+              <Link to="/knowledge" className={LINK}>
+                Integrations
+              </Link>
+            </li>
+            <li>
+              <Link to="/billing" className={LINK}>
+                Pricing
+              </Link>
+            </li>
+            <li>
+              <Link to="/knowledge" className={LINK}>
+                Roadmap
+              </Link>
+            </li>
+          </Column>
 
-          {/* Column 5: Company */}
-          <div className="space-y-3 text-xs">
-            <span className="font-semibold text-neutral-900 block">
-              Company
-            </span>
-            <ul className="space-y-2.5 text-neutral-500">
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  Career
-                </Link>
-              </li>
-              <li>
-                <a href="#contact" className="hover:text-neutral-900 transition-colors">
-                  Contact
-                </a>
-              </li>
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  Press
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <Column title="Resources">
+            <li>
+              <Link to="/docs" className={LINK}>
+                Blog
+              </Link>
+            </li>
+            <li>
+              <Link to="/docs" className={LINK}>
+                Documentation
+              </Link>
+            </li>
+            <li>
+              <Link to="/docs" className={LINK}>
+                Help center
+              </Link>
+            </li>
+            <li>
+              <Link to="/knowledge" className={LINK}>
+                Community
+              </Link>
+            </li>
+          </Column>
 
-          {/* Column 6: Legal */}
-          <div className="space-y-3 text-xs">
-            <span className="font-semibold text-neutral-900 block">
-              Legal
-            </span>
-            <ul className="space-y-2.5 text-neutral-500">
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  Privacy Policy
-                </Link>
-              </li>
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  Terms of Service
-                </Link>
-              </li>
-              <li>
-                <Link to="/" className="hover:text-neutral-900 transition-colors">
-                  Security
-                </Link>
-              </li>
-            </ul>
-          </div>
+          <Column title="Company">
+            <li>
+              <Link to="/" className={LINK}>
+                About
+              </Link>
+            </li>
+            <li>
+              <Link to="/" className={LINK}>
+                Career
+              </Link>
+            </li>
+            <li>
+              <a href="#contact" className={LINK}>
+                Contact
+              </a>
+            </li>
+            <li>
+              <Link to="/" className={LINK}>
+                Press
+              </Link>
+            </li>
+          </Column>
+
+          <Column title="Legal">
+            <li>
+              <Link to="/" className={LINK}>
+                Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link to="/" className={LINK}>
+                Terms of Service
+              </Link>
+            </li>
+            <li>
+              <Link to="/" className={LINK}>
+                Security
+              </Link>
+            </li>
+          </Column>
         </div>
 
-        {/* Copyright notice - Opnest exact formatting */}
-        <div className="text-center text-xs text-neutral-400 pt-4">
+        <div className="border-t border-neutral-200/70 pt-5 text-center text-xs text-neutral-400">
           © 2026 Docket Technologies Inc. All rights reserved.
         </div>
       </div>
 
-      {/* ==================================================================== */}
-      {/* MASSIVE BOTTOM WATERMARK WORDMARK WITH ORANGE SHADE (OPNEST IMAGE 1) */}
-      {/* ==================================================================== */}
-      <div className="w-full flex justify-center items-center pointer-events-none select-none overflow-hidden -mb-10 sm:-mb-16 md:-mb-24 pt-8">
-        <span className="text-[8rem] sm:text-[14rem] md:text-[20rem] font-bold tracking-tighter text-orange-500/20 blur-[2px] leading-none select-none">
+      {/* Wordmark: crisp terracotta, fading out toward the foot so it reads as a quiet signature */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none -mb-6 flex select-none justify-center overflow-hidden pt-6 sm:-mb-10 md:-mb-16"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to bottom, #000 25%, transparent 92%)',
+          maskImage: 'linear-gradient(to bottom, #000 25%, transparent 92%)',
+        }}
+      >
+        <span className="font-serif text-[8rem] font-normal leading-[0.85] tracking-[-0.04em] text-[#d95829]/[0.14] sm:text-[14rem] md:text-[20rem]">
           docket
         </span>
       </div>
