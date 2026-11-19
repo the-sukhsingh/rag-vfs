@@ -5,6 +5,7 @@ import { ArrowLeft, Gift, Loader2, MessageSquare, Plus, RotateCcw } from 'lucide
 import { useAuth } from '@/lib/auth/auth-context';
 import { authFetch } from '@/lib/auth/auth-fetch';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TablePager, usePaged } from '@/components/knowledge/table-kit';
 
 export const Route = createFileRoute('/billing')({
   component: BillingPage,
@@ -148,6 +149,8 @@ function BillingPage() {
   const visible = transactions.filter((t) =>
     filter === 'all' ? true : filter === 'usage' ? t.type === 'usage' : t.type !== 'usage'
   );
+  // The ledger holds up to 100 entries; show a page at a time and start over when the filter changes.
+  const paged = usePaged(visible, filter);
 
   if (isLoading || !isAuthenticated) {
     return (
@@ -358,9 +361,9 @@ function BillingPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-neutral-50 p-1.5">
+        <div className="overflow-hidden rounded-2xl bg-neutral-50">
           {!loaded ? (
-            <div className="space-y-1.5 p-1.5" aria-hidden>
+            <div className="space-y-1.5 p-3" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <Skeleton key={i} className="h-11 w-full rounded-xl bg-neutral-200/50" />
               ))}
@@ -370,8 +373,8 @@ function BillingPage() {
               {transactions.length === 0 ? 'No activity yet.' : 'Nothing here for this filter.'}
             </p>
           ) : (
-            <ul className="divide-y divide-neutral-200/50">
-              {visible.map((t) => {
+            <ul className="max-h-[36rem] divide-y divide-neutral-200/50 overflow-y-auto overscroll-contain p-1.5">
+              {paged.rows.map((t) => {
                 const { label, Icon } = TYPE_META[t.type];
                 const credit = t.amountUSD > 0;
                 return (
@@ -409,6 +412,7 @@ function BillingPage() {
               })}
             </ul>
           )}
+          <TablePager paged={paged} noun="entries" />
         </div>
         {transactions.length >= 100 && <p className="text-[11px] text-neutral-400">Showing the latest 100 entries.</p>}
       </section>
