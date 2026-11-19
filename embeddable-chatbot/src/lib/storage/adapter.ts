@@ -85,6 +85,7 @@ export interface QueryLogRecord {
   costUSD: number;
   citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
   region: 'NA' | 'EU' | 'APAC' | 'OTH' | null;
+  country: string | null;
   channel: 'web-embed' | 'api-request' | 'sdk-widget' | null;
   timestamp: number;
 }
@@ -215,6 +216,7 @@ export interface IKnowledgeStoreAdapter {
     costUSD: number;
     citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
     region?: 'NA' | 'EU' | 'APAC' | 'OTH';
+    country?: string;
     channel?: 'web-embed' | 'api-request' | 'sdk-widget';
   }): Promise<void>;
   listQueryLogs(userId: string, options?: { groupId?: string; limit?: number }): Promise<QueryLogRecord[]>;

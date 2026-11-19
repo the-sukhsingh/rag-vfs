@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
-import { getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
+import { getRequestCountry, getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 import { corsHeaders, extractToken, resolveRequestOrigin, toOrigin } from '@/lib/auth/request-origin';
 
 export const Route = createFileRoute('/api/chat')({
@@ -58,6 +58,7 @@ export const Route = createFileRoute('/api/chat')({
             overrideSystemPrompt: validation.overrideSystemPrompt,
             additionalRules: validation.additionalRules,
             region: getRequestRegion(request.headers),
+            country: getRequestCountry(request.headers),
             channel: getRequestChannel(request.headers),
             group: validation.group,
             history,

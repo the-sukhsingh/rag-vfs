@@ -33,6 +33,18 @@ export function regionFromCountry(country: string | null | undefined): TrafficRe
 }
 
 /**
+ * ISO 3166-1 alpha-2 country of the caller from the CDN header, or undefined when absent or
+ * not a real country (Cloudflare sends XX for unknown and T1 for Tor).
+ */
+export function getRequestCountry(headers: Headers): string | undefined {
+  for (const name of COUNTRY_HEADERS) {
+    const code = (headers.get(name) || '').trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(code) && code !== 'XX') return code;
+  }
+  return undefined;
+}
+
+/**
  * Region of the caller, derived from the CDN country header.
  * Requests without one (local dev, no CDN) are bucketed under 'OTH' (Rest of World / Unknown).
  */

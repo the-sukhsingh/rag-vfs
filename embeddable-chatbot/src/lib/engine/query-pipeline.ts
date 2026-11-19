@@ -29,6 +29,7 @@ export async function processChatbotQuery(options: {
   overrideSystemPrompt?: string;
   additionalRules?: string[];
   region?: TrafficRegion;
+  country?: string;
   channel?: QueryChannel;
   /** The group, when the caller already loaded it (e.g. during API key validation). */
   group?: GroupRecord;
@@ -215,6 +216,7 @@ export async function processChatbotQuery(options: {
       costUSD,
       citations,
       region: options.region,
+      country: options.country,
       channel: options.channel,
     })
     .catch(() => {});

@@ -30,6 +30,7 @@ function logOut(l: Doc<'queryLogs'>) {
     costUSD: l.costUSD,
     citations: l.citations,
     region: l.region ?? null,
+    country: l.country ?? null,
     channel: l.channel ?? null,
     timestamp: l.timestamp,
   };
@@ -51,6 +52,7 @@ export const log = mutation({
     costUSD: v.number(),
     citations: v.array(citation),
     region: v.optional(v.union(v.literal('NA'), v.literal('EU'), v.literal('APAC'), v.literal('OTH'))),
+    country: v.optional(v.string()),
     channel: v.optional(
       v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
     ),

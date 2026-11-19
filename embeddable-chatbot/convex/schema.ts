@@ -183,6 +183,8 @@ export default defineSchema({
     region: v.optional(
       v.union(v.literal('NA'), v.literal('EU'), v.literal('APAC'), v.literal('OTH'))
     ),
+    /** ISO 3166-1 alpha-2 country of the caller. Absent on older logs and requests without a CDN header. */
+    country: v.optional(v.string()),
     channel: v.optional(
       v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
     ),
