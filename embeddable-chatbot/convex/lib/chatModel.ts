@@ -45,7 +45,7 @@ function parseModel(spec: string): { provider: Provider; model: string } {
   return { provider, model };
 }
 
-async function geminiGenerate(model: string, prompt: string): Promise<string> {
+async function geminiGenerate(model: string, prompt: string, signal: AbortSignal): Promise<string> {
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY is not set on the Convex deployment.');
   // Thinking adds seconds of latency; keep it at the minimum each model family allows.
@@ -56,6 +56,7 @@ async function geminiGenerate(model: string, prompt: string): Promise<string> {
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -73,12 +74,13 @@ async function geminiGenerate(model: string, prompt: string): Promise<string> {
     .trim();
 }
 
-async function groqGenerate(model: string, prompt: string): Promise<string> {
+async function groqGenerate(model: string, prompt: string, signal: AbortSignal): Promise<string> {
   const apiKey = env.GROQ_API_KEY;
   if (!apiKey) throw new Error('GROQ_API_KEY is not set on the Convex deployment.');
   const reasoning = model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
   const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
@@ -95,34 +97,77 @@ async function groqGenerate(model: string, prompt: string): Promise<string> {
   return content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
-async function generateWith(spec: string, prompt: string): Promise<string> {
+async function generateWith(spec: string, prompt: string, signal: AbortSignal): Promise<string> {
   const { provider, model } = parseModel(spec);
   const text =
     provider === 'groq'
-      ? await groqGenerate(model, prompt)
-      : await geminiGenerate(model, prompt);
+      ? await groqGenerate(model, prompt, signal)
+      : await geminiGenerate(model, prompt, signal);
   if (!text) throw new Error(`${spec} returned an empty answer.`);
   return text;
 }
 
-/** Rejects after `ms` without touching the request: aborting fetches mid-body throws in the Convex runtime. */
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+/** How long to wait for aborted requests to wind down before returning anyway. */
+const SETTLE_GRACE_MS = 500;
+
+interface Request {
+  /** Resolves with the answer, or rejects (including on timeout). */
+  result: Promise<string>;
+  /** Cancels the underlying fetch. */
+  controller: AbortController;
+  /** Settles, never rejects, once the underlying fetch has actually finished or been cancelled. */
+  done: Promise<void>;
 }
 
 /**
+ * One model request. It is aborted, not abandoned, when it times out or loses the race: a fetch
+ * still running when an action returns is reported by Convex as an unawaited operation.
+ */
+function startRequest(spec: string, prompt: string): Request {
+  const controller = new AbortController();
+  const work = generateWith(spec, prompt, controller.signal);
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${spec} timed out after ${REQUEST_TIMEOUT_MS}ms`));
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+  });
+
+  return {
+    result: Promise.race([work, timedOut]).finally(() => clearTimeout(timer)),
+    controller,
+    done: work.then(
+      () => undefined,
+      () => undefined
+    ),
+  };
+}
+/**
  * Generates an answer with CHAT_MODEL. When a model fails, the next one in FALLBACK_MODELS
  * starts at once; when one is slow, the next also starts after HEDGE_AFTER_MS. The first
- * answer wins; requests that lose the race are left unread and dropped when the action ends.
+ * answer wins; requests that lose the race are aborted and given a moment to wind down, so none is
+ * left running when the action returns.
  */
 export async function generateChatAnswer(prompt: string): Promise<string> {
   const queue = [CHAT_MODEL, ...FALLBACK_MODELS.filter((m) => m !== CHAT_MODEL)];
+  const requests: Request[] = [];
 
-  return await new Promise<string>((resolve, reject) => {
+  try {
+    return await race(queue, prompt, requests);
+  } finally {
+    for (const r of requests) r.controller.abort();
+    await Promise.race([
+      Promise.allSettled(requests.map((r) => r.done)),
+      new Promise((resolve) => setTimeout(resolve, SETTLE_GRACE_MS)),
+    ]);
+  }
+}
+
+/** Starts models from queue one by one (on failure, or when one is slow) and resolves with the first answer. */
+function race(queue: string[], prompt: string, requests: Request[]): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const errors: string[] = [];
     let running = 0;
     let settled = false;
@@ -140,7 +185,9 @@ export async function generateChatAnswer(prompt: string): Promise<string> {
         return;
       }
       running++;
-      withTimeout(generateWith(spec, prompt), REQUEST_TIMEOUT_MS, spec).then(
+      const request = startRequest(spec, prompt);
+      requests.push(request);
+      request.result.then(
         (text) => {
           running--;
           if (settled) return;
