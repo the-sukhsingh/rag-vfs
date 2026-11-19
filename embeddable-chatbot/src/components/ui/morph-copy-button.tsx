@@ -184,10 +184,10 @@ export function MorphCopyButton({
       // Text buttons are named by their visible label; icon-only ones need an explicit name.
       aria-label={iconOnly ? label : undefined}
       title={iconOnly ? label : undefined}
-      whileTap={reduceMotion ? undefined : { scale: 0.95 }}
+      whileTap={reduceMotion ? undefined : { scale: 0.98 }}
       transition={{ type: 'spring', duration: 0.25, bounce: 0 }}
       className={cn(
-        'relative isolate inline-flex shrink-0 cursor-pointer select-none items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-medium',
+        'relative isolate inline-flex shrink-0 cursor-pointer select-none items-center justify-center overflow-hidden whitespace-nowrap rounded-full font-sans font-medium',
         'transition-[color,background-color] duration-150',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1',
         'disabled:pointer-events-none disabled:opacity-50',
@@ -229,10 +229,33 @@ export function MorphCopyButton({
       </span>
 
       {!iconOnly && (
-        // No reserved width: the button sizes to the current label and TextMorph eases between them.
-        <TextMorph as="span" duration={220} ease="cubic-bezier(0.23, 1, 0.32, 1)" className="leading-none [text-box:trim-both_cap_alphabetic]">
-          {copied ? copiedLabel : label}
-        </TextMorph>
+        // Both labels share one grid cell with individual character spans matching TextMorph's
+        // segment widths. The button width stays locked to max(label, copiedLabel) without
+        // shifting prefix letters or adjacent elements when morphing.
+        <span className="inline-grid justify-items-start items-center leading-none">
+          <span aria-hidden className="invisible pointer-events-none select-none [grid-area:1/1]">
+            {label.split('').map((c, i) => (
+              <span key={i} className="inline-block">
+                {c === ' ' ? '\u00A0' : c}
+              </span>
+            ))}
+          </span>
+          <span aria-hidden className="invisible pointer-events-none select-none [grid-area:1/1]">
+            {copiedLabel.split('').map((c, i) => (
+              <span key={i} className="inline-block">
+                {c === ' ' ? '\u00A0' : c}
+              </span>
+            ))}
+          </span>
+          <TextMorph
+            as="span"
+            duration={220}
+            ease="cubic-bezier(0.23, 1, 0.32, 1)"
+            className="[grid-area:1/1]"
+          >
+            {copied ? copiedLabel : label}
+          </TextMorph>
+        </span>
       )}
 
       {/* aria-label changes aren't announced; a polite live region is. */}
