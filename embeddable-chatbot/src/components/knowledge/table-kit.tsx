@@ -135,10 +135,16 @@ export function TableFrame({
   );
 }
 
-/** Sticky header row. The divider is a shadow so it stays visible while rows scroll under it. */
+/**
+ * Header row that stays in view while the rows scroll under it. The stickiness is on each
+ * header cell, not on the <thead>: `position: sticky` on table cells works in every browser,
+ * while on <thead>/<tr> it is ignored by older Chrome and Safari versions, which lets the header
+ * scroll away with the rows. Cells are opaque and the divider is an inset shadow, so the rows
+ * never show through and the line stays visible while stuck.
+ */
 export function TableHead({ children }: { children: React.ReactNode }) {
   return (
-    <thead className="sticky top-0 z-10 bg-neutral-50 text-neutral-500 shadow-[inset_0_-1px_0_rgb(245,245,245)]">
+    <thead className="text-neutral-500 [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:bg-neutral-50 [&_th]:shadow-[inset_0_-1px_0_rgb(245,245,245)]">
       <tr>{children}</tr>
     </thead>
   );
