@@ -15,12 +15,21 @@ export const CHAT_MODEL: string = 'groq:openai/gpt-oss-20b';
 /**
  * Tried in order when the current model errors (rate limit, outage) or hasn't answered after
  * HEDGE_AFTER_MS, so one slow or throttled request doesn't stall the chat. Entries equal to
- * CHAT_MODEL are skipped. Groq rate-limits each model separately, so a second Groq model
- * adds real capacity on the free tier.
+ * CHAT_MODEL are skipped. Groq rate-limits each model separately (the free tier allows 8,000
+ * tokens per minute per model, about 5 chat turns), so more Groq models add real capacity.
+ * Gemini goes last: it is the slowest and least predictable (1.3-8s measured, vs 0.3-1s on Groq),
+ * so falling back to it is what pushes a reply past 3s.
  */
-const FALLBACK_MODELS: string[] = ['groq:openai/gpt-oss-120b', 'gemini:gemini-3.1-flash-lite'];
-const HEDGE_AFTER_MS = 1_500;
-const REQUEST_TIMEOUT_MS = 8_000;
+const FALLBACK_MODELS: string[] = [
+  'groq:openai/gpt-oss-120b',
+  'groq:qwen/qwen3.8-27b',
+  'gemini:gemini-3.1-flash-lite',
+];
+// Typical answers take 0.3-0.8s, so a request still running after 0.9s is a slow outlier
+// (queued or throttled upstream). Starting the next model then keeps the tail near 1-2s
+// instead of waiting for the slow one. Each hedge spends one more request of provider quota.
+const HEDGE_AFTER_MS = 900;
+const REQUEST_TIMEOUT_MS = 5_000;
 const MAX_OUTPUT_TOKENS = 700;
 const TEMPERATURE = 0.2;
 
@@ -81,7 +90,9 @@ async function groqGenerate(model: string, prompt: string): Promise<string> {
   });
   if (!res.ok) throw new Error(`groq:${model} ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
-  return (data.choices?.[0]?.message?.content ?? '').trim();
+  const content: string = data.choices?.[0]?.message?.content ?? '';
+  // Some models inline their reasoning as <think>...</think>; it is not part of the answer.
+  return content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
 }
 
 async function generateWith(spec: string, prompt: string): Promise<string> {

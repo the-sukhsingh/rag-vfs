@@ -199,6 +199,11 @@ export async function processChatbotQuery(options: {
   const remainingBalanceUSD = Math.max(0, balanceUSD - costUSD);
 
   const latencyMs = Date.now() - startTime;
+  // Where the time went: backend retrieval/generation as measured in Convex; the rest of
+  // `total` is the network round trip to Convex plus local verification.
+  console.log(
+    `[chat] ${latencyMs}ms total, retrieval ${answered.timings.retrievalMs}ms, generation ${answered.timings.generationMs}ms`
+  );
 
   // 9. Telemetry Recording
   adapter
