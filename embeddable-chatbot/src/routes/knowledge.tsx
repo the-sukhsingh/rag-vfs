@@ -25,7 +25,41 @@ import type { ApiKeyType, CreateApiKeyResult } from '@/components/knowledge/view
 import type { AttachDocumentsResult } from '@/components/knowledge/views/group-detail/attach-documents-modal';
 import type { CreateGroupResult } from '@/components/knowledge/create-group-modal';
 
+const GROUP_TABS: GroupTab[] = [
+  'docs',
+  'keys',
+  'analytics',
+  'chats',
+  'settings',
+  'knowledge-base',
+  'api-keys',
+  'chat-history',
+  'usage',
+];
+
+/** The open panel lives in the URL so a refresh (or a shared link) lands on the same view. */
+interface KnowledgeSearch {
+  /** Selected document id. */
+  doc?: string;
+  /** Selected group id. */
+  group?: string;
+  /** Tab within the selected group; omitted for the default ('docs'). */
+  tab?: GroupTab;
+}
+
+const optionalString = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+
 export const Route = createFileRoute('/knowledge')({
+  validateSearch: (search: Record<string, unknown>): KnowledgeSearch => {
+    const group = optionalString(search.group);
+    const tab = GROUP_TABS.find((t) => t === search.tab);
+    return {
+      // A group takes precedence over a document, as in the UI (only one is open at a time).
+      doc: group ? undefined : optionalString(search.doc),
+      group,
+      tab: group ? tab : undefined,
+    };
+  },
   component: KnowledgeRoute,
 });
 
@@ -74,10 +108,24 @@ function KnowledgeRoute() {
   const [logs, setLogs] = useState<QueryLogWire[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
-  const [activeGroupTab, setActiveGroupTab] = useState<GroupTab>('docs');
+  const [hasLoaded, setHasLoaded] = useState(false);
 
+  // Selection is derived from the URL (see KnowledgeSearch).
+  const search = Route.useSearch();
+  const setSearch = Route.useNavigate();
+  const searchRef = useRef(search);
+  searchRef.current = search;
+  const selectedDocId = search.doc ?? null;
+  const selectedGroupId = search.group ?? null;
+  const activeGroupTab: GroupTab = search.group ? (search.tab ?? 'docs') : 'docs';
+
+  /** Merge into the current search params. eplace swaps the history entry instead of adding one. */
+  const updateSearch = useCallback(
+    (patch: Partial<KnowledgeSearch>, replace = false) => {
+      setSearch({ search: (prev) => ({ ...prev, ...patch }), replace });
+    },
+    [setSearch]
+  );
   const isMountedRef = useRef(true);
   useEffect(() => {
     isMountedRef.current = true;
@@ -105,6 +153,7 @@ function KnowledgeRoute() {
         return;
       }
       setLoadError(null);
+      setHasLoaded(true);
       setGroupRecords(groupsRes.groups);
       setKeyRecords(keysRes.keys);
       setLogs(logsRes.logs);
@@ -201,15 +250,31 @@ function KnowledgeRoute() {
   // ---------------------------------------------------------------------------
 
   const handleSelectDoc = (id: string | null) => {
-    setSelectedDocId(id);
-    if (id) setSelectedGroupId(null);
+    updateSearch(id ? { doc: id, group: undefined, tab: undefined } : { doc: undefined });
   };
 
   const handleSelectGroup = (id: string | null, tab: GroupTab = 'docs') => {
-    setSelectedGroupId(id);
-    setActiveGroupTab(tab);
-    if (id) setSelectedDocId(null);
+    updateSearch(
+      id
+        ? { group: id, tab: tab === 'docs' ? undefined : tab, doc: undefined }
+        : { group: undefined, tab: undefined }
+    );
   };
+
+  // Once data has loaded, drop URL selections that no longer exist (deleted, or another account's).
+  useEffect(() => {
+    if (!hasLoaded) return;
+    const patch: Partial<KnowledgeSearch> = {};
+    if (search.group && !groupRecords.some((g) => g.id === search.group)) {
+      patch.group = undefined;
+      patch.tab = undefined;
+    }
+    // Upload placeholders only exist locally until the server responds.
+    if (search.doc && !search.doc.startsWith('upload-') && !documents.some((d) => d.id === search.doc)) {
+      patch.doc = undefined;
+    }
+    if (Object.keys(patch).length > 0) updateSearch(patch, true);
+  }, [hasLoaded, search.group, search.doc, groupRecords, documents, updateSearch]);
 
   /** Runs a write; if the server rejects it, re-sync the page from the database. */
   const persist = async (request: Promise<Response>) => {
@@ -233,7 +298,7 @@ function KnowledgeRoute() {
 
   const handleDeleteDoc = async (id: string) => {
     setDocuments((prev) => prev.filter((d) => d.id !== id));
-    if (selectedDocId === id) setSelectedDocId(null);
+    if (searchRef.current.doc === id) updateSearch({ doc: undefined });
     // Placeholders that never reached the server only need local removal.
     if (id.startsWith('upload-')) return;
     await persist(authFetch(`/api/documents?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
@@ -282,7 +347,7 @@ function KnowledgeRoute() {
     if (data.success && data.document) {
       const stored = documentFromWire(data.document);
       setDocuments((prev) => prev.map((d) => (d.id === newDoc.id ? stored : d)));
-      setSelectedDocId((prev) => (prev === newDoc.id ? stored.id : prev));
+      if (searchRef.current.doc === newDoc.id) updateSearch({ doc: stored.id }, true);
     }
   };
 
@@ -329,8 +394,8 @@ function KnowledgeRoute() {
       }
       const stored = documentFromWire(data.document);
       setDocuments((prev) => prev.map((d) => (d.id === tempId ? stored : d)));
-      // Functional update: keep the selection on the uploaded doc even though its id changed.
-      setSelectedDocId((prev) => (prev === tempId ? stored.id : prev));
+      // Keep the selection on the uploaded doc even though its id changed.
+      if (searchRef.current.doc === tempId) updateSearch({ doc: stored.id }, true);
     } catch (err) {
       if (!isMountedRef.current) return;
       patchDoc(tempId, {
@@ -424,7 +489,7 @@ function KnowledgeRoute() {
     setKeyRecords((prev) => prev.filter((k) => k.groupId !== id));
     setLogs((prev) => prev.filter((l) => l.groupId !== id));
     setDocuments((prev) => prev.map((d) => ({ ...d, groupIds: (d.groupIds ?? []).filter((g) => g !== id) })));
-    if (selectedGroupId === id) setSelectedGroupId(null);
+    if (searchRef.current.group === id) updateSearch({ group: undefined, tab: undefined });
     await persist(authFetch(`/api/groups?id=${encodeURIComponent(id)}`, { method: 'DELETE' }));
   };
 
