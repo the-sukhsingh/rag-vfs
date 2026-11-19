@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { DOC_NAV, DOC_PAGES, docSearch, type DocHeading } from './docs-nav';
@@ -92,67 +92,139 @@ export function DocsNav({ activeId }: { activeId: string }) {
   );
 }
 
-/** "On this page": jumps to a heading without changing the URL hash, which selects the page. */
+/** A heading counts as current once its top passes this line (below the sticky header). */
+const SPY_OFFSET = 120;
+/** After a click, the highlight stays put until scrolling has been quiet this long. */
+const SETTLE_MS = 160;
+
+/**
+ * "On this page". The highlight follows the reader's scroll position, and a click jumps there
+ * smoothly without changing the URL (the URL picks the page). While that scroll runs the clicked
+ * item stays highlighted, so the indicator moves once instead of stepping through every heading
+ * the page passes on the way.
+ */
 export function DocsToc({ pageId, headings }: { pageId: string; headings: DocHeading[] }) {
   const [activeId, setActiveId] = useState(headings[0]?.id ?? '');
+  const [bar, setBar] = useState<{ top: number; height: number } | null>(null);
+  const [animate, setAnimate] = useState(false);
+  const itemRefs = useRef(new Map<string, HTMLLIElement>());
+  const lockRef = useRef(false);
+  const settleRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    setActiveId(headings[0]?.id ?? '');
-    const targets = headings.map((h) => document.getElementById(h.id)).filter((el): el is HTMLElement => el !== null);
-    if (targets.length === 0) return;
+    if (headings.length < 2) return;
+    let raf = 0;
 
-    const visible = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target.id);
-          else visible.delete(entry.target.id);
+    const compute = () => {
+      raf = 0;
+      if (lockRef.current) return;
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      let current = headings[0].id;
+      if (atBottom) {
+        current = headings[headings.length - 1].id;
+      } else {
+        for (const h of headings) {
+          const el = document.getElementById(h.id);
+          if (el && el.getBoundingClientRect().top <= SPY_OFFSET) current = h.id;
         }
-        const first = headings.find((h) => visible.has(h.id));
-        if (first) setActiveId(first.id);
-      },
-      { rootMargin: '-80px 0px -65% 0px' }
-    );
-    targets.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      }
+      setActiveId(current);
+    };
+
+    const onScroll = () => {
+      if (lockRef.current) {
+        // A programmatic jump is running: release once it has stopped moving.
+        window.clearTimeout(settleRef.current);
+        settleRef.current = window.setTimeout(() => {
+          lockRef.current = false;
+        }, SETTLE_MS);
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(compute);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    compute();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      window.clearTimeout(settleRef.current);
+      lockRef.current = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- headings change with pageId
   }, [pageId]);
+
+  // Place the indicator on the active item. The first placement is instant; later ones slide.
+  useLayoutEffect(() => {
+    const el = itemRefs.current.get(activeId);
+    if (!el) return;
+    setBar({ top: el.offsetTop, height: el.offsetHeight });
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, [activeId]);
 
   if (headings.length < 2) return null;
 
   const jump = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    lockRef.current = true;
     setActiveId(id);
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    // If the page is already there no scroll event fires, so release on a timer as well.
+    window.clearTimeout(settleRef.current);
+    settleRef.current = window.setTimeout(() => {
+      lockRef.current = false;
+    }, 500);
   };
 
   return (
     <nav aria-label="On this page" className="sticky top-14 hidden h-fit py-14 xl:block">
       <p className="text-[12px] font-medium text-neutral-400">On this page</p>
-      <ul className="mt-3 space-y-2 border-l border-neutral-200">
-        {headings.map((h) => {
-          const active = h.id === activeId;
-          return (
-            <li key={h.id}>
-              <button
-                type="button"
-                onClick={() => jump(h.id)}
-                className={`-ml-px block w-full cursor-pointer border-l py-0.5 pl-3 text-left text-[13px] leading-5 transition-colors duration-150 ${
-                  active
-                    ? 'border-[#d95829] text-neutral-900'
-                    : 'border-transparent text-neutral-500 hover:text-neutral-900'
-                }`}
+      <div className="relative mt-3">
+        {/* Track, and the one indicator that slides between items */}
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-px bg-neutral-200" />
+        {bar && (
+          <span
+            aria-hidden="true"
+            className={`absolute left-0 w-px bg-[#d95829] will-change-transform motion-reduce:transition-none ${
+              animate ? 'transition-[transform,height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
+            }`}
+            style={{ height: bar.height, transform: `translateY(${bar.top}px)` }}
+          />
+        )}
+        <ul>
+          {headings.map((h) => {
+            const active = h.id === activeId;
+            return (
+              <li
+                key={h.id}
+                ref={(el) => {
+                  if (el) itemRefs.current.set(h.id, el);
+                  else itemRefs.current.delete(h.id);
+                }}
               >
-                {h.title}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                <button
+                  type="button"
+                  onClick={() => jump(h.id)}
+                  aria-current={active ? 'location' : undefined}
+                  className={`block w-full cursor-pointer py-1.5 pl-4 pr-2 text-left text-[13px] leading-5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 ${
+                    active ? 'text-neutral-900' : 'text-neutral-500 hover:text-neutral-900'
+                  }`}
+                >
+                  {h.title}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }
-
 export function DocsPager({ pageId }: { pageId: string }) {
   const i = DOC_PAGES.findIndex((p) => p.id === pageId);
   const prev = i > 0 ? DOC_PAGES[i - 1] : null;
