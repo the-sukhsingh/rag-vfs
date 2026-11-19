@@ -15,7 +15,7 @@ export function WorkspaceLoading({ message = 'Verifying workspace session' }: { 
   useEffect(() => setReady(true), []);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center overflow-hidden bg-[#faf9f6] font-sans">
+    <div className="flex min-h-[calc(100dvh/var(--page-zoom,1))] flex-col items-center overflow-hidden bg-[#faf9f6] font-sans">
       <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 pb-12 pt-16">
         <svg className="h-7 w-7 shrink-0 fill-current text-neutral-900" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />

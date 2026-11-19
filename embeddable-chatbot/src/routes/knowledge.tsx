@@ -24,6 +24,7 @@ import { GroupTab } from '@/components/knowledge/views/group-detail-view';
 import type { ApiKeyType, CreateApiKeyResult } from '@/components/knowledge/views/group-detail/create-api-key-modal';
 import type { AttachDocumentsResult } from '@/components/knowledge/views/group-detail/attach-documents-modal';
 import type { CreateGroupResult } from '@/components/knowledge/create-group-modal';
+import { KNOWLEDGE_ZOOM } from '@/lib/ui/page-zoom';
 
 const GROUP_TABS: GroupTab[] = [
   'docs',
@@ -60,6 +61,17 @@ export const Route = createFileRoute('/knowledge')({
       tab: group ? tab : undefined,
     };
   },
+  // Scale the whole page (portals and dialogs included) to 90%, rendered on the server so there is
+  // no jump on load. The shell scrolls its own panes, so the document itself never scrolls.
+  // Radix positions its popovers (Select, etc.) in screen pixels without knowing about CSS zoom, so
+  // its positioning wrapper is un-zoomed and the popover inside it is zoomed back to 90%.
+  head: () => ({
+    styles: [
+      {
+        children: [`:root{--page-zoom:${KNOWLEDGE_ZOOM}}`, 'html{zoom:var(--page-zoom)}', 'html,body{overflow:hidden}', '[data-radix-popper-content-wrapper]{zoom:calc(1/var(--page-zoom))}', '[data-radix-popper-content-wrapper]>*{zoom:var(--page-zoom)}'].join(''),
+      },
+    ],
+  }),
   component: KnowledgeRoute,
 });
 
@@ -548,7 +560,7 @@ function KnowledgeRoute() {
   }
 
   return (
-    <div className="relative w-full h-dvh overflow-hidden bg-neutral-100">
+    <div className="relative w-full h-[calc(100dvh/var(--page-zoom,1))] overflow-hidden bg-neutral-100">
       {loadError && (
         <div
           role="alert"

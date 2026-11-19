@@ -192,7 +192,7 @@ export function PureMonochrome({
   return (
     <div
       onDragOver={handleDragOver}
-      className="relative flex h-screen w-full overflow-hidden bg-neutral-100 text-neutral-900"
+      className="relative flex h-full w-full overflow-hidden bg-neutral-100 text-neutral-900"
     >
       {/* Full-area drag and drop overlay only mounted when files are dragged */}
       {isDraggingOver && (
