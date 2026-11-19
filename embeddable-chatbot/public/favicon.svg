@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <title>Docket</title>
+  <rect width="24" height="24" rx="5.5" fill="#1c1917"/>
+  <path transform="translate(2.4 2.4) scale(0.8)" fill="#ffffff" d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z"/>
+</svg>

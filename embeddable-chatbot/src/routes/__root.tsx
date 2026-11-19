@@ -25,7 +25,10 @@ export const Route = createRootRoute({
           'Embeddable AI chatbot engine with zero-hallucination line-level audit trails and in-memory VFS verification.',
       },
     ],
-    links: [{ rel: 'stylesheet', href: appCss }],
+    links: [
+      { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      { rel: 'stylesheet', href: appCss },
+    ],
   }),
   component: RootComponent,
 });
