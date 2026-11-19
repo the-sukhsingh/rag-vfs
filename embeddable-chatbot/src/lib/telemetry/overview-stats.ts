@@ -1,4 +1,5 @@
 import type { TrafficRegion } from './request-meta';
+import { COUNTRIES } from './countries';
 
 export type StatsRange = '24h' | '7d' | '30d' | 'all';
 
@@ -11,6 +12,8 @@ export interface LogLike {
   verificationScore?: number;
   verified?: boolean;
   region?: TrafficRegion;
+  /** ISO 3166-1 alpha-2 country; missing on older logs. */
+  country?: string | null;
 }
 
 export interface TrendPoint {
@@ -29,9 +32,17 @@ export interface RatePoint {
   rate: number | null;
 }
 
+/** Code used for requests with no known country. */
+export const UNKNOWN_COUNTRY = 'XX';
+
 export interface TrafficRow {
-  code: TrafficRegion;
+  /** ISO 3166-1 alpha-2 country code, or UNKNOWN_COUNTRY. */
+  code: string;
+  /** Country name. */
   region: string;
+  /** Approximate country centroid; null when the country is unknown. */
+  lat: number | null;
+  lng: number | null;
   requests: number;
   percentage: number;
   avgLatencyMs: number | null;
@@ -68,14 +79,10 @@ export interface OverviewStats {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-export const REGION_NAMES: Record<TrafficRegion, string> = {
-  NA: 'North America',
-  EU: 'Europe',
-  APAC: 'Asia Pacific',
-  OTH: 'Rest of World / Unknown',
-};
-
-const REGION_ORDER: TrafficRegion[] = ['NA', 'EU', 'APAC', 'OTH'];
+function normalizeCountry(country: string | null | undefined): string {
+  const code = (country || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(code) ? code : UNKNOWN_COUNTRY;
+}
 
 function plan(range: StatsRange, now: number, earliest: number | null) {
   switch (range) {
@@ -122,7 +129,7 @@ export function computeOverviewStats(
   let verifiedTotal = 0;
   let latencySum = 0;
 
-  const byRegion = new Map<TrafficRegion, { n: number; latency: number }>();
+  const byCountry = new Map<string, { n: number; latency: number }>();
 
   for (const l of inWindow) {
     const idx = Math.min(p.count - 1, Math.floor((l.timestamp - p.start) / p.size));
@@ -140,24 +147,34 @@ export function computeOverviewStats(
       scoreSum += l.verificationScore;
       scoreCount += 1;
     }
-    const code = l.region ?? 'OTH';
-    const agg = byRegion.get(code) ?? { n: 0, latency: 0 };
+    const code = normalizeCountry(l.country);
+    const agg = byCountry.get(code) ?? { n: 0, latency: 0 };
     agg.n += 1;
     agg.latency += l.latencyMs ?? 0;
-    byRegion.set(code, agg);
+    byCountry.set(code, agg);
   }
 
   const total = inWindow.length;
-  const traffic: TrafficRow[] = REGION_ORDER.map((code) => {
-    const agg = byRegion.get(code);
-    return {
-      code,
-      region: REGION_NAMES[code],
-      requests: agg?.n ?? 0,
-      percentage: total > 0 && agg ? Math.round((agg.n / total) * 1000) / 10 : 0,
-      avgLatencyMs: agg && agg.n > 0 ? Math.round(agg.latency / agg.n) : null,
-    };
-  });
+  const traffic: TrafficRow[] = [...byCountry.entries()]
+    .map(([code, agg]) => {
+      const known = COUNTRIES[code];
+      return {
+        code,
+        region: known ? known[0] : code === UNKNOWN_COUNTRY ? 'Unknown' : code,
+        lat: known ? known[1] : null,
+        lng: known ? known[2] : null,
+        requests: agg.n,
+        percentage: total > 0 ? Math.round((agg.n / total) * 1000) / 10 : 0,
+        avgLatencyMs: agg.n > 0 ? Math.round(agg.latency / agg.n) : null,
+      };
+    })
+    // Busiest first; the Unknown bucket sorts last on ties.
+    .sort(
+      (a, b) =>
+        b.requests - a.requests ||
+        Number(a.code === UNKNOWN_COUNTRY) - Number(b.code === UNKNOWN_COUNTRY) ||
+        a.region.localeCompare(b.region)
+    );
 
   // The equal-length window just before this one, for "vs previous period".
   let previous: OverviewStats['previous'] = null;
@@ -210,13 +227,7 @@ export const EMPTY_OVERVIEW_STATS: OverviewStats = {
   verifiedTrend: Array.from({ length: 8 }, (_, i) => ({ start: i, verified: 0, total: 0, rate: null })),
   avgLatencyMs: null,
   previous: null,
-  traffic: REGION_ORDER.map((code) => ({
-    code,
-    region: REGION_NAMES[code],
-    requests: 0,
-    percentage: 0,
-    avgLatencyMs: null,
-  })),
+  traffic: [],
   vectors: {
     files: 0,
     indexedFiles: 0,
