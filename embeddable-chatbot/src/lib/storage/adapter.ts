@@ -166,6 +166,8 @@ export interface IKnowledgeStoreAdapter {
     promptTemplate: string;
     /** Keyword hits from the app's VFS, merged with the vector hits by the backend. */
     lexicalExcerpts?: Excerpt[];
+    /** Who is asking, so the backend can apply per-key and per-IP rate limits. */
+    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
   }): Promise<{
     balanceUSD: number;
     chunks: ChunkRecord[];
@@ -174,6 +176,8 @@ export interface IKnowledgeStoreAdapter {
     answer: string | null;
     generationError?: string;
     timings?: { retrievalMs: number; generationMs: number };
+    /** Set when a rate limit refused the request; nothing else was done or charged. */
+    rateLimited?: { retryAfterMs: number; scope: 'ip' | 'ip_key' | 'key' | 'daily'; limit: number; windowMs: number };
   }>;
 
   // API keys

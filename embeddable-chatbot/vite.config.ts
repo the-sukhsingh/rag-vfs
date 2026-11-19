@@ -8,7 +8,9 @@ import viteTsConfigPaths from 'vite-tsconfig-paths';
 // Expose server-only secrets from .env.local to SSR/API code via process.env.
 // Unlike `define`, this never inlines values into the client bundle. In
 // production, set these in the host's environment instead.
-const SERVER_ENV_KEYS = ['CONVEX_SERVER_SECRET'];
+// CLIENT_IP_HEADER and TRUSTED_PROXY_HOPS tell the rate limiter which proxy header to trust (see
+// src/lib/ratelimit/client-ip.ts).
+const SERVER_ENV_KEYS = ['CONVEX_SERVER_SECRET', 'CLIENT_IP_HEADER', 'TRUSTED_PROXY_HOPS'];
 
 /**
  * Reads KEY=VALUE pairs straight from the env files (later files win, as in Vite).

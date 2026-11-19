@@ -251,6 +251,7 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     topK: number;
     promptTemplate: string;
     lexicalExcerpts?: Array<{ fileName: string; startLine: number; endLine: number; text: string }>;
+    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
   }) {
     return call(() => this.db.action(api.embeddings.answerQuery, { secret: this.secret, ...params }));
   }

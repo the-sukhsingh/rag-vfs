@@ -2,6 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
 import { getRequestCountry, getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
+import { edgeGate, getClientContext, logRefusal, recordAuthFailure } from '@/lib/ratelimit/guard';
+import { RATE_LIMIT_EXPOSED_HEADERS, RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
 
 /**
  * Helper to construct standard CORS headers for cross-origin requests
@@ -13,6 +15,8 @@ function getCorsHeaders(origin: string | null = '*') {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin, Accept, User-Agent',
     'Access-Control-Max-Age': '86400',
+    // Without this a browser script cannot read Retry-After on a 429.
+    'Access-Control-Expose-Headers': RATE_LIMIT_EXPOSED_HEADERS,
   };
 }
 
@@ -64,6 +68,12 @@ export const Route = createFileRoute('/api/v1/query')({
         const origin = request.headers.get('origin') || request.headers.get('referer');
         const cors = getCorsHeaders(origin);
 
+        // First line of defence, before the body is even read.
+        const client = await getClientContext(request);
+        const gated = edgeGate(client, cors);
+        if (gated) return gated;
+
+        let subject = 'no-key';
         try {
           // Resolve Authorization Header or X-API-Key
           const authHeader = request.headers.get('authorization');
@@ -98,6 +108,7 @@ export const Route = createFileRoute('/api/v1/query')({
           const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin || undefined);
 
           if (!validation.valid || !validation.groupId) {
+            recordAuthFailure(client);
             return Response.json(
               {
                 success: false,
@@ -107,6 +118,8 @@ export const Route = createFileRoute('/api/v1/query')({
               { status: 401, headers: cors }
             );
           }
+
+          subject = validation.keyId ?? `group:${validation.groupId}`;
 
           // Execute query through verification pipeline
           const result = await processChatbotQuery({
@@ -120,6 +133,7 @@ export const Route = createFileRoute('/api/v1/query')({
             region: getRequestRegion(request.headers),
             country: getRequestCountry(request.headers),
             channel: getRequestChannel(request.headers),
+            client: { keyType: validation.keyType ?? 'publishable', keyId: validation.keyId, ipHash: client.ipHash },
             group: validation.group,
           });
 
@@ -150,6 +164,10 @@ export const Route = createFileRoute('/api/v1/query')({
             }
           );
         } catch (err: any) {
+          if (err instanceof RateLimitError) {
+            logRefusal(err.refusal, subject);
+            return rateLimitedResponse(err.refusal, cors);
+          }
           return Response.json(
             {
               success: false,

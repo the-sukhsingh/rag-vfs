@@ -3,6 +3,8 @@ import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
 import { getRequestCountry, getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 import { corsHeaders, extractToken, resolveRequestOrigin, toOrigin } from '@/lib/auth/request-origin';
+import { edgeGate, getClientContext, logRefusal, recordAuthFailure } from '@/lib/ratelimit/guard';
+import { RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
 
 export const Route = createFileRoute('/api/chat')({
   server: {
@@ -16,6 +18,12 @@ export const Route = createFileRoute('/api/chat')({
       POST: async ({ request }) => {
         const cors = corsHeaders(toOrigin(request.headers.get('origin')));
 
+        // First line of defence, before the body is even read.
+        const client = await getClientContext(request);
+        const gated = edgeGate(client, cors);
+        if (gated) return gated;
+
+        let subject = 'no-key';
         try {
           const body = await request.json();
           const { message, workspaceId, apiKey, hostOrigin, history } = body;
@@ -31,6 +39,7 @@ export const Route = createFileRoute('/api/chat')({
           // Resolve credential
           const tokenToValidate = extractToken(request, apiKey, workspaceId);
           if (!tokenToValidate) {
+            recordAuthFailure(client);
             return Response.json(
               { success: false, error: 'Missing API key.' },
               { status: 401, headers: cors }
@@ -39,6 +48,7 @@ export const Route = createFileRoute('/api/chat')({
           const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin || undefined);
 
           if (!validation.valid || !validation.groupId) {
+            recordAuthFailure(client);
             return Response.json(
               {
                 success: false,
@@ -47,6 +57,8 @@ export const Route = createFileRoute('/api/chat')({
               { status: 401, headers: cors }
             );
           }
+
+          subject = validation.keyId ?? `group:${validation.groupId}`;
 
           // Process query with full grounding and guardrails
           const result = await processChatbotQuery({
@@ -60,6 +72,7 @@ export const Route = createFileRoute('/api/chat')({
             region: getRequestRegion(request.headers),
             country: getRequestCountry(request.headers),
             channel: getRequestChannel(request.headers),
+            client: { keyType: validation.keyType ?? 'publishable', keyId: validation.keyId, ipHash: client.ipHash },
             group: validation.group,
             history,
           });
@@ -80,6 +93,10 @@ export const Route = createFileRoute('/api/chat')({
             { headers: cors }
           );
         } catch (err: any) {
+          if (err instanceof RateLimitError) {
+            logRefusal(err.refusal, subject);
+            return rateLimitedResponse(err.refusal, cors);
+          }
           return Response.json(
             { success: false, error: err.message || 'Internal server error' },
             { status: 500, headers: cors }

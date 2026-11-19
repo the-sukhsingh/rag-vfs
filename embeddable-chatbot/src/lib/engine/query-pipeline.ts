@@ -8,6 +8,7 @@ import { buildRetrievalQuery, formatHistory, sanitizeHistory } from './conversat
 import { CONTEXT_PLACEHOLDER } from '../../../convex/lib/promptPlaceholder';
 import { calculateQueryCostUSD } from '../billing/calculator';
 import type { TrafficRegion, QueryChannel } from '../telemetry/request-meta';
+import { RateLimitError } from '../ratelimit/respond';
 
 export interface ChatbotResponse {
   reply: string;
@@ -31,6 +32,8 @@ export async function processChatbotQuery(options: {
   region?: TrafficRegion;
   country?: string;
   channel?: QueryChannel;
+  /** Who is asking, for rate limiting: the key's type and id, and a salted hash of the caller's IP. */
+  client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
   /** The group, when the caller already loaded it (e.g. during API key validation). */
   group?: GroupRecord;
   /** Earlier turns as sent by the client; validated and trimmed here. */
@@ -97,8 +100,12 @@ export async function processChatbotQuery(options: {
       topK: 5,
       promptTemplate,
       lexicalExcerpts,
+      client: options.client,
     }),
   ]);
+
+  // Refused by a rate limit: no retrieval or generation was done and nothing is charged.
+  if (answered.rateLimited) throw new RateLimitError(answered.rateLimited);
   const { balanceUSD } = answered;
 
   // 4. Credit Gate Check ($USD Balance); the backend skips generation in this case

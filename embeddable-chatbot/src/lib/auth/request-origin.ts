@@ -1,3 +1,5 @@
+import { RATE_LIMIT_EXPOSED_HEADERS } from '../ratelimit/respond';
+
 /**
  * Helpers for resolving which website a widget request really comes from.
  *
@@ -13,6 +15,8 @@ export function corsHeaders(origin: string | null = '*') {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, Origin, Accept',
     'Access-Control-Max-Age': '86400',
+    // Without this a browser script cannot read Retry-After on a 429.
+    'Access-Control-Expose-Headers': RATE_LIMIT_EXPOSED_HEADERS,
     Vary: 'Origin',
   };
 }
