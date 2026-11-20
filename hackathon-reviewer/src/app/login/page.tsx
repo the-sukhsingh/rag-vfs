@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Loader2, Megaphone, Rocket } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import { useAuth } from '@/components/auth-context';
 import type { User, UserRole } from '@/lib/auth-types';
 
@@ -63,12 +64,12 @@ function LoginForm() {
       </Link>
 
       <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+        <Morph as="h1" className="block text-2xl font-extrabold tracking-tight text-foreground">
           {mode === 'signin' ? 'Sign in' : 'Create your account'}
-        </h1>
-        <p className="text-sm text-muted-foreground">
+        </Morph>
+        <Morph as="p" className="block text-sm text-muted-foreground">
           {mode === 'signin' ? 'Welcome back.' : 'An account has one role. Pick the one you need; use another email for the other.'}
-        </p>
+        </Morph>
       </div>
 
       <form onSubmit={submit} className="space-y-4" noValidate>
@@ -120,13 +121,14 @@ function LoginForm() {
           </div>
         )}
 
-        <ColoredButton type="submit" color="blue" size="sm" disabled={!!loading} className="w-full h-9 font-semibold">
-          {loading === 'form' ? <Loader2 className="size-4 animate-spin" /> : mode === 'signin' ? 'Sign in' : `Create ${role} account`}
+        <ColoredButton type="submit" color="blue" size="sm" disabled={!!loading} className="w-full h-9 font-semibold gap-1.5">
+          {loading === 'form' && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          <Morph>{loading === 'form' ? (mode === 'signin' ? 'Signing in' : 'Creating account') : mode === 'signin' ? 'Sign in' : `Create ${role} account`}</Morph>
         </ColoredButton>
       </form>
 
       <p className="text-sm text-muted-foreground">
-        {mode === 'signin' ? 'New here? ' : 'Already have an account? '}
+        <Morph>{mode === 'signin' ? 'New here?' : 'Already have an account?'}</Morph>{' '}
         <button
           type="button"
           onClick={() => {
@@ -135,7 +137,7 @@ function LoginForm() {
           }}
           className="font-medium text-[#1E66F5] hover:underline"
         >
-          {mode === 'signin' ? 'Create an account' : 'Sign in'}
+          <Morph>{mode === 'signin' ? 'Create an account' : 'Sign in'}</Morph>
         </button>
       </p>
 

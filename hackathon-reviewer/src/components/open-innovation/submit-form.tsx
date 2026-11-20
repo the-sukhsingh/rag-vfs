@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
@@ -144,14 +145,8 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
             Code, demo and live link are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
           </p>
           <ColoredButton type="submit" color="blue" size="sm" disabled={submitting} className="h-9 px-4 font-semibold gap-1.5 shrink-0">
-            {submitting ? (
-              <>
-                <Loader2 className="size-3.5 animate-spin" />
-                <span>{editing ? 'Saving' : 'Submitting'}</span>
-              </>
-            ) : (
-              <span>{editing ? 'Save and review again' : 'Submit project'}</span>
-            )}
+            {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+            <Morph>{submitting ? (editing ? 'Saving' : 'Submitting') : editing ? 'Save and review again' : 'Submit project'}</Morph>
           </ColoredButton>
         </div>
       </form>

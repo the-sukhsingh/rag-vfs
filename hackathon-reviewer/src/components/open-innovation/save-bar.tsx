@@ -2,6 +2,7 @@
 
 import { Check, Loader2 } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 
 /**
  * The unsaved-changes toolbar, fixed to the bottom of the window. It shows
@@ -38,13 +39,16 @@ export function SaveBar({
           <span role="alert" className="text-xs text-destructive max-w-xs truncate">
             {error}
           </span>
-        ) : saved && !dirty ? (
-          <span role="status" className="text-xs text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1.5 pr-2.5">
-            <Check className="size-3.5" aria-hidden />
-            Saved
-          </span>
         ) : (
-          <span className="text-xs text-muted-foreground">Unsaved changes</span>
+          <span
+            role="status"
+            className={`text-xs inline-flex items-center gap-1.5 transition-colors duration-150 ${
+              saved && !dirty ? 'text-emerald-600 dark:text-emerald-400 pr-2.5' : 'text-muted-foreground'
+            }`}
+          >
+            {saved && !dirty && <Check className="size-3.5" aria-hidden />}
+            <Morph>{saved && !dirty ? 'Saved' : 'Unsaved changes'}</Morph>
+          </span>
         )}
         {dirty && (
           <>
@@ -57,7 +61,8 @@ export function SaveBar({
               Discard
             </button>
             <ColoredButton type="button" color="blue" size="default" onClick={onSave} disabled={saving || disabled}>
-              {saving ? <Loader2 className="animate-spin" aria-label="Saving" /> : 'Save changes'}
+              {saving && <Loader2 className="animate-spin" aria-hidden />}
+              <Morph>{saving ? 'Saving' : 'Save changes'}</Morph>
             </ColoredButton>
           </>
         )}
