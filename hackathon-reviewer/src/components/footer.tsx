@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-context";
+import { BrandMark, BRAND_NAME, BRAND_TAGLINE } from "@/components/brand";
 import type { User } from "@/lib/auth-types";
 
 type FooterLink = { href: string; label: string };
@@ -62,17 +63,15 @@ export function Footer() {
       <div className="max-w-5xl mx-auto rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-neutral-50/60 dark:bg-white/[0.02] overflow-hidden">
         <div className="p-6 sm:p-8 grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-16">
           <div className="space-y-3 max-w-sm">
-            <Link href="/" aria-label="Kiroween home" className="group inline-flex items-center gap-2.5 select-none">
-              <span className="w-7 h-7 rounded-lg bg-[#1E66F5] text-white grid place-items-center font-bold text-xs shadow-xs group-hover:scale-105 group-active:scale-95 transition-transform duration-150 ease-out-emil">
-                K
+            <Link href="/" aria-label={`${BRAND_NAME} home`} className="group inline-flex items-center gap-2.5 select-none">
+              <span className="block transition-transform duration-150 ease-out-emil group-hover:scale-105 group-active:scale-95">
+                <BrandMark />
               </span>
               <span className="font-bold text-sm tracking-tight text-neutral-900 dark:text-neutral-100 group-hover:text-[#1E66F5] dark:group-hover:text-blue-400 transition-colors duration-150">
-                Kiroween
+                {BRAND_NAME}
               </span>
             </Link>
-            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
-              Hackathons judged by agents that read the code, watch the demo and check every claim.
-            </p>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">{BRAND_TAGLINE}</p>
           </div>
 
           <nav
@@ -108,7 +107,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 px-6 sm:px-8 py-4 border-t border-neutral-200/90 dark:border-neutral-800 bg-neutral-100/40 dark:bg-white/[0.02] text-xs text-neutral-500 dark:text-neutral-400">
-          <span>© 2026 Kiroween</span>
+          <span>© 2026 {BRAND_NAME}</span>
           <span>Built with Next.js, Gemini and Inngest</span>
         </div>
       </div>

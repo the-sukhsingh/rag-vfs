@@ -7,8 +7,8 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 
 export const metadata: Metadata = {
-  title: 'Autonomous Hackathon Reviewer | Kiroween 2026',
-  description: 'Deterministic repository evaluation engine with in-memory Virtual File System (VFS) and semantic code verification.',
+  title: 'Plumb | Hackathons judged by agents that check the work',
+  description: 'Agents read the code, watch the demo and check every claim, so organizers get a ranked field and participants see exactly how they were judged.',
 };
 
 export default function RootLayout({

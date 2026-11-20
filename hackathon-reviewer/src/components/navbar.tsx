@@ -14,6 +14,7 @@ import {
 import { ThemeToggle } from '@/components/theme-toggle';
 import { UserNav } from '@/components/user-nav';
 import { useAuth } from '@/components/auth-context';
+import { BrandMark, BRAND_NAME } from '@/components/brand';
 
 export function Navbar() {
   const pathname = usePathname();
@@ -37,11 +38,11 @@ export function Navbar() {
             href="/"
             className="flex items-center gap-2 group select-none pl-0.5 shrink-0"
           >
-            <div className="w-7 h-7 rounded-lg bg-[#1E66F5] text-white flex items-center justify-center font-bold text-xs shadow-xs group-hover:scale-105 group-active:scale-95 transition-transform duration-150 ease-out-emil">
-              K
-            </div>
+            <span className="block transition-transform duration-150 ease-out-emil group-hover:scale-105 group-active:scale-95">
+              <BrandMark />
+            </span>
             <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] transition-colors hidden sm:inline">
-              Kiroween
+              {BRAND_NAME}
             </span>
           </Link>
         </div>
