@@ -19,7 +19,7 @@ function Feature({ children, inverted }: { children: React.ReactNode; inverted?:
 /** Plans are for organizers; entering a hackathon is always free for participants. */
 export function PricingSection() {
   return (
-    <section className="py-12 space-y-10">
+    <section className="py-12 space-y-6">
       <div className="space-y-2">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">Plans for organizers</h2>
         <p className="text-sm text-slate-600 dark:text-slate-400">Participants always enter for free.</p>

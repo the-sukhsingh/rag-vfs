@@ -52,9 +52,9 @@ export function FaqSection() {
 
   return (
     <section className="py-16 sm:py-24">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-16 items-start">
         {/* Left Column: Heading & Subtext */}
-        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+        <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-2">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] leading-[1.15] text-slate-900 dark:text-foreground [text-wrap:balance]">
             Questions people ask first
           </h2>
