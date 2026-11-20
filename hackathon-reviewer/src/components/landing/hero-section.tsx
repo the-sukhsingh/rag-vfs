@@ -32,13 +32,13 @@ export function HeroSection() {
   return (
     <>
       <section className="h-[80dvh] min-h-[520px] text-center flex flex-col items-center justify-center relative z-10">
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-foreground leading-[1.14] [text-wrap:balance] max-w-3xl">
-          Build anything. Get judged{" "}
-          <span className="bg-[#1E66F5] text-white px-2.5 py-0.5 rounded-md font-extrabold inline-block shadow-xs">with receipts</span>
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-[-0.02em] text-slate-900 dark:text-foreground leading-[1.1] [text-wrap:balance] max-w-3xl">
+          Build anything. Get judged on{" "}
+          <span className="bg-[#1E66F5] text-white px-2.5 py-0.5 rounded-md font-extrabold inline-block whitespace-nowrap shadow-xs">the evidence</span>
         </h1>
 
-        <p className="mt-5 text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">
-          Agents read your code, watch your demo, and check every claim.
+        <p className="mt-6 text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed max-w-xl mx-auto [text-wrap:pretty]">
+          Five AI judges read your code, watch your demo and check every claim against what you built.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
