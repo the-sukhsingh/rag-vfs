@@ -11,34 +11,34 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "Can teams really build anything?",
+    question: "Can I build anything?",
     answer:
-      "Yes. Every hackathon here is open innovation: there is no shared problem statement. Projects are judged on what any good product needs, by five AI judges covering product, engineering, business, design and originality. Organizers can change their criteria and weights.",
+      "Yes. Every hackathon is open innovation, with no shared problem statement. Five AI judges score product, engineering, business, design and originality. Organizers can change the criteria and weights.",
   },
   {
-    question: "Is my code run on your servers?",
+    question: "Does Quorum run my code?",
     answer:
-      "No. Your repository is cloned shallow with git hooks and LFS turned off, read as text, and never executed. The agents only read files and quote line numbers.",
+      "No. Quorum makes a shallow clone with git hooks and LFS turned off, reads the files as text and never executes them. Agents only read files and quote line numbers.",
   },
   {
-    question: "What happens if a demo claims something the code does not do?",
+    question: "What if my demo claims something the code doesn’t do?",
     answer:
-      "The fact-check marks it unsupported. When an agent cites lines to back a claim, we look those lines up in the clone; if they do not exist, the claim is downgraded. Judges are told not to give credit for unsupported claims.",
+      "The fact-check marks that claim unsupported. When an agent cites lines to back a claim, Quorum looks them up in the clone. If the lines don’t exist, the claim is downgraded, and judges give no credit for unsupported claims.",
   },
   {
-    question: "Why does my demo video have to be public on YouTube?",
+    question: "Why must my demo video be public on YouTube?",
     answer:
-      "Gemini watches the video straight from its YouTube link, and it can only open public videos. Unlisted and private videos cannot be reviewed.",
+      "Gemini watches the video from its YouTube link, and it can only open public videos. Unlisted and private videos can’t be reviewed.",
   },
   {
-    question: "How does the arena decide a winner?",
+    question: "How does the arena pick a winner?",
     answer:
-      "Projects with similar judge profiles are paired. Signed-in people get one vote per match, and nobody can vote in a match their own project is in. Judge scores stay hidden until voting closes; the result then blends judges and votes, 70/30 by default.",
+      "Quorum pairs projects with similar judge profiles. Signed-in people get one vote per match, and nobody can vote in a match their own project is in. Judge scores stay hidden until voting closes. The result then blends judges and votes, 70/30 by default.",
   },
   {
     question: "Can I run a hackathon with my team?",
     answer:
-      "Yes. Create an organizer account, create the hackathon, and add co-organizers by email. They can manage it as soon as they sign in with an organizer account on that email. Each account has one role, so use a separate email to take part as a participant.",
+      "Yes. Create an organizer account, create the hackathon and add co-organizers by email. They can manage it once they sign in with an organizer account on that email. Each account has one role, so use a separate email to take part as a participant.",
   },
 ];
 
@@ -55,21 +55,21 @@ export function FaqSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
         {/* Left Column: Heading & Subtext */}
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
-            Frequently asked questions
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.02em] leading-[1.15] text-slate-900 dark:text-foreground [text-wrap:balance]">
+            Questions people ask first
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed">
-            What organizers and participants ask before they start.
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 leading-relaxed max-w-[44ch] [text-wrap:pretty]">
+            Answers for organizers and participants before they start.
           </p>
 
           <div className="pt-2">
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Can&apos;t find what you&apos;re looking for?{" "}
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Still stuck?{" "}
               <a
                 href="mailto:judges@kiroween.dev"
-                className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline inline-flex items-center gap-1 transition-colors duration-150"
+                className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline underline-offset-2 inline-flex items-center gap-1 transition-colors duration-150"
               >
-                Ask us
+                Email the Quorum team
                 <ArrowRight className="w-3.5 h-3.5" />
               </a>
             </p>
@@ -91,7 +91,7 @@ export function FaqSection() {
                     aria-expanded={isOpen}
                   >
                     <span
-                      className={`font-semibold text-base sm:text-[17px] leading-snug tracking-tight transition-colors duration-150 ${
+                      className={`font-semibold text-base sm:text-[17px] leading-snug tracking-[-0.01em] [text-wrap:balance] transition-colors duration-150 ${
                         isOpen
                           ? "text-[#1E66F5] dark:text-blue-400"
                           : "text-slate-900 dark:text-slate-100 group-hover:text-slate-950 dark:group-hover:text-white"
@@ -141,7 +141,7 @@ export function FaqSection() {
                         className="overflow-hidden"
                       >
                         <div className="pb-6 pt-0 pr-8">
-                          <p className="text-sm sm:text-[14.5px] text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
+                          <p className="text-sm sm:text-[15px] text-slate-600 dark:text-slate-400 leading-relaxed font-normal max-w-[65ch] [text-wrap:pretty]">
                             {item.answer}
                           </p>
                         </div>
