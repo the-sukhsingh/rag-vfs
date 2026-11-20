@@ -13,7 +13,7 @@ export const coloredButtonVariants = cva(
         blue: "text-white bg-[#1E66F5] hover:bg-[#1556E8] border border-blue-400/25 focus-visible:outline-[#1E66F5] dark:bg-[#1E66F5] dark:hover:bg-[#1556E8] dark:border-blue-300/25 shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]",
 
         // Neo Neutral: clean bordered pill with subtle hover state, zero outer shadow
-        neutral: "text-slate-800 bg-white hover:bg-slate-50 border border-slate-200/90 focus-visible:outline-slate-400 dark:bg-slate-900/90 dark:hover:bg-slate-800 dark:text-slate-100 dark:border-white/15",
+        neutral: "text-slate-800 bg-white hover:bg-slate-50 border border-slate-200/90 focus-visible:outline-slate-400 dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:text-neutral-100 dark:border-white/15",
 
         // Jet Dark:
         dark: "text-neutral-100 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700/60 focus-visible:outline-neutral-400 dark:bg-neutral-900 dark:border-white/15",
