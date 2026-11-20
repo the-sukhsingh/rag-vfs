@@ -17,5 +17,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", ".output", ".vinxi", "dist"]
+  "exclude": ["node_modules", ".output", ".vinxi", "dist", "packages/*/dist"]
 }

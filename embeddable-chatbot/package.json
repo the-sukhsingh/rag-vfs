@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev --port 3001",
     "build": "vite build",
+    "build:sdk": "npm run build --prefix packages/sdk && node -e \"require('fs').copyFileSync('packages/sdk/dist/docket-sdk.js','public/docket-sdk.js')\"",
     "preview": "vite preview --port 3001"
   },
   "dependencies": {

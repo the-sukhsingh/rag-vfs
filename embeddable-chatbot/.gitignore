@@ -1,3 +1,5 @@
 
 .env.local
 .claude/
+packages/*/dist/
+public/docket-sdk.js
