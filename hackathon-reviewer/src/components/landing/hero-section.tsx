@@ -5,7 +5,7 @@ import { ChevronRight } from "lucide-react";
 import BoxCanvas from "@/components/box-canvas";
 import { ColoredButton } from "@/components/ui/colored-button";
 import { useAuth } from "@/components/auth-context";
-import EnginesStrip from "./engines-strip";
+import RulesStrip from "./rules-strip";
 import { roleLinks } from "./role-links";
 
 export function HeroBackground() {
@@ -56,7 +56,7 @@ export function HeroSection() {
           </Link>
         </div>
       </section>
-      <EnginesStrip />
+      <RulesStrip />
     </>
   );
 }
