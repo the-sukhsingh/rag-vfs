@@ -383,7 +383,7 @@ export function KnowledgeSidebar({
               className="flex items-center gap-2.5 rounded-lg px-1.5 py-0.5 hover:opacity-80 transition-opacity cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-neutral-900"
               title="Docket home"
             >
-              <DocketMark />
+              <DocketMark className='-translate-y-0.5' />
               <span className="font-serif font-medium text-lg tracking-tight text-neutral-900 leading-none">
                 Docket
               </span>
