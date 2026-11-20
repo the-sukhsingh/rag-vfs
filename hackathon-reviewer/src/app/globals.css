@@ -25,7 +25,8 @@
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 89%;              /* #e4e4e7 quiet 8% hairline */
     --input: 0 0% 89%;
-    --ring: 0 0% 9% / 0.15;
+    /* Opaque on purpose: Tailwind appends its own alpha (ring/50), and a second alpha makes the colour invalid */
+    --ring: 0 0% 85%;                /* #d9d9d9, primary text at 15% on the canvas */
     --radius: 0.75rem;               /* 12px card container */
 
     /* Emil Kowalski Custom Easing Curves */
@@ -60,9 +61,11 @@
     --accent-foreground: 0 0% 93%;
     --destructive: 358 75% 59%;      /* #e5484d toned negative */
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 100% / 0.08;      /* primary text at 8% hairline */
-    --input: 0 0% 100% / 0.10;
-    --ring: 0 0% 93% / 0.2;
+    /* Opaque on purpose: classes like border-border/70 append their own alpha, and
+       hsl(0 0% 100% / 0.08 / 0.7) is invalid, so every such border fell back to white */
+    --border: 240 4% 16%;            /* #27272a, white at 8% on the canvas */
+    --input: 240 4% 19%;             /* #2f2f33, white at 10% */
+    --ring: 240 2% 26%;              /* #414144, primary text at 20% */
     --radius: 0.75rem;               /* 12px card container */
 
     /* Emil Kowalski Custom Easing Curves */
