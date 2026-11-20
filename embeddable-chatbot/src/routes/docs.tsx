@@ -10,6 +10,7 @@ import {
 } from '@/components/docs/docs-nav';
 import { IntroductionPage, headings as introductionHeadings } from '@/components/docs/pages/introduction';
 import { QuickstartPage, headings as quickstartHeadings } from '@/components/docs/pages/quickstart';
+import { SdkPage, headings as sdkHeadings } from '@/components/docs/pages/sdk';
 import { WidgetPage, headings as widgetHeadings } from '@/components/docs/pages/widget';
 import { RestApiPage, headings as restApiHeadings } from '@/components/docs/pages/rest-api';
 import { ApiKeysPage, headings as apiKeysHeadings } from '@/components/docs/pages/api-keys';
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/docs')({
 const HEADINGS: Record<string, DocHeading[]> = {
   introduction: introductionHeadings,
   quickstart: quickstartHeadings,
+  sdk: sdkHeadings,
   widget: widgetHeadings,
   'rest-api': restApiHeadings,
   'api-keys': apiKeysHeadings,
@@ -62,6 +64,7 @@ function DocsPage() {
           <article className="max-w-2xl pb-8">
             {pageId === 'introduction' && <IntroductionPage />}
             {pageId === 'quickstart' && <QuickstartPage tab={tab} onTabChange={onTabChange} />}
+            {pageId === 'sdk' && <SdkPage />}
             {pageId === 'widget' && <WidgetPage />}
             {pageId === 'rest-api' && <RestApiPage />}
             {pageId === 'api-keys' && <ApiKeysPage />}

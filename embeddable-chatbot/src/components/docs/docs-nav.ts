@@ -25,6 +25,7 @@ export const DOC_NAV: DocGroup[] = [
   {
     label: 'Reference',
     pages: [
+      { id: 'sdk', title: 'SDK' },
       { id: 'widget', title: 'Widget' },
       { id: 'rest-api', title: 'REST API' },
     ],
