@@ -1,6 +1,6 @@
 /** What a refused request tells the caller. Shared by the edge guard and the Convex limits. */
 
-export type RefusalScope = 'ip' | 'ip_key' | 'key' | 'daily' | 'auth';
+export type RefusalScope = 'ip' | 'ip_key' | 'key' | 'daily' | 'auth' | 'session' | 'user';
 
 export interface Refusal {
   retryAfterMs: number;
@@ -27,6 +27,8 @@ const MESSAGES: Record<RefusalScope, string> = {
   key: 'This key is receiving too many requests.',
   daily: 'The daily request limit for this key has been reached.',
   auth: 'Too many invalid key attempts.',
+  session: 'You are sending messages too quickly.',
+  user: 'The daily message limit for this account has been reached.',
 };
 
 /**

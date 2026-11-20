@@ -24,6 +24,11 @@ export const LIMITS = {
   /** One publishable key, all visitors together. */
   pkKey: { kind: 'token bucket', rate: 120, period: MINUTE, capacity: 40 },
   pkDaily: { kind: 'fixed window', rate: 5_000, period: DAY },
+  /** One SDK session (a browser tab's chat), per minute and per day. */
+  pkSessionMin: { kind: 'token bucket', rate: 10, period: MINUTE, capacity: 10 },
+  pkSessionDay: { kind: 'fixed window', rate: 100, period: DAY },
+  /** One verified end user (host-signed identity token), per day, across sessions and devices. */
+  pkUserDay: { kind: 'fixed window', rate: 200, period: DAY },
 
   /** An IP on one secret key (normally the customer's own server). */
   skIpKey: { kind: 'token bucket', rate: 240, period: MINUTE, capacity: 60 },
@@ -39,7 +44,7 @@ const rateLimiter = new RateLimiter(components.rateLimiter, LIMITS);
 export type KeyType = 'publishable' | 'secret';
 
 /** What a limit applies to, as reported back to the caller. */
-export type LimitScope = 'ip' | 'ip_key' | 'key' | 'daily';
+export type LimitScope = 'ip' | 'ip_key' | 'key' | 'daily' | 'session' | 'user';
 
 export interface QueryClient {
   keyType: KeyType;
@@ -48,6 +53,10 @@ export interface QueryClient {
   groupId: string;
   /** Salted hash of the caller's IP, or missing when it could not be determined. */
   ipHash?: string;
+  /** Salted hash of the SDK session id (untrusted, client-generated). Publishable keys only. */
+  sessionHash?: string;
+  /** Salted hash of the verified end-user id from a signed identity token. Publishable keys only. */
+  userHash?: string;
 }
 
 export type LimitDecision =
@@ -70,6 +79,13 @@ function checksFor(client: QueryClient): Check[] {
   if (client.ipHash) {
     if (pk) checks.push({ name: 'pkIpAny', key: client.ipHash, scope: 'ip' });
     checks.push({ name: pk ? 'pkIpKey' : 'skIpKey', key: `${subject}:${client.ipHash}`, scope: 'ip_key' });
+  }
+  if (pk && client.userHash) {
+    checks.push({ name: 'pkUserDay', key: `${subject}:${client.userHash}`, scope: 'user' });
+  }
+  if (pk && client.sessionHash) {
+    checks.push({ name: 'pkSessionMin', key: `${subject}:${client.sessionHash}`, scope: 'session' });
+    checks.push({ name: 'pkSessionDay', key: `${subject}:${client.sessionHash}`, scope: 'session' });
   }
   checks.push({ name: pk ? 'pkKey' : 'skKey', key: subject, scope: 'key' });
   checks.push({ name: pk ? 'pkDaily' : 'skDaily', key: subject, scope: 'daily' });

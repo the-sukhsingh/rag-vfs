@@ -251,7 +251,7 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     topK: number;
     promptTemplate: string;
     lexicalExcerpts?: Array<{ fileName: string; startLine: number; endLine: number; text: string }>;
-    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
+    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }) {
     return call(() => this.db.action(api.embeddings.answerQuery, { secret: this.secret, ...params }));
   }
@@ -320,6 +320,10 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
       allowedOrigins,
       group,
     };
+  }
+
+  async getIdentityKeys(groupId: string): Promise<string[]> {
+    return call(() => this.db.query(api.apiKeys.identityKeys, { secret: this.secret, groupId }));
   }
 
   async listApiKeys(userId: string, groupId?: string): Promise<ApiKeyRecord[]> {

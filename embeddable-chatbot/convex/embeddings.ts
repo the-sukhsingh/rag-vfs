@@ -349,6 +349,8 @@ export const answerQuery = action({
         keyType: v.union(v.literal('publishable'), v.literal('secret')),
         keyId: v.optional(v.string()),
         ipHash: v.optional(v.string()),
+        sessionHash: v.optional(v.string()),
+        userHash: v.optional(v.string()),
       })
     ),
   },
@@ -373,6 +375,8 @@ export const answerQuery = action({
       keyType: args.client?.keyType ?? 'publishable',
       keyId: args.client?.keyId,
       ipHash: args.client?.ipHash,
+      sessionHash: args.client?.sessionHash,
+      userHash: args.client?.userHash,
       groupId: args.groupId,
     });
     if (!decision.ok) {

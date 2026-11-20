@@ -33,7 +33,7 @@ export async function processChatbotQuery(options: {
   country?: string;
   channel?: QueryChannel;
   /** Who is asking, for rate limiting: the key's type and id, and a salted hash of the caller's IP. */
-  client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
+  client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   /** The group, when the caller already loaded it (e.g. during API key validation). */
   group?: GroupRecord;
   /** Earlier turns as sent by the client; validated and trimmed here. */

@@ -100,3 +100,22 @@ export const markUsed = mutation({
     return null;
   },
 });
+
+/**
+ * Hashes of a group's active secret keys. A host signs end-user identity tokens with
+ * SHA-256(secret key) as the HMAC key, and the app server verifies them against these.
+ * Server-only; never returned to a browser.
+ */
+export const identityKeys = query({
+  args: { secret: v.string(), groupId: v.string() },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const groupId = ctx.db.normalizeId('groups', args.groupId);
+    if (!groupId) return [];
+    const keys = await ctx.db
+      .query('apiKeys')
+      .withIndex('by_group', (q) => q.eq('groupId', groupId))
+      .take(LIST_LIMIT);
+    return keys.filter((k) => k.keyType === 'secret' && k.isActive).map((k) => k.hashedSecret);
+  },
+});

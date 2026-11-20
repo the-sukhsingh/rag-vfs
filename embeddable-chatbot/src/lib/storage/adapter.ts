@@ -167,7 +167,7 @@ export interface IKnowledgeStoreAdapter {
     /** Keyword hits from the app's VFS, merged with the vector hits by the backend. */
     lexicalExcerpts?: Excerpt[];
     /** Who is asking, so the backend can apply per-key and per-IP rate limits. */
-    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string };
+    client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }): Promise<{
     balanceUSD: number;
     chunks: ChunkRecord[];
@@ -177,11 +177,13 @@ export interface IKnowledgeStoreAdapter {
     generationError?: string;
     timings?: { retrievalMs: number; generationMs: number };
     /** Set when a rate limit refused the request; nothing else was done or charged. */
-    rateLimited?: { retryAfterMs: number; scope: 'ip' | 'ip_key' | 'key' | 'daily'; limit: number; windowMs: number };
+    rateLimited?: { retryAfterMs: number; scope: 'ip' | 'ip_key' | 'key' | 'daily' | 'session' | 'user'; limit: number; windowMs: number };
   }>;
 
   // API keys
   validateApiKey(token: string, origin?: string): Promise<KeyValidationResult>;
+  /** SHA-256 hashes of a group's active secret keys; the HMAC keys for end-user identity tokens. */
+  getIdentityKeys(groupId: string): Promise<string[]>;
   listApiKeys(userId: string, groupId?: string): Promise<ApiKeyRecord[]>;
   createApiKey(
     userId: string,
