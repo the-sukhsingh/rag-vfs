@@ -116,7 +116,7 @@ function MatchNode({
         <span className="truncate min-w-0" title={side.teamName}>
           {side.teamName}
         </span>
-        {won && <Trophy className="size-3.5 shrink-0 text-[#1E66F5]" aria-hidden />}
+        {won && <Trophy className="size-3.5 shrink-0 text-[#1E66F5] dark:text-blue-400" aria-hidden />}
       </div>
     );
   };
@@ -317,7 +317,7 @@ function MatchCard({
         <div className="space-y-2">
           {winner && (
             <p className="text-xs text-foreground inline-flex items-center gap-1.5">
-              <Trophy className="size-3.5 text-[#1E66F5]" aria-hidden />
+              <Trophy className="size-3.5 text-[#1E66F5] dark:text-blue-400" aria-hidden />
               {winner.teamName} won and moved on.
             </p>
           )}
@@ -332,7 +332,7 @@ function MatchCard({
                 ),
             )}
           </div>
-          <button type="button" onClick={onWatch} className="text-xs font-medium text-[#1E66F5] hover:underline">
+          <button type="button" onClick={onWatch} className="text-xs font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
             Read the debate
           </button>
         </div>
@@ -373,7 +373,7 @@ function Fighter({
   const won = !live && match.winnerId === side.submissionId;
   return (
     <div className="p-5 xl:p-6 space-y-3 min-w-0">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 min-h-5">
         <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <span className={`size-1.5 rounded-full ${SIDE[which].dot}`} aria-hidden />
           Project {which.toUpperCase()}
@@ -389,7 +389,7 @@ function Fighter({
       <div className="space-y-1">
         <Link
           href={`/submissions/${side.submissionId}`}
-          className="block text-base font-semibold tracking-tight text-foreground hover:text-[#1E66F5] truncate transition-colors duration-150"
+          className="block text-base font-semibold tracking-tight text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400 truncate transition-colors duration-150"
         >
           {side.teamName}
         </Link>
@@ -767,7 +767,7 @@ export function ArenaBoard({
       ) : (
         <>
           {champion && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#1E66F5]/10 text-[#1E66F5] px-4 py-1.5 text-sm font-semibold">
+            <p className="inline-flex items-center gap-2 rounded-full bg-[#1E66F5]/10 text-[#1E66F5] dark:text-blue-400 px-4 py-1.5 text-sm font-semibold">
               <Trophy className="size-4" aria-hidden />
               Champion: {champion.teamName}
             </p>
@@ -799,7 +799,7 @@ export function ArenaBoard({
               <ul className="flex flex-wrap gap-2">
                 {eliminated.map(({ side, round }) => (
                   <li key={`${round}-${side.submissionId}`} className="rounded-full border border-border/70 bg-card/60 px-3 py-1 text-xs text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-500">
-                    <Link href={`/submissions/${side.submissionId}`} className="font-medium text-foreground hover:text-[#1E66F5]">
+                    <Link href={`/submissions/${side.submissionId}`} className="font-medium text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400">
                       {side.teamName}
                     </Link>{' '}
                     · out in the {roundName(round, rounds).toLowerCase()}
@@ -822,7 +822,7 @@ export function ArenaBoard({
                   {m.a?.teamName} <span className="text-muted-foreground">vs</span> {m.b?.teamName}
                   <span className="text-muted-foreground"> · won by {[m.a, m.b].find((s) => s?.submissionId === m.winnerId)?.teamName}</span>
                 </span>
-                <button type="button" onClick={() => setReviewId(m.id)} className="font-medium text-[#1E66F5] hover:underline shrink-0">
+                <button type="button" onClick={() => setReviewId(m.id)} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline shrink-0">
                   Read the debate
                 </button>
               </li>

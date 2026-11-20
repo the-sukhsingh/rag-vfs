@@ -41,7 +41,7 @@ export function Navbar() {
             <span className="block transition-transform duration-150 ease-out-emil group-hover:scale-105 group-active:scale-95">
               <BrandMark />
             </span>
-            <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] transition-colors hidden sm:inline">
+            <span className="font-bold text-sm tracking-tight text-slate-900 dark:text-slate-100 group-hover:text-[#1E66F5] dark:group-hover:text-blue-400 transition-colors hidden sm:inline">
               {BRAND_NAME}
             </span>
           </Link>

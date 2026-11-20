@@ -46,7 +46,7 @@ export default async function MyProjectsPage() {
               return (
                 <li key={s.id} className="flex items-center justify-between gap-4 p-4">
                   <div className="min-w-0">
-                    <Link href={`/submissions/${s.id}`} className="text-sm font-semibold text-foreground hover:text-[#1E66F5]">
+                    <Link href={`/submissions/${s.id}`} className="text-sm font-semibold text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400">
                       {s.teamName}
                     </Link>
                     <p className="text-xs text-muted-foreground">
@@ -60,7 +60,7 @@ export default async function MyProjectsPage() {
                         <span className="text-xs font-normal text-muted-foreground"> / 100</span>
                       </span>
                     ) : (
-                      <Link href={`/submissions/${s.id}`} className="text-xs font-medium text-[#1E66F5] hover:underline">
+                      <Link href={`/submissions/${s.id}`} className="text-xs font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                         {hidden ? 'Scores hidden until voting closes' : 'Open'}
                       </Link>
                     )}
@@ -81,7 +81,7 @@ export default async function MyProjectsPage() {
                 key={h.id}
                 hackathon={h}
                 action={
-                  <Link href={`/hackathons/${h.id}/submit`} className="font-medium text-[#1E66F5] hover:underline">
+                  <Link href={`/hackathons/${h.id}/submit`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                     Submit a project
                   </Link>
                 }

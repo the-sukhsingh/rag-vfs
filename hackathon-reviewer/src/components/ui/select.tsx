@@ -118,7 +118,7 @@ const SelectItem = React.forwardRef<
   >
     <span className="absolute right-2.5 flex size-3.5 items-center justify-center">
       <SelectPrimitive.ItemIndicator>
-        <Check className="size-3.5 text-[#1E66F5]" />
+        <Check className="size-3.5 text-[#1E66F5] dark:text-blue-400" />
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

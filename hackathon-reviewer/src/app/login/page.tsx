@@ -67,9 +67,9 @@ function LoginForm() {
         <Morph as="h1" className="block text-2xl font-extrabold tracking-tight text-foreground">
           {mode === 'signin' ? 'Sign in' : 'Create your account'}
         </Morph>
-        <Morph as="p" className="block text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground [text-wrap:pretty]">
           {mode === 'signin' ? 'Welcome back.' : 'An account has one role. Pick the one you need; use another email for the other.'}
-        </Morph>
+        </p>
       </div>
 
       <form onSubmit={submit} className="space-y-4" noValidate>
@@ -85,7 +85,7 @@ function LoginForm() {
                   }`}
                 >
                   <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
-                  <Icon className={`size-4 mb-2 ${role === value ? 'text-[#1E66F5]' : 'text-muted-foreground'}`} aria-hidden />
+                  <Icon className={`size-4 mb-2 ${role === value ? 'text-[#1E66F5] dark:text-blue-400' : 'text-muted-foreground'}`} aria-hidden />
                   <span className="block text-sm font-semibold text-foreground">{title}</span>
                   <span className="block text-xs text-muted-foreground mt-0.5 leading-relaxed">{body}</span>
                 </label>
@@ -135,7 +135,7 @@ function LoginForm() {
             setMode(mode === 'signin' ? 'signup' : 'signin');
             setError(null);
           }}
-          className="font-medium text-[#1E66F5] hover:underline"
+          className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline"
         >
           <Morph>{mode === 'signin' ? 'Create an account' : 'Sign in'}</Morph>
         </button>

@@ -10,7 +10,7 @@ const ORGANIZER_SIGNUP = "/login?mode=signup&role=organizer";
 function Feature({ children, inverted }: { children: React.ReactNode; inverted?: boolean }) {
   return (
     <li className="flex items-start gap-2.5">
-      <CheckCircle2 className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${inverted ? "text-white" : "text-[#1E66F5]"}`} aria-hidden />
+      <CheckCircle2 className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${inverted ? "text-white" : "text-[#1E66F5] dark:text-blue-400"}`} aria-hidden />
       <span>{children}</span>
     </li>
   );
@@ -66,7 +66,7 @@ export function PricingSection() {
             </ul>
           </div>
           <Link href={ORGANIZER_SIGNUP} className="w-full block relative z-10">
-            <span className="w-full h-10 rounded-full bg-white hover:bg-slate-100 text-[#1E66F5] font-bold text-xs tracking-tight transition-[background-color,transform] duration-150 shadow-md active:scale-[0.98] inline-flex items-center justify-center">
+            <span className="w-full h-10 rounded-full bg-white hover:bg-slate-100 text-[#1E66F5] dark:text-blue-400 font-bold text-xs tracking-tight transition-[background-color,transform] duration-150 shadow-md active:scale-[0.98] inline-flex items-center justify-center">
               Run a hackathon
             </span>
           </Link>

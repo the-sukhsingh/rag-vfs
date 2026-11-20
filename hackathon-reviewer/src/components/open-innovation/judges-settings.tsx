@@ -92,7 +92,7 @@ function ArenaSplit({ value, onChange }: { value: number; onChange: (v: number) 
               onClick={() => onChange(p.value)}
               aria-pressed={value === p.value}
               className={`h-7 px-2.5 rounded-full text-xs font-medium transition-[background-color,color,transform] duration-150 ${EASE} enabled:active:scale-[0.96] ${
-                value === p.value ? 'bg-[#1E66F5]/10 text-[#1E66F5]' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                value === p.value ? 'bg-[#1E66F5]/10 text-[#1E66F5] dark:text-blue-400' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
               }`}
             >
               {p.label}

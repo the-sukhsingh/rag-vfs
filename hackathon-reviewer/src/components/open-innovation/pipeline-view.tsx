@@ -229,7 +229,7 @@ function LiveEvidence({ o }: { o: LiveAnalysis }) {
           <span className={`size-1.5 rounded-full ${o.reachable ? 'bg-emerald-500' : 'bg-destructive'}`} aria-hidden />
           {o.reachable ? 'Up' : 'Did not load'}
         </span>
-        <a href={o.finalUrl ?? o.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-foreground hover:text-[#1E66F5] transition-[color] duration-150">
+        <a href={o.finalUrl ?? o.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400 transition-[color] duration-150">
           {host}
           <ExternalLink className="size-3 text-muted-foreground" aria-hidden />
         </a>
@@ -321,7 +321,7 @@ function Progress({ stages }: { stages: Stage[] }) {
                   : s.status === 'failed'
                     ? 'bg-destructive/10 text-destructive'
                     : s.status === 'running'
-                      ? 'text-[#1E66F5]'
+                      ? 'text-[#1E66F5] dark:text-blue-400'
                       : 'border border-border text-transparent'
               }`}
               aria-hidden
@@ -378,7 +378,7 @@ export function PipelineView({ id }: { id: string }) {
     return (
       <div className="max-w-3xl mx-auto px-4 pt-36 pb-20 text-center space-y-3">
         <p className="text-sm font-medium text-foreground">{error}</p>
-        <Link href="/" className="text-sm text-[#1E66F5] hover:underline">
+        <Link href="/" className="text-sm text-[#1E66F5] dark:text-blue-400 hover:underline">
           Go home
         </Link>
       </div>

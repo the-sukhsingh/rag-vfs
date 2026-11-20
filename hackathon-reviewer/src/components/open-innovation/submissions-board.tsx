@@ -11,7 +11,7 @@ import type { Submission } from '@/lib/open-innovation/types';
 
 const STATUS: Record<Submission['status'], { label: string; tone: string }> = {
   queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted' },
-  running: { label: 'Reviewing', tone: 'text-[#1E66F5] bg-[#1E66F5]/10' },
+  running: { label: 'Reviewing', tone: 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' },
   judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
   failed: { label: 'Incomplete', tone: 'text-destructive bg-destructive/10' },
 };
@@ -296,19 +296,19 @@ export function SubmissionsBoard({
               const first = rank === 1;
               return (
                 <tr key={s.id} className={`group hover:bg-muted/30 transition-[background-color] duration-150 ${EASE}`}>
-                  <td className={`py-3.5 pl-4 pr-2 align-top tabular-nums text-sm ${first ? 'text-[#1E66F5] font-semibold' : 'text-muted-foreground'}`}>{rank ?? '–'}</td>
+                  <td className={`py-3.5 pl-4 pr-2 align-top tabular-nums text-sm ${first ? 'text-[#1E66F5] dark:text-blue-400 font-semibold' : 'text-muted-foreground'}`}>{rank ?? '–'}</td>
                   <td className="py-3.5 pr-4 align-top min-w-[12rem]">
                     <div className="flex items-center gap-2 min-w-0">
                       <Link
                         href={`/submissions/${s.id}`}
-                        className="font-medium text-foreground truncate hover:text-[#1E66F5] transition-[color] duration-150"
+                        className="font-medium text-foreground truncate hover:text-[#1E66F5] dark:hover:text-blue-400 transition-[color] duration-150"
                       >
                         {s.teamName}
                       </Link>
                       {(stand || s.status !== 'judged' || hidden) && (
                         <span
                           className={`h-5 px-1.5 inline-flex items-center rounded-md text-[11px] font-medium shrink-0 ${
-                            stand ? (stand.place === 1 ? 'text-[#1E66F5] bg-[#1E66F5]/10' : 'text-muted-foreground bg-muted') : hidden ? 'text-muted-foreground bg-muted' : STATUS[s.status].tone
+                            stand ? (stand.place === 1 ? 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' : 'text-muted-foreground bg-muted') : hidden ? 'text-muted-foreground bg-muted' : STATUS[s.status].tone
                           }`}
                         >
                           <Morph>{stand ? stand.outcome : hidden ? 'In the arena' : STATUS[s.status].label}</Morph>

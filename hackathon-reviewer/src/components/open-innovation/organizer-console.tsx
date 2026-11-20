@@ -196,7 +196,7 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
             <li key={o.email} className="group flex items-center gap-3 px-4 py-2.5">
               <span
                 className={`size-8 shrink-0 grid place-items-center rounded-full text-[11px] font-semibold ${
-                  invited ? 'border border-dashed border-border text-muted-foreground' : 'bg-[#1E66F5]/10 text-[#1E66F5]'
+                  invited ? 'border border-dashed border-border text-muted-foreground' : 'bg-[#1E66F5]/10 text-[#1E66F5] dark:text-blue-400'
                 }`}
                 aria-hidden
               >
@@ -290,7 +290,7 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
 
 const SUB_STATUS: Record<Submission['status'], { label: string; tone: string }> = {
   queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted/70' },
-  running: { label: 'Reviewing', tone: 'text-[#1E66F5] bg-[#1E66F5]/10' },
+  running: { label: 'Reviewing', tone: 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' },
   judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
   failed: { label: 'Incomplete', tone: 'text-destructive bg-destructive/10' },
 };
@@ -339,7 +339,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
           {sorted.map((s) => (
             <tr key={s.id} className="hover:bg-muted/20 transition-colors">
               <td className="py-3 pl-4 pr-3 min-w-[12rem]">
-                <Link href={`/submissions/${s.id}`} className="font-medium text-foreground hover:text-[#1E66F5] transition-colors">
+                <Link href={`/submissions/${s.id}`} className="font-medium text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400 transition-colors">
                   {s.teamName}
                 </Link>
                 {msg?.id === s.id && <p className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{msg.text}</p>}

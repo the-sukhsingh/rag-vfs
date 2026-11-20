@@ -38,11 +38,11 @@ export default async function HackathonsPage() {
               hackathon={h}
               action={
                 managed.has(h.id) ? (
-                  <Link href={`/organize/${h.id}`} className="font-medium text-[#1E66F5] hover:underline">
+                  <Link href={`/organize/${h.id}`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                     Manage
                   </Link>
                 ) : user?.role === 'participant' && h.status === 'active' ? (
-                  <Link href={`/hackathons/${h.id}/submit`} className="font-medium text-[#1E66F5] hover:underline">
+                  <Link href={`/hackathons/${h.id}/submit`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                     Submit a project
                   </Link>
                 ) : undefined

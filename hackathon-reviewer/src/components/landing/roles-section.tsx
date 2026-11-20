@@ -37,7 +37,7 @@ function OrganizerPreview() {
             <span
               key={i}
               className={`size-6 rounded-full grid place-items-center text-[10px] font-semibold ring-2 ring-white dark:ring-[#141416] ${
-                ["bg-blue-100 text-blue-800", "bg-amber-100 text-amber-800", "bg-emerald-100 text-emerald-800"][k]
+                ["bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-300", "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300", "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"][k]
               } ${k ? "-ml-1.5" : ""}`}
             >
               {i}
@@ -120,7 +120,7 @@ function Panel({
       <ul className="space-y-2.5">
         {points.map((p) => (
           <li key={p} className="flex gap-2.5 text-sm text-neutral-700 dark:text-neutral-300">
-            <Check className="size-4 mt-0.5 shrink-0 text-[#1E66F5]" aria-hidden />
+            <Check className="size-4 mt-0.5 shrink-0 text-[#1E66F5] dark:text-blue-400" aria-hidden />
             <span>{p}</span>
           </li>
         ))}

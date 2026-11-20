@@ -41,7 +41,7 @@ export function CopyLink({
       onClick={copy}
       className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-border/70 bg-card text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 ${className}`}
     >
-      {copied ? <Check className="size-3.5 text-emerald-600" aria-hidden /> : <Link2 className="size-3.5 text-muted-foreground" aria-hidden />}
+      {copied ? <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden /> : <Link2 className="size-3.5 text-muted-foreground" aria-hidden />}
       <Morph aria-live="polite">{copied ? 'Link copied' : failed ? 'Copy failed' : label}</Morph>
     </button>
   );

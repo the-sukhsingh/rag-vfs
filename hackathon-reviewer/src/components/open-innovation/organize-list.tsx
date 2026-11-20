@@ -50,7 +50,7 @@ export function OrganizeList({ hackathons, name }: { hackathons: Hackathon[]; na
               <li key={h.id} className="group flex flex-wrap items-center gap-x-4 gap-y-3 px-4 sm:px-5 py-4 hover:bg-muted/20 transition-colors">
                 <div className="min-w-0 flex-1 basis-64 space-y-1">
                   <div className="flex items-center gap-2.5">
-                    <Link href={`/organize/${h.id}`} className="text-sm font-semibold text-foreground hover:text-[#1E66F5] truncate transition-colors">
+                    <Link href={`/organize/${h.id}`} className="text-sm font-semibold text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400 truncate transition-colors">
                       {h.name}
                     </Link>
                     <StatusBadge status={h.status} />
