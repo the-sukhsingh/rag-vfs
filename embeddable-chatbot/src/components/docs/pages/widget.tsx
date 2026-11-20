@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { CodeBlock } from '../code-block';
-import { Code, DocTable, H2, List, P, PageHeader, useHost } from '../docs-ui';
+import { Callout, Code, DocTable, H2, List, P, PageHeader, useHost } from '../docs-ui';
 import { docSearch, type DocHeading } from '../docs-nav';
 
 export const headings: DocHeading[] = [
@@ -20,6 +20,14 @@ export function WidgetPage() {
         title="Widget"
         lead="A chat button and panel you add to any website with one script tag. It runs in an iframe, so it never touches your page’s styles or scripts."
       />
+      <Callout title="Starting a new integration?">
+        The{' '}
+        <Link to="/docs" search={docSearch('sdk')} className="underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-900">
+          SDK
+        </Link>{' '}
+        streams answers, formats them as markdown, and adds callbacks, a React component and a headless client. This
+        widget keeps working for existing sites.
+      </Callout>
 
       <H2 id="install">Install</H2>
       <P>

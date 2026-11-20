@@ -5,7 +5,7 @@ import { docSearch, type DocHeading } from '../docs-nav';
 
 export const headings: DocHeading[] = [
   { id: 'how-it-works', title: 'How it works' },
-  { id: 'ways-to-use', title: 'Two ways to use it' },
+  { id: 'ways-to-use', title: 'Three ways to use it' },
 ];
 
 const CARD =
@@ -25,7 +25,7 @@ export function IntroductionPage() {
           <P>Upload Markdown, text, PDF, JSON or CSV files in Studio and put them in a knowledge group.</P>
         </Step>
         <Step n={2} title="Someone asks a question">
-          <P>A visitor types it into the website widget, or your server sends it to the REST API.</P>
+          <P>A visitor types it into the chat on your website, or your server sends it to the REST API.</P>
         </Step>
         <Step n={3} title="Docket finds and checks the answer">
           <P>
@@ -41,8 +41,17 @@ export function IntroductionPage() {
         </Step>
       </Steps>
 
-      <H2 id="ways-to-use">Two ways to use it</H2>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <H2 id="ways-to-use">Three ways to use it</H2>
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <Link to="/docs" search={docSearch('sdk')} className={CARD}>
+          <span className="flex items-center justify-between text-[15px] font-medium text-neutral-900">
+            SDK
+            <ArrowUpRight className="h-4 w-4 text-neutral-400 transition-colors group-hover:text-neutral-900" strokeWidth={1.75} />
+          </span>
+          <span className="mt-1.5 text-[14px] leading-6 text-neutral-600">
+            Streamed, formatted answers in a widget, a React component or your own UI.
+          </span>
+        </Link>
         <Link to="/docs" search={docSearch('quickstart')} className={CARD}>
           <span className="flex items-center justify-between text-[15px] font-medium text-neutral-900">
             Website widget
