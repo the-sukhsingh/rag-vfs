@@ -10,6 +10,7 @@ import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
 import type { Submission } from '@/lib/open-innovation/types';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CopyLink } from './copy-link';
 import { ArenaBoard } from './arena-board';
@@ -454,7 +455,7 @@ export function OrganizerConsole({
             <span key={label} className="inline-flex items-center gap-2">
               {i > 0 && <span aria-hidden className="size-0.5 rounded-full bg-muted-foreground/50" />}
               <span>
-                <span className={`font-semibold tabular-nums ${label === 'Incomplete' ? 'text-destructive' : 'text-foreground'}`}>{n}</span> {label.toLowerCase()}
+                <Morph className={`font-semibold tabular-nums ${label === 'Incomplete' ? 'text-destructive' : 'text-foreground'}`}>{String(n)}</Morph> {label.toLowerCase()}
               </span>
             </span>
           ))}

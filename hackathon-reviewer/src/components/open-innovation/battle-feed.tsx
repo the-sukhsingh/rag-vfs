@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import type { BattleStatus, BattleTurn } from '@/lib/open-innovation/types';
 
 interface Feed {
@@ -213,7 +214,7 @@ export function BattleFeed({
               <span key={i} className={`h-1 w-5 rounded-full transition-colors duration-300 ${i < answered ? 'bg-[#1E66F5]' : 'bg-border'}`} />
             ))}
           </span>
-          <span className="text-xs text-muted-foreground tabular-nums">{statusText}</span>
+          <Morph className="text-xs text-muted-foreground tabular-nums">{statusText}</Morph>
         </div>
       </header>
 
@@ -260,11 +261,13 @@ export function BattleFeed({
 
           {speaker === 'moderator' && feed.loaded && (
             <p className="text-sm text-muted-foreground inline-flex items-center gap-2">
-              {feed.turns.length === 0
-                ? 'The moderator is opening'
-                : answered === feed.rounds
-                  ? 'The moderator is closing'
-                  : 'The moderator is writing the next question'}
+              <Morph>
+                {feed.turns.length === 0
+                  ? 'The moderator is opening'
+                  : answered === feed.rounds
+                    ? 'The moderator is closing'
+                    : 'The moderator is writing the next question'}
+              </Morph>
               <Dots />
             </p>
           )}
@@ -292,7 +295,7 @@ export function BattleFeed({
         <footer className="px-5 sm:px-8 py-3 border-t border-border/60 flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs text-destructive">{actionError}</span>
           <ColoredButton type="button" color="blue" size="default" onClick={start} disabled={busy}>
-            {stopped ? 'Restart the debate' : 'Start the debate'}
+            <Morph>{stopped ? 'Restart the debate' : 'Start the debate'}</Morph>
           </ColoredButton>
         </footer>
       )}

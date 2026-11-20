@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Check, ExternalLink, Loader2, Trophy, X } from 'lucide-react';
 import { BattleFeed } from '@/components/open-innovation/battle-feed';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { ArenaMatch, MatchSide } from '@/lib/open-innovation/types';
 
@@ -163,7 +164,7 @@ function MatchNode({
             <span className="relative inline-flex size-1.5 rounded-full bg-red-500" />
           </span>
         )}
-        {caption}
+        <Morph>{caption}</Morph>
       </span>
     </div>
   );
@@ -413,9 +414,7 @@ function Fighter({
         <div className="space-y-1.5 pt-1" aria-label={`Live votes for ${side.teamName}, organizers only`}>
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Live votes · organizers only</span>
-            <span className="font-mono tabular-nums text-foreground">
-              {tally.n} · {tally.pct}%
-            </span>
+            <Morph className="font-mono tabular-nums text-foreground">{`${tally.n} · ${tally.pct}%`}</Morph>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
             <div className={`h-full rounded-full ${SIDE[which].bar} transition-[width] duration-500 ease-out`} style={{ width: `${tally.pct}%` }} />
@@ -544,22 +543,20 @@ function BattlePanel({
               One vote per person · {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes
             </span>
           )}
-          {live &&
-            data.canManage &&
-            (confirm ? (
-              <button
-                type="button"
-                onClick={() => end(m.id)}
-                disabled={busy === `end-${m.id}`}
-                className="h-8 px-4 rounded-full text-xs font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50"
-              >
-                Confirm: end the battle
-              </button>
-            ) : (
-              <ColoredButton type="button" color="dark" size="sm" className="h-8 px-4" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
-                End battle and pick the winner
-              </ColoredButton>
-            ))}
+          {live && data.canManage && (
+            <button
+              type="button"
+              onClick={() => (confirm ? end(m.id) : setConfirm(true))}
+              disabled={busy === `end-${m.id}`}
+              className={`h-8 px-4 rounded-full text-xs font-semibold border enabled:active:scale-[0.96] transition-[background-color,border-color,transform] duration-150 disabled:opacity-50 ${
+                confirm
+                  ? 'bg-destructive border-destructive text-white hover:bg-destructive/90'
+                  : 'bg-neutral-900 border-neutral-700/60 text-neutral-100 hover:bg-neutral-800 dark:border-white/15'
+              }`}
+            >
+              <Morph>{confirm ? 'Confirm: end the battle' : 'End battle and pick the winner'}</Morph>
+            </button>
+          )}
           {onClose && (
             <button
               type="button"

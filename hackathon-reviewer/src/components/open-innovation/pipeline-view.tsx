@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { ArrowLeft, Check, ExternalLink, Loader2, Pencil, RotateCcw, X } from 'lucide-react';
 import { Markdown } from '@/components/open-innovation/markdown';
+import { Morph } from '@/components/ui/morph';
 import { JudgingBreakdown } from '@/components/open-innovation/judging-breakdown';
 import type {
   CheckedClaim,
@@ -329,7 +330,11 @@ function Progress({ stages }: { stages: Stage[] }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className={`text-sm ${s.status === 'waiting' ? 'text-muted-foreground' : 'text-foreground font-medium'}`}>{s.title}</p>
-              {s.line && <p className={`text-xs truncate ${s.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>{s.line}</p>}
+              {s.line && (
+                <p className={`text-xs truncate ${s.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                  <Morph>{s.line}</Morph>
+                </p>
+              )}
             </div>
             <span className="sr-only">{s.status}</span>
           </li>

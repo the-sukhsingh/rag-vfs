@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Search, X } from 'lucide-react';
 import NumberFlow from '@number-flow/react';
+import { Morph } from '@/components/ui/morph';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
@@ -268,9 +269,9 @@ export function SubmissionsBoard({
             </button>
           )}
         </div>
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums whitespace-nowrap" aria-live="polite">
+        <Morph aria-live="polite" className="ml-auto text-xs text-muted-foreground tabular-nums whitespace-nowrap">
           {q ? `${rows.length} of ${ranked.length}` : `${ranked.length} ${ranked.length === 1 ? 'project' : 'projects'}`}
-        </span>
+        </Morph>
       </div>
 
       {/* Contain overscroll only when the table really scrolls; otherwise the wheel must still move the page */}
@@ -310,7 +311,7 @@ export function SubmissionsBoard({
                             stand ? (stand.place === 1 ? 'text-[#1E66F5] bg-[#1E66F5]/10' : 'text-muted-foreground bg-muted') : hidden ? 'text-muted-foreground bg-muted' : STATUS[s.status].tone
                           }`}
                         >
-                          {stand ? stand.outcome : hidden ? 'In the arena' : STATUS[s.status].label}
+                          <Morph>{stand ? stand.outcome : hidden ? 'In the arena' : STATUS[s.status].label}</Morph>
                         </span>
                       )}
                     </div>
