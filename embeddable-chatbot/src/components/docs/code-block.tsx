@@ -60,6 +60,9 @@ interface CodeBlockProps {
 export function CodeBlock({ code, language = 'bash', fileName, className }: CodeBlockProps) {
   const text = code.replace(/\n$/, '');
 
+  // Without a file name the copy button floats in the corner. It is 24px tall and sits 16px
+  // from the top, which centers it on the first line of code (py-4 plus half of leading-6),
+  // so it lines up on one-line and multi-line blocks alike. pr-12 keeps code from running under it.
   return (
     <div
       className={cn(
@@ -79,13 +82,18 @@ export function CodeBlock({ code, language = 'bash', fileName, className }: Code
           size="xs"
           iconOnly
           label="Copy code"
-          className="absolute right-2 top-2 z-10"
+          className="absolute right-3 top-4 z-10"
         />
       )}
 
       <Highlight code={text} language={language} theme={NO_THEME}>
         {({ tokens, getTokenProps }) => (
-          <pre className="overflow-x-auto px-4 py-4 leading-6 text-neutral-800 dark:text-neutral-200">
+          <pre
+            className={cn(
+              'overflow-x-auto px-4 py-4 leading-6 text-neutral-800 dark:text-neutral-200',
+              !fileName && 'pr-12'
+            )}
+          >
             <code>
               {tokens.map((line, i) => (
                 <div key={i} className="min-h-6 whitespace-pre">
