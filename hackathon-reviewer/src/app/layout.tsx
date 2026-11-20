@@ -7,7 +7,7 @@ import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
 
 export const metadata: Metadata = {
-  title: 'Plumb | Hackathons judged by agents that check the work',
+  title: 'Quorum | Hackathons judged by agents that check the work',
   description: 'Agents read the code, watch the demo and check every claim, so organizers get a ranked field and participants see exactly how they were judged.',
 };
 
