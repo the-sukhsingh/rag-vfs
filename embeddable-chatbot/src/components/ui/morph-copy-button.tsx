@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { TextMorph } from 'torph/react';
 import { cn } from '@/lib/utils';
@@ -145,6 +145,27 @@ export function MorphCopyButton({
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reduceMotion = useReducedMotion();
 
+  // Widths of both labels, measured after mount so the label wrapper can animate between them.
+  const labelMeasure = useRef<HTMLSpanElement>(null);
+  const copiedMeasure = useRef<HTMLSpanElement>(null);
+  const [labelWidths, setLabelWidths] = useState<{ label: number; copied: number } | null>(null);
+
+  useLayoutEffect(() => {
+    if (iconOnly) return;
+    let cancelled = false;
+    const measure = () => {
+      const a = labelMeasure.current?.getBoundingClientRect().width;
+      const b = copiedMeasure.current?.getBoundingClientRect().width;
+      if (!cancelled && a && b) setLabelWidths({ label: a, copied: b });
+    };
+    measure();
+    // A web font that finishes loading changes the widths; measure again then.
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [iconOnly, label, copiedLabel, size]);
+
   useEffect(() => {
     return () => {
       if (timeoutRef.current) clearTimeout(timeoutRef.current);
@@ -229,18 +250,32 @@ export function MorphCopyButton({
       </span>
 
       {!iconOnly && (
-        // Both labels share one grid cell with individual character spans matching TextMorph's
-        // segment widths. The button width stays locked to max(label, copiedLabel) without
-        // shifting prefix letters or adjacent elements when morphing.
-        <span className="inline-grid justify-items-start items-center leading-none">
-          <span aria-hidden className="invisible pointer-events-none select-none [grid-area:1/1]">
+        // Only the current label takes space. Both labels are measured off-layout (one span per
+        // character, matching TextMorph's segments, so kerning doesn't skew the number) and the
+        // wrapper's width animates between them while TextMorph morphs the letters. Before the
+        // first measurement (server render) the width is auto, so nothing is reserved.
+        <motion.span
+          initial={false}
+          animate={{ width: labelWidths ? (copied ? labelWidths.copied : labelWidths.label) : 'auto' }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: EASE_OUT }}
+          className="relative inline-flex items-center leading-none"
+        >
+          <span
+            ref={labelMeasure}
+            aria-hidden
+            className="invisible pointer-events-none absolute left-0 top-0 select-none whitespace-nowrap"
+          >
             {label.split('').map((c, i) => (
               <span key={i} className="inline-block">
                 {c === ' ' ? '\u00A0' : c}
               </span>
             ))}
           </span>
-          <span aria-hidden className="invisible pointer-events-none select-none [grid-area:1/1]">
+          <span
+            ref={copiedMeasure}
+            aria-hidden
+            className="invisible pointer-events-none absolute left-0 top-0 select-none whitespace-nowrap"
+          >
             {copiedLabel.split('').map((c, i) => (
               <span key={i} className="inline-block">
                 {c === ' ' ? '\u00A0' : c}
@@ -251,11 +286,11 @@ export function MorphCopyButton({
             as="span"
             duration={220}
             ease="cubic-bezier(0.23, 1, 0.32, 1)"
-            className="[grid-area:1/1]"
+            className="whitespace-nowrap"
           >
             {copied ? copiedLabel : label}
           </TextMorph>
-        </span>
+        </motion.span>
       )}
 
       {/* aria-label changes aren't announced; a polite live region is. */}
