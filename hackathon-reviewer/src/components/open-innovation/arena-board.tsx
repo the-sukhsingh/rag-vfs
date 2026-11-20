@@ -348,7 +348,7 @@ const SIDE: Record<Which, { dot: string; bar: string }> = {
   b: { dot: 'bg-foreground/60', bar: 'bg-foreground/60' },
 };
 
-/** One project in the side column: who they are, their links, and either the vote or the result. */
+/** One project in its own column: who they are, their links, and either the vote or the result. */
 function Fighter({
   side,
   match,
@@ -356,6 +356,7 @@ function Fighter({
   onVote,
   voting,
   signedIn,
+  tally,
 }: {
   side: MatchSide;
   match: ArenaMatch;
@@ -363,12 +364,14 @@ function Fighter({
   onVote: (which: Which) => void;
   voting: boolean;
   signedIn: boolean;
+  /** Organizer-only live share of the votes */
+  tally?: { n: number; pct: number };
 }) {
   const live = match.status === 'open';
   const mine = match.myVote === which;
   const won = !live && match.winnerId === side.submissionId;
   return (
-    <div className="py-5 first:pt-0 space-y-3 min-w-0">
+    <div className="p-5 xl:p-6 space-y-3 min-w-0">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <span className={`size-1.5 rounded-full ${SIDE[which].dot}`} aria-hidden />
@@ -405,6 +408,20 @@ function Fighter({
           Code <ExternalLink className="size-3" aria-hidden />
         </a>
       </div>
+
+      {live && tally && (
+        <div className="space-y-1.5 pt-1" aria-label={`Live votes for ${side.teamName}, organizers only`}>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-muted-foreground">Live votes · organizers only</span>
+            <span className="font-mono tabular-nums text-foreground">
+              {tally.n} · {tally.pct}%
+            </span>
+          </div>
+          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+            <div className={`h-full rounded-full ${SIDE[which].bar} transition-[width] duration-500 ease-out`} style={{ width: `${tally.pct}%` }} />
+          </div>
+        </div>
+      )}
 
       {!live ? (
         <dl className="grid grid-cols-3 gap-2 pt-1 text-xs">
@@ -443,47 +460,9 @@ function Fighter({
   );
 }
 
-/** Organizer-only live tally: one bar per project, growing with its share of the votes. */
-function LiveVotes({ m }: { m: ArenaMatch }) {
-  const live = m.liveVotes ?? { a: 0, b: 0 };
-  const total = live.a + live.b;
-  const rows: { key: Which; name: string; n: number }[] = [
-    { key: 'a', name: m.a?.teamName ?? '', n: live.a },
-    { key: 'b', name: m.b?.teamName ?? '', n: live.b },
-  ];
-  return (
-    <section className="py-5 space-y-3" aria-label="Live votes">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-foreground">
-          Live votes <span className="font-normal text-muted-foreground">· organizers only</span>
-        </span>
-        <span className="text-muted-foreground tabular-nums">
-          {total} {total === 1 ? 'vote' : 'votes'}
-        </span>
-      </div>
-      {rows.map((r) => {
-        const pct = total ? Math.round((r.n / total) * 100) : 0;
-        return (
-          <div key={r.key} className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="truncate text-foreground">{r.name}</span>
-              <span className="font-mono tabular-nums text-muted-foreground">
-                {r.n} · {pct}%
-              </span>
-            </div>
-            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-              <div className={`h-full rounded-full ${SIDE[r.key].bar} transition-[width] duration-500 ease-out`} style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
 /**
- * The battle, full screen over the bracket. A side column holds the two projects,
- * the vote or the result, and the organizer's controls; the debate fills the rest.
+ * The battle, full screen over the bracket: project A in the left column, project B
+ * in the right, each pinned to the top, and the debate filling the centre.
  */
 function BattlePanel({
   m,
@@ -524,6 +503,9 @@ function BattlePanel({
   if (!m.a || !m.b) return null;
   const live = m.status === 'open';
   const winner = !live ? [m.a, m.b].find((s) => s.submissionId === m.winnerId) : null;
+  const votes = m.liveVotes ?? { a: 0, b: 0 };
+  const total = votes.a + votes.b;
+  const tally = (n: number) => (live && data.canManage ? { n, pct: total ? Math.round((n / total) * 100) : 0 } : undefined);
   // Portalled to the body: a transformed ancestor would otherwise anchor `fixed` to itself and shift the overlay
   return createPortal(
     <div
@@ -557,6 +539,27 @@ function BattlePanel({
         </div>
         <div className="flex items-center gap-3 shrink-0">
           {winner && <span className="hidden md:inline text-xs text-muted-foreground">Won by <span className="font-medium text-foreground">{winner.teamName}</span></span>}
+          {live && (
+            <span className="hidden xl:inline text-xs text-muted-foreground">
+              One vote per person · {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes
+            </span>
+          )}
+          {live &&
+            data.canManage &&
+            (confirm ? (
+              <button
+                type="button"
+                onClick={() => end(m.id)}
+                disabled={busy === `end-${m.id}`}
+                className="h-8 px-4 rounded-full text-xs font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50"
+              >
+                Confirm: end the battle
+              </button>
+            ) : (
+              <ColoredButton type="button" color="dark" size="sm" className="h-8 px-4" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
+                End battle and pick the winner
+              </ColoredButton>
+            ))}
           {onClose && (
             <button
               type="button"
@@ -570,41 +573,18 @@ function BattlePanel({
         </div>
       </header>
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]">
-        <aside className="border-b lg:border-b-0 lg:border-r border-border/60 lg:overflow-y-auto lg:overscroll-contain flex flex-col">
-          <div className="px-5 sm:px-6 pt-6 divide-y divide-border/60">
-            <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
-            <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
-            {live && data.canManage && <LiveVotes m={m} />}
-          </div>
-
-          {live && (
-            <div className="mt-auto px-5 sm:px-6 py-5 border-t border-border/60 space-y-3">
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                One vote per person. The result is {m.judgeWeight}% judges and {100 - m.judgeWeight}% votes, and the winner moves on.
-              </p>
-              {data.canManage &&
-                (confirm ? (
-                  <button
-                    type="button"
-                    onClick={() => end(m.id)}
-                    disabled={busy === `end-${m.id}`}
-                    className="h-9 w-full rounded-full text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50"
-                  >
-                    Confirm: end the battle
-                  </button>
-                ) : (
-                  <ColoredButton type="button" color="dark" size="lg" className="h-9 w-full" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
-                    End battle and pick the winner
-                  </ColoredButton>
-                ))}
-            </div>
-          )}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 sm:grid-cols-2 content-start lg:content-stretch lg:overflow-hidden lg:grid-cols-[17rem_minmax(0,1fr)_17rem] xl:grid-cols-[19rem_minmax(0,1fr)_19rem] 2xl:grid-cols-[21rem_minmax(0,1fr)_21rem]">
+        <aside aria-label="Project A" className="order-1 border-b sm:border-r lg:border-b-0 border-border/60 lg:overflow-y-auto lg:overscroll-contain">
+          <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} tally={tally(votes.a)} />
         </aside>
 
-        <main className="min-w-0 lg:min-h-0 lg:flex lg:flex-col">
+        <main className="order-3 sm:col-span-2 lg:order-2 lg:col-span-1 min-w-0 lg:min-h-0 lg:flex lg:flex-col">
           <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} fill />
         </main>
+
+        <aside aria-label="Project B" className="order-2 lg:order-3 border-b lg:border-b-0 lg:border-l border-border/60 lg:overflow-y-auto lg:overscroll-contain">
+          <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} tally={tally(votes.b)} />
+        </aside>
       </div>
     </div>,
     document.body,

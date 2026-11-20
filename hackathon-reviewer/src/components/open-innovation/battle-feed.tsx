@@ -251,7 +251,7 @@ export function BattleFeed({
                   {r.q!.content}
                 </h3>
               </div>
-              <div className="grid md:grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70">
+              <div className="grid md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70">
                 <Answer turn={r.a} name={nameA} side="a" writing={!r.a && speaker === 'a'} stopped={stopped} />
                 <Answer turn={r.b} name={nameB} side="b" writing={!r.b && speaker === 'b'} stopped={stopped} />
               </div>
