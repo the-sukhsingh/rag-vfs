@@ -6,37 +6,51 @@ import { useAuth } from "@/components/auth-context";
 import type { User } from "@/lib/auth-types";
 
 type FooterLink = { href: string; label: string };
+type FooterGroup = { title: string; links: FooterLink[] };
 
 /** Only the places this viewer can actually go. */
-function linksFor(user: User | null): FooterLink[] {
+function groupsFor(user: User | null): FooterGroup[] {
   if (user?.role === "organizer") {
     return [
-      { href: "/organize", label: "Your hackathons" },
-      { href: "/organize#new", label: "New hackathon" },
-      { href: "/hackathons", label: "All hackathons" },
+      {
+        title: "Organize",
+        links: [
+          { href: "/organize", label: "Your hackathons" },
+          { href: "/organize#new", label: "New hackathon" },
+        ],
+      },
+      { title: "Explore", links: [{ href: "/hackathons", label: "All hackathons" }] },
     ];
   }
   if (user?.role === "participant") {
     return [
-      { href: "/hackathons", label: "Hackathons" },
-      { href: "/me", label: "Your projects" },
+      {
+        title: "Explore",
+        links: [{ href: "/hackathons", label: "Hackathons" }],
+      },
+      { title: "You", links: [{ href: "/me", label: "Your projects" }] },
     ];
   }
   return [
-    { href: "/hackathons", label: "Hackathons" },
-    { href: "/login?mode=signup&role=organizer", label: "Run a hackathon" },
-    { href: "/login", label: "Sign in" },
+    { title: "Explore", links: [{ href: "/hackathons", label: "Hackathons" }] },
+    {
+      title: "Get started",
+      links: [
+        { href: "/login?mode=signup&role=organizer", label: "Run a hackathon" },
+        { href: "/login", label: "Sign in" },
+      ],
+    },
   ];
 }
 
 /**
- * A floating card like the navbar, in the same column as the page. It carries
- * the brand, one line on what the product does, and the viewer's own links.
+ * Closes the page the way the landing panels do: a rounded-3xl neutral surface in the
+ * page column, with the brand on the left and the viewer's own links in labelled columns.
  */
 export function Footer() {
   const pathname = usePathname();
   const { user, isLoading } = useAuth();
-  const links = linksFor(user);
+  const groups = groupsFor(user);
   const current = (href: string) => {
     // Links with a hash or query are actions (open the new-hackathon form, sign up), not places
     if (/[?#]/.test(href)) return false;
@@ -44,41 +58,56 @@ export function Footer() {
   };
 
   return (
-    <footer className="w-full px-4 pt-20 pb-8 font-sans">
-      <div className="max-w-4xl mx-auto space-y-4">
-        <div className="rounded-2xl border border-slate-200/90 dark:border-border bg-white/90 dark:bg-card/90 shadow-sm px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/" aria-label="Kiroween home" className="group shrink-0 select-none">
-              <span className="w-8 h-8 rounded-lg bg-[#1E66F5] text-white grid place-items-center font-bold text-xs shadow-xs group-hover:scale-105 group-active:scale-95 transition-transform duration-150 ease-out-emil">
+    <footer className="w-full px-4 sm:px-6 pt-20 pb-8 font-sans">
+      <div className="max-w-5xl mx-auto rounded-3xl border border-neutral-200/90 dark:border-neutral-800 bg-neutral-50/60 dark:bg-white/[0.02] overflow-hidden">
+        <div className="p-6 sm:p-8 grid gap-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-16">
+          <div className="space-y-3 max-w-sm">
+            <Link href="/" aria-label="Kiroween home" className="group inline-flex items-center gap-2.5 select-none">
+              <span className="w-7 h-7 rounded-lg bg-[#1E66F5] text-white grid place-items-center font-bold text-xs shadow-xs group-hover:scale-105 group-active:scale-95 transition-transform duration-150 ease-out-emil">
                 K
               </span>
+              <span className="font-bold text-sm tracking-tight text-neutral-900 dark:text-neutral-100 group-hover:text-[#1E66F5] dark:group-hover:text-blue-400 transition-colors duration-150">
+                Kiroween
+              </span>
             </Link>
-            <div className="min-w-0">
-              <p className="text-sm font-bold tracking-tight text-foreground">Kiroween</p>
-              <p className="text-xs text-muted-foreground [text-wrap:pretty]">Hackathons judged by agents that read the code, watch the demo and check every claim.</p>
-            </div>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400 [text-wrap:pretty]">
+              Hackathons judged by agents that read the code, watch the demo and check every claim.
+            </p>
           </div>
 
-          <nav aria-label="Footer" className={`flex flex-wrap items-center gap-1 -mx-1 sm:mx-0 shrink-0 transition-opacity duration-150 ${isLoading ? "opacity-0" : "opacity-100"}`}>
-            {links.map((l) => {
-              const active = current(l.href);
-              return (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`h-8 px-3 inline-flex items-center rounded-full text-xs font-medium transition-[background-color,color] duration-150 ${
-                    active ? "bg-neutral-100 dark:bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-neutral-100/70 dark:hover:bg-white/5"
-                  }`}
-                >
-                  {l.label}
-                </Link>
-              );
-            })}
+          <nav
+            aria-label="Footer"
+            className={`flex flex-wrap gap-x-14 gap-y-6 transition-opacity duration-150 ${isLoading ? "opacity-0" : "opacity-100"}`}
+          >
+            {groups.map((g) => (
+              <div key={g.title} className="space-y-3 min-w-[7rem]">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-500">{g.title}</p>
+                <ul className="space-y-1">
+                  {g.links.map((l) => {
+                    const active = current(l.href);
+                    return (
+                      <li key={l.href}>
+                        <Link
+                          href={l.href}
+                          aria-current={active ? "page" : undefined}
+                          className={`-mx-2 px-2 h-8 inline-flex items-center rounded-full text-sm transition-[background-color,color,transform] duration-150 ease-out-emil active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E66F5]/50 ${
+                            active
+                              ? "bg-neutral-100 dark:bg-white/10 text-neutral-900 dark:text-white font-semibold"
+                              : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100/70 dark:hover:bg-white/5"
+                          }`}
+                        >
+                          {l.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
           </nav>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 px-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1.5 px-6 sm:px-8 py-4 border-t border-neutral-200/90 dark:border-neutral-800 bg-neutral-100/40 dark:bg-white/[0.02] text-xs text-neutral-500 dark:text-neutral-400">
           <span>© 2026 Kiroween</span>
           <span>Built with Next.js, Gemini and Inngest</span>
         </div>
