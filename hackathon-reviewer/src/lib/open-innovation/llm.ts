@@ -14,6 +14,12 @@ export class ModelError extends Error {}
 
 type Input = Array<{ type: 'text'; text: string } | { type: 'video'; uri: string }>;
 
+/**
+ * The Interactions API accepts `text` and `video` input parts on v1beta only.
+ * On v1 it rejects them ("The value 'text' is not supported for 'input[0].type'").
+ */
+const API_VERSION = 'v1beta';
+
 function client() {
   const { apiKey, model } = geminiConfig();
   if (!apiKey) throw new ModelError('The Gemini API key is not configured on this server (GEMINI_API_KEY).');
@@ -25,20 +31,28 @@ async function generate(system: string, input: Input): Promise<{ text: string; m
   const { ai, model } = client();
   for (let attempt = 0; ; attempt++) {
     try {
-      const interaction = await ai.interactions.create({
-        model,
-        store: false,
-        system_instruction: system,
-        input,
-      } as Parameters<typeof ai.interactions.create>[0]);
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          store: false,
+          system_instruction: system,
+          input,
+          api_version: API_VERSION,
+        } as Parameters<typeof ai.interactions.create>[0],
+        // The SDK's own 5XX retry re-sends a consumed body and fails with "TypeError: unusable",
+        // hiding the real status. Retry here instead, where the status is visible.
+        { retries: { strategy: 'none' } } as Parameters<typeof ai.interactions.create>[1],
+      );
       return { text: String((interaction as { output_text?: string }).output_text ?? ''), model };
     } catch (err) {
       const msg = (err as Error)?.message || String(err);
       const status = Number((err as { status?: number }).status);
-      const retryable = status === 429 || status === 503 || /RESOURCE_EXHAUSTED|UNAVAILABLE|overloaded|rate limit/i.test(msg);
-      if (retryable && attempt < 4) {
+      const retryable =
+        status === 429 || status === 500 || status === 502 || status === 503 || status === 504 ||
+        /RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|overloaded|rate limit/i.test(msg);
+      if (retryable && attempt < 6) {
         const asked = Number(/retry(?:Delay)?\D{0,12}([\d.]+)\s*s/i.exec(msg)?.[1]);
-        const wait = Number.isFinite(asked) && asked > 0 ? Math.min(asked + 0.5, 60) * 1000 : 3000 * (attempt + 1);
+        const wait = Number.isFinite(asked) && asked > 0 ? Math.min(asked + 0.5, 60) * 1000 : Math.min(5000 * (attempt + 1), 30000);
         await new Promise((r) => setTimeout(r, wait));
         continue;
       }
