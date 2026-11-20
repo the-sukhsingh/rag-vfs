@@ -131,7 +131,8 @@ function KnowledgeRoute() {
   const selectedGroupId = search.group ?? null;
   const activeGroupTab: GroupTab = search.group ? (search.tab ?? 'docs') : 'docs';
 
-  /** Merge into the current search params. eplace swaps the history entry instead of adding one. */
+  /** Merge into the current search params. 
+eplace swaps the history entry instead of adding one. */
   const updateSearch = useCallback(
     (patch: Partial<KnowledgeSearch>, replace = false) => {
       setSearch({ search: (prev) => ({ ...prev, ...patch }), replace });
