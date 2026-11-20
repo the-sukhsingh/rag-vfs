@@ -11,6 +11,8 @@ export type CreateApiKeyResult =
 
 interface CreateApiKeyModalProps {
   groupName: string;
+  /** Preselects the key type, e.g. when opened from a snippet that needs a secret key. */
+  initialKeyType?: ApiKeyType;
   onCreate: (name: string, keyType: ApiKeyType) => Promise<CreateApiKeyResult>;
   onClose: () => void;
 }
@@ -23,10 +25,10 @@ interface CreateApiKeyModalProps {
  * dropped and only the masked form is shown. The server stores a SHA-256 hash
  * and never returns the key again, so it can't be recovered, only replaced.
  */
-export function CreateApiKeyModal({ groupName, onCreate, onClose }: CreateApiKeyModalProps) {
+export function CreateApiKeyModal({ groupName, initialKeyType = 'publishable', onCreate, onClose }: CreateApiKeyModalProps) {
   const [step, setStep] = useState<'form' | 'reveal'>('form');
   const [name, setName] = useState('');
-  const [keyType, setKeyType] = useState<ApiKeyType>('publishable');
+  const [keyType, setKeyType] = useState<ApiKeyType>(initialKeyType);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
