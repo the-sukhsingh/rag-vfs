@@ -142,8 +142,8 @@ export function RolesSection() {
   const participantHref = user?.role === "participant" ? "/me" : "/hackathons";
 
   return (
-    <section id="roles" className="py-16 sm:py-24 space-y-10">
-      <div className="space-y-3 max-w-2xl">
+    <section id="roles" className="py-16 sm:py-24 space-y-6">
+      <div className="space-y-2 max-w-2xl">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100 [text-wrap:balance]">
           Made for both sides of the room
         </h2>

@@ -22,9 +22,9 @@ export function ProofExplorerSection() {
   };
 
   return (
-    <section id="proof-explorer" className="pf-section py-16 sm:py-24 space-y-8">
+    <section id="proof-explorer" className="pf-section py-16 sm:py-24 space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-3 max-w-2xl text-left">
+        <div className="space-y-2 max-w-2xl text-left">
           <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-100 [text-wrap:balance]">
             Every claim is checked against the code
           </h2>
