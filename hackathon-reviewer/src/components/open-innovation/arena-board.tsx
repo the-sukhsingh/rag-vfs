@@ -345,9 +345,10 @@ function MatchCard({
 /** Project A is the site blue, project B a neutral, so the two sides read apart without extra colours. */
 const SIDE: Record<Which, { dot: string; bar: string }> = {
   a: { dot: 'bg-[#1E66F5]', bar: 'bg-[#1E66F5]' },
-  b: { dot: 'bg-foreground/70', bar: 'bg-foreground/70' },
+  b: { dot: 'bg-foreground/60', bar: 'bg-foreground/60' },
 };
 
+/** One project in the side column: who they are, their links, and either the vote or the result. */
 function Fighter({
   side,
   match,
@@ -367,87 +368,82 @@ function Fighter({
   const mine = match.myVote === which;
   const won = !live && match.winnerId === side.submissionId;
   return (
-    <div
-      className={`flex flex-col gap-3 rounded-xl border p-4 sm:p-5 min-w-0 bg-card transition-colors duration-300 ${
-        won ? 'border-[#1E66F5]/60 bg-[#1E66F5]/5' : mine ? 'border-[#1E66F5]/40' : 'border-border/70'
-      }`}
-    >
+    <div className="py-5 first:pt-0 space-y-3 min-w-0">
       <div className="flex items-center justify-between gap-3">
-        <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-          <span className={`size-2 rounded-full ${SIDE[which].dot}`} aria-hidden />
+        <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
+          <span className={`size-1.5 rounded-full ${SIDE[which].dot}`} aria-hidden />
           Project {which.toUpperCase()}
         </span>
         {won && (
-          <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-[#1E66F5] text-white text-[11px] font-medium shrink-0">
+          <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full bg-[#1E66F5]/10 text-[#1E66F5] dark:text-blue-400 text-[11px] font-semibold shrink-0">
             <Trophy className="size-3" aria-hidden />
             Winner
           </span>
         )}
       </div>
 
-      <Link
-        href={`/submissions/${side.submissionId}`}
-        className="text-lg font-bold tracking-tight text-foreground hover:text-[#1E66F5] truncate transition-colors"
-      >
-        {side.teamName}
-      </Link>
-      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 [text-wrap:pretty]">{side.pitch}</p>
+      <div className="space-y-1">
+        <Link
+          href={`/submissions/${side.submissionId}`}
+          className="block text-base font-semibold tracking-tight text-foreground hover:text-[#1E66F5] truncate transition-colors duration-150"
+        >
+          {side.teamName}
+        </Link>
+        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 [text-wrap:pretty]">{side.pitch}</p>
+      </div>
+
       <div className="flex items-center gap-4 text-xs">
-        <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+        <a href={side.demoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors duration-150">
           Demo <ExternalLink className="size-3" aria-hidden />
         </a>
         {side.liveUrl && (
-          <a href={side.liveUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+          <a href={side.liveUrl} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors duration-150">
             Live <ExternalLink className="size-3" aria-hidden />
           </a>
         )}
-        <a href={side.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+        <a href={side.repoUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors duration-150">
           Code <ExternalLink className="size-3" aria-hidden />
         </a>
       </div>
 
-      <div className="mt-auto pt-3 border-t border-border/60">
-        {!live ? (
-          <dl className="grid grid-cols-3 gap-2 text-xs">
-            <div>
-              <dt className="text-muted-foreground">Judges</dt>
-              <dd className="font-mono tabular-nums text-foreground">{side.judgeScore ?? '–'}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Votes</dt>
-              <dd className="font-mono tabular-nums text-foreground">{side.votes ?? 0}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Result</dt>
-              <dd className="font-mono tabular-nums font-semibold text-foreground">{side.combined ?? '–'}%</dd>
-            </div>
-          </dl>
-        ) : match.ownMatch ? (
-          <p className="min-h-9 inline-flex items-center text-xs text-muted-foreground">Your project is in this match, so you cannot vote.</p>
-        ) : match.myVote ? (
-          <div className={`h-9 inline-flex items-center gap-1.5 text-sm ${mine ? 'text-[#1E66F5] font-medium' : 'text-muted-foreground'}`}>
-            {mine && <Check className="size-4" aria-hidden />}
-            {mine ? 'Your vote' : '\u00a0'}
+      {!live ? (
+        <dl className="grid grid-cols-3 gap-2 pt-1 text-xs">
+          <div>
+            <dt className="text-muted-foreground">Judges</dt>
+            <dd className="font-mono tabular-nums text-foreground">{side.judgeScore ?? '–'}</dd>
           </div>
-        ) : signedIn ? (
-          <ColoredButton type="button" color="blue" size="lg" className="h-9 w-full" disabled={voting} onClick={() => onVote(which)} aria-label={`Vote for ${side.teamName}`}>
-            Vote for {side.teamName}
-          </ColoredButton>
-        ) : (
-          <button
-            type="button"
-            disabled
-            className="h-9 w-full rounded-full text-sm font-semibold border border-border/70 bg-card text-muted-foreground cursor-not-allowed"
-          >
-            Sign in to vote
-          </button>
-        )}
-      </div>
+          <div>
+            <dt className="text-muted-foreground">Votes</dt>
+            <dd className="font-mono tabular-nums text-foreground">{side.votes ?? 0}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">Result</dt>
+            <dd className={`font-mono tabular-nums font-semibold ${won ? 'text-[#1E66F5] dark:text-blue-400' : 'text-foreground'}`}>{side.combined ?? '–'}%</dd>
+          </div>
+        </dl>
+      ) : match.ownMatch ? (
+        <p className="text-xs text-muted-foreground">Your project is in this match, so you can’t vote.</p>
+      ) : match.myVote ? (
+        mine ? (
+          <p className="h-9 inline-flex items-center gap-1.5 text-sm font-medium text-[#1E66F5] dark:text-blue-400">
+            <Check className="size-4" aria-hidden />
+            Your vote
+          </p>
+        ) : null
+      ) : signedIn ? (
+        <ColoredButton type="button" color="neutral" size="lg" className="h-9 w-full" disabled={voting} onClick={() => onVote(which)}>
+          Vote for {side.teamName}
+        </ColoredButton>
+      ) : (
+        <button type="button" disabled className="h-9 w-full rounded-full text-sm font-medium border border-border/70 text-muted-foreground cursor-not-allowed">
+          Sign in to vote
+        </button>
+      )}
     </div>
   );
 }
 
-/** Organizer-only live tally: one bar per project, growing left to right with its share of the votes. */
+/** Organizer-only live tally: one bar per project, growing with its share of the votes. */
 function LiveVotes({ m }: { m: ArenaMatch }) {
   const live = m.liveVotes ?? { a: 0, b: 0 };
   const total = live.a + live.b;
@@ -456,9 +452,11 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
     { key: 'b', name: m.b?.teamName ?? '', n: live.b },
   ];
   return (
-    <section className="rounded-xl border border-border/70 bg-card p-4 space-y-3" aria-label="Live votes">
+    <section className="py-5 space-y-3" aria-label="Live votes">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-semibold text-foreground">Live votes <span className="font-normal text-muted-foreground">· organizers only</span></span>
+        <span className="font-semibold text-foreground">
+          Live votes <span className="font-normal text-muted-foreground">· organizers only</span>
+        </span>
         <span className="text-muted-foreground tabular-nums">
           {total} {total === 1 ? 'vote' : 'votes'}
         </span>
@@ -466,14 +464,16 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
       {rows.map((r) => {
         const pct = total ? Math.round((r.n / total) * 100) : 0;
         return (
-          <div key={r.key} className="grid grid-cols-[minmax(0,8rem)_1fr_auto] items-center gap-3 text-xs">
-            <span className="truncate text-foreground">{r.name}</span>
-            <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+          <div key={r.key} className="space-y-1.5">
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className="truncate text-foreground">{r.name}</span>
+              <span className="font-mono tabular-nums text-muted-foreground">
+                {r.n} · {pct}%
+              </span>
+            </div>
+            <div className="h-1.5 rounded-full bg-muted overflow-hidden">
               <div className={`h-full rounded-full ${SIDE[r.key].bar} transition-[width] duration-500 ease-out`} style={{ width: `${pct}%` }} />
             </div>
-            <span className="font-mono tabular-nums text-muted-foreground w-16 text-right">
-              {r.n} · {pct}%
-            </span>
           </div>
         );
       })}
@@ -482,8 +482,8 @@ function LiveVotes({ m }: { m: ArenaMatch }) {
 }
 
 /**
- * The battle, centred over the bracket. Live: the debate, voting and (for
- * organizers) the live tally. Review: a decided match with its debate.
+ * The battle, full screen over the bracket. A side column holds the two projects,
+ * the vote or the result, and the organizer's controls; the debate fills the rest.
  */
 function BattlePanel({
   m,
@@ -523,59 +523,65 @@ function BattlePanel({
 
   if (!m.a || !m.b) return null;
   const live = m.status === 'open';
+  const winner = !live ? [m.a, m.b].find((s) => s.submissionId === m.winnerId) : null;
   // Portalled to the body: a transformed ancestor would otherwise anchor `fixed` to itself and shift the overlay
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`${m.a.teamName} versus ${m.b.teamName}`}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-6 bg-background/70 backdrop-blur-md animate-in fade-in-0 duration-500 delay-200 fill-mode-backwards"
+      className="fixed inset-0 z-[60] flex flex-col bg-background animate-in fade-in-0 duration-300 motion-reduce:animate-none"
     >
-      <div className="w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border/70 bg-background shadow-xl animate-in zoom-in-95 fade-in-0 duration-500 delay-300 fill-mode-backwards">
-        <header className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-border/60">
-          <div className="flex items-center gap-2.5">
-            {live ? (
-              <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[11px] font-semibold">
-                <span className="relative flex size-1.5" aria-hidden>
-                  <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-70 animate-ping motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-red-500" />
-                </span>
-                Live
+      <header className="h-14 shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6 border-b border-border/60">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {live ? (
+            <span className="inline-flex items-center gap-1.5 h-5 px-2 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[11px] font-semibold shrink-0">
+              <span className="relative flex size-1.5" aria-hidden>
+                <span className="absolute inline-flex size-full rounded-full bg-red-500 opacity-70 animate-ping motion-reduce:animate-none" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-red-500" />
               </span>
-            ) : (
-              <span className="inline-flex items-center h-5 px-2 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold">Decided</span>
-            )}
-            <h3 className="text-sm font-semibold text-foreground">{m.round > 0 ? roundName(m.round, rounds) : 'Earlier match'}</h3>
-          </div>
+              Live
+            </span>
+          ) : (
+            <span className="inline-flex items-center h-5 px-2 rounded-full bg-muted text-muted-foreground text-[11px] font-semibold shrink-0">Decided</span>
+          )}
+          <h2 className="text-sm font-semibold text-foreground shrink-0">{m.round > 0 ? roundName(m.round, rounds) : 'Earlier match'}</h2>
+          <span className="hidden sm:inline-flex items-center gap-2 min-w-0 text-sm text-muted-foreground">
+            <span className="text-border" aria-hidden>
+              /
+            </span>
+            <span className="truncate text-foreground">{m.a.teamName}</span>
+            <span className="shrink-0">vs</span>
+            <span className="truncate text-foreground">{m.b.teamName}</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          {winner && <span className="hidden md:inline text-xs text-muted-foreground">Won by <span className="font-medium text-foreground">{winner.teamName}</span></span>}
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
-              className="size-8 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 active:scale-90 transition-[background-color,color,transform]"
+              aria-label="Close the battle"
+              className="size-8 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 enabled:active:scale-[0.96] transition-[background-color,color,transform] duration-150"
             >
               <X className="size-4" aria-hidden />
             </button>
           )}
-        </header>
+        </div>
+      </header>
 
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 items-stretch">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain lg:overflow-hidden lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)]">
+        <aside className="border-b lg:border-b-0 lg:border-r border-border/60 lg:overflow-y-auto lg:overscroll-contain flex flex-col">
+          <div className="px-5 sm:px-6 pt-6 divide-y divide-border/60">
             <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
-            <div className="flex items-center justify-center text-xs font-semibold text-muted-foreground" aria-hidden>
-              vs
-            </div>
             <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
+            {live && data.canManage && <LiveVotes m={m} />}
           </div>
 
-          <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} tall />
-
-          {live && data.canManage && <LiveVotes m={m} />}
-
           {live && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-xs text-muted-foreground max-w-md">
-                One vote per match. Result: {m.judgeWeight}% judges, {100 - m.judgeWeight}% votes. The winner moves to the next round.
+            <div className="mt-auto px-5 sm:px-6 py-5 border-t border-border/60 space-y-3">
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                One vote per person. The result is {m.judgeWeight}% judges and {100 - m.judgeWeight}% votes, and the winner moves on.
               </p>
               {data.canManage &&
                 (confirm ? (
@@ -583,18 +589,22 @@ function BattlePanel({
                     type="button"
                     onClick={() => end(m.id)}
                     disabled={busy === `end-${m.id}`}
-                    className="h-9 px-4 rounded-full text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.97] transition-[background-color,transform] disabled:opacity-50"
+                    className="h-9 w-full rounded-full text-sm font-semibold bg-destructive text-white hover:bg-destructive/90 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     Confirm: end the battle
                   </button>
                 ) : (
-                  <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
+                  <ColoredButton type="button" color="dark" size="lg" className="h-9 w-full" onClick={() => setConfirm(true)} disabled={busy === `end-${m.id}`}>
                     End battle and pick the winner
                   </ColoredButton>
                 ))}
             </div>
           )}
-        </div>
+        </aside>
+
+        <main className="min-w-0 lg:min-h-0 lg:flex lg:flex-col">
+          <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} fill />
+        </main>
       </div>
     </div>,
     document.body,
@@ -811,7 +821,7 @@ export function ArenaBoard({
             ) : (
               <ul className="flex flex-wrap gap-2">
                 {eliminated.map(({ side, round }) => (
-                  <li key={side.submissionId} className="rounded-full border border-border/70 bg-card/60 px-3 py-1 text-xs text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-500">
+                  <li key={`${round}-${side.submissionId}`} className="rounded-full border border-border/70 bg-card/60 px-3 py-1 text-xs text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-1 duration-500">
                     <Link href={`/submissions/${side.submissionId}`} className="font-medium text-foreground hover:text-[#1E66F5]">
                       {side.teamName}
                     </Link>{' '}
