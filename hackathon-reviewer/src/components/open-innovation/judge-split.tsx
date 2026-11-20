@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TextMorph } from 'torph/react';
+import { Morph } from '@/components/ui/morph';
 import type { JudgePersona } from '@/lib/open-innovation/types';
 
 // Hover feedback: under 150ms with a strong ease-out, so it keeps up as the pointer sweeps the list.
@@ -38,7 +38,7 @@ export function JudgeSplit({ judges }: { judges: JudgePersona[] }) {
           {/* Names the lit judge, so the change never relies on motion alone */}
           <span className="text-muted-foreground tabular-nums whitespace-nowrap" aria-live="polite">
             {/* Shared letters slide to their new place and digits roll; critically damped, no bounce */}
-            <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
+            <Morph>{caption}</Morph>
           </span>
         </div>
         <div className="flex h-2 gap-1" role="img" aria-label={judges.map((j) => `${label(j)} ${share(j)}%`).join(', ')} onPointerLeave={leave}>

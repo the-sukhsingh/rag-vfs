@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { TextMorph } from 'torph/react';
+import { Morph } from '@/components/ui/morph';
 import { SaveBar } from './save-bar';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { JudgePersona, OpenInnovationConfig } from '@/lib/open-innovation/types';
@@ -35,14 +35,14 @@ function ArenaSplit({ value, onChange }: { value: number; onChange: (v: number) 
             <span className="size-2 rounded-full bg-[#1E66F5]" aria-hidden />
             AI judges
           </span>
-          <TextMorph as="div" ease={{ stiffness: 320, damping: 36 }} className="text-xl font-semibold tabular-nums text-foreground">{`${value}%`}</TextMorph>
+          <Morph as="div" className="text-xl font-semibold tabular-nums text-foreground">{`${value}%`}</Morph>
         </div>
         <div className="space-y-0.5 text-right">
           <span className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
             Crowd votes
             <span className="size-2 rounded-full bg-foreground/20" aria-hidden />
           </span>
-          <TextMorph as="div" ease={{ stiffness: 320, damping: 36 }} className="text-xl font-semibold tabular-nums text-foreground">{`${votes}%`}</TextMorph>
+          <Morph as="div" className="text-xl font-semibold tabular-nums text-foreground">{`${votes}%`}</Morph>
         </div>
       </div>
 
@@ -203,7 +203,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
             <span className="text-muted-foreground">Score split</span>
             <span className="text-muted-foreground tabular-nums whitespace-nowrap truncate" aria-live="polite">
               {/* Names the lit judge; letters slide and the percentage rolls as weights change */}
-              <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
+              <Morph>{caption}</Morph>
             </span>
           </div>
           <div className="flex h-2 gap-1" role="img" aria-label={config.judges.map((j) => `${j.name || 'Unnamed judge'} ${share(j)}%`).join(', ')} onPointerLeave={leave}>

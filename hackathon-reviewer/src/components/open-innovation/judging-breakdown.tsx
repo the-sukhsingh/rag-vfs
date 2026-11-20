@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, Minus, Plus } from 'lucide-react';
-import { TextMorph } from 'torph/react';
+import { Morph } from '@/components/ui/morph';
 import { Markdown } from '@/components/open-innovation/markdown';
 import type { JudgeVerdict } from '@/lib/open-innovation/types';
 
@@ -69,7 +69,7 @@ export function JudgingBreakdown({ judges, score, explanation }: { judges: Break
           <div className="flex items-baseline justify-between gap-3 text-xs">
             <span className="font-medium text-foreground">Points by judge</span>
             <span className="text-muted-foreground tabular-nums whitespace-nowrap truncate" aria-live="polite">
-              <TextMorph ease={{ stiffness: 320, damping: 36 }}>{caption}</TextMorph>
+              <Morph>{caption}</Morph>
             </span>
           </div>
           {/* Segments sum to the score; the empty track after them is the points lost */}
