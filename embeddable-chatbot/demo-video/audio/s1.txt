@@ -1,0 +1,1 @@
+﻿Meet Docket. An embeddable AI support assistant that checks every answer against your own documents, line by line, before your customers ever see it.

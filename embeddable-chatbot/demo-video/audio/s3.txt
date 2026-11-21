@@ -1,0 +1,1 @@
+﻿Upload your documentation and Docket indexes it in memory. Then attach it to a bot group, one for each product or customer.
