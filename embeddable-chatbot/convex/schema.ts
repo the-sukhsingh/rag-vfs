@@ -82,6 +82,10 @@ export default defineSchema({
     embedding: v.array(v.float64()),
   })
     .index('by_document', ['documentId'])
+    // Line-range reads for deep search's cat: the chunks that start in or just before a range.
+    .index('by_document_and_start', ['documentId', 'startLine'])
+    // Deep search's grep: candidate chunks for the pattern's words, then exact line matching.
+    .searchIndex('search_text', { searchField: 'text', filterFields: ['documentId'] })
     .vectorIndex('by_embedding', {
       vectorField: 'embedding',
       dimensions: 768,
@@ -111,6 +115,8 @@ export default defineSchema({
     bannedKeywords: v.array(v.string()),
     verificationThreshold: v.number(),
     fallbackMessage: v.string(),
+    /** Deep search: the model may explore the documents with ls, cat, grep and search before answering. */
+    deepSearch: v.optional(v.boolean()),
 
     // Widget UI & Branding
     accentColor: v.string(),
@@ -187,6 +193,12 @@ export default defineSchema({
     country: v.optional(v.string()),
     channel: v.optional(
       v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
+    ),
+    /** Set when the answer came from deep search. */
+    deepSearch: v.optional(v.boolean()),
+    /** The commands deep search ran, in order. */
+    toolCalls: v.optional(
+      v.array(v.object({ tool: v.string(), input: v.string(), summary: v.string(), ms: v.number() }))
     ),
     timestamp: v.number(),
   })

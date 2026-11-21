@@ -76,6 +76,7 @@ export function groupOut(g: Doc<'groups'>) {
     bannedKeywords: g.bannedKeywords,
     verificationThreshold: g.verificationThreshold,
     fallbackMessage: g.fallbackMessage,
+    deepSearch: g.deepSearch ?? false,
     accentColor: g.accentColor,
     position: g.position,
     quickPrompts: g.quickPrompts,

@@ -29,6 +29,7 @@ const settings = {
   bannedKeywords: v.array(v.string()),
   verificationThreshold: v.number(),
   fallbackMessage: v.string(),
+  deepSearch: v.optional(v.boolean()),
   accentColor: v.string(),
   position,
   quickPrompts: v.array(v.string()),
@@ -320,5 +321,55 @@ export const listDocuments = query({
     return docs
       .filter((d) => d !== null)
       .map((d) => ({ id: d._id, name: d.name, content: d.content, fileType: d.fileType }));
+  },
+});
+
+/**
+ * The documents mounted in a group, without their text. The query pipeline reads this on
+ * every question, so it stays small whatever the documents' size.
+ */
+export const listDocumentMeta = query({
+  args: { secret: v.string(), groupId: v.string() },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = await getGroupById(ctx, args.groupId);
+    if (!group) return [];
+    const links = await ctx.db
+      .query('groupDocuments')
+      .withIndex('by_group', (q) => q.eq('groupId', group._id))
+      .take(GROUP_DOCS_LIMIT);
+    const docs = await Promise.all(links.map((l) => ctx.db.get(l.documentId)));
+    return docs
+      .filter((d) => d !== null)
+      .map((d) => ({
+        id: d._id,
+        name: d.name,
+        sizeBytes: d.sizeBytes,
+        lineCount: d.lineCount,
+        updatedAt: d.updatedAt,
+      }));
+  },
+});
+
+/** Full text of the given documents, only those mounted in the group. Used to fill cache misses. */
+export const getDocumentContents = query({
+  args: { secret: v.string(), groupId: v.string(), documentIds: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    assertServer(args.secret);
+    const group = await getGroupById(ctx, args.groupId);
+    if (!group) return [];
+    const out: Array<{ id: string; name: string; content: string; updatedAt: number }> = [];
+    for (const raw of [...new Set(args.documentIds)].slice(0, 20)) {
+      const id = ctx.db.normalizeId('documents', raw);
+      if (!id) continue;
+      const link = await ctx.db
+        .query('groupDocuments')
+        .withIndex('by_group_and_document', (q) => q.eq('groupId', group._id).eq('documentId', id))
+        .unique();
+      if (!link) continue;
+      const doc = await ctx.db.get(id);
+      if (doc) out.push({ id: doc._id, name: doc.name, content: doc.content, updatedAt: doc.updatedAt });
+    }
+    return out;
   },
 });

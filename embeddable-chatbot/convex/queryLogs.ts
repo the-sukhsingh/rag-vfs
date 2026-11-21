@@ -32,6 +32,8 @@ function logOut(l: Doc<'queryLogs'>) {
     region: l.region ?? null,
     country: l.country ?? null,
     channel: l.channel ?? null,
+    deepSearch: l.deepSearch ?? false,
+    toolCalls: l.toolCalls ?? [],
     timestamp: l.timestamp,
   };
 }
@@ -56,8 +58,12 @@ export const log = mutation({
     channel: v.optional(
       v.union(v.literal('web-embed'), v.literal('api-request'), v.literal('sdk-widget'))
     ),
+    deepSearch: v.optional(v.boolean()),
+    toolCalls: v.optional(
+      v.array(v.object({ tool: v.string(), input: v.string(), summary: v.string(), ms: v.number() }))
+    ),
   },
-  handler: async (ctx, { secret, groupId, apiKeyId, reply, citations, ...rest }) => {
+  handler: async (ctx, { secret, groupId, apiKeyId, reply, citations, toolCalls, ...rest }) => {
     assertServer(secret);
     const group = ctx.db.normalizeId('groups', groupId);
     if (!group) return null;
@@ -68,6 +74,7 @@ export const log = mutation({
       replySnippet: reply.slice(0, REPLY_SNIPPET_CHARS),
       citations: citations.slice(0, 50),
       citationsCount: citations.length,
+      toolCalls: toolCalls?.slice(0, 20),
       timestamp: Date.now(),
     });
     return null;
