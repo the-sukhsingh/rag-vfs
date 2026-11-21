@@ -1,22 +1,22 @@
 import type { ReactNode } from 'react'
 
-// A small hairline icon set drawn for the landing flowchart. One 32px grid, one
-// 1.35px stroke, round caps. Ink carries the object, a single terracotta mark
-// says what Docket does to it (the same two colors as the hero's underline).
-// The verdict icon takes the product's success green for the same reason a
-// Verified badge does: status color means status.
+// The flowchart's icon set. One family drawn for it: a 24 grid with a 2px
+// margin, a 1.5px stroke, round caps and joins, 2px corners on every frame, one
+// colour (currentColor). Shown at 24px (20px in cards), never scaled off-grid
+// and never set in a tile.
 
-export type FlowIconProps = { size?: number; className?: string }
+export type FlowIconProps = { size?: 20 | 24; className?: string }
 
-function Icon({ size = 32, className, children }: FlowIconProps & { children: ReactNode }) {
+function Glyph({ size = 24, className, children }: FlowIconProps & { children: ReactNode }) {
   return (
     <svg
       className={`di${className ? ` ${className}` : ''}`}
       width={size}
       height={size}
-      viewBox="0 0 32 32"
+      viewBox="0 0 24 24"
       fill="none"
-      strokeWidth={1.35}
+      stroke="currentColor"
+      strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
@@ -26,125 +26,120 @@ function Icon({ size = 32, className, children }: FlowIconProps & { children: Re
   )
 }
 
-/** A sheet going into a tray, with the arrow that carries it in. */
+/** A page with an arrow going up into it. */
 export function IconUpload(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M6 22v4a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-4" />
-      <path d="M10 20V6.5A1.5 1.5 0 0 1 11.5 5H18l5 5v10" />
-      <path d="M18 5v4a1 1 0 0 0 1 1h4" />
-      <path className="di-acc" d="M16.5 17.5v-5M14 14.8l2.5-2.8 2.5 2.8" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M14 2.75H7a2 2 0 0 0-2 2v14.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.75z" />
+      <path d="M14 2.75v3a2 2 0 0 0 2 2h3" />
+      <path d="M12 17.5v-6M9.5 14l2.5-2.5 2.5 2.5" />
+    </Glyph>
   )
 }
 
-/** A page with a line-number gutter. */
+/** A file with a line-number gutter. */
 export function IconLines(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <rect x="7.5" y="4.5" width="17" height="23" rx="2" />
-      <path d="M14.5 10.5h6M14.5 15h7.5M14.5 19.5h5M14.5 24h6.5" />
-      <path className="di-acc" d="M10.5 10.5h1.2M10.5 15h1.2M10.5 19.5h1.2M10.5 24h1.2" />
-    </Icon>
+    <Glyph {...p}>
+      <rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2" />
+      <path d="M8.5 3.75v16.5" />
+      <path d="M11.75 8.5h5M11.75 12h3.5M11.75 15.5h5" />
+    </Glyph>
   )
 }
 
-/** A memory module, one chip lit. */
+/** A memory chip. */
 export function IconMemory(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <rect x="4.5" y="9.5" width="23" height="12" rx="2" />
-      <rect x="8" y="12.5" width="4.5" height="6" rx=".8" />
-      <rect className="di-acc" x="14" y="12.5" width="4.5" height="6" rx=".8" />
-      <rect x="20" y="12.5" width="4.5" height="6" rx=".8" />
-      <path d="M8.5 21.5v3M12.5 21.5v3M19.5 21.5v3M23.5 21.5v3" />
-    </Icon>
+    <Glyph {...p}>
+      <rect x="6.25" y="6.25" width="11.5" height="11.5" rx="2" />
+      <rect x="9.75" y="9.75" width="4.5" height="4.5" rx=".75" />
+      <path d="M9.75 2.75v3.5M14.25 2.75v3.5M9.75 17.75v3.5M14.25 17.75v3.5M2.75 9.75h3.5M2.75 14.25h3.5M17.75 9.75h3.5M17.75 14.25h3.5" />
+    </Glyph>
   )
 }
 
-/** A visitor's chat bubble holding a question. */
+/** A chat bubble with a written question. */
 export function IconAsk(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M7 6.5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H15l-5 4.5v-4.5H7a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z" />
-      <path className="di-acc" d="M13.6 11.6a2.4 2.4 0 1 1 3.6 2.1c-.9.5-1.2 1-1.2 1.9M16 17.6h.01" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M6.75 3.75h10.5a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-5.5l-4.5 3.75v-3.75h-.5a2 2 0 0 1-2-2v-8.5a2 2 0 0 1 2-2z" />
+      <path d="M8.5 8.5h7M8.5 12h4.5" />
+    </Glyph>
   )
 }
 
-/** A shield that has passed the question. */
+/** A shield with a tick. */
 export function IconScreen(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M16 4.5l9 3.3v7.2c0 5.4-3.7 9.2-9 11.5-5.3-2.3-9-6.1-9-11.5V7.8z" />
-      <path className="di-acc" d="M12.3 15.2l2.8 2.8 5-5.6" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M12 3 19.25 5.75v5.5c0 4.5-3 7.75-7.25 9.5-4.25-1.75-7.25-5-7.25-9.5v-5.5z" />
+      <path d="M9 12l2.25 2.25L15.25 10" />
+    </Glyph>
   )
 }
 
-/** Lines of text with a lens over them. */
+/** A lens over two lines of text. */
 export function IconRetrieve(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M5 8.5h15M5 13.5h9.5M5 18.5h5.5" />
-      <circle className="di-acc" cx="19.5" cy="17.5" r="6" />
-      <path className="di-acc" d="M24 22l4 4" />
-    </Icon>
+    <Glyph {...p}>
+      <circle cx="10.5" cy="10.5" r="6.75" />
+      <path d="M15.5 15.5l5 5" />
+      <path d="M7.75 9h5.5M7.75 12h3.5" />
+    </Glyph>
   )
 }
 
-/** A written answer with its cited line marked. */
+/** Lines of an answer, two of them bracketed as the cited range. */
 export function IconCite(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <rect x="7.5" y="4.5" width="17" height="23" rx="2" />
-      <path d="M11.5 10h9M11.5 14.5h6.5M11.5 24h4" />
-      <path className="di-acc" d="M11.5 19.5h6" />
-      <circle className="di-acc di-dot" cx="21" cy="19.5" r="1" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M3.75 5.5h11M3.75 10h9M3.75 14.5h11M3.75 19h6" />
+      <path d="M17.5 8.25h2.75v8h-2.75" />
+    </Glyph>
   )
 }
 
-/** A page with a tick laid over its corner. */
+/** A page with a tick over its corner. */
 export function IconCheck(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <rect x="5.5" y="4.5" width="16" height="21" rx="2" />
-      <path d="M9.5 10h8M9.5 14.5h5" />
-      <circle className="di-acc di-plate" cx="21.5" cy="21.5" r="6" />
-      <path className="di-acc" d="M18.7 21.6l2.1 2.1 3.7-4.2" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M12.5 20.25H6.75a2 2 0 0 1-2-2V4.75a2 2 0 0 1 2-2h8.5a2 2 0 0 1 2 2v7" />
+      <path d="M8.25 7.25h5.5M8.25 10.75h3.5" />
+      <circle cx="17.25" cy="17.25" r="4" />
+      <path d="M15.5 17.25l1.25 1.25 2.25-2.5" />
+    </Glyph>
   )
 }
 
-/** A dial with its needle against the threshold. */
+/** A dial with its needle past the mark. */
 export function IconScore(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M5 22.5a11 11 0 0 1 22 0" />
-      <path d="M16 8.8v2M8.4 11.9l1.4 1.4M23.6 11.9l-1.4 1.4" />
-      <path className="di-acc" d="M16 22.5l5.2-7.4" />
-      <circle className="di-acc" cx="16" cy="22.5" r="1.6" />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M3.75 17.5a8.25 8.25 0 0 1 16.5 0" />
+      <path d="M12 9.25v1.5M6.17 11.67l1.06 1.06M17.83 11.67l-1.06 1.06" />
+      <path d="M12 17.5l3.75-4.75" />
+      <path d="M3.75 20.75h16.5" />
+    </Glyph>
   )
 }
 
 /** A ring with a tick: the answer that passed. */
 export function IconVerified(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <circle cx="16" cy="16" r="10.5" />
-      <path className="di-ok" d="M11 16.5l3.6 3.6 6.6-7.4" />
-    </Icon>
+    <Glyph {...p}>
+      <circle cx="12" cy="12" r="8.75" />
+      <path d="M8.5 12.25l2.5 2.5 4.75-5" />
+    </Glyph>
   )
 }
 
-/** The owner's own message, sent when a check fails. */
+/** A chat bubble with three dots: your own message. */
 export function IconFallback(p: FlowIconProps) {
   return (
-    <Icon {...p}>
-      <path d="M7 6.5h18a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2v4.5l-5-4.5H7a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z" />
-      <path d="M11.5 14h.01M16 14h.01M20.5 14h.01" strokeWidth={2.4} />
-    </Icon>
+    <Glyph {...p}>
+      <path d="M17.25 3.75H6.75a2 2 0 0 0-2 2v8.5a2 2 0 0 0 2 2h5.5l4.5 3.75v-3.75h.5a2 2 0 0 0 2-2v-8.5a2 2 0 0 0-2-2z" />
+      <path d="M8.5 10h.01M12 10h.01M15.5 10h.01" strokeWidth={2} />
+    </Glyph>
   )
 }
