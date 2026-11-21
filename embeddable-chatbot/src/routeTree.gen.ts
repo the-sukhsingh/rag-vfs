@@ -24,9 +24,7 @@ import { Route as ApiGroupsRouteImport } from './routes/api/groups'
 import { Route as ApiKeysRouteImport } from './routes/api/keys'
 import { Route as ApiQueryLogsRouteImport } from './routes/api/query-logs'
 import { Route as ApiStatsRouteImport } from './routes/api/stats'
-import { Route as ApiVfsRouteImport } from './routes/api/vfs'
 import { Route as ApiWidgetConfigRouteImport } from './routes/api/widget-config'
-import { Route as ApiWorkspacesRouteImport } from './routes/api/workspaces'
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthMeRouteImport } from './routes/api/auth/me'
@@ -109,19 +107,9 @@ const ApiStatsRoute = ApiStatsRouteImport.update({
   path: '/api/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiVfsRoute = ApiVfsRouteImport.update({
-  id: '/api/vfs',
-  path: '/api/vfs',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiWidgetConfigRoute = ApiWidgetConfigRouteImport.update({
   id: '/api/widget-config',
   path: '/api/widget-config',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiWorkspacesRoute = ApiWorkspacesRouteImport.update({
-  id: '/api/workspaces',
-  path: '/api/workspaces',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
@@ -171,9 +159,7 @@ export interface FileRoutesByFullPath {
   '/api/keys': typeof ApiKeysRoute
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/vfs': typeof ApiVfsRoute
   '/api/widget-config': typeof ApiWidgetConfigRoute
-  '/api/workspaces': typeof ApiWorkspacesRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
@@ -197,9 +183,7 @@ export interface FileRoutesByTo {
   '/api/keys': typeof ApiKeysRoute
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/vfs': typeof ApiVfsRoute
   '/api/widget-config': typeof ApiWidgetConfigRoute
-  '/api/workspaces': typeof ApiWorkspacesRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
@@ -224,9 +208,7 @@ export interface FileRoutesById {
   '/api/keys': typeof ApiKeysRoute
   '/api/query-logs': typeof ApiQueryLogsRoute
   '/api/stats': typeof ApiStatsRoute
-  '/api/vfs': typeof ApiVfsRoute
   '/api/widget-config': typeof ApiWidgetConfigRoute
-  '/api/workspaces': typeof ApiWorkspacesRoute
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
@@ -252,9 +234,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/query-logs'
     | '/api/stats'
-    | '/api/vfs'
     | '/api/widget-config'
-    | '/api/workspaces'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
@@ -278,9 +258,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/query-logs'
     | '/api/stats'
-    | '/api/vfs'
     | '/api/widget-config'
-    | '/api/workspaces'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
@@ -304,9 +282,7 @@ export interface FileRouteTypes {
     | '/api/keys'
     | '/api/query-logs'
     | '/api/stats'
-    | '/api/vfs'
     | '/api/widget-config'
-    | '/api/workspaces'
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/me'
@@ -331,9 +307,7 @@ export interface RootRouteChildren {
   ApiKeysRoute: typeof ApiKeysRoute
   ApiQueryLogsRoute: typeof ApiQueryLogsRoute
   ApiStatsRoute: typeof ApiStatsRoute
-  ApiVfsRoute: typeof ApiVfsRoute
   ApiWidgetConfigRoute: typeof ApiWidgetConfigRoute
-  ApiWorkspacesRoute: typeof ApiWorkspacesRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthMeRoute: typeof ApiAuthMeRoute
@@ -449,25 +423,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStatsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/vfs': {
-      id: '/api/vfs'
-      path: '/api/vfs'
-      fullPath: '/api/vfs'
-      preLoaderRoute: typeof ApiVfsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/widget-config': {
       id: '/api/widget-config'
       path: '/api/widget-config'
       fullPath: '/api/widget-config'
       preLoaderRoute: typeof ApiWidgetConfigRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/workspaces': {
-      id: '/api/workspaces'
-      path: '/api/workspaces'
-      fullPath: '/api/workspaces'
-      preLoaderRoute: typeof ApiWorkspacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/login': {
@@ -531,9 +491,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKeysRoute: ApiKeysRoute,
   ApiQueryLogsRoute: ApiQueryLogsRoute,
   ApiStatsRoute: ApiStatsRoute,
-  ApiVfsRoute: ApiVfsRoute,
   ApiWidgetConfigRoute: ApiWidgetConfigRoute,
-  ApiWorkspacesRoute: ApiWorkspacesRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthMeRoute: ApiAuthMeRoute,

@@ -1,7 +1,7 @@
-import { VerificationHarness, type VirtualFileSystem } from '@core/rag-vfs-engine';
+import { VerificationHarness } from '@core/rag-vfs-engine';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
-import { getCachedGroupVfsSession, getOrCreateGroupVfsSession } from './vfs-session';
-import { formatExcerpts, type Excerpt } from '../../../convex/lib/citations';
+import { documentCache, mountDocuments, type CachedDocument } from './doc-cache';
+import { citationName, formatExcerpts, type Excerpt } from '../../../convex/lib/citations';
 import { runPreExecutionGuardrails } from '../auth/guardrail-checker';
 import { compilePersonalizedPrompt } from './prompt-compiler';
 import { buildRetrievalQuery, formatHistory, sanitizeHistory } from './conversation';
@@ -84,15 +84,15 @@ export async function processChatbotQuery(options: {
     userQuery,
     conversationHistory: historyText || undefined,
   });
-  // Keyword retrieval (vfs.grep/cat) on the group's VFS from the previous request. It runs
-  // locally before the backend call, so it adds no round trip; on a cold cache it is skipped
-  // and vector search alone is used.
+  // Keyword retrieval on the documents this group used last time that are still cached. It
+  // runs locally before the backend call, so it adds no round trip; with nothing cached it is
+  // skipped and vector search alone is used.
   const retrievalQuery = buildRetrievalQuery(history, userQuery);
-  const warmSession = getCachedGroupVfsSession(groupId);
-  const lexicalExcerpts = warmSession ? keywordExcerpts(warmSession.vfs, retrievalQuery) : [];
+  const lexicalExcerpts = keywordExcerpts(documentCache.warmDocumentsFor(groupId), retrievalQuery);
 
+  // Only the documents' metadata loads here; text is fetched below for the ones the answer uses.
   const [groupDocs, answered] = await Promise.all([
-    adapter.getGroupDocuments(groupId),
+    adapter.getGroupDocumentMeta(groupId),
     adapter.answerQuery({
       groupId,
       userId,
@@ -100,6 +100,7 @@ export async function processChatbotQuery(options: {
       topK: 5,
       promptTemplate,
       lexicalExcerpts,
+      deepSearch: group.deepSearch === true,
       client: options.client,
     }),
   ]);
@@ -136,15 +137,8 @@ export async function processChatbotQuery(options: {
     };
   }
 
-  // 5. VFS of the current documents (re-mounted only when they changed); verification reads it.
-  const session = getOrCreateGroupVfsSession(groupId, groupDocs);
-
-  // 6. Grounded answer, or a quoted excerpt when generation wasn't possible
-  let excerpts = answered.excerpts;
-  if (excerpts.length === 0 && !warmSession) {
-    // Cold cache and no vector hits: the keyword search didn't get to run yet.
-    excerpts = keywordExcerpts(session.vfs, retrievalQuery);
-  }
+  // 5. Grounded answer, or a quoted excerpt when generation wasn't possible
+  const excerpts = answered.excerpts;
   const contextBlocks = formatExcerpts(excerpts);
   let candidateAnswer = '';
 
@@ -167,11 +161,42 @@ export async function processChatbotQuery(options: {
   } else {
     candidateAnswer = group.fallbackMessage;
   }
+  // 6. The documents verification needs: the ones the excerpts came from, the ones deep
+  // search read, and the ones the answer cites. Cached ones are reused; the rest are
+  // fetched in one call and cached for next time.
+  const byAlias = new Map(groupDocs.map((d) => [citationName(d.name).toLowerCase(), d]));
+  const wanted = new Set<string>();
+  const want = (name: string) => {
+    const doc = byAlias.get(citationName(name).toLowerCase());
+    if (doc) wanted.add(doc.id);
+  };
+  excerpts.forEach((e) => want(e.fileName));
+  answered.deep?.touchedFiles.forEach(want);
+  VerificationHarness.extractCitations(candidateAnswer).forEach((c) => want(c.filePath));
+
+  const needed = groupDocs.filter((d) => wanted.has(d.id));
+  const docs: CachedDocument[] = [];
+  const missing: string[] = [];
+  for (const d of needed) {
+    const hit = documentCache.get(d.id, d.updatedAt);
+    if (hit) docs.push(hit);
+    else missing.push(d.id);
+  }
+  if (missing.length > 0) {
+    for (const fetched of await adapter.getDocumentContents(groupId, missing)) docs.push(documentCache.put(fetched));
+  }
+  documentCache.rememberGroup(groupId, needed);
+  const verifyVfs = mountDocuments(docs);
+  const displayName = (mounted: string) => {
+    const clean = mounted.replace(/^[/\\]+/, '');
+    return byAlias.get(clean.toLowerCase())?.name ?? clean;
+  };
+
   // 7. Deterministic Anti-Hallucination Verification Harness
-  const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, session.vfs);
+  const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, verifyVfs);
 
   const citations = verification.citations.map((c) => ({
-    file: session.displayName(c.correctedFilePath ?? c.citation.filePath),
+    file: displayName(c.correctedFilePath ?? c.citation.filePath),
     startLine: c.correctedLines?.start ?? c.originalLines.start,
     endLine: c.correctedLines?.end ?? c.originalLines.end,
     verified: c.state === 'verified' || c.state === 'auto_corrected',
@@ -184,13 +209,16 @@ export async function processChatbotQuery(options: {
     ? removeCitationTags(candidateAnswer, verification.citations.map((c) => c.citation))
     : group.fallbackMessage;
 
-  // 8. Cost Metering & Credit Deduction
-  const inputTokens = Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4);
-  const outputTokens = Math.round(finalReply.length / 4);
+  // 8. Cost Metering & Credit Deduction. Deep search reports the tokens its rounds really
+  // used; a normal answer is estimated from its prompt and reply.
+  const deep = answered.deep;
+  const inputTokens =
+    deep?.usage.inputTokens ?? Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4);
+  const outputTokens = deep?.usage.outputTokens ?? Math.round(finalReply.length / 4);
   const costUSD = calculateQueryCostUSD({
     inputTokens,
     outputTokens,
-    vectorSearches: 1,
+    vectorSearches: 1 + (deep?.vectorSearches ?? 0),
   });
 
   // The deduction is the last write; reply without waiting for it and report the
@@ -230,6 +258,8 @@ export async function processChatbotQuery(options: {
       region: options.region,
       country: options.country,
       channel: options.channel,
+      deepSearch: Boolean(deep),
+      toolCalls: deep?.toolCalls,
     })
     .catch(() => {});
 
@@ -244,14 +274,21 @@ export async function processChatbotQuery(options: {
   };
 }
 
-/** Keyword hits from the package's VFS search, as excerpts for the prompt. */
-function keywordExcerpts(vfs: VirtualFileSystem, query: string): Excerpt[] {
-  return vfs.searchKeywords(query, { maxResults: 4, contextLines: 2 }).map((h) => ({
-    fileName: h.file.replace(/^\/+/, ''),
-    startLine: h.startLine,
-    endLine: h.endLine,
-    text: h.content,
-  }));
+/**
+ * Keyword hits from the package's VFS search over cached documents, best first, as excerpts
+ * for the prompt. Each document keeps its own VFS, so its keyword index stays warm.
+ */
+function keywordExcerpts(docs: CachedDocument[], query: string): Excerpt[] {
+  return docs
+    .flatMap((d) => d.vfs.searchKeywords(query, { maxResults: 4, contextLines: 2 }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((h) => ({
+      fileName: h.file.replace(/^\/+/, ''),
+      startLine: h.startLine,
+      endLine: h.endLine,
+      text: h.content,
+    }));
 }
 
 /** Cuts each parsed citation out of the text (by position) and tidies the spacing left behind. */

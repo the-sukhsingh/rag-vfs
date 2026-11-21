@@ -40,10 +40,29 @@ export interface GroupSettings {
   bannedKeywords: string[];
   verificationThreshold: number;
   fallbackMessage: string;
+  /** Deep search: the model may explore the documents with ls, cat, grep and search before answering. */
+  deepSearch?: boolean;
   accentColor: string;
   position: 'bottom-right' | 'bottom-left';
   quickPrompts: string[];
   allowedOrigins: string[];
+}
+
+/** One command deep search ran, as stored with the query log. */
+export interface ToolCallRecord {
+  tool: string;
+  input: string;
+  summary: string;
+  ms: number;
+}
+
+/** A group's document without its text, as the query pipeline reads it on every question. */
+export interface DocumentMeta {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  lineCount: number;
+  updatedAt: number;
 }
 
 export interface GroupRecord extends GroupSettings {
@@ -87,6 +106,8 @@ export interface QueryLogRecord {
   region: 'NA' | 'EU' | 'APAC' | 'OTH' | null;
   country: string | null;
   channel: 'web-embed' | 'api-request' | 'sdk-widget' | null;
+  deepSearch: boolean;
+  toolCalls: ToolCallRecord[];
   timestamp: number;
 }
 
@@ -144,6 +165,13 @@ export interface IKnowledgeStoreAdapter {
     groupId: string,
     userId?: string
   ): Promise<Array<{ id: string; name: string; content: string; fileType: string }>>;
+  /** The group's documents without their text. */
+  getGroupDocumentMeta(groupId: string): Promise<DocumentMeta[]>;
+  /** Full text of some of the group's documents (others are ignored), for cache misses. */
+  getDocumentContents(
+    groupId: string,
+    documentIds: string[]
+  ): Promise<Array<{ id: string; name: string; content: string; updatedAt: number }>>;
   linkDocumentToGroup(userId: string, groupId: string, documentId: string): Promise<void>;
   /** Atomic: attaches every document or none. Returns how many were newly attached. */
   linkDocumentsToGroup(userId: string, groupId: string, documentIds: string[]): Promise<number>;
@@ -166,6 +194,8 @@ export interface IKnowledgeStoreAdapter {
     promptTemplate: string;
     /** Keyword hits from the app's VFS, merged with the vector hits by the backend. */
     lexicalExcerpts?: Excerpt[];
+    /** Let the model explore the documents with tools before answering. */
+    deepSearch?: boolean;
     /** Who is asking, so the backend can apply per-key and per-IP rate limits. */
     client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }): Promise<{
@@ -176,6 +206,13 @@ export interface IKnowledgeStoreAdapter {
     answer: string | null;
     generationError?: string;
     timings?: { retrievalMs: number; generationMs: number };
+    /** Deep search only: the commands it ran, real token usage, and the documents it read. */
+    deep?: {
+      toolCalls: ToolCallRecord[];
+      usage: { inputTokens: number; outputTokens: number };
+      touchedFiles: string[];
+      vectorSearches: number;
+    };
     /** Set when a rate limit refused the request; nothing else was done or charged. */
     rateLimited?: { retryAfterMs: number; scope: 'ip' | 'ip_key' | 'key' | 'daily' | 'session' | 'user'; limit: number; windowMs: number };
   }>;
@@ -224,6 +261,8 @@ export interface IKnowledgeStoreAdapter {
     region?: 'NA' | 'EU' | 'APAC' | 'OTH';
     country?: string;
     channel?: 'web-embed' | 'api-request' | 'sdk-widget';
+    deepSearch?: boolean;
+    toolCalls?: ToolCallRecord[];
   }): Promise<void>;
   listQueryLogs(userId: string, options?: { groupId?: string; limit?: number }): Promise<QueryLogRecord[]>;
   deleteQueryLog(userId: string, logId: string): Promise<boolean>;

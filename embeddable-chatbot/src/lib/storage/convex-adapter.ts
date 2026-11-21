@@ -79,6 +79,7 @@ function pickSettings(s: GroupSettings): GroupSettings {
     bannedKeywords: s.bannedKeywords,
     verificationThreshold: s.verificationThreshold,
     fallbackMessage: s.fallbackMessage,
+    deepSearch: s.deepSearch ?? false,
     accentColor: s.accentColor,
     position: s.position,
     quickPrompts: s.quickPrompts,
@@ -213,6 +214,15 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     return call(() => this.db.query(api.groups.listDocuments, { secret: this.secret, groupId, userId }));
   }
 
+  async getGroupDocumentMeta(groupId: string) {
+    return call(() => this.db.query(api.groups.listDocumentMeta, { secret: this.secret, groupId }));
+  }
+
+  async getDocumentContents(groupId: string, documentIds: string[]) {
+    if (documentIds.length === 0) return [];
+    return call(() => this.db.query(api.groups.getDocumentContents, { secret: this.secret, groupId, documentIds }));
+  }
+
   async linkDocumentToGroup(userId: string, groupId: string, documentId: string): Promise<void> {
     await call(() =>
       this.db.mutation(api.groups.linkDocument, { secret: this.secret, userId, groupId, documentId })
@@ -251,6 +261,7 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     topK: number;
     promptTemplate: string;
     lexicalExcerpts?: Array<{ fileName: string; startLine: number; endLine: number; text: string }>;
+    deepSearch?: boolean;
     client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }) {
     return call(() => this.db.action(api.embeddings.answerQuery, { secret: this.secret, ...params }));
