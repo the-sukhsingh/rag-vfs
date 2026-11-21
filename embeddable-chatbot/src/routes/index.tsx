@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { LinkletterNavbar } from '@/components/landing/linkletter-navbar';
 import { LinkletterHero } from '@/components/landing/linkletter-hero';
 import { DocketWorkflowSection } from '@/components/landing/docket-workflow-section';
+import { DocketFlowSection } from '@/components/landing/docket-flow-section';
 import { KodorFeatureSection } from '@/components/landing/kodor-feature-section';
 import { DocketFaqSection } from '@/components/landing/docket-faq-section';
 import { OpnestFooter } from '@/components/landing/opnest-footer';
@@ -24,15 +25,19 @@ function HomePage() {
         {/* 3. Hairline Workflow Section (3-Step Isometric Line Figures) */}
         <DocketWorkflowSection />
 
-        {/* 4. Kodor 4-Card Feature Section */}
+        {/* 4. Flowchart: how a question travels from your docs to a verified answer */}
+        <DocketFlowSection />
+
+        {/* 5. Kodor 4-Card Feature Section */}
         <KodorFeatureSection />
 
-        {/* 5. Docket Technical FAQ Section (Split Editorial Ledger) */}
+        {/* 6. Docket Technical FAQ Section (Split Editorial Ledger) */}
         <DocketFaqSection />
       </main>
 
-      {/* 6. Multi-Column Footer with Giant Watermark */}
+      {/* 7. Multi-Column Footer with Giant Watermark */}
       <OpnestFooter />
     </div>
   );
 }
+
