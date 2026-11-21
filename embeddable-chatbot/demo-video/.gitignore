@@ -1,0 +1,8 @@
+node_modules/
+clips/
+out/
+public/
+capture/auth.json
+capture/*.png
+capture/probe*.mjs
+audio/*.mp3
