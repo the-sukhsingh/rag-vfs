@@ -8,6 +8,7 @@ import { generateChatAnswer } from './lib/chatModel';
 import { CONTEXT_PLACEHOLDER } from './lib/promptPlaceholder';
 import { enforceQueryLimits, type LimitScope } from './lib/rateLimits';
 import { citationName, formatExcerpts, mergeExcerpts, type Excerpt } from './lib/citations';
+import { runDeepSearch, type ToolCallRecord } from './lib/deepAgent';
 
 /**
  * Chunking, embedding and vector search for documents.
@@ -343,6 +344,8 @@ export const answerQuery = action({
         v.object({ fileName: v.string(), startLine: v.number(), endLine: v.number(), text: v.string() })
       )
     ),
+    /** The group's Deep search setting: let the model explore the documents with tools first. */
+    deepSearch: v.optional(v.boolean()),
     /** Who is asking, for rate limiting. Without it the request is limited as anonymous publishable traffic. */
     client: v.optional(
       v.object({
@@ -364,6 +367,13 @@ export const answerQuery = action({
     answer: string | null;
     generationError?: string;
     timings: { retrievalMs: number; generationMs: number };
+    /** Deep search only: the commands it ran, real token usage, and the documents it read. */
+    deep?: {
+      toolCalls: ToolCallRecord[];
+      usage: { inputTokens: number; outputTokens: number };
+      touchedFiles: string[];
+      vectorSearches: number;
+    };
     /** Set when a rate limit refused the request; nothing else was done or charged. */
     rateLimited?: { retryAfterMs: number; scope: LimitScope; limit: number; windowMs: number };
   }> => {
@@ -419,8 +429,32 @@ export const answerQuery = action({
 
     const context = formatExcerpts(excerpts);
     const timings = () => ({ retrievalMs, generationMs: Date.now() - t0 - retrievalMs });
+    const prompt = args.promptTemplate.replace(CONTEXT_PLACEHOLDER, () => context);
+
+    if (args.deepSearch) {
+      try {
+        const deep = await runDeepSearch(ctx, {
+          groupId: args.groupId,
+          prompt,
+          vectorSearch: async (query, topK) =>
+            (await searchChunks(ctx, args.groupId, query, topK)).map((c) => ({
+              fileName: citationName(c.fileName),
+              startLine: c.startLine,
+              endLine: c.endLine,
+              text: c.text,
+              score: c.score,
+            })),
+        });
+        const { answer, ...rest } = deep;
+        return { balanceUSD, chunks, excerpts, answer, timings: timings(), deep: rest };
+      } catch (err) {
+        // Fall through to a normal answer; the visitor still gets a reply.
+        console.error('[deep search] falling back to a normal answer:', err instanceof Error ? err.message : err);
+      }
+    }
+
     try {
-      const answer = await generateChatAnswer(args.promptTemplate.replace(CONTEXT_PLACEHOLDER, () => context));
+      const answer = await generateChatAnswer(prompt);
       return { balanceUSD, chunks, excerpts, answer, timings: timings() };
     } catch (err) {
       return {

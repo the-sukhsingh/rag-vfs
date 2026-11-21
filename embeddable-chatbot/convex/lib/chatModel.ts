@@ -207,3 +207,105 @@ function race(queue: string[], prompt: string, requests: Request[]): Promise<str
     startNext();
   });
 }
+
+// ---------------------------------------------------------------------------
+// Tool calling, for deep search (convex/lib/deepAgent.ts)
+// ---------------------------------------------------------------------------
+
+/**
+ * Models that run deep search, tried in order. Groq's OpenAI-compatible API supports tool
+ * calls on these. No hedging here: a tool round is part of a conversation, so a second
+ * request in parallel would only spend quota.
+ */
+export const DEEP_SEARCH_MODELS: string[] = ['groq:openai/gpt-oss-20b', 'groq:openai/gpt-oss-120b'];
+
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export type ToolChatMessage =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string; tool_calls?: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string };
+
+export interface ToolSpec {
+  type: 'function';
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+export interface ToolChatResult {
+  content: string;
+  toolCalls: ToolCall[];
+  usage: { inputTokens: number; outputTokens: number };
+  model: string;
+}
+
+async function groqToolChat(
+  model: string,
+  messages: ToolChatMessage[],
+  tools: ToolSpec[],
+  allowTools: boolean,
+  signal: AbortSignal
+): Promise<Omit<ToolChatResult, 'model'>> {
+  const apiKey = env.GROQ_API_KEY;
+  if (!apiKey) throw new Error('GROQ_API_KEY is not set on the Convex deployment.');
+  const reasoning = model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {};
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model,
+      messages,
+      tools,
+      tool_choice: allowTools ? 'auto' : 'none',
+      temperature: TEMPERATURE,
+      max_completion_tokens: MAX_OUTPUT_TOKENS,
+      ...reasoning,
+    }),
+  });
+  if (!res.ok) throw new Error(`groq:${model} ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const data = await res.json();
+  const message = data.choices?.[0]?.message ?? {};
+  const content: string = (message.content ?? '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  const toolCalls: ToolCall[] = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+  return {
+    content,
+    toolCalls,
+    usage: {
+      inputTokens: Number(data.usage?.prompt_tokens) || 0,
+      outputTokens: Number(data.usage?.completion_tokens) || 0,
+    },
+  };
+}
+
+/**
+ * One round of a tool conversation. Tries DEEP_SEARCH_MODELS in order until one answers,
+ * never past `deadline` (epoch ms). With allowTools false the model must reply in text.
+ */
+export async function chatWithTools(
+  messages: ToolChatMessage[],
+  tools: ToolSpec[],
+  options: { allowTools: boolean; deadline: number }
+): Promise<ToolChatResult> {
+  const errors: string[] = [];
+  for (const spec of DEEP_SEARCH_MODELS) {
+    const left = options.deadline - Date.now();
+    if (left < 300) break;
+    const { model } = parseModel(spec);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), Math.min(REQUEST_TIMEOUT_MS, left));
+    try {
+      const out = await groqToolChat(model, messages, tools, options.allowTools, controller.signal);
+      if (!out.content && out.toolCalls.length === 0) throw new Error(`${spec} returned an empty reply.`);
+      return { ...out, model: spec };
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw new Error(`Deep search generation failed: ${errors.join(' | ') || 'out of time'}`);
+}
