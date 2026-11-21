@@ -40,14 +40,14 @@ const SECTIONS = [
     x: 0,
     w: 288,
     first: 1,
-    note: "Indexed once, then kept in memory.",
+    note: "Chunked, embedded and stored once.",
   },
   {
     name: "The question",
     x: 304,
     w: 288,
     first: 4,
-    note: "Matched to the best lines.",
+    note: "Deep search can grep and read files too.",
   },
   {
     name: "The check",
@@ -83,7 +83,7 @@ interface Station {
 const STATIONS: Station[] = [
   { id: 1, sec: 0, i: 0, Icon: IconUpload, label: "Upload docs" },
   { id: 2, sec: 0, i: 1, Icon: IconLines, label: "Number every line" },
-  { id: 3, sec: 0, i: 2, Icon: IconMemory, label: "Mount in memory" },
+  { id: 3, sec: 0, i: 2, Icon: IconMemory, label: "Store chunks" },
   { id: 4, sec: 1, i: 0, Icon: IconAsk, label: "Visitor asks" },
   { id: 5, sec: 1, i: 1, Icon: IconScreen, label: "Screen the question" },
   { id: 6, sec: 1, i: 2, Icon: IconRetrieve, label: "Retrieve lines" },
@@ -172,13 +172,13 @@ const CARDS: {
   {
     Icon: IconLines,
     name: "Your docs",
-    body: "Uploaded, numbered line by line, and kept in memory.",
+    body: "Uploaded, numbered line by line, chunked and stored in the database.",
     at: 1,
   },
   {
     Icon: IconAsk,
     name: "The question",
-    body: "Screened for injection and banned words, then matched to the best lines.",
+    body: "Screened and matched to the best lines. Deep search can also grep and read files.",
     at: 4,
   },
   {

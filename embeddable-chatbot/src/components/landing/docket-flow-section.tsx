@@ -8,8 +8,8 @@ import { DocketFlowStage } from './docket-flow-stage';
 // ============================================================================
 
 const STEPS = [
-  'Your docs. Uploaded, numbered line by line, and kept in memory.',
-  'The question. A visitor asks through the widget, the SDK or the REST API. Docket screens it and finds the best lines.',
+  'Your docs. Uploaded, numbered line by line, cut into chunks and stored in the database.',
+  'The question. A visitor asks through the widget, the SDK or the REST API. Docket screens it and finds the best lines. With Deep search on, the assistant can also list, grep and read the files before answering.',
   'The check. The answer cites a file and line range, and each citation is read back from the real file.',
   'The answer. If the score passes your threshold, the visitor sees the verified answer with its source. If not, they see your fallback message. Every query is logged in Studio.',
 ];
