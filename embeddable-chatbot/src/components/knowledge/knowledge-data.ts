@@ -50,6 +50,7 @@ export interface GroupItem {
   bannedKeywords?: string[];
   verificationThreshold?: number;
   fallbackMessage?: string;
+  deepSearch?: boolean;
   accentColor?: string;
   position?: 'bottom-right' | 'bottom-left';
   quickPrompts?: string[];
@@ -79,6 +80,8 @@ export interface ChatHistoryItem {
   spend: string;
   type: 'web-embed' | 'api-request' | 'sdk-widget';
   status: 'completed' | 'verified';
+  /** Set when deep search answered: the commands it ran, in order. */
+  toolCalls?: Array<{ tool: string; input: string; summary: string; ms: number }>;
 }
 
 export interface UsageItem {

@@ -29,6 +29,7 @@ function parseSettings(body: any): GroupSettings | string {
     bannedKeywords: strList(body.bannedKeywords, []),
     verificationThreshold: Number.isFinite(threshold) ? Math.min(100, Math.max(0, threshold)) : 80,
     fallbackMessage: str(body.fallbackMessage, 'I could not find official policy on this.'),
+    deepSearch: body.deepSearch === true,
     accentColor: str(body.accentColor, '#10b981'),
     position: POSITIONS.includes(body.position) ? body.position : 'bottom-right',
     quickPrompts: strList(body.quickPrompts, []),

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import { ChevronRight, Search, Trash2 } from 'lucide-react';
 import {
   EmptyRow,
   SortTh,
@@ -44,6 +44,7 @@ export function GroupChatsTab({
   const [chatSort, toggleChatSort] = useCycleSort<ChatSortCol>({ col: 'date', dir: 'desc' });
   const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
   const [confirmClearChats, setConfirmClearChats] = useState(false);
+  const [openStepsId, setOpenStepsId] = useState<string | null>(null);
   const deleteChatBtnRef = useRef<HTMLDivElement>(null);
   const clearChatsBtnRef = useRef<HTMLDivElement>(null);
 
@@ -201,8 +202,27 @@ export function GroupChatsTab({
             <Th align="right">Actions</Th>
           </TableHead>          <tbody className={tbodyClass}>
             {paged.rows.map((chat) => (
-              <tr key={chat.id} className={trClass}>
-                <td className={`${tdClass} font-mono text-neutral-900 font-medium`}>{chat.name}</td>
+              <React.Fragment key={chat.id}>
+              <tr className={trClass}>
+                <td className={`${tdClass} font-mono text-neutral-900 font-medium`}>
+                  <div>{chat.name}</div>
+                  {chat.toolCalls && (
+                    <button
+                      type="button"
+                      onClick={() => setOpenStepsId(openStepsId === chat.id ? null : chat.id)}
+                      aria-expanded={openStepsId === chat.id}
+                      aria-controls={`steps-${chat.id}`}
+                      className="mt-1 inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 font-sans text-[11px] font-medium text-neutral-600 transition-colors hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
+                    >
+                      <ChevronRight
+                        className={`h-3 w-3 transition-transform duration-150 ${openStepsId === chat.id ? 'rotate-90' : ''}`}
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                      Deep search, {chat.toolCalls.length} {chat.toolCalls.length === 1 ? 'step' : 'steps'}
+                    </button>
+                  )}
+                </td>
                 <td className={`${tdClass} text-neutral-600 truncate max-w-xs font-mono text-[11px]`}>
                   {chat.userQuery}
                 </td>
@@ -242,8 +262,25 @@ export function GroupChatsTab({
                   </div>
                 </td>
               </tr>
-            ))}
-            {processedChats.length === 0 && <EmptyRow colSpan={8}>No chat sessions match your filter.</EmptyRow>}
+              {chat.toolCalls && openStepsId === chat.id && (
+                <tr id={`steps-${chat.id}`} className="bg-neutral-50/70">
+                  <td colSpan={8} className="px-4 py-3">
+                    <ol className="space-y-1.5">
+                      {chat.toolCalls.map((step, i) => (
+                        <li key={i} className="flex items-baseline gap-3 font-mono text-[11px] text-neutral-600">
+                          <span className="w-4 shrink-0 text-right tabular-nums text-neutral-400">{i + 1}</span>
+                          <span className="shrink-0 font-semibold text-neutral-900">{step.tool}</span>
+                          <span className="min-w-0 truncate">{step.input}</span>
+                          <span className="ml-auto shrink-0 font-sans text-neutral-500">{step.summary}</span>
+                          <span className="w-12 shrink-0 text-right tabular-nums text-neutral-400">{step.ms}ms</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </td>
+                </tr>
+              )}
+              </React.Fragment>
+            ))}            {processedChats.length === 0 && <EmptyRow colSpan={8}>No chat sessions match your filter.</EmptyRow>}
           </tbody>
         </table>
       </TableFrame>

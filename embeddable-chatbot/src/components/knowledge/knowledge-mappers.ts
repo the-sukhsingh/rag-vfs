@@ -42,6 +42,7 @@ export interface GroupWire {
   bannedKeywords: string[];
   verificationThreshold: number;
   fallbackMessage: string;
+  deepSearch?: boolean;
   accentColor: string;
   position: GroupItem['position'];
   quickPrompts: string[];
@@ -73,6 +74,8 @@ export interface QueryLogWire {
   costUSD: number;
   citations: Array<{ file: string; startLine: number; endLine: number; verified: boolean }>;
   channel: ChatHistoryItem['type'] | null;
+  deepSearch?: boolean;
+  toolCalls?: Array<{ tool: string; input: string; summary: string; ms: number }>;
   timestamp: number;
 }
 
@@ -149,6 +152,7 @@ export function chatFromLog(l: QueryLogWire): ChatHistoryItem {
     spend: `$${l.costUSD.toFixed(5)}`,
     type: l.channel ?? 'api-request',
     status: l.verified ? 'verified' : 'completed',
+    toolCalls: l.deepSearch && l.toolCalls?.length ? l.toolCalls : undefined,
   };
 }
 
@@ -176,6 +180,7 @@ export function groupFromWire(
     bannedKeywords: g.bannedKeywords,
     verificationThreshold: g.verificationThreshold,
     fallbackMessage: g.fallbackMessage,
+    deepSearch: g.deepSearch ?? false,
     accentColor: g.accentColor,
     position: g.position,
     quickPrompts: g.quickPrompts,

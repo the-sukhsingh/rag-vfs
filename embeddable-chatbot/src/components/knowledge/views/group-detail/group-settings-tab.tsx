@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { ApiKeyItem, GroupItem } from '../../knowledge-data';
 import { MorphCopyButton } from '../../../ui/morph-copy-button';
 import { UnsavedChangesBar, type SaveStatus } from './unsaved-changes-bar';
+import { Switch } from '@/components/ui/switch';
 
 export interface GroupSettingsTabProps {
   activeGroup: GroupItem;
@@ -62,6 +63,7 @@ function settingsBaseline(group: GroupItem) {
       group.systemPrompt ||
       `You are the official ${group.name} assistant. Cite exact file names and audited line numbers for all assertions.`,
     verificationThreshold: group.verificationThreshold ?? 80,
+    deepSearch: group.deepSearch ?? false,
     fallbackMessage:
       group.fallbackMessage ||
       'I searched our verified documentation, but no official policy covers that specific inquiry. Please contact support.',
@@ -113,6 +115,7 @@ export function GroupSettingsTab({
 
   // 3. Verification & Guardrails
   const [verificationThreshold, setVerificationThreshold] = useState<number>(base.verificationThreshold);
+  const [deepSearch, setDeepSearch] = useState<boolean>(base.deepSearch);
   const [fallbackMessage, setFallbackMessage] = useState(base.fallbackMessage);
   const [bannedKeywords, setBannedKeywords] = useState<string[]>(base.bannedKeywords);
 
@@ -134,6 +137,7 @@ export function GroupSettingsTab({
     setWelcomeMessage(b.welcomeMessage);
     setSystemPrompt(b.systemPrompt);
     setVerificationThreshold(b.verificationThreshold);
+    setDeepSearch(b.deepSearch);
     setFallbackMessage(b.fallbackMessage);
     setBannedKeywords(b.bannedKeywords);
     setAllowedOrigins(b.allowedOrigins);
@@ -160,6 +164,7 @@ export function GroupSettingsTab({
       welcomeMessage !== base.welcomeMessage ||
       systemPrompt !== base.systemPrompt ||
       verificationThreshold !== base.verificationThreshold ||
+      deepSearch !== base.deepSearch ||
       fallbackMessage !== base.fallbackMessage ||
       position !== base.position ||
       !sameList(bannedKeywords, base.bannedKeywords) ||
@@ -176,6 +181,7 @@ export function GroupSettingsTab({
     welcomeMessage,
     systemPrompt,
     verificationThreshold,
+    deepSearch,
     fallbackMessage,
     bannedKeywords,
     allowedOrigins,
@@ -195,7 +201,7 @@ export function GroupSettingsTab({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDirty, name, slug, description, botName, tone, welcomeMessage, systemPrompt, verificationThreshold, fallbackMessage, bannedKeywords, allowedOrigins, position, quickPrompts]);
+  }, [isDirty, name, slug, description, botName, tone, welcomeMessage, systemPrompt, verificationThreshold, deepSearch, fallbackMessage, bannedKeywords, allowedOrigins, position, quickPrompts]);
 
   // Discard: back to exactly what the dirty check compares against.
   const handleReset = () => applyBaseline(base);
@@ -218,6 +224,7 @@ export function GroupSettingsTab({
       welcomeMessage: welcomeMessage.trim(),
       systemPrompt: systemPrompt.trim(),
       verificationThreshold,
+      deepSearch,
       fallbackMessage: fallbackMessage.trim(),
       bannedKeywords,
       allowedOrigins,
@@ -373,6 +380,24 @@ export function GroupSettingsTab({
         </Section>
 
         <Section title="Answers" description="When the bot answers, and what it says when it can't.">
+          <div className="flex items-start justify-between gap-6">
+            <div>
+              <label htmlFor={`${ids}-deep`} className="text-[13px] font-medium text-neutral-800">
+                Deep search
+              </label>
+              <p id={`${ids}-deep-hint`} className="mt-1 text-[12px] leading-snug text-neutral-500">
+                Lets the assistant search and read your documents step by step before answering. Slower and uses
+                more tokens.
+              </p>
+            </div>
+            <Switch
+              id={`${ids}-deep`}
+              checked={deepSearch}
+              onCheckedChange={setDeepSearch}
+              aria-describedby={`${ids}-deep-hint`}
+              className="mt-0.5 data-[state=checked]:bg-neutral-900 data-[state=unchecked]:bg-neutral-200"
+            />
+          </div>
           <Field label="Verification threshold" htmlFor={`${ids}-threshold`}>
             <div className="flex items-center gap-4">
               <input
