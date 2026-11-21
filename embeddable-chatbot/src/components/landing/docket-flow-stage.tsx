@@ -317,7 +317,19 @@ function Outcome({
   );
 }
 
+/**
+ * Set once the build-up has started. The stage resets a scene that is scrolled away before it
+ * finishes and replays it on return, and a remount (coming back to the page) starts over too;
+ * after the first run, every later run jumps straight to the finished chart instead.
+ */
+let played = false;
+
 async function script(a: Act<FlowState>) {
+  if (played) {
+    await a.snap({ k: LAST });
+    return;
+  }
+  played = true;
   a.mark("start");
   await a.wait(500);
   for (let k = 1; k <= LAST; k++) {
@@ -325,7 +337,6 @@ async function script(a: Act<FlowState>) {
     // a beat longer where a section ends, so each reads as its own step
     await a.wait(k === 3 || k === 6 || k === 9 ? 900 : 600);
   }
-  await a.wait(4000);
 }
 
 export function DocketFlowStage() {
@@ -339,7 +350,7 @@ export function DocketFlowStage() {
         width={W}
         height={H}
         compact={{ below: 900, width: CW, height: CH }}
-        initial={{ k: 0 }}
+        initial={{ k: played ? LAST : 0 }}
         poster={{ k: LAST }}
         script={script}
         play="once"
