@@ -5,6 +5,8 @@ import { docSearch, type DocHeading, type QuickstartTab } from '../docs-nav';
 
 export const headings: DocHeading[] = [{ id: 'quickstart-steps', title: 'Steps' }];
 
+const LINK = 'underline decoration-neutral-300 underline-offset-2 hover:decoration-neutral-900';
+
 const API_RESPONSE = `{
   "success": true,
   "reply": "Pro plans can be refunded within 30 days of purchase.",
@@ -157,6 +159,112 @@ print(data["reply"], data["citations"])`,
   );
 }
 
+function SdkSteps({ host }: { host: string }) {
+  return (
+    <Steps>
+      <Step n={1} title="Add your documents">
+        <AddDocuments />
+      </Step>
+      <Step n={2} title="Create a publishable key">
+        <P>
+          Open the group, go to <strong className="font-medium text-neutral-900">Keys</strong> and generate a key of
+          type <strong className="font-medium text-neutral-900">Publishable</strong>. It starts with <Code>pk_live_</Code>.
+          Copy it now: it is shown only once. Use a publishable key in the browser. The SDK refuses a secret key on a
+          web page.
+        </P>
+      </Step>
+      <Step n={3} title="Install the SDK">
+        <div className="mt-3">
+          <CodeBlock language="bash" code="npm install @docket/sdk" />
+        </div>
+        <P>
+          No build step? The{' '}
+          <Link to="/docs" search={docSearch('quickstart')} className={LINK}>
+            website widget
+          </Link>{' '}
+          loads the same SDK from one script tag.
+        </P>
+      </Step>
+      <Step n={4} title="Add the chat">
+        <P>
+          Pick the one that fits your app. The first two show a chat button and panel. The third gives you the answers
+          and leaves the interface to you.
+        </P>
+        <CodeTabs
+          label="Integration"
+          tabs={[
+            {
+              id: 'js',
+              label: 'JavaScript',
+              language: 'tsx',
+              code: `import { createWidget } from "@docket/sdk";
+
+const chat = createWidget({
+  publishableKey: "pk_live_YOUR_PUBLIC_KEY",
+  apiBase: "${host}",
+  theme: "auto",
+  onError: (err) => console.warn(err.code, err.message),
+});
+
+chat.open();`,
+            },
+            {
+              id: 'react',
+              label: 'React',
+              language: 'tsx',
+              code: `import { DocketChat } from "@docket/sdk/react";
+
+export function Support() {
+  return (
+    <DocketChat
+      publishableKey="pk_live_YOUR_PUBLIC_KEY"
+      apiBase="${host}"
+      theme="auto"
+    />
+  );
+}`,
+            },
+            {
+              id: 'headless',
+              label: 'Your own UI',
+              language: 'tsx',
+              code: `import { createClient } from "@docket/sdk";
+
+const docket = createClient({
+  apiKey: "pk_live_YOUR_PUBLIC_KEY",
+  apiBase: "${host}",
+});
+
+for await (const event of docket.stream("What is the refund policy?")) {
+  if (event.type === "delta") appendText(event.text);
+  if (event.type === "done") showSources(event.citations);
+}`,
+            },
+          ]}
+        />
+      </Step>
+      <Step n={5} title="Try it">
+        <P>
+          Ask something your documents answer, then something they do not: the second one gets your fallback message
+          instead of a guess. Every reply is checked against your documents before any of it is sent, so a visitor
+          never sees an answer taken back.
+        </P>
+        <P>
+          Each source comes back as a file and line range. In the widget they appear under the answer. With{' '}
+          <Code>createClient</Code> they arrive in the <Code>done</Code> event.
+        </P>
+        <P>
+          Options, the controller, signed-in users, limits and errors are covered in the{' '}
+          <Link to="/docs" search={docSearch('sdk')} className={LINK}>
+            SDK reference
+          </Link>
+          .
+        </P>
+      </Step>
+    </Steps>
+  );
+}
+
 export function QuickstartPage({ tab, onTabChange }: { tab: QuickstartTab; onTabChange: (t: QuickstartTab) => void }) {
   const host = useHost();
 
@@ -174,12 +282,13 @@ export function QuickstartPage({ tab, onTabChange }: { tab: QuickstartTab; onTab
           onValueChange={(v) => onTabChange(v as QuickstartTab)}
           items={[
             { value: 'widget', label: 'Website widget' },
+            { value: 'sdk', label: 'SDK' },
             { value: 'api', label: 'REST API' },
           ]}
         />
       </div>
 
-      {tab === 'widget' ? <WidgetSteps host={host} /> : <ApiSteps host={host} />}
+      {tab === 'widget' ? <WidgetSteps host={host} /> : tab === 'sdk' ? <SdkSteps host={host} /> : <ApiSteps host={host} />}
 
       <Callout title="Credits">
         Each answer is billed from your credit balance in Studio. When the balance reaches zero, answers pause until you

@@ -41,7 +41,7 @@ export const DOC_NAV: DocGroup[] = [
 
 export const DOC_PAGES: DocPageMeta[] = DOC_NAV.flatMap((g) => g.pages);
 
-export type QuickstartTab = 'widget' | 'api';
+export type QuickstartTab = 'widget' | 'sdk' | 'api';
 
 /** The open page lives in the URL (/docs?page=widget) so the server renders it and a refresh keeps it. */
 export interface DocSearch {
@@ -52,13 +52,15 @@ export interface DocSearch {
 /** Search params for a page. The Introduction is the default, so it has none. */
 export function docSearch(pageId: string, tab?: QuickstartTab): DocSearch {
   if (pageId === 'introduction') return {};
-  return pageId === 'quickstart' && tab === 'api' ? { page: pageId, tab } : { page: pageId };
+  // The widget is the Quickstart's default tab, so only the other two need to be in the URL.
+  return pageId === 'quickstart' && (tab === 'api' || tab === 'sdk') ? { page: pageId, tab } : { page: pageId };
 }
 
 export function parseDocSearch(search: Record<string, unknown>): DocSearch {
   const known = typeof search.page === 'string' && DOC_PAGES.some((p) => p.id === search.page);
   if (!known || search.page === 'introduction') return {};
-  return docSearch(search.page as string, search.tab === 'api' ? 'api' : undefined);
+  const tab = search.tab === 'api' || search.tab === 'sdk' ? search.tab : undefined;
+  return docSearch(search.page as string, tab);
 }
 
 /** Older links (#widget-embed, #api-query, ...) land on the page that replaced them. */
@@ -82,6 +84,7 @@ export function legacyHashTarget(hash: string): DocSearch | null {
   const raw = hash.replace(/^#/, '');
   if (!raw) return null;
   if (raw === 'quickstart-api') return docSearch('quickstart', 'api');
+  if (raw === 'quickstart-sdk') return docSearch('quickstart', 'sdk');
   const id = ALIASES[raw] ?? raw;
   return DOC_PAGES.some((p) => p.id === id) ? docSearch(id) : null;
 }
