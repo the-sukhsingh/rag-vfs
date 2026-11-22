@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { CodeBlock } from '../code-block';
 import { Callout, Code, CodeTabs, DocTable, H2, List, P, PageHeader, useHost } from '../docs-ui';
 import { docSearch, type DocHeading } from '../docs-nav';
+import { AgentPrompt } from '../agent-prompt';
+import { sdkPrompt } from '../agent-prompts';
 
 export const headings: DocHeading[] = [
   { id: 'choose', title: 'Choose an integration' },
@@ -80,6 +82,8 @@ export function SdkPage() {
           </>
         }
       />
+
+      <AgentPrompt prompt={sdkPrompt(host)} />
 
       <H2 id="choose">Choose an integration</H2>
       <P>Each step down gives you more control and asks for a little more code.</P>

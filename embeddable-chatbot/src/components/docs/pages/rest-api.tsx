@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { CodeBlock } from '../code-block';
 import { Callout, Code, DocTable, H2, P, PageHeader, useHost } from '../docs-ui';
 import { docSearch, type DocHeading } from '../docs-nav';
+import { AgentPrompt } from '../agent-prompt';
+import { apiPrompt } from '../agent-prompts';
 
 export const headings: DocHeading[] = [
   { id: 'endpoint', title: 'Endpoint' },
@@ -67,6 +69,8 @@ export function RestApiPage() {
         title="REST API"
         lead="One endpoint. Send a question, get back a verified answer and the lines it came from."
       />
+
+      <AgentPrompt prompt={apiPrompt(host)} />
 
       <H2 id="endpoint">Endpoint</H2>
       <div className="mt-3">

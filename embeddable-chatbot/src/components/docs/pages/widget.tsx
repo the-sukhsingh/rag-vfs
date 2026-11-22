@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { CodeBlock } from '../code-block';
 import { Callout, Code, DocTable, H2, List, P, PageHeader, useHost } from '../docs-ui';
 import { docSearch, type DocHeading } from '../docs-nav';
+import { AgentPrompt } from '../agent-prompt';
+import { widgetPrompt } from '../agent-prompts';
 
 export const headings: DocHeading[] = [
   { id: 'install', title: 'Install' },
@@ -28,6 +30,8 @@ export function WidgetPage() {
         streams answers, formats them as markdown, and adds callbacks, a React component and a headless client. This
         widget keeps working for existing sites.
       </Callout>
+
+      <AgentPrompt prompt={widgetPrompt(host)} />
 
       <H2 id="install">Install</H2>
       <P>

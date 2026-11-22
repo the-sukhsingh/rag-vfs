@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router';
 import { CodeBlock } from '../code-block';
 import { Callout, Code, CodeTabs, H2, P, PageHeader, Segmented, Step, Steps, useHost } from '../docs-ui';
 import { docSearch, type DocHeading, type QuickstartTab } from '../docs-nav';
+import { AgentPrompt } from '../agent-prompt';
+import { apiPrompt, sdkPrompt, widgetPrompt } from '../agent-prompts';
 
 export const headings: DocHeading[] = [{ id: 'quickstart-steps', title: 'Steps' }];
 
@@ -287,6 +289,8 @@ export function QuickstartPage({ tab, onTabChange }: { tab: QuickstartTab; onTab
           ]}
         />
       </div>
+
+      <AgentPrompt prompt={tab === 'widget' ? widgetPrompt(host) : tab === 'sdk' ? sdkPrompt(host) : apiPrompt(host)} />
 
       {tab === 'widget' ? <WidgetSteps host={host} /> : tab === 'sdk' ? <SdkSteps host={host} /> : <ApiSteps host={host} />}
 
