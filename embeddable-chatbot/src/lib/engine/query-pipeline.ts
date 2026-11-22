@@ -10,6 +10,10 @@ import { calculateQueryCostUSD } from '../billing/calculator';
 import type { TrafficRegion, QueryChannel } from '../telemetry/request-meta';
 import { RateLimitError } from '../ratelimit/respond';
 
+/** Added to the prompt when the first answer's citations failed verification and it is asked once more. */
+const CITATION_RETRY_NOTE =
+  'NOTE: a citation in an earlier attempt at this answer did not match the excerpts. Answer again using only the excerpts above. Cite each claim as [filename:startLine-endLine], with the filename and the line numbers exactly as printed in the excerpts. If the excerpts do not contain the answer, say so plainly.';
+
 export interface ChatbotResponse {
   reply: string;
   verified: boolean;
@@ -211,7 +215,40 @@ export async function processChatbotQuery(options: {
   };
 
   // 7. Deterministic Anti-Hallucination Verification Harness
-  const verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, verifyVfs);
+  const threshold = group.verificationThreshold || 80;
+  let verification = VerificationHarness.verifyAndBadgeOutput(candidateAnswer, verifyVfs);
+
+  // The models are sampled, so a correct answer can come back with one citation that doesn't
+  // hold up (a wrong line range, a name that isn't a document). That scores below the threshold
+  // and the visitor would get the "not in the documents" message for a question the documents
+  // do answer. Ask once more, with a note about the citations; only a better-scoring answer
+  // replaces the first. This costs time only when verification has just failed.
+  let retried = false;
+  let retryInputChars = 0;
+  let retryOutputChars = 0;
+  if (
+    verification.score < threshold &&
+    answered.answer &&
+    !answered.deep &&
+    verification.citations.some((c) => c.state === 'hallucinated' || c.state === 'file_not_found')
+  ) {
+    retried = true;
+    const base = promptTemplate.replace(CONTEXT_PLACEHOLDER, () => contextBlocks);
+    const marker = 'VERIFIED ANSWER WITH MANDATORY CITATIONS:';
+    const retryPrompt = base.includes(marker)
+      ? base.replace(marker, `${CITATION_RETRY_NOTE}\n\n${marker}`)
+      : `${base}\n\n${CITATION_RETRY_NOTE}`;
+    const second = await adapter.generateAnswer(retryPrompt).catch(() => null);
+    retryInputChars = retryPrompt.length;
+    if (second) {
+      retryOutputChars = second.length;
+      const again = VerificationHarness.verifyAndBadgeOutput(second, verifyVfs);
+      if (again.score > verification.score) {
+        verification = again;
+        candidateAnswer = second;
+      }
+    }
+  }
 
   const citations = verification.citations.map((c) => ({
     file: displayName(c.correctedFilePath ?? c.citation.filePath),
@@ -220,7 +257,7 @@ export async function processChatbotQuery(options: {
     verified: c.state === 'verified' || c.state === 'auto_corrected',
   }));
 
-  const isVerified = verification.score >= (group.verificationThreshold || 80);
+  const isVerified = verification.score >= threshold;
   // Citations are checked above and returned as structured `citations`; the reply itself
   // reads as plain prose, without inline [file:lines] tags or verification badges.
   const finalReply = isVerified
@@ -231,8 +268,9 @@ export async function processChatbotQuery(options: {
   // used; a normal answer is estimated from its prompt and reply.
   const deep = answered.deep;
   const inputTokens =
-    deep?.usage.inputTokens ?? Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4);
-  const outputTokens = deep?.usage.outputTokens ?? Math.round(finalReply.length / 4);
+    (deep?.usage.inputTokens ?? Math.round((userQuery.length + historyText.length + contextBlocks.length) / 4)) +
+    Math.round(retryInputChars / 4);
+  const outputTokens = (deep?.usage.outputTokens ?? Math.round(finalReply.length / 4)) + Math.round(retryOutputChars / 4);
   const costUSD = calculateQueryCostUSD({
     inputTokens,
     outputTokens,
@@ -294,6 +332,8 @@ export async function processChatbotQuery(options: {
       limits: answered.timings?.limitsMs ?? 0,
       retrieval: answered.timings?.retrievalMs ?? 0,
       generation: answered.timings?.generationMs ?? 0,
+      post: latencyMs - backendMs,
+      retried: retried ? 1 : 0,
       total: latencyMs,
     },
   };
