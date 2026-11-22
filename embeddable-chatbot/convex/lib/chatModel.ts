@@ -25,10 +25,11 @@ const FALLBACK_MODELS: string[] = [
   'groq:qwen/qwen3.8-27b',
   'gemini:gemini-3.1-flash-lite',
 ];
-// Typical answers take 0.3-0.8s, so a request still running after 0.9s is a slow outlier
-// (queued or throttled upstream). Starting the next model then keeps the tail near 1-2s
-// instead of waiting for the slow one. Each hedge spends one more request of provider quota.
-const HEDGE_AFTER_MS = 900;
+// Typical answers take 250-450ms from Convex (measured), so a request still running after
+// 500ms is a slow outlier (queued or throttled upstream). Starting the next model then keeps
+// the tail near 0.9s instead of waiting for the slow one. Each hedge spends one more request
+// of provider quota.
+const HEDGE_AFTER_MS = 500;
 const REQUEST_TIMEOUT_MS = 5_000;
 const MAX_OUTPUT_TOKENS = 700;
 const TEMPERATURE = 0.2;

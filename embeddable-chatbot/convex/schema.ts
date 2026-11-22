@@ -92,6 +92,14 @@ export default defineSchema({
       filterFields: ['documentId'],
     }),
 
+  // Query embeddings, reused when the same question is asked again (FAQ and quick-prompt
+  // traffic repeats a lot). Keyed on a hash of the model and the normalized query; entries
+  // older than a week are removed daily (convex/crons.ts).
+  queryEmbeddings: defineTable({
+    key: v.string(),
+    embedding: v.array(v.float64()),
+  }).index('by_key', ['key']),
+
   // 5. Knowledge Groups (Custom Bot Workspaces)
   groups: defineTable({
     userId: v.string(),

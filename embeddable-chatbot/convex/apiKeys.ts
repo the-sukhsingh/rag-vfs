@@ -73,14 +73,27 @@ export const remove = mutation({
 
 /** Looks up an active key by hash, with its group. */
 export const resolve = query({
-  args: { secret: v.string(), hashedSecret: v.string() },
+  args: {
+    secret: v.string(),
+    hashedSecret: v.string(),
+    /** Also try the raw token as a group slug or ID when no key matches, in the same round trip. */
+    slugOrId: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     assertServer(args.secret);
     const key = await ctx.db
       .query('apiKeys')
       .withIndex('by_hashed_secret', (q) => q.eq('hashedSecret', args.hashedSecret))
       .first();
-    if (!key) return null;
+    if (!key) {
+      if (!args.slugOrId) return null;
+      const bySlug = await ctx.db
+        .query('groups')
+        .withIndex('by_slug', (q) => q.eq('slug', args.slugOrId!))
+        .first();
+      const group = bySlug ?? (await getGroupById(ctx, args.slugOrId));
+      return group ? { key: null, group: groupOut(group) } : null;
+    }
     const group = await getGroupById(ctx, key.groupId);
     return { key: apiKeyOut(key), group: group ? groupOut(group) : null };
   },

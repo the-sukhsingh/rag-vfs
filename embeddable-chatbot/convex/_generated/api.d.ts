@@ -11,6 +11,7 @@
 import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
 import type * as credits from "../credits.js";
+import type * as crons from "../crons.js";
 import type * as deepVfs from "../deepVfs.js";
 import type * as documents from "../documents.js";
 import type * as embeddings from "../embeddings.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   apiKeys: typeof apiKeys;
   auth: typeof auth;
   credits: typeof credits;
+  crons: typeof crons;
   deepVfs: typeof deepVfs;
   documents: typeof documents;
   embeddings: typeof embeddings;

@@ -121,6 +121,71 @@ async function embedTexts(texts: string[], task: EmbedTask): Promise<number[][]>
   }
   return out;
 }
+
+/** Cache key for a query embedding: the model and the normalized text, hashed. */
+async function queryEmbeddingKey(text: string): Promise<string> {
+  const normalized = text.trim().toLowerCase().replace(/\s+/g, ' ');
+  const bytes = new TextEncoder().encode(`${GEMINI_MODEL}:${DIMENSIONS}:${normalized}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Embeds a search query, reusing the stored vector when the same question was asked before:
+ * a cache lookup takes a few ms where the Gemini call takes about 150 ms. The cache write
+ * goes into `background` when given, so it overlaps with what the caller does next.
+ */
+async function embedQuery(ctx: ActionCtx, text: string, background?: Promise<unknown>[]): Promise<number[]> {
+  if (!env.GEMINI_API_KEY) return deterministicEmbedding(text);
+  const key = await queryEmbeddingKey(text);
+  const cached: number[] | null = await ctx.runQuery(internal.embeddings.cachedQueryEmbedding, { key });
+  if (cached) return cached;
+  const [vector] = await embedTexts([text], 'RETRIEVAL_QUERY');
+  const store = ctx.runMutation(internal.embeddings.storeQueryEmbedding, { key, embedding: vector }).catch(() => {});
+  if (background) background.push(store);
+  else await store;
+  return vector;
+}
+
+export const cachedQueryEmbedding = internalQuery({
+  args: { key: v.string() },
+  handler: async (ctx, args): Promise<number[] | null> => {
+    const hit = await ctx.db
+      .query('queryEmbeddings')
+      .withIndex('by_key', (q) => q.eq('key', args.key))
+      .first();
+    return hit?.embedding ?? null;
+  },
+});
+
+export const storeQueryEmbedding = internalMutation({
+  args: { key: v.string(), embedding: v.array(v.float64()) },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query('queryEmbeddings')
+      .withIndex('by_key', (q) => q.eq('key', args.key))
+      .first();
+    if (!existing) await ctx.db.insert('queryEmbeddings', args);
+    return null;
+  },
+});
+
+const QUERY_EMBEDDING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Daily (convex/crons.ts): drops query embeddings older than a week, in batches. */
+export const pruneQueryEmbeddings = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const cutoff = Date.now() - QUERY_EMBEDDING_TTL_MS;
+    const old = await ctx.db
+      .query('queryEmbeddings')
+      .withIndex('by_creation_time', (q) => q.lt('_creationTime', cutoff))
+      .take(500);
+    for (const row of old) await ctx.db.delete(row._id);
+    if (old.length === 500) await ctx.scheduler.runAfter(0, internal.embeddings.pruneQueryEmbeddings, {});
+    return null;
+  },
+});
 function chunkLines(content: string) {
   // Split like the VFS does (/\r?\n/) so chunk line numbers match what verification reads.
   const lines = content.split(/\r?\n/);
@@ -269,12 +334,16 @@ async function searchChunks(
   ctx: ActionCtx,
   groupId: string,
   query: string,
-  topKArg: number
+  topKArg: number,
+  /** The group's document ids, when the caller already has them. */
+  knownDocIds?: Id<'documents'>[],
+  /** Collects work that may finish after the search (the embedding cache write). */
+  background?: Promise<unknown>[]
 ): Promise<ChunkHit[]> {
   // Independent round trips: run the group lookup and the query embedding together.
-  const [docIds, [vector]]: [Id<'documents'>[], number[][]] = await Promise.all([
-    ctx.runQuery(internal.embeddings.groupDocumentIds, { groupId }),
-    embedTexts([query], 'RETRIEVAL_QUERY'),
+  const [docIds, vector]: [Id<'documents'>[], number[]] = await Promise.all([
+    knownDocIds ?? ctx.runQuery(internal.embeddings.groupDocumentIds, { groupId }),
+    embedQuery(ctx, query, background),
   ]);
   if (docIds.length === 0) return [];
 
@@ -346,6 +415,8 @@ export const answerQuery = action({
     ),
     /** The group's Deep search setting: let the model explore the documents with tools first. */
     deepSearch: v.optional(v.boolean()),
+    /** "id@updatedAt" of the group's documents the app server already caches; their text is not sent back. */
+    cachedDocKeys: v.optional(v.array(v.string())),
     /** Who is asking, for rate limiting. Without it the request is limited as anonymous publishable traffic. */
     client: v.optional(
       v.object({
@@ -366,7 +437,11 @@ export const answerQuery = action({
     excerpts: Excerpt[];
     answer: string | null;
     generationError?: string;
-    timings: { retrievalMs: number; generationMs: number };
+    /** The group's documents, without text (the app server's list for citation names). */
+    documents: GroupDoc[];
+    /** Text of the documents this answer needs that the app server hasn't cached. */
+    contents: DocContent[];
+    timings: { limitsMs: number; retrievalMs: number; generationMs: number };
     /** Deep search only: the commands it ran, real token usage, and the documents it read. */
     deep?: {
       toolCalls: ToolCallRecord[];
@@ -380,7 +455,13 @@ export const answerQuery = action({
     assertServer(args.secret);
     const t0 = Date.now();
 
-    // First, before any retrieval or generation is paid for.
+    // Free reads start at once, alongside the limit check. Nothing that costs money (the
+    // query embedding, generation) starts until the limits pass.
+    const docsP: Promise<GroupDoc[]> = ctx.runQuery(internal.embeddings.groupDocumentMeta, { groupId: args.groupId });
+    const balanceP: Promise<number> = ctx.runQuery(api.credits.getBalance, { secret: args.secret, userId: args.userId });
+    docsP.catch(() => {});
+    balanceP.catch(() => {});
+
     const decision = await enforceQueryLimits(ctx, {
       keyType: args.client?.keyType ?? 'publishable',
       keyId: args.client?.keyId,
@@ -389,21 +470,28 @@ export const answerQuery = action({
       userHash: args.client?.userHash,
       groupId: args.groupId,
     });
+    const limitsMs = Date.now() - t0;
     if (!decision.ok) {
+      await Promise.allSettled([docsP, balanceP]);
       const { ok: _ok, ...rateLimited } = decision;
       return {
         balanceUSD: 0,
         chunks: [],
         excerpts: [],
         answer: null,
-        timings: { retrievalMs: 0, generationMs: 0 },
+        documents: [],
+        contents: [],
+        timings: { limitsMs, retrievalMs: 0, generationMs: 0 },
         rateLimited,
       };
     }
 
+    const documents = await docsP;
+    // Writes that may finish while the answer is generated; awaited before returning.
+    const background: Promise<unknown>[] = [];
     const [balanceUSD, chunks]: [number, ChunkHit[]] = await Promise.all([
-      ctx.runQuery(api.credits.getBalance, { secret: args.secret, userId: args.userId }),
-      searchChunks(ctx, args.groupId, args.query, args.topK),
+      balanceP,
+      searchChunks(ctx, args.groupId, args.query, args.topK, documents.map((d) => d.id), background),
     ]);
 
     // Best vector hit first, then exact keyword hits, then the remaining vector hits.
@@ -421,14 +509,42 @@ export const answerQuery = action({
       MAX_CONTEXT_CHARS
     );
 
-    const retrievalMs = Date.now() - t0;
+    const retrievalMs = Date.now() - t0 - limitsMs;
+    // The text of the documents the app server needs to verify this answer and doesn't have
+    // cached yet, so verification never costs a second round trip.
+    const cached = new Set(args.cachedDocKeys ?? []);
+    const withContents = async (answer: string | null, touched: string[] = []) => {
+      const named = new Set([...excerpts.map((e) => e.fileName.toLowerCase()), ...touched.map((t) => t.toLowerCase())]);
+      const lowerAnswer = (answer ?? '').toLowerCase();
+      const ids = documents
+        .filter((d) => {
+          const alias = citationName(d.name).toLowerCase();
+          return named.has(alias) || lowerAnswer.includes(alias);
+        })
+        .filter((d) => !cached.has(`${d.id}@${d.updatedAt}`))
+        .slice(0, MAX_RETURNED_CONTENTS)
+        .map((d) => d.id);
+      const [contents]: [DocContent[], unknown] = await Promise.all([
+        ids.length ? ctx.runQuery(internal.embeddings.documentContents, { ids }) : Promise.resolve([]),
+        Promise.allSettled(background),
+      ]);
+      return { documents, contents };
+    };
+
     // Nothing to ground on, or no credit to pay for generation: let the caller decide.
     if (balanceUSD <= 0.0001 || excerpts.length === 0) {
-      return { balanceUSD, chunks, excerpts, answer: null, timings: { retrievalMs, generationMs: 0 } };
+      return {
+        balanceUSD,
+        chunks,
+        excerpts,
+        answer: null,
+        ...(await withContents(null)),
+        timings: { limitsMs, retrievalMs, generationMs: 0 },
+      };
     }
 
     const context = formatExcerpts(excerpts);
-    const timings = () => ({ retrievalMs, generationMs: Date.now() - t0 - retrievalMs });
+    const timings = () => ({ limitsMs, retrievalMs, generationMs: Date.now() - t0 - limitsMs - retrievalMs });
     const prompt = args.promptTemplate.replace(CONTEXT_PLACEHOLDER, () => context);
 
     if (args.deepSearch) {
@@ -446,7 +562,15 @@ export const answerQuery = action({
             })),
         });
         const { answer, ...rest } = deep;
-        return { balanceUSD, chunks, excerpts, answer, timings: timings(), deep: rest };
+        return {
+          balanceUSD,
+          chunks,
+          excerpts,
+          answer,
+          ...(await withContents(answer, rest.touchedFiles)),
+          timings: timings(),
+          deep: rest,
+        };
       } catch (err) {
         // Fall through to a normal answer; the visitor still gets a reply.
         console.error('[deep search] falling back to a normal answer:', err instanceof Error ? err.message : err);
@@ -455,13 +579,14 @@ export const answerQuery = action({
 
     try {
       const answer = await generateChatAnswer(prompt);
-      return { balanceUSD, chunks, excerpts, answer, timings: timings() };
+      return { balanceUSD, chunks, excerpts, answer, ...(await withContents(answer)), timings: timings() };
     } catch (err) {
       return {
         balanceUSD,
         chunks,
         excerpts,
         answer: null,
+        ...(await withContents(null)),
         generationError: err instanceof Error ? err.message : 'Generation failed.',
         timings: timings(),
       };
@@ -479,6 +604,39 @@ export const groupDocumentIds = internalQuery({
       .withIndex('by_group', (q) => q.eq('groupId', groupId))
       .take(500);
     return links.map((l) => l.documentId);
+  },
+});
+
+type GroupDoc = { id: Id<'documents'>; name: string; updatedAt: number };
+type DocContent = { id: string; name: string; content: string; updatedAt: number };
+
+/** At most this many documents' text goes back with one answer. */
+const MAX_RETURNED_CONTENTS = 10;
+
+/** The group's documents without their text: ids for the vector filter, names and versions for the app. */
+export const groupDocumentMeta = internalQuery({
+  args: { groupId: v.string() },
+  handler: async (ctx, args): Promise<GroupDoc[]> => {
+    const groupId = ctx.db.normalizeId('groups', args.groupId);
+    if (!groupId) return [];
+    const links = await ctx.db
+      .query('groupDocuments')
+      .withIndex('by_group', (q) => q.eq('groupId', groupId))
+      .take(500);
+    const docs = await Promise.all(links.map((l) => ctx.db.get(l.documentId)));
+    return docs
+      .filter((d) => d !== null)
+      .map((d) => ({ id: d._id, name: d.name, updatedAt: d.updatedAt }));
+  },
+});
+
+export const documentContents = internalQuery({
+  args: { ids: v.array(v.id('documents')) },
+  handler: async (ctx, args): Promise<DocContent[]> => {
+    const docs = await Promise.all(args.ids.slice(0, MAX_RETURNED_CONTENTS).map((id) => ctx.db.get(id)));
+    return docs
+      .filter((d) => d !== null)
+      .map((d) => ({ id: d._id, name: d.name, content: d.content, updatedAt: d.updatedAt }));
   },
 });
 
