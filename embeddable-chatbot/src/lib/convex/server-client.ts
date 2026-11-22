@@ -1,16 +1,41 @@
 import { ConvexHttpClient } from 'convex/browser';
 import { ConvexError } from 'convex/values';
-import { Agent, fetch as undiciFetch } from 'undici';
+import { Agent, request as undiciRequest } from 'undici';
 
 /**
- * Keeps the TLS connection to Convex open between requests. Node's default fetch closes an
- * idle connection after about 4 seconds, and reopening it costs a new handshake (measured
- * +300 to +500 ms per question after a short pause). With a long keep-alive the next
- * question reuses the open connection.
+ * Keeps the TLS connection to Convex open between requests. Node's default closes an idle
+ * connection after about 4 seconds, and reopening it costs a TCP and TLS handshake (roughly
+ * +0.5 to 1 s per question on a slow link).
  */
 const convexAgent = new Agent({ keepAliveTimeout: 5 * 60_000, keepAliveMaxTimeout: 10 * 60_000, connections: 16 });
-const keepAliveFetch = ((input: any, init?: any) =>
-  undiciFetch(input, { ...init, dispatcher: convexAgent })) as unknown as typeof globalThis.fetch;
+
+/**
+ * A `fetch` for ConvexHttpClient built on undici's low-level `request`, with the connection pool
+ * above. Do not swap it back for `fetch`: reading a `fetch` response body inside the dev
+ * server's runtime delayed every Convex call by about a second (measured: 1.6 to 2.9 s per
+ * question with `fetch`, 0.65 to 1.1 s with `request`, same calls). Responses are small JSON,
+ * so the body is read in full and handed back as a standard Response.
+ */
+const convexFetch = (async (input: any, init?: any): Promise<Response> => {
+  const headers: Record<string, string> = { 'accept-encoding': 'identity' };
+  new Headers(init?.headers).forEach((value, key) => {
+    headers[key] = value;
+  });
+  const res = await undiciRequest(String(input), {
+    method: init?.method ?? 'GET',
+    headers,
+    body: init?.body,
+    signal: init?.signal,
+    dispatcher: convexAgent,
+  });
+  const body = await res.body.arrayBuffer();
+  const responseHeaders = new Headers();
+  for (const [key, value] of Object.entries(res.headers)) {
+    if (value === undefined) continue;
+    responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : String(value));
+  }
+  return new Response(body, { status: res.statusCode, headers: responseHeaders });
+}) as unknown as typeof globalThis.fetch;
 
 /**
  * Convex client for app-server code (API routes). Reads the deployment URL
@@ -25,11 +50,9 @@ export function getConvexClient(): ConvexHttpClient {
   if (!url) {
     throw new Error('Convex is not configured: set VITE_CONVEX_URL (run `npx convex dev`).');
   }
-  client = new ConvexHttpClient(url, { fetch: keepAliveFetch });
+  client = new ConvexHttpClient(url, { fetch: convexFetch });
   // Open the connection now, so the first visitor doesn't pay for the handshake.
-  keepAliveFetch(`${url.replace(/\/+$/, '')}/version`)
-    .then((r) => r.text())
-    .catch(() => {});
+  convexFetch(`${url.replace(/\/+$/, '')}/version`).catch(() => {});
   return client;
 }
 
