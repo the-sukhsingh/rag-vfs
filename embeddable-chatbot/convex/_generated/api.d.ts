@@ -20,6 +20,7 @@ import type * as lib_chatModel from "../lib/chatModel.js";
 import type * as lib_citations from "../lib/citations.js";
 import type * as lib_deepAgent from "../lib/deepAgent.js";
 import type * as lib_deepVfs from "../lib/deepVfs.js";
+import type * as lib_lexical from "../lib/lexical.js";
 import type * as lib_ownership from "../lib/ownership.js";
 import type * as lib_promptPlaceholder from "../lib/promptPlaceholder.js";
 import type * as lib_rateLimits from "../lib/rateLimits.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   "lib/citations": typeof lib_citations;
   "lib/deepAgent": typeof lib_deepAgent;
   "lib/deepVfs": typeof lib_deepVfs;
+  "lib/lexical": typeof lib_lexical;
   "lib/ownership": typeof lib_ownership;
   "lib/promptPlaceholder": typeof lib_promptPlaceholder;
   "lib/rateLimits": typeof lib_rateLimits;

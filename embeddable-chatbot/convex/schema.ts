@@ -67,6 +67,8 @@ export default defineSchema({
     tags: v.optional(v.array(v.string())),
     // Set when indexing finishes; avoids counting chunk rows at read time.
     chunkCount: v.optional(v.number()),
+    /** Identifies the current indexing run; a run that finds a different value stops (re-index, delete). */
+    indexRun: v.optional(v.number()),
     errorMessage: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),

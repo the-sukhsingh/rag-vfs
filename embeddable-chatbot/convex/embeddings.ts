@@ -9,6 +9,7 @@ import { CONTEXT_PLACEHOLDER } from './lib/promptPlaceholder';
 import { enforceQueryLimits, type LimitScope } from './lib/rateLimits';
 import { citationName, formatExcerpts, mergeExcerpts, type Excerpt } from './lib/citations';
 import { runDeepSearch, type ToolCallRecord } from './lib/deepAgent';
+import { lexicalSearch, queryTerms } from './lib/lexical';
 
 /**
  * Chunking, embedding and vector search for documents.
@@ -24,7 +25,6 @@ const GEMINI_TIMEOUT_MS = 15_000;
 const GEMINI_BATCH = 100;
 const CHUNK_LINES = 25;
 const CHUNK_OVERLAP = 5;
-const INSERT_BATCH = 50;
 // Vector filters are expressions over filter fields; keep the OR list bounded.
 const MAX_FILTER_DOCS = 64;
 const MAX_VECTOR_RESULTS = 256;
@@ -68,6 +68,24 @@ function normalize(values: number[]): number[] {
   return mag > 0 ? values.map((x) => x / mag) : values;
 }
 
+/** The embedding service refused for now (rate limit or overload); `retryAfterMs` says how long to wait. */
+class EmbeddingBusy extends Error {
+  constructor(
+    readonly retryAfterMs: number,
+    message: string
+  ) {
+    super(message);
+  }
+}
+
+/** Wait time from Gemini's RetryInfo ("retryDelay": "34s") or a Retry-After header, kept within 5s to 2 min. */
+function retryDelayMs(body: string, header: string | null): number {
+  const fromBody = /"retryDelay"\s*:\s*"([\d.]+)s"/.exec(body)?.[1];
+  const seconds = fromBody ? Number(fromBody) : header ? Number(header) : 30;
+  const ms = Math.round((Number.isFinite(seconds) ? seconds : 30) * 1000) + 1_000;
+  return Math.min(120_000, Math.max(5_000, ms));
+}
+
 async function geminiBatch(texts: string[], apiKey: string, task: EmbedTask): Promise<number[][]> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
@@ -89,8 +107,14 @@ async function geminiBatch(texts: string[], apiKey: string, task: EmbedTask): Pr
       }
     );
     if (!res.ok) {
-      const detail = (await res.text()).slice(0, 300);
-      throw new Error(`Gemini embedding request failed (${res.status}): ${detail}`);
+      const body = await res.text();
+      if (res.status === 429 || res.status === 503) {
+        throw new EmbeddingBusy(
+          retryDelayMs(body, res.headers.get('retry-after')),
+          `Gemini embedding quota exceeded (${res.status}). Indexing waits and retries by itself.`
+        );
+      }
+      throw new Error(`Gemini embedding request failed (${res.status}): ${body.slice(0, 300)}`);
     }
     const data = await res.json();
     const embeddings: Array<{ values?: number[] }> = data.embeddings ?? [];
@@ -213,32 +237,94 @@ function chunkLines(content: string) {
 // Indexing
 // ---------------------------------------------------------------------------
 
+/** Chunks embedded and stored per step. Small enough to stay under Gemini's per-minute token limit. */
+const INDEX_BATCH = 24;
+/** Consecutive refusals tolerated before indexing gives up (about 10 minutes at the longest wait). */
+const MAX_BUSY_RETRIES = 12;
+/** An action may run 10 minutes; hand over to a fresh one well before that. */
+const ACTION_BUDGET_MS = 7 * 60_000;
+
+/**
+ * Chunks a document, embeds the chunks and stores them. It saves progress after every batch
+ * and, when the embedding service says it is busy (a rate limit on a free-tier key, say),
+ * schedules itself to continue from the same spot after the wait it asks for, so a large
+ * document finishes in a few minutes instead of failing. `run` ties the steps of one
+ * indexing together: a re-index or a delete makes older steps stop.
+ */
 export const indexDocument = internalAction({
-  args: { documentId: v.id('documents') },
+  args: {
+    documentId: v.id('documents'),
+    run: v.optional(v.number()),
+    from: v.optional(v.number()),
+    failures: v.optional(v.number()),
+  },
   handler: async (ctx, args): Promise<null> => {
+    const startedAt = Date.now();
     const doc: { name: string; content: string } | null = await ctx.runQuery(
       internal.documents.getForIndexing,
       { documentId: args.documentId }
     );
     if (!doc) return null;
 
+    let run: number | undefined = args.run;
+    let failures = args.failures ?? 0;
     try {
-      await ctx.runMutation(internal.embeddings.clearChunks, { documentId: args.documentId });
+      if (run === undefined) {
+        const began: number | null = await ctx.runMutation(internal.embeddings.beginIndexing, {
+          documentId: args.documentId,
+        });
+        if (began === null) return null;
+        run = began;
+        // Chunks of an earlier indexing, removed in bounded batches.
+        while ((await ctx.runMutation(internal.embeddings.clearChunks, { documentId: args.documentId })) === 500) {
+          /* keep clearing */
+        }
+      }
 
       const chunks = chunkLines(doc.content);
-      const vectors = await embedTexts(chunks.map((c) => c.text), 'RETRIEVAL_DOCUMENT');
-
-      for (let i = 0; i < chunks.length; i += INSERT_BATCH) {
-        await ctx.runMutation(internal.embeddings.insertChunks, {
+      for (let i = args.from ?? 0; i < chunks.length; i += INDEX_BATCH) {
+        if (Date.now() - startedAt > ACTION_BUDGET_MS) {
+          await ctx.scheduler.runAfter(0, internal.embeddings.indexDocument, {
+            documentId: args.documentId,
+            run,
+            from: i,
+            failures,
+          });
+          return null;
+        }
+        const batch = chunks.slice(i, i + INDEX_BATCH);
+        let vectors: number[][];
+        try {
+          vectors = await embedTexts(batch.map((c) => c.text), 'RETRIEVAL_DOCUMENT');
+        } catch (err) {
+          if (!(err instanceof EmbeddingBusy)) throw err;
+          failures++;
+          if (failures > MAX_BUSY_RETRIES) {
+            throw new Error(
+              'The embedding service kept refusing requests (quota exceeded). Try Re-index later, or raise the Gemini API quota.'
+            );
+          }
+          await ctx.scheduler.runAfter(err.retryAfterMs, internal.embeddings.indexDocument, {
+            documentId: args.documentId,
+            run,
+            from: i,
+            failures,
+          });
+          return null;
+        }
+        failures = 0;
+        const stored: boolean = await ctx.runMutation(internal.embeddings.insertChunks, {
           documentId: args.documentId,
-          chunks: chunks.slice(i, i + INSERT_BATCH).map((c, j) => ({
+          run,
+          chunks: batch.map((c, j) => ({
             chunkIndex: i + j,
             text: c.text,
             startLine: c.startLine,
             endLine: c.endLine,
-            embedding: vectors[i + j],
+            embedding: vectors[j],
           })),
         });
+        if (!stored) return null; // deleted, or a newer indexing took over
       }
 
       await ctx.runMutation(internal.documents.markIndexed, {
@@ -255,22 +341,40 @@ export const indexDocument = internalAction({
   },
 });
 
+/** Starts a new indexing run: marks the document pending and returns the run id, or null if it is gone. */
+export const beginIndexing = internalMutation({
+  args: { documentId: v.id('documents') },
+  handler: async (ctx, args): Promise<number | null> => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc) return null;
+    const run = Date.now();
+    await ctx.db.patch('documents', args.documentId, {
+      status: 'pending',
+      indexRun: run,
+      errorMessage: undefined,
+    });
+    return run;
+  },
+});
+
+/** Deletes up to 500 chunks of a document; returns how many it deleted (500 means call again). */
 export const clearChunks = internalMutation({
   args: { documentId: v.id('documents') },
-  handler: async (ctx, args) => {
-    // Re-index path only; fresh documents have no chunks. Bounded per call.
+  handler: async (ctx, args): Promise<number> => {
     const existing = await ctx.db
       .query('documentChunks')
       .withIndex('by_document', (q) => q.eq('documentId', args.documentId))
       .take(500);
     for (const chunk of existing) await ctx.db.delete(chunk._id);
-    return null;
+    return existing.length;
   },
 });
 
+/** Stores a batch of chunks. Returns false when the document is gone or a newer indexing run owns it. */
 export const insertChunks = internalMutation({
   args: {
     documentId: v.id('documents'),
+    run: v.optional(v.number()),
     chunks: v.array(
       v.object({
         chunkIndex: v.number(),
@@ -281,13 +385,14 @@ export const insertChunks = internalMutation({
       })
     ),
   },
-  handler: async (ctx, args) => {
-    // The document may have been deleted while it was being embedded.
-    if (!(await ctx.db.get(args.documentId))) return null;
+  handler: async (ctx, args): Promise<boolean> => {
+    const doc = await ctx.db.get(args.documentId);
+    if (!doc) return false;
+    if (args.run !== undefined && doc.indexRun !== args.run) return false;
     for (const chunk of args.chunks) {
       await ctx.db.insert('documentChunks', { documentId: args.documentId, ...chunk });
     }
-    return null;
+    return true;
   },
 });
 
@@ -330,22 +435,51 @@ type ChunkHit = {
   score: number;
 };
 
+/**
+ * Chunks found by words, not meaning, through the chunks' full-text index. The fallback when the
+ * query can't be embedded (quota, outage), so the chat keeps answering instead of failing.
+ */
+async function textSearchChunks(ctx: ActionCtx, docs: GroupDoc[], query: string, topK: number): Promise<ChunkHit[]> {
+  const terms = queryTerms(query, 6);
+  if (terms.length === 0 || docs.length === 0) return [];
+  const documentIds = docs.map((d) => d.id).slice(0, 40);
+  const names = new Map(docs.map((d) => [d.id as string, d.name]));
+  type Raw = { documentId: string; chunkIndex: number; startLine: number; endLine: number; text: string };
+  let found: Raw[] = await ctx.runQuery(internal.deepVfs.searchText, {
+    documentIds,
+    text: terms.slice(0, 4).join(' '),
+    perDocument: 3,
+  });
+  if (found.length === 0 && terms.length > 2) {
+    found = await ctx.runQuery(internal.deepVfs.searchText, { documentIds, text: terms.slice(0, 2).join(' '), perDocument: 3 });
+  }
+  return found.slice(0, topK).flatMap((c) => {
+    const fileName = names.get(c.documentId);
+    return fileName ? [{ ...c, documentId: c.documentId as Id<'documents'>, fileName, score: 0 }] : [];
+  });
+}
+
 async function searchChunks(
   ctx: ActionCtx,
   groupId: string,
   query: string,
   topKArg: number,
-  /** The group's document ids, when the caller already has them. */
-  knownDocIds?: Id<'documents'>[],
+  /** The group's documents, when the caller already has them. */
+  knownDocs?: GroupDoc[],
   /** Collects work that may finish after the search (the embedding cache write). */
   background?: Promise<unknown>[]
 ): Promise<ChunkHit[]> {
   // Independent round trips: run the group lookup and the query embedding together.
-  const [docIds, vector]: [Id<'documents'>[], number[]] = await Promise.all([
-    knownDocIds ?? ctx.runQuery(internal.embeddings.groupDocumentIds, { groupId }),
-    embedQuery(ctx, query, background),
+  const [docs, vector]: [GroupDoc[], number[] | null] = await Promise.all([
+    knownDocs ?? ctx.runQuery(internal.embeddings.groupDocumentMeta, { groupId }),
+    embedQuery(ctx, query, background).catch((err) => {
+      console.error('[search] query embedding failed, using text search:', err instanceof Error ? err.message : err);
+      return null;
+    }),
   ]);
+  const docIds = docs.map((d) => d.id);
   if (docIds.length === 0) return [];
+  if (!vector) return await textSearchChunks(ctx, docs, query, Math.max(1, Math.min(topKArg, MAX_VECTOR_RESULTS)));
 
   const topK = Math.max(1, Math.min(topKArg, MAX_VECTOR_RESULTS));
   const allowed = new Set<string>(docIds);
@@ -441,6 +575,8 @@ export const answerQuery = action({
     documents: GroupDoc[];
     /** Text of the documents this answer needs that the app server hasn't cached. */
     contents: DocContent[];
+    /** How many of the group's documents are still being indexed. */
+    indexingCount: number;
     timings: { limitsMs: number; retrievalMs: number; generationMs: number };
     /** Deep search only: the commands it ran, real token usage, and the documents it read. */
     deep?: {
@@ -481,17 +617,27 @@ export const answerQuery = action({
         answer: null,
         documents: [],
         contents: [],
+        indexingCount: 0,
         timings: { limitsMs, retrievalMs: 0, generationMs: 0 },
         rateLimited,
       };
     }
 
     const documents = await docsP;
+    // Documents with no usable chunks (still indexing, or indexing failed) can't be found by
+    // vector search, so their raw text is searched for words instead. Cheap and bounded: at most
+    // three documents, and only while some are unindexed.
+    const unindexed = documents.filter((d) => d.status !== 'indexed').slice(0, 3);
+    const indexingCount = documents.filter((d) => d.status === 'pending').length;
+    const unindexedP: Promise<Excerpt[]> = unindexed.length
+      ? ctx.runQuery(internal.embeddings.lexicalForDocuments, { ids: unindexed.map((d) => d.id), query: args.query })
+      : Promise.resolve([]);
     // Writes that may finish while the answer is generated; awaited before returning.
     const background: Promise<unknown>[] = [];
-    const [balanceUSD, chunks]: [number, ChunkHit[]] = await Promise.all([
+    const [balanceUSD, chunks, unindexedExcerpts]: [number, ChunkHit[], Excerpt[]] = await Promise.all([
       balanceP,
-      searchChunks(ctx, args.groupId, args.query, args.topK, documents.map((d) => d.id), background),
+      searchChunks(ctx, args.groupId, args.query, args.topK, documents, background),
+      unindexedP,
     ]);
 
     // Best vector hit first, then exact keyword hits, then the remaining vector hits.
@@ -501,7 +647,7 @@ export const answerQuery = action({
       endLine: c.endLine,
       text: c.text,
     }));
-    const lexical: Excerpt[] = (args.lexicalExcerpts ?? [])
+    const lexical: Excerpt[] = [...(args.lexicalExcerpts ?? []), ...unindexedExcerpts]
       .slice(0, MAX_LEXICAL_EXCERPTS)
       .map((e) => ({ ...e, fileName: citationName(e.fileName), text: e.text.slice(0, MAX_LEXICAL_EXCERPT_CHARS) }));
     const excerpts = mergeExcerpts(
@@ -528,7 +674,7 @@ export const answerQuery = action({
         ids.length ? ctx.runQuery(internal.embeddings.documentContents, { ids }) : Promise.resolve([]),
         Promise.allSettled(background),
       ]);
-      return { documents, contents };
+      return { documents, contents, indexingCount };
     };
 
     // Nothing to ground on, or no credit to pay for generation: let the caller decide.
@@ -553,7 +699,7 @@ export const answerQuery = action({
           groupId: args.groupId,
           prompt,
           vectorSearch: async (query, topK) =>
-            (await searchChunks(ctx, args.groupId, query, topK)).map((c) => ({
+            (await searchChunks(ctx, args.groupId, query, topK, documents)).map((c) => ({
               fileName: citationName(c.fileName),
               startLine: c.startLine,
               endLine: c.endLine,
@@ -607,7 +753,7 @@ export const groupDocumentIds = internalQuery({
   },
 });
 
-type GroupDoc = { id: Id<'documents'>; name: string; updatedAt: number };
+type GroupDoc = { id: Id<'documents'>; name: string; updatedAt: number; status: 'pending' | 'indexed' | 'error' };
 type DocContent = { id: string; name: string; content: string; updatedAt: number };
 
 /** At most this many documents' text goes back with one answer. */
@@ -626,7 +772,28 @@ export const groupDocumentMeta = internalQuery({
     const docs = await Promise.all(links.map((l) => ctx.db.get(l.documentId)));
     return docs
       .filter((d) => d !== null)
-      .map((d) => ({ id: d._id, name: d.name, updatedAt: d.updatedAt }));
+      .map((d) => ({ id: d._id, name: d.name, updatedAt: d.updatedAt, status: d.status }));
+  },
+});
+
+/**
+ * Keyword hits from the raw text of documents that have no chunks yet (still indexing, or
+ * indexing failed), so a question about a fresh upload is answered right away.
+ */
+export const lexicalForDocuments = internalQuery({
+  args: { ids: v.array(v.id('documents')), query: v.string() },
+  handler: async (ctx, args): Promise<Excerpt[]> => {
+    const docs = await Promise.all(args.ids.slice(0, 3).map((id) => ctx.db.get(id)));
+    return docs.flatMap((doc) =>
+      doc
+        ? lexicalSearch(doc.content, args.query, { maxHits: 2 }).map((h) => ({
+            fileName: citationName(doc.name),
+            startLine: h.startLine,
+            endLine: h.endLine,
+            text: h.text,
+          }))
+        : []
+    );
   },
 });
 

@@ -208,7 +208,9 @@ export interface IKnowledgeStoreAdapter {
     answer: string | null;
     generationError?: string;
     /** The group's documents, without text. Empty when rate limited. */
-    documents: Array<{ id: string; name: string; updatedAt: number }>;
+    documents: Array<{ id: string; name: string; updatedAt: number; status: 'pending' | 'indexed' | 'error' }>;
+    /** How many of the group's documents are still being indexed. */
+    indexingCount: number;
     /** Text of the documents this answer needs that the app didn't report as cached. */
     contents: Array<{ id: string; name: string; content: string; updatedAt: number }>;
     timings?: { limitsMs?: number; retrievalMs: number; generationMs: number };

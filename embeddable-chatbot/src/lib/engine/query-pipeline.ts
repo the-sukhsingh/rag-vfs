@@ -162,6 +162,18 @@ export async function processChatbotQuery(options: {
       costUSD: 0,
       remainingBalanceUSD: balanceUSD,
     };
+  } else if (answered.indexingCount > 0) {
+    // Nothing to ground on, and documents are still being read: say so, instead of claiming the
+    // answer isn't in the documents. Nothing is charged.
+    return {
+      reply: 'I am still reading the documents that were just added. Please try again in a minute.',
+      verified: false,
+      score: 0,
+      citations: [],
+      latencyMs: Date.now() - startTime,
+      costUSD: 0,
+      remainingBalanceUSD: balanceUSD,
+    };
   } else {
     candidateAnswer = group.fallbackMessage;
   }
