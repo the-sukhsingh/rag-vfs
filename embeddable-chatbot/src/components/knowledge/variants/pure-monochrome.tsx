@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { UploadCloud } from 'lucide-react';
 import {
   DocumentItem,
@@ -91,6 +91,7 @@ export function PureMonochrome({
 }: VariantProps) {
   // Drag and drop overlay state
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const dragCounterRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Group analytics: real data from the route when provided.
@@ -118,21 +119,6 @@ export function PureMonochrome({
   const activeGroupAnalytics = activeGroup
     ? groupAnalytics.filter((a) => a.groupId === activeGroup.id)
     : [];
-
-  // Drag & drop handlers for the entire window overlay
-  const handleDragOver = (e: React.DragEvent) => {
-    if (e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files')) {
-      e.preventDefault();
-      e.stopPropagation();
-      setIsDraggingOver(true);
-    }
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDraggingOver(false);
-  };
 
   const processFile = async (file: File) => {
     if (onUploadFile) {
@@ -179,28 +165,73 @@ export function PureMonochrome({
     onSelectDoc(newDoc.id);
   };
 
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsDraggingOver(false);
+  const processFileRef = useRef(processFile);
+  processFileRef.current = processFile;
 
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      await processFile(e.dataTransfer.files[0]);
-    }
-  };
+  // Window-level drag & drop listeners with counter depth tracking to eliminate flickering
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) =>
+      Boolean(e.dataTransfer?.types && Array.from(e.dataTransfer.types).includes('Files'));
+
+    const handleWindowDragEnter = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragCounterRef.current += 1;
+      if (dragCounterRef.current === 1) {
+        setIsDraggingOver(true);
+      }
+    };
+
+    const handleWindowDragLeave = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragCounterRef.current = Math.max(0, dragCounterRef.current - 1);
+      if (dragCounterRef.current === 0) {
+        setIsDraggingOver(false);
+      }
+    };
+
+    const handleWindowDragOver = (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'copy';
+      }
+    };
+
+    const handleWindowDrop = async (e: DragEvent) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragCounterRef.current = 0;
+      setIsDraggingOver(false);
+
+      if (e.dataTransfer?.files && e.dataTransfer.files.length > 0) {
+        const files = Array.from(e.dataTransfer.files);
+        for (const file of files) {
+          await processFileRef.current(file);
+        }
+      }
+    };
+
+    window.addEventListener('dragenter', handleWindowDragEnter);
+    window.addEventListener('dragleave', handleWindowDragLeave);
+    window.addEventListener('dragover', handleWindowDragOver);
+    window.addEventListener('drop', handleWindowDrop);
+
+    return () => {
+      window.removeEventListener('dragenter', handleWindowDragEnter);
+      window.removeEventListener('dragleave', handleWindowDragLeave);
+      window.removeEventListener('dragover', handleWindowDragOver);
+      window.removeEventListener('drop', handleWindowDrop);
+    };
+  }, []);
 
   return (
-    <div
-      onDragOver={handleDragOver}
-      className="relative flex h-full w-full overflow-hidden bg-neutral-100 text-neutral-900"
-    >
+    <div className="relative flex h-full w-full overflow-hidden bg-neutral-100 text-neutral-900">
       {/* Full-area drag and drop overlay only mounted when files are dragged */}
       {isDraggingOver && (
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 pointer-events-none select-none transition-opacity duration-150 animate-in fade-in"
         >
           <div className="flex flex-col items-center justify-center rounded-3xl bg-neutral-900/95 text-white p-12 border border-neutral-700 shadow-2xl max-w-lg w-full">
             <UploadCloud className="h-14 w-14 mb-4 text-neutral-300 animate-bounce" strokeWidth={1.5} />
@@ -215,13 +246,16 @@ export function PureMonochrome({
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         className="hidden"
         accept=".md,.markdown,.txt,.pdf,application/pdf,.json,.csv"
         onChange={async (e) => {
-          const file = e.target.files?.[0];
+          const files = e.target.files ? Array.from(e.target.files) : [];
           // Reset first so picking the same file again still fires onChange.
           e.target.value = '';
-          if (file) await processFile(file);
+          for (const file of files) {
+            await processFile(file);
+          }
         }}
       />
 
