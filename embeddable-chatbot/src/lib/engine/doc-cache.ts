@@ -100,6 +100,11 @@ class DocumentCache {
     return keys.map((k) => this.entries.get(k)?.doc).filter((d): d is CachedDocument => Boolean(d));
   }
 
+  /** "id@updatedAt" of the cached documents a group used last time. */
+  cachedKeysFor(groupId: string): string[] {
+    return (this.groups.get(groupId) ?? []).filter((k) => this.entries.has(k));
+  }
+
   rememberGroup(groupId: string, docs: Array<{ id: string; updatedAt: number }>) {
     this.groups.delete(groupId);
     this.groups.set(groupId, docs.map((d) => keyOf(d.id, d.updatedAt)));

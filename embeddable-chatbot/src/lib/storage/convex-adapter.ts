@@ -57,13 +57,19 @@ async function call<T>(fn: () => Promise<T>): Promise<T> {
 const maskKey = (raw: string) => `${raw.slice(0, 12)}...${raw.slice(-4)}`;
 
 /**
- * Successful key validations (including the group settings) are reused for a short time so
- * each chat message doesn't pay one or two extra Convex round trips. Trade-off: a revoked
- * key, or edited group settings, take up to VALIDATION_CACHE_TTL_MS to apply to chat.
+ * Successful key validations (including the group settings) are reused so each chat message
+ * doesn't pay an extra Convex round trip. Up to VALIDATION_FRESH_MS old they are used as is;
+ * up to VALIDATION_STALE_MAX_MS they are still used, while a background re-check refreshes
+ * them. Trade-off: a revoked key, or edited group settings, take effect on the request after
+ * the re-check, at most VALIDATION_FRESH_MS plus one request for a key in steady use.
  */
-const VALIDATION_CACHE_TTL_MS = 30_000;
+const VALIDATION_FRESH_MS = 30_000;
+const VALIDATION_STALE_MAX_MS = 10 * 60_000;
 const VALIDATION_CACHE_MAX = 1_000;
-const validationCache = new Map<string, { result: KeyValidationResult; expiresAt: number }>();
+const validationCache = new Map<
+  string,
+  { result: KeyValidationResult; fetchedAt: number; refreshing?: Promise<void> }
+>();
 
 /** Exactly the editable group fields; Convex rejects unknown fields (e.g. id, createdAt). */
 function pickSettings(s: GroupSettings): GroupSettings {
@@ -262,6 +268,7 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     promptTemplate: string;
     lexicalExcerpts?: Array<{ fileName: string; startLine: number; endLine: number; text: string }>;
     deepSearch?: boolean;
+    cachedDocKeys?: string[];
     client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }) {
     return call(() => this.db.action(api.embeddings.answerQuery, { secret: this.secret, ...params }));
@@ -274,15 +281,37 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
   async validateApiKey(token: string, origin?: string): Promise<KeyValidationResult> {
     const cacheKey = `${token.trim()}\n${origin ?? ''}`;
     const cached = validationCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) return cached.result;
-
-    const result = await this.validateApiKeyUncached(token, origin);
-    // Only successes are cached, so a fixed key or origin works on the next try.
-    if (result.valid) {
-      if (validationCache.size >= VALIDATION_CACHE_MAX) validationCache.clear();
-      validationCache.set(cacheKey, { result, expiresAt: Date.now() + VALIDATION_CACHE_TTL_MS });
+    const age = cached ? Date.now() - cached.fetchedAt : Infinity;
+    if (cached && age < VALIDATION_FRESH_MS) return cached.result;
+    if (cached && age < VALIDATION_STALE_MAX_MS) {
+      // Answer now from the cache and re-check in the background, so a key that was idle
+      // for a while doesn't make its next visitor wait for validation.
+      if (!cached.refreshing) cached.refreshing = this.refreshValidation(cacheKey, token, origin);
+      return cached.result;
     }
+    const result = await this.validateApiKeyUncached(token, origin);
+    this.cacheValidation(cacheKey, result);
     return result;
+  }
+
+  private cacheValidation(cacheKey: string, result: KeyValidationResult) {
+    // Only successes are cached, so a fixed key or origin works on the next try.
+    if (!result.valid) {
+      validationCache.delete(cacheKey);
+      return;
+    }
+    if (validationCache.size >= VALIDATION_CACHE_MAX) validationCache.clear();
+    validationCache.set(cacheKey, { result, fetchedAt: Date.now() });
+  }
+
+  private async refreshValidation(cacheKey: string, token: string, origin?: string): Promise<void> {
+    try {
+      this.cacheValidation(cacheKey, await this.validateApiKeyUncached(token, origin));
+    } catch {
+      // Convex unreachable: keep serving the last good result until it is too old.
+      const entry = validationCache.get(cacheKey);
+      if (entry) entry.refreshing = undefined;
+    }
   }
 
   private async validateApiKeyUncached(token: string, origin?: string): Promise<KeyValidationResult> {
@@ -294,14 +323,15 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
       this.db.query(api.apiKeys.resolve, {
         secret: this.secret,
         hashedSecret: await hashSecretKey(cleanToken),
+        slugOrId: cleanToken,
       })
     );
 
-    if (!match) {
+    if (!match) return { valid: false, error: 'Invalid API key or workspace token' };
+    if (!match.key) {
       // Workspace slug or group ID: lets the embed widget and the in-app test
       // console query a group without a key (pre-existing behaviour).
-      const group = await this.getGroupBySlug(cleanToken);
-      if (!group) return { valid: false, error: 'Invalid API key or workspace token' };
+      const group = match.group;
       return { valid: true, groupId: group.id, userId: group.userId, keyType: 'publishable', group };
     }
 

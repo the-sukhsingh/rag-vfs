@@ -19,6 +19,8 @@ export interface ChatbotResponse {
   costUSD: number;
   remainingBalanceUSD: number;
   blockedByGuardrail?: boolean;
+  /** Where the time went, in ms, for a Server-Timing header. */
+  timings?: Record<string, number>;
 }
 
 export async function processChatbotQuery(options: {
@@ -90,20 +92,22 @@ export async function processChatbotQuery(options: {
   const retrievalQuery = buildRetrievalQuery(history, userQuery);
   const lexicalExcerpts = keywordExcerpts(documentCache.warmDocumentsFor(groupId), retrievalQuery);
 
-  // Only the documents' metadata loads here; text is fetched below for the ones the answer uses.
-  const [groupDocs, answered] = await Promise.all([
-    adapter.getGroupDocumentMeta(groupId),
-    adapter.answerQuery({
-      groupId,
-      userId,
-      query: retrievalQuery,
-      topK: 5,
-      promptTemplate,
-      lexicalExcerpts,
-      deepSearch: group.deepSearch === true,
-      client: options.client,
-    }),
-  ]);
+  // One round trip: the backend returns the answer, the group's document list, and the text
+  // of any document verification needs that this server doesn't have cached.
+  const tBackend = Date.now();
+  const answered = await adapter.answerQuery({
+    groupId,
+    userId,
+    query: retrievalQuery,
+    topK: 5,
+    promptTemplate,
+    lexicalExcerpts,
+    deepSearch: group.deepSearch === true,
+    cachedDocKeys: documentCache.cachedKeysFor(groupId),
+    client: options.client,
+  });
+  const backendMs = Date.now() - tBackend;
+  const groupDocs = answered.documents;
 
   // Refused by a rate limit: no retrieval or generation was done and nothing is charged.
   if (answered.rateLimited) throw new RateLimitError(answered.rateLimited);
@@ -162,8 +166,8 @@ export async function processChatbotQuery(options: {
     candidateAnswer = group.fallbackMessage;
   }
   // 6. The documents verification needs: the ones the excerpts came from, the ones deep
-  // search read, and the ones the answer cites. Cached ones are reused; the rest are
-  // fetched in one call and cached for next time.
+  // search read, and the ones the answer cites. Most come from the cache or arrived with the
+  // answer; anything still missing (rare) is fetched.
   const byAlias = new Map(groupDocs.map((d) => [citationName(d.name).toLowerCase(), d]));
   const wanted = new Set<string>();
   const want = (name: string) => {
@@ -174,11 +178,13 @@ export async function processChatbotQuery(options: {
   answered.deep?.touchedFiles.forEach(want);
   VerificationHarness.extractCitations(candidateAnswer).forEach((c) => want(c.filePath));
 
+  const arrived = new Map(answered.contents.map((c) => [c.id, c]));
   const needed = groupDocs.filter((d) => wanted.has(d.id));
   const docs: CachedDocument[] = [];
   const missing: string[] = [];
   for (const d of needed) {
-    const hit = documentCache.get(d.id, d.updatedAt);
+    const sent = arrived.get(d.id);
+    const hit = sent ? documentCache.put(sent) : documentCache.get(d.id, d.updatedAt);
     if (hit) docs.push(hit);
     else missing.push(d.id);
   }
@@ -237,7 +243,7 @@ export async function processChatbotQuery(options: {
   // Where the time went: backend retrieval/generation as measured in Convex; the rest of
   // `total` is the network round trip to Convex plus local verification.
   console.log(
-    `[chat] ${latencyMs}ms total, retrieval ${answered.timings?.retrievalMs ?? "?"}ms, generation ${answered.timings?.generationMs ?? "?"}ms`
+    `[chat] ${latencyMs}ms total, limits ${answered.timings?.limitsMs ?? "?"}ms, retrieval ${answered.timings?.retrievalMs ?? "?"}ms, generation ${answered.timings?.generationMs ?? "?"}ms`
   );
 
   // 9. Telemetry Recording
@@ -271,6 +277,13 @@ export async function processChatbotQuery(options: {
     latencyMs,
     costUSD,
     remainingBalanceUSD,
+    timings: {
+      backend: backendMs,
+      limits: answered.timings?.limitsMs ?? 0,
+      retrieval: answered.timings?.retrievalMs ?? 0,
+      generation: answered.timings?.generationMs ?? 0,
+      total: latencyMs,
+    },
   };
 }
 

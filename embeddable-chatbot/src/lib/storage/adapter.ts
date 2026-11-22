@@ -196,6 +196,8 @@ export interface IKnowledgeStoreAdapter {
     lexicalExcerpts?: Excerpt[];
     /** Let the model explore the documents with tools before answering. */
     deepSearch?: boolean;
+    /** "id@updatedAt" of documents the app already caches; their text is not sent back. */
+    cachedDocKeys?: string[];
     /** Who is asking, so the backend can apply per-key and per-IP rate limits. */
     client?: { keyType: 'publishable' | 'secret'; keyId?: string; ipHash?: string; sessionHash?: string; userHash?: string };
   }): Promise<{
@@ -205,7 +207,11 @@ export interface IKnowledgeStoreAdapter {
     excerpts: Excerpt[];
     answer: string | null;
     generationError?: string;
-    timings?: { retrievalMs: number; generationMs: number };
+    /** The group's documents, without text. Empty when rate limited. */
+    documents: Array<{ id: string; name: string; updatedAt: number }>;
+    /** Text of the documents this answer needs that the app didn't report as cached. */
+    contents: Array<{ id: string; name: string; content: string; updatedAt: number }>;
+    timings?: { limitsMs?: number; retrievalMs: number; generationMs: number };
     /** Deep search only: the commands it ran, real token usage, and the documents it read. */
     deep?: {
       toolCalls: ToolCallRecord[];

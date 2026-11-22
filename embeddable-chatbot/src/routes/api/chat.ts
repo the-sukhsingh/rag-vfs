@@ -6,6 +6,12 @@ import { corsHeaders, extractToken, resolveRequestOrigin, toOrigin } from '@/lib
 import { edgeGate, getClientContext, logRefusal, recordAuthFailure } from '@/lib/ratelimit/guard';
 import { RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
 
+/** Where the time went, as a standard Server-Timing header (shown in browser dev tools). */
+function serverTiming(timings?: Record<string, number>): Record<string, string> {
+  if (!timings) return {};
+  return { 'Server-Timing': Object.entries(timings).map(([k, v]) => `${k};dur=${v}`).join(', ') };
+}
+
 export const Route = createFileRoute('/api/chat')({
   server: {
     handlers: {
@@ -90,7 +96,7 @@ export const Route = createFileRoute('/api/chat')({
               remainingBalanceUSD: result.remainingBalanceUSD,
               blockedByGuardrail: result.blockedByGuardrail,
             },
-            { headers: cors }
+            { headers: { ...cors, ...serverTiming(result.timings) } }
           );
         } catch (err: any) {
           if (err instanceof RateLimitError) {
