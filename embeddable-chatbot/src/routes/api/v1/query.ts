@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
+import { serverTimingHeader } from '@/lib/engine/server-timing';
 import { getRequestCountry, getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 import { edgeGate, getClientContext, logRefusal, recordAuthFailure } from '@/lib/ratelimit/guard';
 import { RATE_LIMIT_EXPOSED_HEADERS, RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
@@ -105,7 +106,9 @@ export const Route = createFileRoute('/api/v1/query')({
           const tokenToValidate = bearerToken || xApiKey || apiKey || groupId || workspaceId || 'acme-saas';
 
           // Validate key and origin domain
+          const tValidate = Date.now();
           const validation = await knowledgeStore.validateApiKey(tokenToValidate, origin || undefined);
+          const validateMs = Date.now() - tValidate;
 
           if (!validation.valid || !validation.groupId) {
             recordAuthFailure(client);
@@ -160,6 +163,7 @@ export const Route = createFileRoute('/api/v1/query')({
               headers: {
                 'Content-Type': 'application/json',
                 ...cors,
+                ...serverTimingHeader({ validate: validateMs, ...result.timings }),
               },
             }
           );

@@ -1,16 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { knowledgeStore } from '@/lib/storage/convex-adapter';
 import { processChatbotQuery } from '@/lib/engine/query-pipeline';
+import { serverTimingHeader } from '@/lib/engine/server-timing';
 import { getRequestCountry, getRequestRegion, getRequestChannel } from '@/lib/telemetry/request-meta';
 import { corsHeaders, extractToken, resolveRequestOrigin, toOrigin } from '@/lib/auth/request-origin';
 import { edgeGate, getClientContext, logRefusal, recordAuthFailure } from '@/lib/ratelimit/guard';
 import { RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
-
-/** Where the time went, as a standard Server-Timing header (shown in browser dev tools). */
-function serverTiming(timings?: Record<string, number>): Record<string, string> {
-  if (!timings) return {};
-  return { 'Server-Timing': Object.entries(timings).map(([k, v]) => `${k};dur=${v}`).join(', ') };
-}
 
 export const Route = createFileRoute('/api/chat')({
   server: {
@@ -96,7 +91,7 @@ export const Route = createFileRoute('/api/chat')({
               remainingBalanceUSD: result.remainingBalanceUSD,
               blockedByGuardrail: result.blockedByGuardrail,
             },
-            { headers: { ...cors, ...serverTiming(result.timings) } }
+            { headers: { ...cors, ...serverTimingHeader(result.timings) } }
           );
         } catch (err: any) {
           if (err instanceof RateLimitError) {
