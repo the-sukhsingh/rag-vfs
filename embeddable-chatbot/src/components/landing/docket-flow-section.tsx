@@ -1,10 +1,8 @@
-import { DocketFlowStage } from './docket-flow-stage';
+import { DocketPipeline } from './docket-pipeline';
 
 // ============================================================================
-// How the system works, as one flowchart in four sections: your docs, the
-// question, the check, the answer. It builds in order once it scrolls into
-// view, then dots keep travelling along every arrow in the direction the data
-// moves.
+// How the system works: an industrial, end-to-end verification pipeline.
+// Ingestion -> Retrieval -> Ground-Truth Check -> Bifurcated Quality Gateway.
 // ============================================================================
 
 const STEPS = [
@@ -23,6 +21,10 @@ export function DocketFlowSection() {
     >
       <div className="max-w-6xl mx-auto space-y-10 sm:space-y-12">
         <div className="space-y-3 max-w-2xl text-left">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-neutral-100 border border-neutral-200 text-[11px] font-mono font-medium text-neutral-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d95829]" />
+            <span>VERIFICATION PIPELINE</span>
+          </div>
           <h2
             id="flow-title"
             className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-neutral-900 tracking-[-0.02em] leading-[1.12]"
@@ -35,8 +37,8 @@ export function DocketFlowSection() {
           </p>
         </div>
 
-        <div aria-hidden="true" className="select-none">
-          <DocketFlowStage />
+        <div>
+          <DocketPipeline />
         </div>
 
         <ol className="sr-only">
