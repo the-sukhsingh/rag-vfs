@@ -609,14 +609,6 @@ export function KnowledgeSidebar({
                             )}
                           </div>
                         </div>
-                        {group.documentCount > 0 && (
-                          <span
-                            className="shrink-0 text-[11px] font-normal tabular-nums text-neutral-400"
-                            title={`${group.documentCount} ${group.documentCount === 1 ? 'document' : 'documents'}`}
-                          >
-                            {group.documentCount}
-                          </span>
-                        )}
                       </div>
 
                       {/* initial={false}: pages already open when the sidebar re-opens join the

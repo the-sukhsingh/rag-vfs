@@ -562,7 +562,7 @@ eplace swaps the history entry instead of adding one. */
   }
 
   return (
-    <div className="relative w-full h-[calc(100dvh/var(--page-zoom,1))] overflow-hidden bg-neutral-100">
+    <div className="relative w-full h-[calc(100dvh/var(--page-zoom,1))] overflow-hidden ">
       {loadError && (
         <div
           role="alert"
