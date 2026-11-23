@@ -1,8 +1,8 @@
-import { DocketPipeline } from './docket-pipeline';
+import { DocketPipelineGraph } from './docket-pipeline-graph';
 
 // ============================================================================
-// How the system works: an industrial, end-to-end verification pipeline.
-// Ingestion -> Retrieval -> Ground-Truth Check -> Bifurcated Quality Gateway.
+// How the system works: a Directed Acyclic Graph (DAG) pipeline.
+// Dual-stream ingestion & query convergence -> Line Verifier -> Bifurcated Gate.
 // ============================================================================
 
 const STEPS = [
@@ -34,7 +34,7 @@ export function DocketFlowSection() {
         </div>
 
         <div>
-          <DocketPipeline />
+          <DocketPipelineGraph />
         </div>
 
         <ol className="sr-only">
