@@ -1,19 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
-  Play,
-  Pause,
-  RotateCcw,
-  Check,
-  ShieldCheck,
-  ArrowRight,
-  GitFork,
-  Radio,
-  FileCheck2,
-  FileText,
-  CornerDownRight,
-} from 'lucide-react';
-import {
   IconUpload,
   IconLines,
   IconMemory,
@@ -28,723 +15,558 @@ import {
 } from './docket-flow-icons';
 
 // ============================================================================
-// Docket Data & Verification Pipeline
-// An authentic industrial-grade pipeline architecture:
-// Continuous conduit, flanged couplings, pressurized chambers, live telemetry,
-// and a bifurcated quality delivery gate.
+// Docket Verification Pipeline
+// An elegant, continuous pipeline structure aligned with Docket's editorial
+// design language: calm, neat, restrained, with a continuous conduit running
+// through every station and forking into the verified answer or fallback.
 // ============================================================================
 
-type ScenarioType = 'verified' | 'fallback';
-
-interface PipelineStation {
-  id: string;
+interface Station {
+  id: number;
+  zone: number;
   name: string;
+  sub: string;
   Icon: typeof IconUpload;
-  description: string;
-  badge: string;
 }
 
-interface PipelineChamber {
-  index: string;
-  phase: string;
-  title: string;
-  badge: string;
-  badgeTone: 'default' | 'accent';
-  summary: string;
-  metric: { label: string; value: string };
-  stations: PipelineStation[];
-  samplePayload: {
-    verified: { input: string; output: string; detail: string; tag: string };
-    fallback: { input: string; output: string; detail: string; tag: string };
-  };
-}
+const STATIONS: Station[] = [
+  // Zone 0: Your docs
+  { id: 1, zone: 0, name: 'Upload docs', sub: 'Markdown, PDF, specs', Icon: IconUpload },
+  { id: 2, zone: 0, name: 'Number every line', sub: 'Immutable AST offsets', Icon: IconLines },
+  { id: 3, zone: 0, name: 'Store chunks', sub: 'Bounded vectors in DB', Icon: IconMemory },
+  // Zone 1: The question
+  { id: 4, zone: 1, name: 'Visitor asks', sub: 'Widget, SDK, or API', Icon: IconAsk },
+  { id: 5, zone: 1, name: 'Screen question', sub: 'Triage & safety screen', Icon: IconScreen },
+  { id: 6, zone: 1, name: 'Retrieve lines', sub: 'Vector match + grep', Icon: IconRetrieve },
+  // Zone 2: The check (Docket engine core)
+  { id: 7, zone: 2, name: 'Write cited answer', sub: 'Draft with line spans', Icon: IconCite },
+  { id: 8, zone: 2, name: 'Check each citation', sub: 'Read back from real file', Icon: IconCheck },
+  { id: 9, zone: 2, name: 'Score passes?', sub: 'Strict veracity threshold', Icon: IconScore },
+];
 
-const CHAMBERS: PipelineChamber[] = [
+const ZONES = [
   {
-    index: '01',
-    phase: 'STAGE // 01 · INGESTION',
-    title: 'Document Ingestion & Indexing',
-    badge: 'Ingestion Pipeline',
-    badgeTone: 'default',
-    summary: 'Source files are parsed, mapped to immutable line coordinates, and vectorized into DB chunks.',
-    metric: { label: 'Line Coordinates', value: '100% Deterministic' },
-    stations: [
-      { id: 'upload', name: 'Upload docs', Icon: IconUpload, description: 'Markdown, PDFs & specs ingested', badge: 'IO: IN' },
-      { id: 'lines', name: 'Line indexing', Icon: IconLines, description: 'Every line stamped with file:line coords', badge: 'AST' },
-      { id: 'memory', name: 'Store chunks', Icon: IconMemory, description: 'Vector chunks stored with line bounds', badge: 'DB' },
-    ],
-    samplePayload: {
-      verified: {
-        input: 'pricing.md (48 lines)',
-        output: '8 semantic chunks indexed',
-        detail: 'Lines 1–48 mapped with coordinate hash',
-        tag: 'SHA256: 5c1a…e07b',
-      },
-      fallback: {
-        input: 'pricing.md (48 lines)',
-        output: '8 semantic chunks indexed',
-        detail: 'Lines 1–48 mapped with coordinate hash',
-        tag: 'SHA256: 5c1a…e07b',
-      },
-    },
+    idx: '01',
+    name: 'Your docs',
+    note: 'Uploaded, line-numbered, and stored in memory.',
+    isKey: false,
   },
   {
-    index: '02',
-    phase: 'STAGE // 02 · RETRIEVAL',
-    title: 'Query Screening & Deep Search',
-    badge: 'Retrieval Pipeline',
-    badgeTone: 'default',
-    summary: 'The question is screened, matched to candidate lines, and validated through filesystem grep.',
-    metric: { label: 'Retrieval Engine', value: '38ms · Grep + Vector' },
-    stations: [
-      { id: 'ask', name: 'Visitor asks', Icon: IconAsk, description: 'Question arrives via chat widget or API', badge: 'HTTP' },
-      { id: 'screen', name: 'Screen question', Icon: IconScreen, description: 'Prompt defense & intent triage', badge: 'SHIELD' },
-      { id: 'retrieve', name: 'Retrieve lines', Icon: IconRetrieve, description: 'Vector similarity + file-level grep', badge: 'GREP' },
-    ],
-    samplePayload: {
-      verified: {
-        input: '"What is your refund policy?"',
-        output: 'Matched: refunds.md:3–5',
-        detail: 'Cosine similarity: 0.94 · Grep confirmed',
-        tag: 'LATENCY: 38ms',
-      },
-      fallback: {
-        input: '"What is the CEO\'s personal phone number?"',
-        output: 'Zero grounded line matches',
-        detail: 'Similarity: 0.18 · No coordinate matches',
-        tag: 'DEFENSE: SAFE',
-      },
-    },
+    idx: '02',
+    name: 'The question',
+    note: 'Screened and matched to candidate lines with deep search.',
+    isKey: false,
   },
   {
-    index: '03',
-    phase: 'STAGE // 03 · VERIFICATION',
-    title: 'Ground-Truth Verification Engine',
-    badge: 'Docket Engine Core',
-    badgeTone: 'accent',
-    summary: 'Answer claims are cross-checked by re-reading exact source lines from physical disk before output.',
-    metric: { label: 'Veracity Gate', value: 'Zero Hallucinations' },
-    stations: [
-      { id: 'cite', name: 'Draft cited answer', Icon: IconCite, description: 'Drafts response with line coordinates', badge: 'LLM' },
-      { id: 'check', name: 'Check citations', Icon: IconCheck, description: 'Re-reads physical lines directly from disk', badge: 'FS-READ' },
-      { id: 'score', name: 'Score veracity', Icon: IconScore, description: 'Validates 1:1 ground-truth fidelity', badge: 'GATE' },
-    ],
-    samplePayload: {
-      verified: {
-        input: 'Draft cites refunds.md:3–5',
-        output: 'File re-read matches claim 1:1',
-        detail: 'Score: 0.96 (Passes ≥0.85 threshold)',
-        tag: 'FIDELITY: 99.4%',
-      },
-      fallback: {
-        input: 'Draft lacks verifiable source line',
-        output: 'Ground-truth check failed',
-        detail: 'Score: 0.12 (Below 0.85 threshold)',
-        tag: 'GATE: TRIPPED',
-      },
-    },
+    idx: '03',
+    name: 'The check',
+    note: 'Each citation is read back from the real file before release.',
+    isKey: true,
+  },
+  {
+    idx: '04',
+    name: 'The resolution',
+    note: 'Only answers with verified proof reach the customer.',
+    isKey: false,
   },
 ];
 
 export function DocketPipeline() {
   const reduceMotion = useReducedMotion();
-  const [scenario, setScenario] = useState<ScenarioType>('verified');
-  const [activeStage, setActiveStage] = useState<number>(2); // 0, 1, 2, or 3 (gate)
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [activeStation, setActiveStation] = useState<number>(8); // 1..11
+  const [activeZone, setActiveZone] = useState<number>(2); // 0..3
   const timerRef = useRef<number | null>(null);
 
-  // Auto-advance loop when playing
+  // Smooth continuous cycling across stations
   useEffect(() => {
-    if (!isPlaying || reduceMotion) return;
+    if (reduceMotion) {
+      setActiveStation(10);
+      setActiveZone(3);
+      return;
+    }
 
     timerRef.current = window.setInterval(() => {
-      setActiveStage((prev) => (prev + 1) % 4);
-    }, 4200);
+      setActiveStation((prev) => {
+        const next = prev >= 11 ? 1 : prev + 1;
+        if (next <= 3) setActiveZone(0);
+        else if (next <= 6) setActiveZone(1);
+        else if (next <= 9) setActiveZone(2);
+        else setActiveZone(3);
+        return next;
+      });
+    }, 2400);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isPlaying, reduceMotion]);
-
-  const togglePlay = () => {
-    setIsPlaying((prev) => !prev);
-  };
-
-  const resetFlow = () => {
-    setActiveStage(0);
-    setIsPlaying(true);
-  };
+  }, [reduceMotion]);
 
   return (
-    <div className="w-full space-y-8 font-sans">
-      {/* ==================================================================== */}
-      {/* 1. PIPELINE TELEMETRY CONTROL BAR                                    */}
-      {/* ==================================================================== */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1c1917] text-white border border-neutral-800 shadow-md">
-        {/* Left: Pipeline Mode & Live Pulse */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-neutral-900 border border-neutral-800 font-mono text-[11px] text-neutral-300">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+    <div className="w-full font-sans select-none">
+      {/* ------------------------------------------------------------------ */}
+      {/* PIPELINE CONTAINER: Calm, restrained, soft warm well surface       */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="relative rounded-2xl border border-neutral-200/80 bg-[#fbfaf8] p-6 sm:p-8 lg:p-10 text-left overflow-hidden">
+        {/* Header Telemetry Line */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/70 pb-5 mb-8">
+          <div className="flex items-center gap-3">
+            <span className="flex h-2 w-2 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#d95829] opacity-60" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#d95829]" />
             </span>
-            <span className="tracking-wider uppercase font-semibold">PIPELINE ONLINE</span>
+            <span className="font-mono text-xs font-semibold tracking-wider text-neutral-800 uppercase">
+              Continuous Line-Verification Pipeline
+            </span>
+            <span className="hidden sm:inline text-neutral-300">|</span>
+            <span className="hidden sm:inline font-mono text-[11px] text-neutral-500">
+              One-way deterministic data flow
+            </span>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 text-xs text-neutral-400 font-mono">
-            <span className="text-neutral-600">//</span>
-            <span>MANIFOLD: 4-STAGE DETERMINISTIC</span>
-            <span className="text-neutral-600">//</span>
-            <span className="text-[#d95829]">GROUND-TRUTH: ACTIVE</span>
-          </div>
-        </div>
-
-        {/* Right: Simulation Controls & Scenarios */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Scenario Selector */}
-          <div className="flex items-center rounded-lg bg-neutral-900 p-0.5 border border-neutral-800 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setScenario('verified');
-                setActiveStage(0);
-              }}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all ${
-                scenario === 'verified'
-                  ? 'bg-[#d95829] text-white shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              Pass Route (Valid Query)
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setScenario('fallback');
-                setActiveStage(0);
-              }}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all ${
-                scenario === 'fallback'
-                  ? 'bg-neutral-800 text-white shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-            >
-              Fallback Route (Unknown Query)
-            </button>
-          </div>
-
-          {/* Flow Controls */}
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={togglePlay}
-              className="p-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors"
-              title={isPlaying ? 'Pause pipeline' : 'Play pipeline'}
-              aria-label={isPlaying ? 'Pause pipeline' : 'Play pipeline'}
-            >
-              {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={resetFlow}
-              className="p-1.5 rounded-md bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors"
-              title="Replay from start"
-              aria-label="Replay from start"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ==================================================================== */}
-      {/* 2. PIPELINE STAGE SELECTOR RAIL                                      */}
-      {/* ==================================================================== */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-        {[
-          { num: '01', label: 'Stage 1: Ingestion', sub: 'Docs & Embeddings' },
-          { num: '02', label: 'Stage 2: Retrieval', sub: 'Screen & Grep' },
-          { num: '03', label: 'Stage 3: Verification', sub: 'Line-by-Line Proof', isKey: true },
-          { num: '04', label: 'Stage 4: Gateway', sub: scenario === 'verified' ? 'Verified Answer' : 'Fallback Shield' },
-        ].map((step, idx) => {
-          const isActive = activeStage === idx;
-          return (
-            <button
-              key={step.num}
-              type="button"
-              onClick={() => {
-                setActiveStage(idx);
-                setIsPlaying(false);
-              }}
-              className={`relative text-left p-3.5 rounded-xl border transition-all ${
-                isActive
-                  ? step.isKey
-                    ? 'border-[#d95829] bg-[#d95829]/[0.06] shadow-xs'
-                    : 'border-neutral-900 bg-neutral-50 shadow-xs'
-                  : 'border-neutral-200/90 bg-white hover:border-neutral-300 hover:bg-neutral-50/60'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span
-                  className={`font-mono text-xs font-semibold tracking-wider ${
-                    isActive
-                      ? step.isKey
-                        ? 'text-[#d95829]'
-                        : 'text-neutral-900'
-                      : 'text-neutral-500'
-                  }`}
-                >
-                  {step.label}
-                </span>
-                {isActive && (
-                  <span className="flex h-2 w-2 relative">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#d95829] opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#d95829]" />
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-neutral-600 truncate">{step.sub}</p>
-
-              {/* Physical conduit bottom indicator */}
-              {isActive && (
-                <div
-                  className={`absolute bottom-0 left-3 right-3 h-[2px] rounded-full ${
-                    step.isKey ? 'bg-[#d95829]' : 'bg-neutral-900'
-                  }`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ==================================================================== */}
-      {/* 3. THE PIPELINE STRUCTURE (PHYSICAL CONDUIT & CHAMBERS)             */}
-      {/* ==================================================================== */}
-      <div className="relative rounded-2xl border border-neutral-200/90 bg-[#fafafa] p-5 sm:p-8 overflow-hidden">
-        {/* Engineering Background Grid Pattern */}
-        <div
-          className="absolute inset-0 opacity-[0.03] pointer-events-none"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #000 1px, transparent 1px), linear-gradient(to bottom, #000 1px, transparent 1px)',
-            backgroundSize: '20px 20px',
-          }}
-        />
-
-        {/* ------------------------------------------------------------------ */}
-        {/* CONTINUOUS PIPELINE CONDUIT MANIFOLD (DESKTOP)                     */}
-        {/* ------------------------------------------------------------------ */}
-        <div className="hidden lg:block relative mb-8">
-          {/* Main Conduit Pipe */}
-          <div className="relative h-7 w-full rounded-full bg-neutral-200 border border-neutral-300/90 shadow-[inset_0_2px_4px_rgba(0,0,0,0.08)] flex items-center px-3">
-            {/* Inner Flow Channel with Liquid Traveling Beam */}
-            <div className="relative h-2.5 w-full rounded-full bg-neutral-300/80 overflow-hidden">
-              <div
-                className="absolute inset-y-0 w-64 bg-gradient-to-r from-transparent via-[#d95829] to-transparent opacity-90 transition-all duration-700 ease-out"
-                style={{
-                  left: `${activeStage * 25}%`,
-                }}
-              />
-            </div>
-
-            {/* Pipe Couplings / Joint Flanges */}
-            {[0, 1, 2, 3].map((pos) => {
-              const passed = activeStage >= pos;
+          <div className="flex items-center gap-2">
+            {ZONES.map((zone, zIdx) => {
+              const isCurrent = activeZone === zIdx;
               return (
-                <div
-                  key={pos}
-                  className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 flex items-center justify-center transition-transform"
-                  style={{ left: `${pos * 25 + 12.5}%` }}
+                <button
+                  key={zone.idx}
+                  type="button"
+                  onClick={() => {
+                    setActiveZone(zIdx);
+                    setActiveStation(zIdx === 0 ? 2 : zIdx === 1 ? 5 : zIdx === 2 ? 8 : 10);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
+                    isCurrent
+                      ? zone.isKey
+                        ? 'bg-[#fbebe3] text-[#b9461c] font-semibold border border-[#d95829]/30'
+                        : 'bg-white text-neutral-900 font-semibold border border-neutral-200 shadow-2xs'
+                      : 'text-neutral-500 hover:text-neutral-800'
+                  }`}
                 >
-                  <div
-                    className={`w-5 h-9 rounded-sm border transition-colors shadow-xs flex flex-col items-center justify-between py-1.5 ${
-                      passed
-                        ? 'bg-[#1c1917] border-neutral-800 text-[#d95829]'
-                        : 'bg-neutral-100 border-neutral-300 text-neutral-400'
-                    }`}
-                  >
-                    <span className="w-1 h-1 rounded-full bg-neutral-400" />
-                    <span className="w-2 h-2 rounded-full bg-current transition-colors" />
-                    <span className="w-1 h-1 rounded-full bg-neutral-400" />
-                  </div>
-                </div>
+                  <span className="text-neutral-400">{zone.idx}</span>
+                  <span className="hidden md:inline">{zone.name}</span>
+                </button>
               );
             })}
           </div>
+        </div>
 
-          {/* Conduit Direction Labels */}
-          <div className="flex justify-around items-center pt-2.5 text-[10px] font-mono text-neutral-400 tracking-widest uppercase">
-            <span>[ INTAKE FLANGE ]</span>
-            <span>[ STAGE 1 ➔ 2 CONDUIT ]</span>
-            <span>[ STAGE 2 ➔ 3 CONDUIT ]</span>
-            <span>[ BIFURCATED GATE MANIFOLD ]</span>
+        {/* ================================================================== */}
+        {/* DESKTOP PIPELINE: Continuous unbroken conduit across 4 zones       */}
+        {/* ================================================================== */}
+        <div className="hidden lg:block relative">
+          {/* 4 Pipeline Zone Column Backdrops */}
+          <div className="grid grid-cols-12 gap-5 mb-6">
+            {/* Zone 1: Your docs (Cols 1-3) */}
+            <div className="col-span-3 rounded-xl border border-neutral-200/60 bg-white/60 p-4 transition-colors">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-mono text-xs font-semibold text-neutral-500">01</span>
+                <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Zone 1</span>
+              </div>
+              <div className="font-semibold text-sm text-neutral-900">{ZONES[0].name}</div>
+              <div className="text-xs text-neutral-500 leading-relaxed mt-0.5">{ZONES[0].note}</div>
+            </div>
+
+            {/* Zone 2: The question (Cols 4-6) */}
+            <div className="col-span-3 rounded-xl border border-neutral-200/60 bg-white/60 p-4 transition-colors">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-mono text-xs font-semibold text-neutral-500">02</span>
+                <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Zone 2</span>
+              </div>
+              <div className="font-semibold text-sm text-neutral-900">{ZONES[1].name}</div>
+              <div className="text-xs text-neutral-500 leading-relaxed mt-0.5">{ZONES[1].note}</div>
+            </div>
+
+            {/* Zone 3: The check (Cols 7-9) - Terracotta key accent */}
+            <div className="col-span-3 rounded-xl border border-[#d95829]/25 bg-[#fbebe3]/30 p-4 transition-colors">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-mono text-xs font-semibold text-[#b9461c]">03</span>
+                <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-mono font-medium bg-[#d95829] text-white">
+                  Core Engine
+                </span>
+              </div>
+              <div className="font-semibold text-sm text-neutral-900">{ZONES[2].name}</div>
+              <div className="text-xs text-neutral-600 leading-relaxed mt-0.5">{ZONES[2].note}</div>
+            </div>
+
+            {/* Zone 4: The resolution (Cols 10-12) */}
+            <div className="col-span-3 rounded-xl border border-neutral-200/60 bg-white/60 p-4 transition-colors">
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="font-mono text-xs font-semibold text-neutral-500">04</span>
+                <span className="text-[11px] font-mono text-neutral-400 uppercase tracking-wider">Gateway</span>
+              </div>
+              <div className="font-semibold text-sm text-neutral-900">{ZONES[3].name}</div>
+              <div className="text-xs text-neutral-500 leading-relaxed mt-0.5">{ZONES[3].note}</div>
+            </div>
+          </div>
+
+          {/* ---------------------------------------------------------------- */}
+          {/* THE CONTINUOUS PIPELINE MANIFOLD (PHYSICAL PIPE + STATIONS)       */}
+          {/* ---------------------------------------------------------------- */}
+          <div className="relative pt-6 pb-4">
+            {/* The SVG Pipe Conduit System */}
+            <svg
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              style={{ minHeight: '190px' }}
+              viewBox="0 0 1000 180"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="pipe-pulse" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#d95829" stopOpacity="0" />
+                  <stop offset="50%" stopColor="#d95829" stopOpacity="1" />
+                  <stop offset="100%" stopColor="#d95829" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+
+              {/* 1. Main Straight Pipeline Conduit (Left through Station 9) */}
+              <line
+                x1="20"
+                y1="68"
+                x2="735"
+                y2="68"
+                stroke="#e5e5e5"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
+              <line
+                x1="20"
+                y1="68"
+                x2="735"
+                y2="68"
+                stroke="#ffffff"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+
+              {/* 2. Bifurcated Y-Manifold Conduit (Splits out of Station 9) */}
+              {/* Upper Branch: Into Verified Answer */}
+              <path
+                d="M 735 68 C 760 68, 770 36, 790 36 L 805 36"
+                stroke="#e5e5e5"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 735 68 C 760 68, 770 36, 790 36 L 805 36"
+                stroke={activeStation >= 10 ? '#10b981' : '#ffffff'}
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="transition-colors duration-300"
+              />
+
+              {/* Lower Branch: Into Fallback Message */}
+              <path
+                d="M 735 68 C 760 68, 770 100, 790 100 L 805 100"
+                stroke="#e5e5e5"
+                strokeWidth="5"
+                strokeLinecap="round"
+              />
+              <path
+                d="M 735 68 C 760 68, 770 100, 790 100 L 805 100"
+                stroke={activeStation >= 11 ? '#a8a29e' : '#ffffff'}
+                strokeWidth="2"
+                strokeLinecap="round"
+                className="transition-colors duration-300"
+              />
+
+              {/* Animated Terracotta Traveling Flow Pulse inside Pipe */}
+              {!reduceMotion && (
+                <line
+                  x1="20"
+                  y1="68"
+                  x2="735"
+                  y2="68"
+                  stroke="#d95829"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="40 180"
+                  className="transition-all"
+                  style={{
+                    animation: 'pipeline-stream 3s linear infinite',
+                  }}
+                />
+              )}
+
+              {/* Pipe Couplings / Joint Collars between Zones */}
+              <rect x="238" y="61" width="6" height="14" rx="1.5" fill="#d4d4d4" stroke="#a3a3a3" strokeWidth="1" />
+              <rect x="488" y="61" width="6" height="14" rx="1.5" fill="#d4d4d4" stroke="#a3a3a3" strokeWidth="1" />
+              <rect x="732" y="61" width="6" height="14" rx="1.5" fill="#d95829" stroke="#b9461c" strokeWidth="1" />
+            </svg>
+
+            {/* Pipeline Stations (01 to 09) & Gate Outcomes (10 & 11) */}
+            <div className="grid grid-cols-12 gap-5 relative z-10 items-start">
+              {/* Zone 1: Stations 1, 2, 3 */}
+              <div className="col-span-3 grid grid-cols-3 gap-2">
+                {STATIONS.slice(0, 3).map((st) => {
+                  const StIcon = st.Icon;
+                  const isActive = activeStation === st.id;
+                  const isPassed = activeStation > st.id;
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => setActiveStation(st.id)}
+                      className="flex flex-col items-center text-center group cursor-pointer"
+                    >
+                      {/* Station Hub mounted on pipe */}
+                      <div
+                        className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all ${
+                          isActive
+                            ? 'bg-[#1c1917] border-neutral-900 text-white shadow-xs scale-105'
+                            : isPassed
+                            ? 'bg-white border-neutral-300 text-neutral-800'
+                            : 'bg-white border-neutral-200 text-neutral-500 group-hover:border-neutral-300'
+                        }`}
+                      >
+                        <StIcon size={20} />
+                      </div>
+                      <span className="font-mono text-[10px] text-neutral-400 mt-2">.{st.id}</span>
+                      <span className="text-[11px] font-medium text-neutral-900 leading-snug max-w-[76px] mt-0.5">
+                        {st.name}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Zone 2: Stations 4, 5, 6 */}
+              <div className="col-span-3 grid grid-cols-3 gap-2">
+                {STATIONS.slice(3, 6).map((st) => {
+                  const StIcon = st.Icon;
+                  const isActive = activeStation === st.id;
+                  const isPassed = activeStation > st.id;
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => setActiveStation(st.id)}
+                      className="flex flex-col items-center text-center group cursor-pointer"
+                    >
+                      <div
+                        className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all ${
+                          isActive
+                            ? 'bg-[#1c1917] border-neutral-900 text-white shadow-xs scale-105'
+                            : isPassed
+                            ? 'bg-white border-neutral-300 text-neutral-800'
+                            : 'bg-white border-neutral-200 text-neutral-500 group-hover:border-neutral-300'
+                        }`}
+                      >
+                        <StIcon size={20} />
+                      </div>
+                      <span className="font-mono text-[10px] text-neutral-400 mt-2">.{st.id}</span>
+                      <span className="text-[11px] font-medium text-neutral-900 leading-snug max-w-[76px] mt-0.5">
+                        {st.name}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Zone 3: Stations 7, 8, 9 (The Check - Terracotta core) */}
+              <div className="col-span-3 grid grid-cols-3 gap-2">
+                {STATIONS.slice(6, 9).map((st) => {
+                  const StIcon = st.Icon;
+                  const isActive = activeStation === st.id;
+                  const isPassed = activeStation > st.id;
+                  return (
+                    <div
+                      key={st.id}
+                      onClick={() => setActiveStation(st.id)}
+                      className="flex flex-col items-center text-center group cursor-pointer"
+                    >
+                      <div
+                        className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all ${
+                          isActive
+                            ? 'bg-[#d95829] border-[#d95829] text-white shadow-xs scale-105'
+                            : isPassed
+                            ? 'bg-[#fbebe3] border-[#d95829]/40 text-[#b9461c]'
+                            : 'bg-white border-[#d95829]/30 text-neutral-700 group-hover:border-[#d95829]'
+                        }`}
+                      >
+                        <StIcon size={20} />
+                      </div>
+                      <span className="font-mono text-[10px] text-[#b9461c] mt-2 font-medium">.{st.id}</span>
+                      <span className="text-[11px] font-medium text-neutral-900 leading-snug max-w-[76px] mt-0.5">
+                        {st.name}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Zone 4: The 2 Bifurcated Resolution Outcomes */}
+              <div className="col-span-3 flex flex-col gap-3">
+                {/* Upper Fork: Verified Answer */}
+                <div
+                  onClick={() => setActiveStation(10)}
+                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                    activeStation === 10
+                      ? 'bg-white border-emerald-500 shadow-2xs ring-1 ring-emerald-500/20'
+                      : 'bg-white/80 border-neutral-200/80 hover:bg-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <IconVerified size={18} className="text-emerald-600 shrink-0" />
+                    <span className="font-semibold text-xs text-neutral-900">Verified answer</span>
+                    <span className="ml-auto font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-[#fbebe3] text-[#b9461c] border border-[#d95829]/20">
+                      refunds.md:3–5
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-neutral-500 pl-6">
+                    Read back & checked from real file
+                  </div>
+                </div>
+
+                {/* Lower Fork: Fallback Message */}
+                <div
+                  onClick={() => setActiveStation(11)}
+                  className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                    activeStation === 11
+                      ? 'bg-white border-neutral-400 shadow-2xs'
+                      : 'bg-white/60 border-neutral-200/60 hover:bg-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <IconFallback size={18} className="text-neutral-500 shrink-0" />
+                    <span className="font-semibold text-xs text-neutral-800">Fallback message</span>
+                  </div>
+                  <div className="text-[11px] text-neutral-500 pl-6">
+                    Written by you · Logged in Studio
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* ------------------------------------------------------------------ */}
-        {/* PIPELINE CHAMBERS 01, 02, 03                                       */}
-        {/* ------------------------------------------------------------------ */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 relative">
-          {CHAMBERS.map((chamber, cIdx) => {
-            const isCurrent = activeStage === cIdx;
-            const isPast = activeStage > cIdx;
-            const isAccent = chamber.badgeTone === 'accent';
-            const payload = chamber.samplePayload[scenario];
+        {/* ================================================================== */}
+        {/* MOBILE / TABLET VIEW: Continuous Vertical Pipeline Conduit         */}
+        {/* ================================================================== */}
+        <div className="block lg:hidden relative">
+          <div className="space-y-6">
+            {ZONES.map((zone, zIdx) => {
+              const zoneStations = STATIONS.filter((s) => s.zone === zIdx);
+              const isKey = zone.isKey;
 
-            return (
-              <div
-                key={chamber.index}
-                onClick={() => {
-                  setActiveStage(cIdx);
-                  setIsPlaying(false);
-                }}
-                className={`group relative rounded-xl border p-5 transition-all cursor-pointer flex flex-col justify-between ${
-                  isCurrent
-                    ? isAccent
-                      ? 'bg-white border-[#d95829] shadow-[0_4px_24px_-4px_rgba(217,88,41,0.22)] ring-1 ring-[#d95829]/30'
-                      : 'bg-white border-neutral-900 shadow-md ring-1 ring-neutral-900/10'
-                    : isPast
-                    ? 'bg-white border-neutral-300 shadow-2xs'
-                    : 'bg-white/60 border-neutral-200/90 hover:bg-white hover:border-neutral-300'
-                }`}
-              >
-                {/* Visual Pipe Inlets & Outlets on Chamber Borders (Desktop) */}
+              return (
                 <div
-                  className={`hidden lg:block absolute -left-2 top-1/2 -translate-y-1/2 w-2 h-4 rounded-l-xs border-y border-l transition-colors ${
-                    isPast || isCurrent ? 'bg-[#d95829] border-[#d95829]' : 'bg-neutral-300 border-neutral-400'
+                  key={zone.idx}
+                  className={`rounded-xl border p-4 sm:p-5 transition-colors ${
+                    isKey
+                      ? 'bg-[#fbebe3]/30 border-[#d95829]/30'
+                      : 'bg-white border-neutral-200/80'
                   }`}
-                  title="Pipeline Inlet"
-                />
-                <div
-                  className={`hidden lg:block absolute -right-2 top-1/2 -translate-y-1/2 w-2 h-4 rounded-r-xs border-y border-r transition-colors ${
-                    isPast ? 'bg-[#d95829] border-[#d95829]' : 'bg-neutral-300 border-neutral-400'
-                  }`}
-                  title="Pipeline Outlet"
-                />
-
-                {/* Chamber Station Header */}
-                <div>
-                  <div className="flex items-center justify-between border-b border-neutral-200/80 pb-3 mb-4">
+                >
+                  <div className="flex items-center justify-between mb-3 border-b border-neutral-200/60 pb-2.5">
                     <div className="flex items-center gap-2">
                       <span
                         className={`font-mono text-xs font-semibold px-2 py-0.5 rounded ${
-                          isCurrent
-                            ? isAccent
-                              ? 'bg-[#d95829] text-white'
-                              : 'bg-neutral-900 text-white'
-                            : 'bg-neutral-100 text-neutral-700'
+                          isKey ? 'bg-[#d95829] text-white' : 'bg-neutral-100 text-neutral-700'
                         }`}
                       >
-                        {chamber.index}
+                        {zone.idx}
                       </span>
-                      <span className="font-mono text-[11px] tracking-wider text-neutral-500 uppercase">
-                        {chamber.phase}
-                      </span>
+                      <span className="font-semibold text-sm text-neutral-900">{zone.name}</span>
                     </div>
-
-                    {/* Sensor LED Indicator */}
-                    <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          isCurrent
-                            ? isAccent
-                              ? 'bg-[#d95829] animate-pulse'
-                              : 'bg-emerald-500 animate-pulse'
-                            : isPast
-                            ? 'bg-emerald-500'
-                            : 'bg-neutral-300'
-                        }`}
-                      />
-                      <span
-                        className={
-                          isCurrent
-                            ? isAccent
-                              ? 'text-[#d95829] font-medium'
-                              : 'text-neutral-900 font-medium'
-                            : 'text-neutral-500'
-                        }
-                      >
-                        {isCurrent ? 'ACTIVE' : isPast ? 'VERIFIED' : 'READY'}
-                      </span>
-                    </div>
+                    <span className="text-[11px] font-mono text-neutral-400">
+                      {isKey ? 'CRITICAL CHECK' : 'PIPELINE'}
+                    </span>
                   </div>
 
-                  {/* Chamber Title & Functional Summary */}
-                  <div className="space-y-1.5 mb-5">
-                    <h3 className="text-base font-semibold text-neutral-900 leading-snug">
-                      {chamber.title}
-                    </h3>
-                    <p className="text-xs text-neutral-600 leading-relaxed">
-                      {chamber.summary}
-                    </p>
-                  </div>
+                  <p className="text-xs text-neutral-600 mb-4">{zone.note}</p>
 
-                  {/* Internal Pipeline Micro-Nodes (Connected Along Internal Rail) */}
-                  <div className="relative mb-6 space-y-2.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono tracking-wider text-neutral-400 uppercase">
-                      <span>INTERNAL STATIONS</span>
-                      <span>IN-PIPE FLOW ➔</span>
-                    </div>
-
-                    {/* Internal vertical rail line linking nodes */}
-                    <div className="space-y-2 relative">
-                      <div className="absolute left-[18px] top-3 bottom-3 w-[2px] bg-neutral-200 -z-0" />
-
-                      {chamber.stations.map((st, stIdx) => {
+                  {/* Stations in this zone */}
+                  {zoneStations.length > 0 && (
+                    <div className="space-y-2.5 relative pl-4 border-l-2 border-neutral-200 ml-3">
+                      {zoneStations.map((st) => {
                         const StIcon = st.Icon;
-                        const isStationActive = isCurrent;
+                        const isActive = activeStation === st.id;
                         return (
                           <div
                             key={st.id}
-                            className={`relative z-10 flex items-center gap-3 p-2 rounded-lg border text-xs transition-colors ${
-                              isStationActive
-                                ? isAccent
-                                  ? 'bg-[#d95829]/[0.04] border-[#d95829]/30 text-neutral-900 shadow-2xs'
-                                  : 'bg-neutral-50 border-neutral-200 text-neutral-900 shadow-2xs'
-                                : 'bg-white/80 border-neutral-100 text-neutral-600'
+                            onClick={() => setActiveStation(st.id)}
+                            className={`flex items-center gap-3 p-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                              isActive
+                                ? isKey
+                                  ? 'bg-white border-[#d95829] text-neutral-900 shadow-2xs'
+                                  : 'bg-white border-neutral-800 text-neutral-900 shadow-2xs'
+                                : 'bg-white/70 border-neutral-100 text-neutral-600 hover:bg-white'
                             }`}
                           >
                             <div
-                              className={`p-1.5 rounded-md shrink-0 transition-colors ${
-                                isStationActive
-                                  ? isAccent
-                                    ? 'bg-[#d95829] text-white shadow-xs'
-                                    : 'bg-neutral-900 text-white shadow-xs'
+                              className={`p-1.5 rounded-md shrink-0 ${
+                                isActive
+                                  ? isKey
+                                    ? 'bg-[#d95829] text-white'
+                                    : 'bg-neutral-900 text-white'
                                   : 'bg-neutral-100 text-neutral-600'
                               }`}
                             >
-                              <StIcon size={20} />
+                              <StIcon size={18} />
                             </div>
-
                             <div className="min-w-0 flex-1">
-                              <div className="font-medium truncate text-neutral-900 flex items-center gap-1.5">
-                                <span>{st.name}</span>
-                              </div>
-                              <div className="text-[11px] text-neutral-500 truncate">
-                                {st.description}
-                              </div>
+                              <div className="font-medium text-neutral-900">{st.name}</div>
+                              <div className="text-[11px] text-neutral-500">{st.sub}</div>
                             </div>
-
-                            <span className="font-mono text-[9px] px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 shrink-0 font-medium">
-                              {st.badge}
-                            </span>
+                            <span className="font-mono text-[10px] text-neutral-400">.{st.id}</span>
                           </div>
                         );
                       })}
                     </div>
-                  </div>
+                  )}
+
+                  {/* Gateway Outcomes in Zone 4 */}
+                  {zIdx === 3 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                      <div className="p-3 rounded-lg border border-emerald-300 bg-white">
+                        <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-neutral-900">
+                          <IconVerified size={18} className="text-emerald-600" />
+                          <span>Verified answer</span>
+                          <span className="font-mono text-[10px] bg-[#fbebe3] text-[#b9461c] px-1.5 py-0.2 rounded-full border border-[#d95829]/20">
+                            refunds.md:3–5
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-neutral-500">Read back from real file</div>
+                      </div>
+
+                      <div className="p-3 rounded-lg border border-neutral-200 bg-white">
+                        <div className="flex items-center gap-2 mb-1 text-xs font-semibold text-neutral-800">
+                          <IconFallback size={18} className="text-neutral-500" />
+                          <span>Fallback message</span>
+                        </div>
+                        <div className="text-[11px] text-neutral-500">Written by you · Logged</div>
+                      </div>
+                    </div>
+                  )}
                 </div>
-
-                {/* Pipeline Telemetry Capsule */}
-                <div
-                  className={`rounded-lg p-3 font-mono text-[11px] border transition-colors mt-auto ${
-                    isCurrent
-                      ? isAccent
-                        ? 'bg-[#d95829]/[0.05] border-[#d95829]/30 text-neutral-800'
-                        : 'bg-neutral-100 border-neutral-200 text-neutral-800'
-                      : 'bg-neutral-50 border-neutral-200/60 text-neutral-500'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10px] text-neutral-400 uppercase tracking-wider mb-1.5">
-                    <span>CAPSULE TELEMETRY</span>
-                    <span className="text-[#d95829] font-medium">{payload.tag}</span>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="truncate">
-                      <span className="text-neutral-400">IN: </span>
-                      <span className="font-medium text-neutral-900">{payload.input}</span>
-                    </div>
-                    <div className="truncate">
-                      <span className="text-neutral-400">OUT: </span>
-                      <span className={isAccent ? 'text-[#d95829] font-medium' : 'text-neutral-900 font-medium'}>
-                        {payload.output}
-                      </span>
-                    </div>
-                    <div className="text-[10px] text-neutral-500 truncate pt-0.5">
-                      {payload.detail}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* ------------------------------------------------------------------ */}
-        {/* INTER-STAGE SPLIT MANIFOLD JUNCTION (STAGE 3 TO GATEWAY)           */}
-        {/* ------------------------------------------------------------------ */}
-        <div className="my-6 relative flex items-center justify-center">
-          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[1px] bg-neutral-200" />
-          <div className="relative z-10 flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-neutral-300 shadow-xs font-mono text-xs text-neutral-700">
-            <span className="w-2 h-2 rounded-full bg-[#d95829] animate-ping" />
-            <span className="font-semibold text-neutral-900">VERIFICATION MANIFOLD</span>
-            <span className="text-neutral-400">➔</span>
-            <span className="text-neutral-500">BIFURCATED QUALITY GATEWAY</span>
+              );
+            })}
           </div>
         </div>
 
         {/* ------------------------------------------------------------------ */}
-        {/* STAGE 04: THE BIFURCATED QUALITY DELIVERY GATE (SPLIT MANIFOLD)   */}
-        {/* Real dual-branch delivery gate with physical route representations  */}
+        {/* Footnote / Provenance Line (Matches Docket Editorial Style)        */}
         {/* ------------------------------------------------------------------ */}
-        <div
-          onClick={() => {
-            setActiveStage(3);
-            setIsPlaying(false);
-          }}
-          className={`relative rounded-xl border p-5 sm:p-7 transition-all cursor-pointer ${
-            activeStage === 3
-              ? 'bg-white border-neutral-900 shadow-md ring-1 ring-neutral-900/10'
-              : 'bg-white/90 border-neutral-200/90 hover:border-neutral-300'
-          }`}
-        >
-          {/* Gateway Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 pb-3 mb-5">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-neutral-900 text-white">
-                04
-              </span>
-              <span className="font-mono text-[11px] tracking-wider text-neutral-500 uppercase">
-                STAGE // 04 · QUALITY GATEWAY
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 font-mono text-xs">
-              <span className="text-neutral-500">CONDITION:</span>
-              <span className="px-2 py-0.5 rounded bg-neutral-100 font-semibold text-neutral-900 border border-neutral-200">
-                SCORE ≥ 0.85 REQUIRED
-              </span>
-            </div>
+        <div className="mt-8 pt-4 border-t border-neutral-200/60 flex flex-wrap items-center justify-between text-xs text-neutral-500 font-sans gap-3">
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[11px] text-neutral-400">AST PARSER //</span>
+            <span>Files are mounted line by line. Every statement is checked against the raw text.</span>
           </div>
-
-          {/* Dual Manifold Routes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* -------------------------------------------------------------- */}
-            {/* ROUTE ALPHA: VERIFIED ANSWER (CONDUIT A)                       */}
-            {/* -------------------------------------------------------------- */}
-            <div
-              className={`relative rounded-xl border p-4 sm:p-5 transition-all ${
-                scenario === 'verified' && activeStage === 3
-                  ? 'bg-emerald-500/[0.04] border-emerald-600/70 shadow-sm ring-1 ring-emerald-500/25'
-                  : 'bg-neutral-50/60 border-neutral-200/80'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`p-2 rounded-lg ${
-                      scenario === 'verified'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'bg-neutral-200 text-neutral-600'
-                    }`}
-                  >
-                    <IconVerified size={20} />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm text-neutral-900">
-                      Route Alpha: Verified Answer
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      Score passes threshold (0.96 ≥ 0.85)
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider ${
-                    scenario === 'verified'
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                      : 'bg-neutral-100 text-neutral-500'
-                  }`}
-                >
-                  {scenario === 'verified' ? 'FLOWING' : 'IDLE'}
-                </span>
-              </div>
-
-              {/* Verified Payload Card */}
-              <div className="rounded-lg bg-white border border-neutral-200 p-3.5 space-y-2.5 shadow-2xs">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-neutral-800">Delivered to visitor:</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#fbebe3] text-[#b9461c] border border-[#d95829]/25">
-                    refunds.md:3–5
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-700 leading-relaxed font-sans">
-                  &ldquo;Refunds are processed within 14 days of purchase directly back to your
-                  original payment method. Contact support with your invoice ID to initiate.&rdquo;
-                </p>
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-700 pt-1 border-t border-neutral-100">
-                  <Check className="w-3.5 h-3.5 shrink-0" />
-                  <span>Ground truth verified against real source lines</span>
-                </div>
-              </div>
-            </div>
-
-            {/* -------------------------------------------------------------- */}
-            {/* ROUTE BETA: SHIELDED FALLBACK (CONDUIT B)                      */}
-            {/* -------------------------------------------------------------- */}
-            <div
-              className={`relative rounded-xl border p-4 sm:p-5 transition-all ${
-                scenario === 'fallback' && activeStage === 3
-                  ? 'bg-amber-500/[0.04] border-amber-500/70 shadow-sm ring-1 ring-amber-500/25'
-                  : 'bg-neutral-50/60 border-neutral-200/80'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3.5">
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={`p-2 rounded-lg ${
-                      scenario === 'fallback'
-                        ? 'bg-amber-600 text-white shadow-xs'
-                        : 'bg-neutral-200 text-neutral-600'
-                    }`}
-                  >
-                    <IconFallback size={20} />
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm text-neutral-900">
-                      Route Beta: Fallback Shield
-                    </div>
-                    <div className="text-[11px] text-neutral-500">
-                      Score below threshold (0.12 &lt; 0.85)
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase tracking-wider ${
-                    scenario === 'fallback'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                      : 'bg-neutral-100 text-neutral-500'
-                  }`}
-                >
-                  {scenario === 'fallback' ? 'FLOWING' : 'IDLE'}
-                </span>
-              </div>
-
-              {/* Fallback Payload Card */}
-              <div className="rounded-lg bg-white border border-neutral-200 p-3.5 space-y-2.5 shadow-2xs">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-neutral-800">Delivered to visitor:</span>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-mono text-neutral-600 bg-neutral-100 border border-neutral-200">
-                    Safe Fallback
-                  </span>
-                </div>
-                <p className="text-xs text-neutral-700 leading-relaxed font-sans">
-                  &ldquo;I don&apos;t have enough verified information in our documentation to answer
-                  that accurately. Please email support@docket.dev for direct assistance.&rdquo;
-                </p>
-                <div className="flex items-center gap-1.5 text-[11px] font-mono text-neutral-600 pt-1 border-t border-neutral-100">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                  <span>Zero hallucination · Query logged to Studio for review</span>
-                </div>
-              </div>
-            </div>
+          <div className="font-mono text-[11px] text-neutral-500">
+            Latency &lt; 110ms · Zero-copy RAM
           </div>
         </div>
       </div>
+
+      <style>{`
+        @keyframes pipeline-stream {
+          from {
+            stroke-dashoffset: 220;
+          }
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+      `}</style>
     </div>
   );
 }
