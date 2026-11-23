@@ -1,4 +1,3 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import {
   IconUpload,
@@ -13,164 +12,25 @@ import {
 
 // ============================================================================
 // Docket Verification Pipeline Graph (DAG)
-// Symmetrical dual-stream convergence into ground-truth line verification.
-// Clean, minimal, zero clutter: no nested headers, no artificial footers.
-// Wires are dynamically anchored to socket port DOM elements to guarantee
-// 100% precision with zero drift across any screen resolution.
+// Unified Pure-Vector SVG Pipeline Graph.
+// Coordinates and wires are permanently locked in one unified vector space:
+// - Zero DOM measurement race conditions
+// - Zero detached or floating wires
+// - Guaranteed pixel-perfect S-curves and dual-rail pipeline conduits
 // ============================================================================
-
-const useIsomorphicLayoutEffect =
-  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-interface Point {
-  x: number;
-  y: number;
-}
-
-interface WirePaths {
-  wUploadToLines: string;
-  wLinesToSearch: string;
-  wAskToScreen: string;
-  wScreenToSearch: string;
-  wSearchToVerify: string;
-  wVerifyToVerified: string;
-  wVerifyToFallback: string;
-  particleDocs: string;
-  particleQuestion: string;
-  particleVerify: string;
-}
-
-function createSmoothCurve(p1: Point, p2: Point, targetInset = 6): string {
-  const targetX = p2.x - targetInset;
-  const targetY = p2.y;
-  const dx = Math.max(16, targetX - p1.x);
-  const cx = dx * 0.45;
-  return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${(p1.x + cx).toFixed(1)} ${p1.y.toFixed(1)}, ${(targetX - cx).toFixed(1)} ${targetY.toFixed(1)}, ${targetX.toFixed(1)} ${targetY.toFixed(1)}`;
-}
-
-// Initial fallback coordinates for a standard 1000x320 container during SSR
-const INITIAL_PATHS: WirePaths = {
-  wUploadToLines: createSmoothCurve({ x: 175, y: 70 }, { x: 225, y: 70 }, 6),
-  wLinesToSearch: createSmoothCurve({ x: 375, y: 70 }, { x: 423, y: 160 }, 6),
-  wAskToScreen: createSmoothCurve({ x: 175, y: 250 }, { x: 225, y: 250 }, 6),
-  wScreenToSearch: createSmoothCurve({ x: 375, y: 250 }, { x: 423, y: 160 }, 6),
-  wSearchToVerify: createSmoothCurve({ x: 578, y: 160 }, { x: 623, y: 160 }, 6),
-  wVerifyToVerified: createSmoothCurve({ x: 778, y: 160 }, { x: 825, y: 70 }, 6),
-  wVerifyToFallback: createSmoothCurve({ x: 778, y: 160 }, { x: 825, y: 250 }, 6),
-  particleDocs: 'M 175 70 L 375 70 C 396 70, 402 160, 423 160',
-  particleQuestion: 'M 175 250 L 375 250 C 396 250, 402 160, 423 160',
-  particleVerify: 'M 578 160 L 778 160 C 799 160, 804 70, 825 70',
-};
 
 export function DocketPipelineGraph() {
   const reduceMotion = useReducedMotion();
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [paths, setPaths] = useState<WirePaths>(INITIAL_PATHS);
-  const [mounted, setMounted] = useState(false);
-  const markerId = useId().replace(/:/g, '');
-
-  const updateWires = useCallback(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const contRect = container.getBoundingClientRect();
-    if (contRect.width === 0 || contRect.height === 0) return;
-
-    const getPort = (id: string): Point | null => {
-      const el = container.querySelector<HTMLElement>(`[data-socket="${id}"]`);
-      if (!el) return null;
-      const elRect = el.getBoundingClientRect();
-      return {
-        x: elRect.left + elRect.width / 2 - contRect.left,
-        y: elRect.top + elRect.height / 2 - contRect.top,
-      };
-    };
-
-    const pUploadOut = getPort('upload-out');
-    const pLinesIn = getPort('lines-in');
-    const pLinesOut = getPort('lines-out');
-    const pAskOut = getPort('ask-out');
-    const pScreenIn = getPort('screen-in');
-    const pScreenOut = getPort('screen-out');
-    const pSearchIn = getPort('search-in');
-    const pSearchOut = getPort('search-out');
-    const pVerifyIn = getPort('verify-in');
-    const pVerifyOut = getPort('verify-out');
-    const pVerifiedIn = getPort('verified-in');
-    const pFallbackIn = getPort('fallback-in');
-
-    if (
-      !pUploadOut ||
-      !pLinesIn ||
-      !pLinesOut ||
-      !pAskOut ||
-      !pScreenIn ||
-      !pScreenOut ||
-      !pSearchIn ||
-      !pSearchOut ||
-      !pVerifyIn ||
-      !pVerifyOut ||
-      !pVerifiedIn ||
-      !pFallbackIn
-    ) {
-      return;
-    }
-
-    // Individual wires with exact arrowhead socket offsets
-    const wUploadToLines = createSmoothCurve(pUploadOut, pLinesIn, 6);
-    const wLinesToSearch = createSmoothCurve(pLinesOut, pSearchIn, 6);
-    const wAskToScreen = createSmoothCurve(pAskOut, pScreenIn, 6);
-    const wScreenToSearch = createSmoothCurve(pScreenOut, pSearchIn, 6);
-    const wSearchToVerify = createSmoothCurve(pSearchOut, pVerifyIn, 6);
-    const wVerifyToVerified = createSmoothCurve(pVerifyOut, pVerifiedIn, 6);
-    const wVerifyToFallback = createSmoothCurve(pVerifyOut, pFallbackIn, 6);
-
-    // Continuous flow paths for traveling data particles
-    const particleDocs = `${createSmoothCurve(pUploadOut, pLinesIn, 0)} L ${pLinesOut.x.toFixed(1)} ${pLinesOut.y.toFixed(1)} ${createSmoothCurve(pLinesOut, pSearchIn, 0).replace(/^M [^C]+/, '')}`;
-    const particleQuestion = `${createSmoothCurve(pAskOut, pScreenIn, 0)} L ${pScreenOut.x.toFixed(1)} ${pScreenOut.y.toFixed(1)} ${createSmoothCurve(pScreenOut, pSearchIn, 0).replace(/^M [^C]+/, '')}`;
-    const particleVerify = `${createSmoothCurve(pSearchOut, pVerifyIn, 0)} L ${pVerifyOut.x.toFixed(1)} ${pVerifyOut.y.toFixed(1)} ${createSmoothCurve(pVerifyOut, pVerifiedIn, 0).replace(/^M [^C]+/, '')}`;
-
-    setPaths({
-      wUploadToLines,
-      wLinesToSearch,
-      wAskToScreen,
-      wScreenToSearch,
-      wSearchToVerify,
-      wVerifyToVerified,
-      wVerifyToFallback,
-      particleDocs,
-      particleQuestion,
-      particleVerify,
-    });
-  }, []);
-
-  useIsomorphicLayoutEffect(() => {
-    setMounted(true);
-    updateWires();
-
-    const container = containerRef.current;
-    if (!container) return;
-
-    const ro = new ResizeObserver(() => {
-      updateWires();
-    });
-    ro.observe(container);
-
-    window.addEventListener('resize', updateWires);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', updateWires);
-    };
-  }, [updateWires]);
 
   return (
     <div className="w-full font-sans select-none text-left">
       {/* ------------------------------------------------------------------ */}
       {/* GRAPH CANVAS: Soft warm surface with subtle architectural dot grid */}
       {/* ------------------------------------------------------------------ */}
-      <div className="relative rounded-2xl border border-neutral-200/80 bg-[#fbfaf8] p-4 sm:p-6 lg:p-8 overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+      <div className="relative rounded-2xl border border-neutral-200/80 bg-[#fbfaf8] p-4 sm:p-6 lg:p-7 overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
         {/* Subtle Background Dot Grid */}
         <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          className="absolute inset-0 opacity-[0.035] pointer-events-none"
           style={{
             backgroundImage:
               'radial-gradient(circle at 1px 1px, #1c1917 1px, transparent 0)',
@@ -179,39 +39,77 @@ export function DocketPipelineGraph() {
         />
 
         {/* ================================================================ */}
-        {/* DESKTOP GRAPH CANVAS (Wired DAG Topology)                        */}
-        {/* 5 balanced columns (10%, 30%, 50%, 70%, 90%) with dynamic wires  */}
+        {/* DESKTOP GRAPH: Pure Vector SVG DAG Pipeline                      */}
+        {/* ViewBox: 1180 x 320, Symmetrical 5-column dual-rail topology     */}
         {/* ================================================================ */}
-        <div
-          ref={containerRef}
-          className="hidden md:block relative h-[320px] w-full"
-        >
-          {/* SVG Connector Splines - 1:1 pixel overlay matching container */}
+        <div className="hidden md:block relative w-full">
           <svg
-            className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-200 ${
-              mounted ? 'opacity-100' : 'opacity-80'
-            }`}
-            style={{ overflow: 'visible' }}
+            viewBox="0 0 1180 320"
+            className="w-full h-auto block select-none"
+            fill="none"
           >
             <defs>
-              {/* Neutral Arrowhead */}
+              {/* Card Drop Shadows */}
+              <filter
+                id="dag-card-shadow"
+                x="-10%"
+                y="-15%"
+                width="120%"
+                height="135%"
+              >
+                <feDropShadow
+                  dx="0"
+                  dy="1.5"
+                  stdDeviation="2"
+                  floodColor="#000000"
+                  floodOpacity="0.04"
+                />
+              </filter>
+              <filter
+                id="dag-verifier-shadow"
+                x="-12%"
+                y="-18%"
+                width="124%"
+                height="140%"
+              >
+                <feDropShadow
+                  dx="0"
+                  dy="2"
+                  stdDeviation="4"
+                  floodColor="#d95829"
+                  floodOpacity="0.12"
+                />
+              </filter>
+
+              {/* Wire Arrowhead Markers */}
               <marker
-                id={`dag-arrow-${markerId}`}
+                id="arrow-neutral"
                 viewBox="0 0 10 10"
-                refX="7"
+                refX="6"
                 refY="5"
                 markerWidth="5"
                 markerHeight="5"
                 orient="auto-start-reverse"
               >
-                <path d="M 1 2 L 7 5 L 1 8 z" fill="#cbd5e1" />
+                <path d="M 1 2 L 7 5 L 1 8 z" fill="#94a3b8" />
               </marker>
 
-              {/* Emerald Arrowhead */}
               <marker
-                id={`dag-arrow-emerald-${markerId}`}
+                id="arrow-terracotta"
                 viewBox="0 0 10 10"
-                refX="7"
+                refX="6"
+                refY="5"
+                markerWidth="5"
+                markerHeight="5"
+                orient="auto-start-reverse"
+              >
+                <path d="M 1 2 L 7 5 L 1 8 z" fill="#d95829" />
+              </marker>
+
+              <marker
+                id="arrow-emerald"
+                viewBox="0 0 10 10"
+                refX="6"
                 refY="5"
                 markerWidth="5"
                 markerHeight="5"
@@ -221,364 +119,565 @@ export function DocketPipelineGraph() {
               </marker>
             </defs>
 
-            {/* --- Base Wire Rails --- */}
+            {/* ============================================================ */}
+            {/* 1. PIPELINE WIRES (Dual-Rail Conduits + S-Curves)             */}
+            {/* ============================================================ */}
 
-            {/* Wire 1: Upload docs -> Number lines */}
+            {/* --- Wire 1: Upload docs (200, 70) -> Number lines (270, 70) --- */}
             <path
-              d={paths.wUploadToLines}
-              stroke="#e2e8f0"
+              d="M 200 70 L 270 70"
+              stroke="#e4e4e7"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 200 70 L 264 70"
+              stroke="#94a3b8"
               strokeWidth="1.75"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-neutral)"
             />
 
-            {/* Wire 2: Number lines -> Deep Search [Curves Down] */}
+            {/* --- Wire 2: Number lines (434, 70) -> Deep Search (506, 160) --- */}
             <path
-              d={paths.wLinesToSearch}
-              stroke="#e2e8f0"
+              d="M 434 70 C 470 70, 470 160, 506 160"
+              stroke="#e4e4e7"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 434 70 C 470 70, 470 160, 500 160"
+              stroke="#94a3b8"
               strokeWidth="1.75"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-neutral)"
             />
 
-            {/* Wire 3: Visitor asks -> Screen question */}
+            {/* --- Wire 3: Visitor asks (200, 250) -> Screen question (270, 250) --- */}
             <path
-              d={paths.wAskToScreen}
-              stroke="#e2e8f0"
+              d="M 200 250 L 270 250"
+              stroke="#e4e4e7"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 200 250 L 264 250"
+              stroke="#94a3b8"
               strokeWidth="1.75"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-neutral)"
             />
 
-            {/* Wire 4: Screen question -> Deep Search [Curves Up] */}
+            {/* --- Wire 4: Screen question (434, 250) -> Deep Search (506, 160) --- */}
             <path
-              d={paths.wScreenToSearch}
-              stroke="#e2e8f0"
+              d="M 434 250 C 470 250, 470 160, 506 160"
+              stroke="#e4e4e7"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 434 250 C 470 250, 470 160, 500 160"
+              stroke="#94a3b8"
               strokeWidth="1.75"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-neutral)"
             />
 
-            {/* Wire 5: Deep Search -> Line Verifier */}
+            {/* --- Wire 5: Deep Search (670, 160) -> Line Verifier (742, 160) --- */}
             <path
-              d={paths.wSearchToVerify}
-              stroke="#e2e8f0"
+              d="M 670 160 L 742 160"
+              stroke="#fbebe3"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 670 160 L 736 160"
+              stroke="#d95829"
               strokeWidth="1.75"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-terracotta)"
             />
 
-            {/* Wire 6: Line Verifier -> Verified Answer [Curves Up - Emerald] */}
+            {/* --- Wire 6: Line Verifier (910, 160) -> Verified answer (982, 70) [Emerald S-Curve] --- */}
             <path
-              d={paths.wVerifyToVerified}
+              d="M 910 160 C 946 160, 946 70, 982 70"
+              stroke="#d1fae5"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 910 160 C 946 160, 946 70, 976 70"
               stroke="#10b981"
-              strokeWidth="1.75"
-              strokeOpacity="0.85"
+              strokeWidth="2"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-emerald-${markerId})`}
+              markerEnd="url(#arrow-emerald)"
             />
 
-            {/* Wire 7: Line Verifier -> Fallback Message [Curves Down - Dashed] */}
+            {/* --- Wire 7: Line Verifier (910, 160) -> Fallback (982, 250) [Dashed S-Curve] --- */}
             <path
-              d={paths.wVerifyToFallback}
-              stroke="#cbd5e1"
-              strokeWidth="1.5"
+              d="M 910 160 C 946 160, 946 250, 982 250"
+              stroke="#f4f4f5"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 910 160 C 946 160, 946 250, 976 250"
+              stroke="#94a3b8"
+              strokeWidth="1.75"
               strokeDasharray="4 4"
               strokeLinecap="round"
-              markerEnd={`url(#dag-arrow-${markerId})`}
+              markerEnd="url(#arrow-neutral)"
             />
 
-            {/* --- Animated Data Flow Particles along the Wires --- */}
+            {/* ============================================================ */}
+            {/* 2. ANIMATED DATA PARTICLES                                   */}
+            {/* ============================================================ */}
             {!reduceMotion && (
               <>
-                {/* Particle along Docs Stream into Deep Search */}
-                <circle r="3" fill="#d95829">
+                {/* Docs Stream: Travels through to Line Verifier */}
+                <circle r="3.5" fill="#d95829">
                   <animateMotion
-                    key={paths.particleDocs}
-                    path={paths.particleDocs}
+                    path="M 200 70 L 434 70 C 470 70, 470 160, 506 160 L 670 160 L 742 160"
+                    dur="3.2s"
+                    repeatCount="indefinite"
+                  />
+                </circle>
+
+                {/* Question Stream: Travels into Deep Search */}
+                <circle r="3.5" fill="#d95829">
+                  <animateMotion
+                    path="M 200 250 L 434 250 C 470 250, 470 160, 506 160"
                     dur="2.8s"
                     repeatCount="indefinite"
                   />
                 </circle>
 
-                {/* Particle along Question Stream into Deep Search */}
-                <circle r="3" fill="#d95829">
+                {/* Verified Output: Travels into Verified Answer */}
+                <circle r="3.5" fill="#10b981">
                   <animateMotion
-                    key={paths.particleQuestion}
-                    path={paths.particleQuestion}
-                    dur="2.8s"
-                    repeatCount="indefinite"
-                  />
-                </circle>
-
-                {/* Particle along Verification into Verified Answer */}
-                <circle r="3" fill="#10b981">
-                  <animateMotion
-                    key={paths.particleVerify}
-                    path={paths.particleVerify}
-                    dur="2.4s"
+                    path="M 910 160 C 946 160, 946 70, 982 70"
+                    dur="2.2s"
                     repeatCount="indefinite"
                   />
                 </circle>
               </>
             )}
-          </svg>
 
-          {/* ================================================================ */}
-          {/* HTML GRAPH NODES (Evenly balanced 5 columns: 10, 30, 50, 70, 90)  */}
-          {/* ================================================================ */}
+            {/* ============================================================ */}
+            {/* 3. PIPELINE CARDS (Nodes)                                     */}
+            {/* ============================================================ */}
 
-          {/* Column 1, Row 1: Upload docs */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '10%', top: '22%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              <span className="p-1.5 rounded-lg bg-neutral-100 text-neutral-700 shrink-0">
-                <IconUpload size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900 truncate">
-                  Upload docs
-                </div>
-                <div className="font-mono text-[10px] text-neutral-400 truncate">
-                  pricing.md
-                </div>
-              </div>
-
-              {/* Right Output Socket */}
-              <span
-                data-socket="upload-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+            {/* ------------------------------------------------------------ */}
+            {/* Station 1A: Upload docs (x: 36, y: 42)                       */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(36, 42)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#f5f5f4" />
+              <g transform="translate(18, 18)" stroke="#44403c">
+                <IconUpload size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-medium text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-            </div>
-          </div>
-
-          {/* Column 2, Row 1: Number lines */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '30%', top: '22%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="lines-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+                Upload docs
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono text-[11px] fill-neutral-400"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
+                pricing.md
+              </text>
+              {/* Output Socket */}
+              <circle
+                cx="164"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="164" cy="28" r="2.5" fill="#71717a" />
+            </g>
 
-              <span className="p-1.5 rounded-lg bg-neutral-100 text-neutral-700 shrink-0">
-                <IconLines size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900 truncate">
-                  Number lines
-                </div>
-                <div className="font-mono text-[10px] text-neutral-400 truncate">
-                  1..48 offsets
-                </div>
-              </div>
+            {/* ------------------------------------------------------------ */}
+            {/* Station 2A: Number lines (x: 270, y: 42)                     */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(270, 42)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#71717a" />
 
-              {/* Right Output Socket */}
-              <span
-                data-socket="lines-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#f5f5f4" />
+              <g transform="translate(18, 18)" stroke="#44403c">
+                <IconLines size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-medium text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-            </div>
-          </div>
-
-          {/* Column 1, Row 3: Visitor asks */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '10%', top: '78%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              <span className="p-1.5 rounded-lg bg-neutral-100 text-neutral-700 shrink-0">
-                <IconAsk size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900 truncate">
-                  Visitor asks
-                </div>
-                <div className="font-mono text-[10px] text-neutral-400 truncate">
-                  Widget / API
-                </div>
-              </div>
-
-              {/* Right Output Socket */}
-              <span
-                data-socket="ask-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+                Number lines
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono text-[11px] fill-neutral-400"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-            </div>
-          </div>
+                1..48 offsets
+              </text>
 
-          {/* Column 2, Row 3: Screen question */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '30%', top: '78%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="screen-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+              {/* Output Socket */}
+              <circle
+                cx="164"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="164" cy="28" r="2.5" fill="#71717a" />
+            </g>
+
+            {/* ------------------------------------------------------------ */}
+            {/* Station 1B: Visitor asks (x: 36, y: 222)                     */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(36, 222)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#f5f5f4" />
+              <g transform="translate(18, 18)" stroke="#44403c">
+                <IconAsk size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-medium text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-
-              <span className="p-1.5 rounded-lg bg-neutral-100 text-neutral-700 shrink-0">
-                <IconScreen size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900 truncate">
-                  Screen question
-                </div>
-                <div className="font-mono text-[10px] text-neutral-400 truncate">
-                  Guardrail check
-                </div>
-              </div>
-
-              {/* Right Output Socket */}
-              <span
-                data-socket="screen-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+                Visitor asks
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono text-[11px] fill-neutral-400"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-            </div>
-          </div>
+                Widget / API
+              </text>
+              {/* Output Socket */}
+              <circle
+                cx="164"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="164" cy="28" r="2.5" fill="#71717a" />
+            </g>
 
-          {/* Column 3, Row 2: Deep Search Convergence */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[155px]"
-            style={{ left: '50%', top: '50%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-neutral-200/90 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="search-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+            {/* ------------------------------------------------------------ */}
+            {/* Station 2B: Screen question (x: 270, y: 222)                 */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(270, 222)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#71717a" />
+
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#f5f5f4" />
+              <g transform="translate(18, 18)" stroke="#44403c">
+                <IconScreen size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-medium text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-500" />
-              </span>
-
-              <span className="p-1.5 rounded-lg bg-neutral-100 text-neutral-700 shrink-0">
-                <IconRetrieve size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900 truncate">
-                  Deep Search
-                </div>
-                <div className="font-mono text-[10px] text-neutral-400 truncate">
-                  Vector + Grep
-                </div>
-              </div>
-
-              {/* Right Output Socket */}
-              <span
-                data-socket="search-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+                Screen question
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono text-[11px] fill-neutral-400"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-            </div>
-          </div>
+                Guardrail check
+              </text>
 
-          {/* Column 4, Row 2: Ground-Truth Line Verifier (Terracotta Core) */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[155px]"
-            style={{ left: '70%', top: '50%' }}
-          >
-            <div className="relative flex items-center gap-2.5 rounded-xl border border-[#d95829]/60 bg-[#fbebe3]/40 px-3 py-2.5 shadow-[0_2px_8px_rgba(217,88,41,0.08)] hover:border-[#d95829] transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="verify-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border border-[#d95829] shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+              {/* Output Socket */}
+              <circle
+                cx="164"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="164" cy="28" r="2.5" fill="#71717a" />
+            </g>
+
+            {/* ------------------------------------------------------------ */}
+            {/* Station 3: Deep Search Convergence (x: 506, y: 132)          */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(506, 132)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6.5"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#52525b" />
+
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#f5f5f4" />
+              <g transform="translate(18, 18)" stroke="#44403c">
+                <IconRetrieve size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-medium text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#d95829]" />
-              </span>
-
-              <span className="p-1.5 rounded-lg bg-[#d95829] text-white shrink-0 shadow-2xs">
-                <IconCheck size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="font-semibold text-xs text-neutral-900 truncate">
-                  Line Verifier
-                </div>
-                <div className="font-mono text-[10px] text-[#b9461c] font-medium truncate">
-                  Real file check
-                </div>
-              </div>
-
-              {/* Right Output Socket (Forks to Verified and Fallback) */}
-              <span
-                data-socket="verify-out"
-                className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border border-[#d95829] shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+                Deep Search
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono text-[11px] fill-neutral-400"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#d95829]" />
-              </span>
-            </div>
-          </div>
+                Vector + Grep
+              </text>
 
-          {/* Column 5, Row 1: Verified Answer (Success Outcome) */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '90%', top: '22%' }}
-          >
-            <div className="relative rounded-xl border border-emerald-400/80 bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] hover:border-emerald-500 transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="verified-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-emerald-500 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+              {/* Output Socket */}
+              <circle
+                cx="164"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="164" cy="28" r="2.5" fill="#71717a" />
+            </g>
+
+            {/* ------------------------------------------------------------ */}
+            {/* Station 4: Line Verifier Core (x: 742, y: 132) - Terracotta  */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(742, 132)" className="group cursor-default">
+              <rect
+                width="168"
+                height="56"
+                rx="12"
+                fill="#fdf6f0"
+                stroke="#d95829"
+                strokeWidth="1.25"
+                strokeOpacity="0.8"
+                filter="url(#dag-verifier-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6.5"
+                fill="#ffffff"
+                stroke="#d95829"
+                strokeWidth="1.75"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#d95829" />
+
+              <rect x="10" y="10" width="36" height="36" rx="8" fill="#d95829" />
+              <g transform="translate(18, 18)" stroke="#ffffff">
+                <IconCheck size={20} />
+              </g>
+              <text
+                x="56"
+                y="26"
+                className="font-sans font-semibold text-[13px] fill-neutral-900"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              </span>
+                Line Verifier
+              </text>
+              <text
+                x="56"
+                y="42"
+                className="font-mono font-medium text-[11px] fill-[#b9461c]"
+              >
+                Real file check
+              </text>
 
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900 mb-1">
-                <IconVerified size={15} className="text-emerald-600 shrink-0" />
-                <span className="truncate">Verified answer</span>
-              </div>
-              <div className="font-mono text-[10px] text-[#b9461c] bg-[#fbebe3] px-1.5 py-0.5 rounded-full inline-block border border-[#d95829]/20 font-semibold truncate max-w-full">
+              {/* Output Socket (Forks to Verified and Fallback) */}
+              <circle
+                cx="168"
+                cy="28"
+                r="6.5"
+                fill="#ffffff"
+                stroke="#d95829"
+                strokeWidth="1.75"
+              />
+              <circle cx="168" cy="28" r="2.5" fill="#d95829" />
+            </g>
+
+            {/* ------------------------------------------------------------ */}
+            {/* Station 5A: Verified answer (x: 982, y: 42) - Emerald        */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(982, 42)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#34d399"
+                strokeWidth="1.25"
+                strokeOpacity="0.85"
+                filter="url(#dag-card-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6.5"
+                fill="#ffffff"
+                stroke="#10b981"
+                strokeWidth="1.75"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#10b981" />
+
+              <g transform="translate(12, 10)" stroke="#059669">
+                <IconVerified size={18} />
+              </g>
+              <text
+                x="35"
+                y="24"
+                className="font-sans font-semibold text-[12.5px] fill-neutral-900"
+              >
+                Verified answer
+              </text>
+
+              {/* Source Badge */}
+              <rect
+                x="12"
+                y="31"
+                width="96"
+                height="18"
+                rx="9"
+                fill="#fdf6f0"
+                stroke="#d95829"
+                strokeOpacity="0.25"
+              />
+              <text
+                x="60"
+                y="43.5"
+                textAnchor="middle"
+                className="font-mono font-semibold text-[10px] fill-[#b9461c]"
+              >
                 refunds.md:3–5
-              </div>
-            </div>
-          </div>
+              </text>
+            </g>
 
-          {/* Column 5, Row 3: Fallback Message (Guardrail Outcome) */}
-          <div
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-[150px]"
-            style={{ left: '90%', top: '78%' }}
-          >
-            <div className="relative rounded-xl border border-neutral-200/90 bg-white/90 p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-neutral-300 transition-all hover:scale-[1.01]">
-              {/* Left Input Socket */}
-              <span
-                data-socket="fallback-in"
-                className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-white border border-neutral-300 shadow-2xs z-10 flex items-center justify-center pointer-events-none"
+            {/* ------------------------------------------------------------ */}
+            {/* Station 5B: Fallback (x: 982, y: 222) - Neutral Guardrail    */}
+            {/* ------------------------------------------------------------ */}
+            <g transform="translate(982, 222)" className="group cursor-default">
+              <rect
+                width="164"
+                height="56"
+                rx="12"
+                fill="#ffffff"
+                stroke="#e5e5e5"
+                strokeWidth="1"
+                filter="url(#dag-card-shadow)"
+              />
+              {/* Input Socket */}
+              <circle
+                cx="0"
+                cy="28"
+                r="6"
+                fill="#ffffff"
+                stroke="#cbd5e1"
+                strokeWidth="1.5"
+              />
+              <circle cx="0" cy="28" r="2.5" fill="#71717a" />
+
+              <g transform="translate(12, 11)" stroke="#71717a">
+                <IconFallback size={18} />
+              </g>
+              <text
+                x="35"
+                y="25"
+                className="font-sans font-medium text-[12.5px] fill-neutral-700"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400" />
-              </span>
-
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 mb-0.5">
-                <IconFallback size={15} className="text-neutral-500 shrink-0" />
-                <span className="truncate">Fallback</span>
-              </div>
-              <div className="text-[10px] text-neutral-400 font-mono truncate">
+                Fallback
+              </text>
+              <text
+                x="14"
+                y="43"
+                className="font-mono text-[10.5px] fill-neutral-400"
+              >
                 Score &lt; 0.85
-              </div>
-            </div>
-          </div>
+              </text>
+            </g>
+          </svg>
         </div>
 
         {/* ================================================================ */}
-        {/* MOBILE GRAPH (Vertical DAG Flow)                                 */}
+        {/* MOBILE GRAPH (Vertical Flow)                                     */}
         {/* ================================================================ */}
         <div className="block md:hidden relative">
           <div className="relative pl-6 space-y-3 before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-[1.5px] before:bg-neutral-200">
@@ -589,8 +688,12 @@ export function DocketPipelineGraph() {
                 <IconUpload size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900">Upload docs</div>
-                <div className="font-mono text-[10px] text-neutral-400">pricing.md</div>
+                <div className="font-medium text-xs text-neutral-900">
+                  Upload docs
+                </div>
+                <div className="font-mono text-[10px] text-neutral-400">
+                  pricing.md
+                </div>
               </div>
             </div>
 
@@ -601,8 +704,12 @@ export function DocketPipelineGraph() {
                 <IconLines size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900">Number lines</div>
-                <div className="font-mono text-[10px] text-neutral-400">1..48 offsets</div>
+                <div className="font-medium text-xs text-neutral-900">
+                  Number lines
+                </div>
+                <div className="font-mono text-[10px] text-neutral-400">
+                  1..48 offsets
+                </div>
               </div>
             </div>
 
@@ -613,36 +720,64 @@ export function DocketPipelineGraph() {
                 <IconAsk size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900">Visitor asks</div>
-                <div className="font-mono text-[10px] text-neutral-400">Widget / API</div>
+                <div className="font-medium text-xs text-neutral-900">
+                  Visitor asks
+                </div>
+                <div className="font-mono text-[10px] text-neutral-400">
+                  Widget / API
+                </div>
               </div>
             </div>
 
-            {/* 4. Deep Search Convergence */}
+            {/* 4. Screen Question */}
+            <div className="relative flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200/90 bg-white shadow-2xs">
+              <span className="absolute -left-[19px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-neutral-400 border-2 border-white" />
+              <div className="p-1 rounded-md bg-neutral-100 text-neutral-700">
+                <IconScreen size={16} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="font-medium text-xs text-neutral-900">
+                  Screen question
+                </div>
+                <div className="font-mono text-[10px] text-neutral-400">
+                  Guardrail check
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Deep Search Convergence */}
             <div className="relative flex items-center gap-2.5 p-2.5 rounded-xl border border-neutral-200/90 bg-white shadow-2xs">
               <span className="absolute -left-[19px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-neutral-400 border-2 border-white" />
               <div className="p-1 rounded-md bg-neutral-100 text-neutral-700">
                 <IconRetrieve size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-medium text-xs text-neutral-900">Deep Search</div>
-                <div className="font-mono text-[10px] text-neutral-400">Vector + Grep</div>
+                <div className="font-medium text-xs text-neutral-900">
+                  Deep Search
+                </div>
+                <div className="font-mono text-[10px] text-neutral-400">
+                  Vector + Grep
+                </div>
               </div>
             </div>
 
-            {/* 5. Line Verifier Core (Terracotta) */}
+            {/* 6. Line Verifier Core (Terracotta) */}
             <div className="relative flex items-center gap-2.5 p-2.5 rounded-xl border border-[#d95829]/60 bg-[#fbebe3]/40 shadow-2xs">
               <span className="absolute -left-[19px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#d95829] border-2 border-white" />
               <div className="p-1 rounded-md bg-[#d95829] text-white">
                 <IconCheck size={16} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-xs text-neutral-900">Line Verifier</div>
-                <div className="font-mono text-[10px] text-[#b9461c]">Real file check</div>
+                <div className="font-semibold text-xs text-neutral-900">
+                  Line Verifier
+                </div>
+                <div className="font-mono text-[10px] text-[#b9461c]">
+                  Real file check
+                </div>
               </div>
             </div>
 
-            {/* 6. Dual Output Resolution */}
+            {/* 7. Dual Output Resolution */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="p-2.5 rounded-xl border border-emerald-400 bg-white shadow-2xs">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900 mb-1">
