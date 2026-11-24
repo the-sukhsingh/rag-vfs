@@ -211,28 +211,74 @@ export async function buildPack(
 }
 
 /**
- * Check a model-cited range against the clone. A citation is valid only when
- * the file exists in the repo and the range lies inside it with some
- * non-blank content. The model's own "verified" claim is ignored.
+ * Map a path the model wrote onto a file that really is in the index. Models
+ * often add a repo-name prefix, drop a folder, or change the case, so after an
+ * exact match this accepts a case-insensitive match, then a unique suffix
+ * match, then a unique file name. Ambiguous paths resolve to nothing.
+ */
+export function resolveRepoPath(index: RepoIndex, raw: string): RepoFile | null {
+  const clean = raw.replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/^[ab]\//, '').trim();
+  if (!clean) return null;
+  const exact = index.files.find((f) => f.path === clean);
+  if (exact) return exact;
+  const low = clean.toLowerCase();
+  const ci = index.files.filter((f) => f.path.toLowerCase() === low);
+  if (ci.length === 1) return ci[0];
+  const suffix = index.files.filter((f) => {
+    const p = f.path.toLowerCase();
+    return p.endsWith(`/${low}`) || low.endsWith(`/${p}`);
+  });
+  if (suffix.length === 1) return suffix[0];
+  const name = low.split('/').pop()!;
+  const byName = index.files.filter((f) => f.path.toLowerCase().split('/').pop() === name);
+  return byName.length === 1 ? byName[0] : null;
+}
+
+const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/**
+ * Check a model-cited location against the clone; the model's own "verified"
+ * claim is ignored. Models are good at quoting code and poor at counting
+ * lines, so when a `quote` is given and found in the file, the citation snaps
+ * to the real lines. Otherwise the file must exist (after path repair) and the
+ * range, clamped to the file, must hold some non-blank content.
  */
 export async function verifyCitation(
   submissionId: string,
   index: RepoIndex,
-  raw: { file?: unknown; startLine?: unknown; endLine?: unknown },
+  raw: { file?: unknown; startLine?: unknown; endLine?: unknown; quote?: unknown },
 ): Promise<Citation> {
-  const file = String(raw.file ?? '').replace(/\\/g, '/').replace(/^\.?\/+/, '').trim();
-  const startLine = Math.trunc(Number(raw.startLine));
-  const endLine = Math.trunc(Number(raw.endLine ?? raw.startLine));
-  const base: Citation = { file, startLine: startLine || 0, endLine: endLine || 0, verified: false };
-  const entry = index.files.find((f) => f.path === file);
-  if (!entry || !Number.isFinite(startLine) || !Number.isFinite(endLine)) return base;
-  if (startLine < 1 || endLine < startLine || endLine > entry.lines) return base;
-  const content = await readRepoFile(submissionId, file);
-  if (content == null) return base;
-  const slice = content.split('\n').slice(startLine - 1, endLine);
-  return { ...base, verified: slice.some((l) => l.trim().length > 0) };
-}
+  const given = String(raw.file ?? '').replace(/\\/g, '/').replace(/^\.?\/+/, '').trim();
+  let startLine = Math.trunc(Number(raw.startLine));
+  let endLine = Math.trunc(Number(raw.endLine ?? raw.startLine));
+  const base: Citation = { file: given, startLine: startLine || 0, endLine: endLine || 0, verified: false };
 
+  const entry = resolveRepoPath(index, given);
+  if (!entry) return base;
+  const content = await readRepoFile(submissionId, entry.path);
+  if (content == null) return { ...base, file: entry.path };
+  const lines = content.split('\n');
+  const found = { ...base, file: entry.path };
+
+  const quote = typeof raw.quote === 'string' ? raw.quote : '';
+  const quoteLines = quote.split('\n').map(squash).filter((l) => l.length >= 6);
+  if (quoteLines.length > 0) {
+    const first = quoteLines[0];
+    const hits: number[] = [];
+    for (let i = 0; i < lines.length; i++) if (squash(lines[i]).includes(first)) hits.push(i + 1);
+    if (hits.length > 0) {
+      const near = Number.isFinite(startLine) ? startLine : 1;
+      const at = hits.reduce((best, h) => (Math.abs(h - near) < Math.abs(best - near) ? h : best), hits[0]);
+      return { ...found, startLine: at, endLine: Math.min(lines.length, at + Math.max(0, quoteLines.length - 1)), verified: true };
+    }
+  }
+
+  if (!Number.isFinite(startLine) || startLine < 1 || startLine > entry.lines) return found;
+  if (!Number.isFinite(endLine) || endLine < startLine) endLine = startLine;
+  endLine = Math.min(endLine, lines.length);
+  const slice = lines.slice(startLine - 1, endLine);
+  return { ...found, startLine, endLine, verified: slice.some((l) => l.trim().length > 0) };
+}
 export async function removeClone(submissionId: string) {
   await fs.rm(repoDir(submissionId), { recursive: true, force: true });
 }
