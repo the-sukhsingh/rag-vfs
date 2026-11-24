@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
-import { getSessionUser } from '@/lib/session';
+import { getSessionUser, isHackathonParticipant } from '@/lib/session';
+import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission } from '@/lib/open-innovation/store';
 import { submissionInAnyMatch } from '@/lib/open-innovation/arena';
 import { SubmitProjectForm } from '@/components/open-innovation/submit-form';
@@ -32,6 +33,16 @@ export default async function SubmitPage({ params }: { params: Promise<{ id: str
   }
   if (hackathon.status !== 'active') {
     return <Notice title="This hackathon is not taking submissions" body={hackathon.status === 'upcoming' ? 'It has not opened yet.' : 'It has finished.'} href={`/hackathons/${hackathon.id}`} label="See the leaderboard" />;
+  }
+
+  if (!(await isHackathonParticipant(user, hackathon.id))) {
+    return (
+      <div className="max-w-xl mx-auto px-4 pt-36 pb-24 text-center space-y-4 flex flex-col items-center">
+        <h1 className="text-xl font-bold text-foreground">Join this hackathon to submit</h1>
+        <p className="text-sm text-muted-foreground">Only participants who joined {hackathon.name} can submit a project to it.</p>
+        <JoinButton hackathonId={hackathon.id} next={`/hackathons/${hackathon.id}/submit`} label="Join and continue" />
+      </div>
+    );
   }
 
   const existing = await getUserSubmission(hackathon.id, user.id);

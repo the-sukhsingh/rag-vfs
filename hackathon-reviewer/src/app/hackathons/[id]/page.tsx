@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
-import { canManageHackathon, getSessionUser } from '@/lib/session';
+import { canManageHackathon, getSessionUser, isHackathonParticipant } from '@/lib/session';
+import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
 import { finalStandings, hasMatches, openMatchSubmissionIds } from '@/lib/open-innovation/arena';
 import { redactSubmission } from '@/lib/open-innovation/views';
@@ -32,20 +33,22 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
   if (!hackathon) notFound();
 
   const user = await getSessionUser();
-  const [subs, open, standings, arena, canManage, mine] = await Promise.all([
+  const [subs, open, standings, arena, canManage, mine, joined] = await Promise.all([
     listSubmissions(hackathon.id),
     openMatchSubmissionIds(hackathon.id),
     finalStandings(hackathon.id),
     hasMatches(hackathon.id),
     canManageHackathon(user, hackathon.id),
     user?.role === 'participant' ? getUserSubmission(hackathon.id, user.id) : Promise.resolve(undefined),
+    isHackathonParticipant(user, hackathon.id),
   ]);
   const visible = subs.map((s) => (open.has(s.id) ? redactSubmission(s) : s));
 
   let cta: React.ReactNode = null;
   if (canManage) cta = <Link href={`/organize/${hackathon.id}`} className={primary}>Manage hackathon</Link>;
   else if (mine) cta = <Link href={`/submissions/${mine.id}`} className={primary}>View your project</Link>;
-  else if (hackathon.status === 'active' && user?.role === 'participant') cta = <Link href={`/hackathons/${hackathon.id}/submit`} className={primary}>Submit a project</Link>;
+  else if (hackathon.status !== 'completed' && user?.role === 'participant' && !joined) cta = <JoinButton hackathonId={hackathon.id} />;
+  else if (hackathon.status === 'active' && joined) cta = <Link href={`/hackathons/${hackathon.id}/submit`} className={primary}>Submit a project</Link>;
   else if (hackathon.status === 'active' && !user) cta = <Link href={`/login?mode=signup&next=/hackathons/${hackathon.id}/submit`} className={primary}>Sign up to enter</Link>;
 
   const { judges, arena: arenaConfig } = hackathon.config;
