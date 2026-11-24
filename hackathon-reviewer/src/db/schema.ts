@@ -30,6 +30,19 @@ export const hackathonOrganizers = sqliteTable(
   })
 );
 
+/** Participants who joined a hackathon. Only they may submit a project to it. */
+export const hackathonParticipants = sqliteTable(
+  'hackathon_participants',
+  {
+    hackathonId: text('hackathon_id').notNull(),
+    userId: text('user_id').notNull(),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.hackathonId, table.userId] }),
+  })
+);
+
 /* ---------- Submissions and the pipeline ---------- */
 
 export const submissions = sqliteTable(

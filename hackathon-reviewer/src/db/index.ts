@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -82,6 +82,13 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       added_by TEXT,
       created_at TEXT NOT NULL,
       PRIMARY KEY (hackathon_id, email)
+    );
+
+    CREATE TABLE IF NOT EXISTS hackathon_participants (
+      hackathon_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (hackathon_id, user_id)
     );
 
     CREATE TABLE IF NOT EXISTS users (
@@ -247,6 +254,13 @@ export async function ensureDatabaseInitialized(): Promise<void> {
           SELECT h.id, ?, NULL, ? FROM hackathons h
           WHERE NOT EXISTS (SELECT 1 FROM hackathon_organizers o WHERE o.hackathon_id = h.id)`,
     args: [organizer.email, new Date().toISOString()],
+  });
+
+  // Anyone who already submitted counts as having joined (before joining existed)
+  await client.execute({
+    sql: `INSERT OR IGNORE INTO hackathon_participants (hackathon_id, user_id, created_at)
+          SELECT DISTINCT hackathon_id, submitted_by, ? FROM submissions WHERE submitted_by IS NOT NULL`,
+    args: [new Date().toISOString()],
   });
 
   globalForDb.__dbSchemaVersion = SCHEMA_VERSION;
