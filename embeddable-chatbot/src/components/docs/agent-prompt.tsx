@@ -23,14 +23,8 @@ export function AgentPrompt({
       aria-label={title}
       className="mt-6 overflow-hidden rounded-3xl border border-neutral-200 dark:border-neutral-800"
     >
-      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-        <div className="min-w-0">
-          <p className="text-[14px] font-medium text-neutral-900 dark:text-neutral-100">{title}</p>
-          <p className="mt-0.5 text-[13px] leading-5 text-neutral-600 dark:text-neutral-400">
-            Copy this prompt into Cursor, Claude Code, Kiro or any coding agent. <br /> It adds Docket to your project and
-            checks that it works.
-          </p>
-        </div>
+      <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <p className="text-[14px] font-medium text-neutral-900 dark:text-neutral-100 translate-y-1">{title}</p>
         <MorphCopyButton
           textToCopy={prompt}
           label="Copy prompt"
