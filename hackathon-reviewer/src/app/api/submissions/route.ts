@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   if (!(await isHackathonParticipant(user, hackathon.id))) {
-    return NextResponse.json({ success: false, error: 'Join this hackathon before submitting a project.' }, { status: 403 });
+    return NextResponse.json({ success: false, error: 'An organizer must approve your request to join this hackathon before you can submit a project.' }, { status: 403 });
   }
 
   const existing = await getUserSubmission(hackathon.id, user.id);

@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getHackathonById } from '@/lib/hackathons';
-import { getSessionUser, isParticipant, joinHackathon } from '@/lib/session';
+import { getJoinStatus, getSessionUser, isParticipant, requestToJoin } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
-/** A participant joins a hackathon. Joining is what allows them to submit a project. */
+/** A participant asks to join. An organizer must approve before they can submit. */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ success: false, error: 'Sign in to join a hackathon.' }, { status: 401 });
+  if (!user) return NextResponse.json({ success: false, error: 'Sign in to request to join.' }, { status: 401 });
   if (!isParticipant(user)) {
     return NextResponse.json({ success: false, error: 'Only participant accounts can join a hackathon.' }, { status: 403 });
   }
@@ -17,6 +17,6 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (hackathon.status === 'completed') {
     return NextResponse.json({ success: false, error: 'This hackathon has finished.' }, { status: 409 });
   }
-  await joinHackathon(user, hackathon.id);
-  return NextResponse.json({ success: true });
+  await requestToJoin(user, hackathon.id);
+  return NextResponse.json({ success: true, status: await getJoinStatus(user, hackathon.id) });
 }
