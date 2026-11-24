@@ -400,6 +400,7 @@ export function OrganizerConsole({
 }) {
   const [hackathon, setHackathon] = useState(initial);
   const [tab, setTab] = useState<TabId>('submissions');
+  const [pending, setPending] = useState(0);
   const { refreshHackathons } = useHackathon();
 
   useEffect(() => {
@@ -407,6 +408,14 @@ export function OrganizerConsole({
     const id = LEGACY[h] ?? (TABS.some(([t]) => t === h) ? (h as TabId) : null);
     if (id) setTab(id);
   }, []);
+
+  // The Participants tab shows how many requests wait, before it is opened
+  useEffect(() => {
+    fetch(`/api/hackathons/${hackathon.id}/participants`)
+      .then((r) => r.json())
+      .then((d) => d.success && setPending(d.participants.filter((p: { status: string }) => p.status === 'pending').length))
+      .catch(() => {});
+  }, [hackathon.id]);
 
   const change = (v: string) => {
     setTab(v as TabId);
@@ -472,6 +481,9 @@ export function OrganizerConsole({
               className="relative py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-colors focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]"
             >
               {label}
+              {id === 'participants' && pending > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 tabular-nums" aria-label={`${pending} pending`}>{pending}</span>
+              )}
               {id === 'submissions' && submissions.length > 0 && (
                 <span className="ml-1.5 text-xs font-normal text-muted-foreground tabular-nums">{submissions.length}</span>
               )}
@@ -490,7 +502,7 @@ export function OrganizerConsole({
           <Submissions initial={submissions} hackathonId={hackathon.id} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="participants" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
-          <JoinRequests hackathonId={hackathon.id} />
+          <JoinRequests hackathonId={hackathon.id} onPendingChange={setPending} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="arena" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <ArenaBoard hackathon={hackathon} />
