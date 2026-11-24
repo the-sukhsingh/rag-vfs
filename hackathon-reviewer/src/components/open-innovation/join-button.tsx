@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { coloredButtonVariants } from '@/components/ui/colored-button-variants';
 
 /** Joins the hackathon, then continues to `next` (or just refreshes the page). */
-export function JoinButton({ hackathonId, next, label = 'Join hackathon' }: { hackathonId: string; next?: string; label?: string }) {
+export function JoinButton({ hackathonId, next, label = 'Request to join' }: { hackathonId: string; next?: string; label?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -17,13 +17,13 @@ export function JoinButton({ hackathonId, next, label = 'Join hackathon' }: { ha
       const res = await fetch(`/api/hackathons/${hackathonId}/join`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        setError(data.error ?? 'Could not join. Try again.');
+        setError(data.error ?? 'Could not send the request. Try again.');
         return;
       }
       if (next) router.push(next);
       else router.refresh();
     } catch {
-      setError('Could not join. Check your connection and try again.');
+      setError('Could not send the request. Check your connection and try again.');
     } finally {
       setBusy(false);
     }

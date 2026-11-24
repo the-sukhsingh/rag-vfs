@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
-import { getSessionUser, isHackathonParticipant } from '@/lib/session';
+import { getJoinStatus, getSessionUser } from '@/lib/session';
 import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission } from '@/lib/open-innovation/store';
 import { submissionInAnyMatch } from '@/lib/open-innovation/arena';
@@ -35,16 +35,22 @@ export default async function SubmitPage({ params }: { params: Promise<{ id: str
     return <Notice title="This hackathon is not taking submissions" body={hackathon.status === 'upcoming' ? 'It has not opened yet.' : 'It has finished.'} href={`/hackathons/${hackathon.id}`} label="See the leaderboard" />;
   }
 
-  if (!(await isHackathonParticipant(user, hackathon.id))) {
+  const joinStatus = await getJoinStatus(user, hackathon.id);
+  if (joinStatus === 'none') {
     return (
       <div className="max-w-xl mx-auto px-4 pt-36 pb-24 text-center space-y-4 flex flex-col items-center">
-        <h1 className="text-xl font-bold text-foreground">Join this hackathon to submit</h1>
-        <p className="text-sm text-muted-foreground">Only participants who joined {hackathon.name} can submit a project to it.</p>
-        <JoinButton hackathonId={hackathon.id} next={`/hackathons/${hackathon.id}/submit`} label="Join and continue" />
+        <h1 className="text-xl font-bold text-foreground">Request to join to submit</h1>
+        <p className="text-sm text-muted-foreground">Only participants approved by the {hackathon.name} organizers can submit a project.</p>
+        <JoinButton hackathonId={hackathon.id} />
       </div>
     );
   }
-
+  if (joinStatus === 'pending') {
+    return <Notice title="Your request is waiting for approval" body="An organizer needs to approve you before you can submit a project." href={`/hackathons/${hackathon.id}`} label="Back to the hackathon" />;
+  }
+  if (joinStatus === 'rejected') {
+    return <Notice title="Your request was declined" body="The organizers did not approve your request to join this hackathon." href={`/hackathons/${hackathon.id}`} label="Back to the hackathon" />;
+  }
   const existing = await getUserSubmission(hackathon.id, user.id);
   if (existing) {
     if (existing.status === 'queued' || existing.status === 'running') {

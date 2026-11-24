@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getAllHackathons } from '@/lib/hackathons';
-import { getSessionUser, isHackathonParticipant, managedHackathonIds } from '@/lib/session';
+import { getJoinStatus, getSessionUser, managedHackathonIds } from '@/lib/session';
 import { HackathonCard } from '@/components/open-innovation/hackathon-card';
 import { coloredButtonVariants } from '@/components/ui/colored-button-variants';
 
@@ -9,9 +9,7 @@ export const dynamic = 'force-dynamic';
 export default async function HackathonsPage() {
   const [hackathons, user] = await Promise.all([getAllHackathons(), getSessionUser()]);
   const managed = new Set(await managedHackathonIds(user));
-  const joined = new Set(
-    (await Promise.all(hackathons.map(async (h) => ((await isHackathonParticipant(user, h.id)) ? h.id : null)))).filter(Boolean) as string[],
-  );
+  const statuses = new Map(await Promise.all(hackathons.map(async (h) => [h.id, await getJoinStatus(user, h.id)] as const)));
   const order = { active: 0, upcoming: 1, completed: 2 } as const;
   const sorted = [...hackathons].sort((a, b) => order[a.status] - order[b.status]);
 
@@ -44,13 +42,13 @@ export default async function HackathonsPage() {
                   <Link href={`/organize/${h.id}`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                     Manage
                   </Link>
-                ) : user?.role === 'participant' && h.status === 'active' && joined.has(h.id) ? (
+                ) : user?.role === 'participant' && h.status === 'active' && statuses.get(h.id) === 'approved' ? (
                   <Link href={`/hackathons/${h.id}/submit`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
                     Submit a project
                   </Link>
-                ) : user?.role === 'participant' && h.status !== 'completed' ? (
+                ) : user?.role === 'participant' && h.status !== 'completed' && statuses.get(h.id) !== 'rejected' ? (
                   <Link href={`/hackathons/${h.id}`} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
-                    Join
+                    {statuses.get(h.id) === 'pending' ? 'Request pending' : 'Request to join'}
                   </Link>
                 ) : undefined
               }
