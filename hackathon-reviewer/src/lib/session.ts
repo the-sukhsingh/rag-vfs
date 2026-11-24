@@ -41,27 +41,34 @@ export async function canManageHackathon(user: User | null, hackathonId: string)
   return !!row;
 }
 
-/** Has this user joined the hackathon? Only joined participants may submit. */
-export async function isHackathonParticipant(user: User | null, hackathonId: string): Promise<boolean> {
-  if (!isParticipant(user)) return false;
+export type JoinStatus = 'none' | 'pending' | 'approved' | 'rejected';
+
+/** Where this user stands with a hackathon: not requested, waiting, approved or turned down. */
+export async function getJoinStatus(user: User | null, hackathonId: string): Promise<JoinStatus> {
+  if (!isParticipant(user)) return 'none';
   await ensureDatabaseInitialized();
   const [row] = await getDb()
-    .select({ userId: schema.hackathonParticipants.userId })
+    .select({ status: schema.hackathonParticipants.status })
     .from(schema.hackathonParticipants)
     .where(and(eq(schema.hackathonParticipants.hackathonId, hackathonId), eq(schema.hackathonParticipants.userId, user.id)))
     .limit(1);
-  return !!row;
+  if (!row) return 'none';
+  return row.status === 'approved' || row.status === 'rejected' ? row.status : 'pending';
 }
 
-/** Join a hackathon. Safe to call twice. */
-export async function joinHackathon(user: User, hackathonId: string): Promise<void> {
+/** Only participants an organizer approved may submit. */
+export async function isHackathonParticipant(user: User | null, hackathonId: string): Promise<boolean> {
+  return (await getJoinStatus(user, hackathonId)) === 'approved';
+}
+
+/** Ask to join a hackathon. Does nothing if a request already exists (a rejection stays until an organizer changes it). */
+export async function requestToJoin(user: User, hackathonId: string): Promise<void> {
   await ensureDatabaseInitialized();
   await getDb()
     .insert(schema.hackathonParticipants)
-    .values({ hackathonId, userId: user.id, createdAt: new Date().toISOString() })
+    .values({ hackathonId, userId: user.id, status: 'pending', createdAt: new Date().toISOString() })
     .onConflictDoNothing();
 }
-
 /** Hackathon ids this organizer manages. */
 export async function managedHackathonIds(user: User | null): Promise<string[]> {
   if (!isOrganizer(user)) return [];

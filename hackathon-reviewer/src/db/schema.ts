@@ -36,6 +36,8 @@ export const hackathonParticipants = sqliteTable(
   {
     hackathonId: text('hackathon_id').notNull(),
     userId: text('user_id').notNull(),
+    /** pending | approved | rejected. Only approved participants may submit. */
+    status: text('status').notNull().default('pending'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({

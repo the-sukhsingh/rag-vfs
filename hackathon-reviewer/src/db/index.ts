@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -87,6 +87,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     CREATE TABLE IF NOT EXISTS hackathon_participants (
       hackathon_id TEXT NOT NULL,
       user_id TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
       created_at TEXT NOT NULL,
       PRIMARY KEY (hackathon_id, user_id)
     );
@@ -256,10 +257,16 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     args: [organizer.email, new Date().toISOString()],
   });
 
-  // Anyone who already submitted counts as having joined (before joining existed)
+  // Joins recorded before approval existed were open joins: keep them approved
+  const partCols = await client.execute('PRAGMA table_info(hackathon_participants)');
+  if (!partCols.rows.some((r) => String(r.name) === 'status')) {
+    await client.execute("ALTER TABLE hackathon_participants ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'");
+  }
+
+  // Anyone who already submitted counts as approved (before joining existed)
   await client.execute({
-    sql: `INSERT OR IGNORE INTO hackathon_participants (hackathon_id, user_id, created_at)
-          SELECT DISTINCT hackathon_id, submitted_by, ? FROM submissions WHERE submitted_by IS NOT NULL`,
+    sql: `INSERT OR IGNORE INTO hackathon_participants (hackathon_id, user_id, status, created_at)
+          SELECT DISTINCT hackathon_id, submitted_by, 'approved', ? FROM submissions WHERE submitted_by IS NOT NULL`,
     args: [new Date().toISOString()],
   });
 
