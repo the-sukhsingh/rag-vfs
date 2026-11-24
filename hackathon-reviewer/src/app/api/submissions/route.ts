@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getHackathonById } from '@/lib/hackathons';
-import { getSessionUser, isParticipant } from '@/lib/session';
+import { getSessionUser, isHackathonParticipant, isParticipant } from '@/lib/session';
 import { createSubmission, getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
 import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
 import { redactSubmission } from '@/lib/open-innovation/views';
@@ -33,6 +33,10 @@ export async function POST(req: Request) {
   if (!hackathon) return NextResponse.json({ success: false, error: 'Hackathon not found.' }, { status: 404 });
   if (hackathon.status !== 'active') {
     return NextResponse.json({ success: false, error: 'This hackathon is not taking submissions.' }, { status: 409 });
+  }
+
+  if (!(await isHackathonParticipant(user, hackathon.id))) {
+    return NextResponse.json({ success: false, error: 'Join this hackathon before submitting a project.' }, { status: 403 });
   }
 
   const existing = await getUserSubmission(hackathon.id, user.id);
