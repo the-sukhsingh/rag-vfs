@@ -7,6 +7,7 @@
 import { arr, geminiJson, geminiVideoJson, num, obj, str } from './llm';
 import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type RepoIndex } from './repo';
 import { fetchLivePage, readPage } from './live';
+import { claimTerms, loadTexts, repoMap, retrieve } from './retrieve';
 import type { Reporter } from './store';
 import type {
   CheckedClaim,
@@ -30,7 +31,7 @@ function errMessage(err: unknown) {
   return (err as Error)?.message || String(err);
 }
 
-const CITATIONS_HINT = '[{ "file": "path/from/pack", "startLine": 1, "endLine": 10 }]';
+const CITATIONS_HINT = '[{ "file": "path/from/pack", "startLine": 1, "endLine": 10, "quote": "one line copied exactly from the code" }]';
 
 /* ---------------- Code ---------------- */
 
@@ -50,7 +51,7 @@ export async function runCodeAgent(sub: Submission, rep: Reporter): Promise<Code
     await rep.log('Code analyst is reading the pack');
     const { value, repaired } = await geminiJson({
       system:
-        'You are a senior engineer reviewing a hackathon repository. Describe only what the code actually implements, not what the README promises. For each feature, cite the file and line range from the pack where it is implemented. Cite only lines you can see in the pack; line numbers are the numbers before "|".',
+        'You are a senior engineer reviewing a hackathon repository. Describe only what the code actually implements, not what the README promises. For each feature, cite the file and line range from the pack where it is implemented. Cite only lines you can see in the pack; line numbers are the numbers before "|". With each citation give a quote: one line copied exactly from the code, without its line-number prefix.',
       user: `Project: ${sub.teamName}\nPitch: ${sub.pitch}\n\nREPOSITORY PACK\n${pack.text}`,
       schemaHint: `{ "summary": "3-4 sentences on what the code does and how it is built", "stack": ["framework or language"], "features": [{ "name": "short name", "detail": "one sentence", "citations": ${CITATIONS_HINT} }] }`,
       validate: (v) => {
@@ -223,10 +224,20 @@ export async function runLiveAgent(sub: Submission, rep: Reporter): Promise<Live
 
 /* ---------------- Fact-check ---------------- */
 
-function lower(v: ClaimVerdict): ClaimVerdict {
-  return v === 'supported' ? 'partial' : 'unverified';
+/** Run `fn` over items with at most `limit` in flight, keeping the input order. */
+async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        results[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return results;
 }
-
 export async function runFactCheckAgent(
   sub: Submission,
   rep: Reporter,
@@ -281,63 +292,90 @@ export async function runFactCheckAgent(
     }
     await rep.progress(30, `${claims.length} claims to check`);
 
-    const keywords = Array.from(new Set(claims.flatMap((c) => c.claim.split(/[^\w-]+/)))).slice(0, 80);
-    const pack = await buildPack(sub.id, index, { budget: PACK_CHARS, keywords });
-    await rep.progress(40, `Fact-checker is reading a pack of ${pack.files.length} files`);
+    // Every claim is searched for across the whole repo, not just a fixed pack of top files
+    const texts = await loadTexts(sub.id, index);
+    const map = repoMap(index);
+    const readmeHead = readme ? `README (start)\n${readme.slice(0, 3000)}\n\n` : '';
+    await rep.progress(35, `Searched ${texts.files.size} files; checking claims one by one`);
 
-    const list = claims.map((c, i) => `${i}. ${c.claim}`).join('\n');
-    const checked = await geminiJson({
-      system:
-        'You fact-check a hackathon demo against its source code. For each claim decide: "supported" (the code clearly implements it), "partial" (some of it is implemented), or "unsupported" (no implementation in the pack). Cite the file and line range that proves supported or partial claims. Line numbers are the numbers before "|". Never cite a line you cannot see.',
-      user: `CLAIMS\n${list}\n\nREPOSITORY PACK\n${pack.text}`,
-      schemaHint: `{ "results": [{ "index": 0, "verdict": "supported | partial | unsupported", "reason": "one sentence", "citations": ${CITATIONS_HINT} }] }`,
-      validate: (v) =>
-        arr(obj(v).results, 'results').map((r) => {
-          const ro = obj(r, 'result');
-          const verdict = str(ro.verdict);
-          if (!['supported', 'partial', 'unsupported'].includes(verdict)) throw new Error(`Unknown verdict "${verdict}"`);
+    type Attempt = { verdict: ClaimVerdict; reason: string; citations: Citation[]; valid: number; searchTerms: string[]; files: number };
+    const attempt = async (claim: string, pass: 1 | 2, extraTerms: string[]): Promise<Attempt> => {
+      const terms = [...extraTerms, ...claimTerms(claim)];
+      const found = retrieve(texts, terms, pass === 1 ? { budget: 30_000, maxFiles: 8 } : { budget: 50_000, maxFiles: 14 });
+      const res = await geminiJson({
+        system:
+          'You fact-check one claim from a hackathon project against its source code. You get the places in the repository most likely to implement it: windows of code with their real line numbers (the number before "|"; "..." marks skipped lines), plus a list of every file. ' +
+          'Verdicts: "supported" (the code clearly implements it), "partial" (some of it is implemented), "unsupported" (the code shows it is absent or contradicted), "unverified" (the evidence shown is not enough to tell, or the claim is about something that is not in source code, such as video length or hosting). ' +
+          'Do not call a claim unsupported just because it is not in the windows shown: the windows are a search result, not the whole repo. If it may live in a file you cannot see, answer "unverified" and list searchTerms (identifiers, library names, route paths, file names; up to 10) that would find it. ' +
+          (pass === 2
+            ? 'This is the second and final search, using those terms across the whole repo. Decide now: answer "unsupported" only if nothing in what you see implements the claim. '
+            : '') +
+          'For supported and partial claims cite the evidence: file, startLine, endLine, and quote, which is one line copied exactly from the code without its line-number prefix. Never cite code you cannot see.',
+        user: `CLAIM\n${claim}\n\n${readmeHead}CODE FOUND BY SEARCHING FOR: ${found.terms.slice(0, 30).join(', ')}\n${found.text || '(no file matched these terms)\n'}\nALL FILES (line counts)\n${map}`,
+        schemaHint: `{ "verdict": "supported | partial | unsupported | unverified", "reason": "one sentence", "citations": ${CITATIONS_HINT}, "searchTerms": ["identifier"] }`,
+        validate: (v) => {
+          const o = obj(v);
+          const verdict = str(o.verdict);
+          if (!['supported', 'partial', 'unsupported', 'unverified'].includes(verdict)) throw new Error(`Unknown verdict "${verdict}"`);
           return {
-            index: num(ro.index, 'index'),
             verdict: verdict as ClaimVerdict,
-            reason: str(ro.reason),
-            citations: arr(ro.citations ?? [], 'citations'),
+            reason: str(o.reason),
+            citations: arr(o.citations ?? [], 'citations'),
+            searchTerms: arr(o.searchTerms ?? [], 'searchTerms').map((s) => str(s)).filter(Boolean).slice(0, 10),
           };
-        }),
-    });
-    if (checked.repaired) await rep.log('The fact-check answer needed one JSON repair', 'warn');
-    await rep.progress(75, 'Checking every cited line against the clone');
-
-    const out: CheckedClaim[] = [];
-    let downgradedCount = 0;
-    for (let i = 0; i < claims.length; i++) {
-      const c = claims[i];
-      const r = checked.value.find((x) => x.index === i);
-      if (!r) {
-        out.push({ ...c, verdict: 'unverified', downgraded: false, reason: 'The fact-checker gave no verdict.', citations: [] });
-        continue;
-      }
+        },
+      });
       const citations: Citation[] = [];
-      for (const raw of r.citations.slice(0, 4)) citations.push(await verifyCitation(sub.id, index, obj(raw, 'citation')));
-      const valid = citations.filter((x) => x.verified).length;
-      const invalid = citations.length - valid;
-      let verdict = r.verdict;
-      let downgraded = false;
-      if (verdict !== 'unsupported') {
-        if (valid === 0) {
+      for (const raw of res.value.citations.slice(0, 4)) citations.push(await verifyCitation(sub.id, index, obj(raw, 'citation')));
+      return {
+        verdict: res.value.verdict,
+        reason: res.value.reason,
+        citations,
+        valid: citations.filter((x) => x.verified).length,
+        searchTerms: res.value.searchTerms,
+        files: found.files.length,
+      };
+    };
+
+    // A claim is only marked "not in the code" after a second, wider search
+    const needsSecondLook = (a: Attempt) => a.verdict === 'unsupported' || a.verdict === 'unverified' || a.valid === 0;
+
+    let done = 0;
+    let downgradedCount = 0;
+    const out: CheckedClaim[] = await pool(claims, 3, async (c): Promise<CheckedClaim> => {
+      let result: CheckedClaim;
+      try {
+        let a = await attempt(c.claim, 1, []);
+        if (needsSecondLook(a)) {
+          const first = a;
+          try {
+            a = await attempt(c.claim, 2, first.searchTerms);
+            if ((first.verdict === 'unsupported' || first.verdict === 'unverified') && (a.verdict === 'supported' || a.verdict === 'partial') && a.valid > 0) {
+              await rep.log(`Found on the second search: "${c.claim.slice(0, 80)}"`);
+            }
+          } catch (err) {
+            // The wider search failed: never turn that into a claim about the code
+            a = first.verdict === 'unsupported' ? { ...first, verdict: 'unverified', reason: `${first.reason} (the second search could not run: ${errMessage(err)})` } : first;
+          }
+        }
+        let verdict = a.verdict;
+        let downgraded = false;
+        // Cited code that does not exist cannot back a claim. One bad citation among good ones does not matter.
+        if ((verdict === 'supported' || verdict === 'partial') && a.valid === 0) {
           verdict = 'unverified';
           downgraded = true;
-        } else if (invalid > 0) {
-          verdict = lower(verdict);
-          downgraded = true;
+          downgradedCount++;
+          await rep.log(`Downgraded: "${c.claim.slice(0, 80)}" cited code that could not be found`, 'warn');
         }
+        const searched = verdict === 'unsupported' && a.searchTerms.length ? ` Searched for: ${a.searchTerms.slice(0, 8).join(', ')}.` : '';
+        result = { ...c, verdict, downgraded, reason: `${a.reason}${searched}`.trim(), citations: a.citations };
+      } catch (err) {
+        result = { ...c, verdict: 'unverified', downgraded: false, reason: `The fact-checker could not check this claim: ${errMessage(err)}`, citations: [] };
       }
-      if (downgraded) {
-        downgradedCount++;
-        await rep.log(`Downgraded: "${c.claim.slice(0, 80)}" cited lines that do not exist`, 'warn');
-      }
-      out.push({ ...c, verdict, downgraded, reason: r.reason, citations });
-    }
-
+      done++;
+      await rep.progress(35 + Math.round((55 * done) / claims.length), `Checked ${done} of ${claims.length} claims`);
+      return result;
+    });
     const supported = out.filter((c) => c.verdict === 'supported').length;
     const result: FactCheck = { claims: out, supported, total: out.length };
     await rep.done(
