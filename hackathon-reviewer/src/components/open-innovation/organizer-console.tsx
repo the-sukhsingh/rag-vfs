@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { ArrowLeft, ExternalLink, Loader2, Mail, RotateCcw, Swords, X } from 'lucide-react';
+import { JoinRequests } from '@/components/open-innovation/join-requests';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
@@ -376,6 +377,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
 
 const TABS = [
   ['submissions', 'Submissions'],
+  ['participants', 'Participants'],
   ['arena', 'Arena'],
   ['judging', 'Judging'],
   ['settings', 'Settings'],
@@ -486,6 +488,9 @@ export function OrganizerConsole({
 
         <TabsPrimitive.Content value="submissions" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <Submissions initial={submissions} hackathonId={hackathon.id} />
+        </TabsPrimitive.Content>
+        <TabsPrimitive.Content value="participants" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
+          <JoinRequests hackathonId={hackathon.id} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="arena" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <ArenaBoard hackathon={hackathon} />
