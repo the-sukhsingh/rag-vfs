@@ -118,6 +118,64 @@ export interface PipelineStep {
 
 export type SubmissionStatus = 'queued' | 'running' | 'judged' | 'failed';
 
+export interface AiModalityTokens {
+  modality: string;
+  tokens: number;
+}
+
+export interface AiPricingBreakdown {
+  inputPer1M: number;
+  outputPer1M: number;
+  cachedPer1M: number;
+  inputCostUsd: number;
+  outputCostUsd: number;
+  cachedCostUsd: number;
+}
+
+export interface AiCallUsage {
+  label: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  cachedTokens: number;
+  allTokens: number;
+  costUsd: number | null;
+  pricing: AiPricingBreakdown | null;
+  inputByModality?: AiModalityTokens[];
+  outputByModality?: AiModalityTokens[];
+  durationMs?: number;
+}
+
+export interface StepAiUsage {
+  step?: string;
+  model: string | null;
+  calls: number;
+  repairedCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  cachedTokens: number;
+  allTokens: number;
+  costUsd: number | null;
+  pricing: { inputCostUsd: number; outputCostUsd: number; cachedCostUsd: number } | null;
+  breakdown: AiCallUsage[];
+}
+
+export interface SubmissionAiUsage {
+  inputTokens: number;
+  outputTokens: number;
+  thoughtTokens: number;
+  cachedTokens: number;
+  allTokens: number;
+  calls: number;
+  repairedCalls: number;
+  costUsd: number | null;
+  pricing: { inputCostUsd: number; outputCostUsd: number; cachedCostUsd: number } | null;
+  models: string[];
+  steps: Record<string, StepAiUsage>;
+}
+
 export interface Submission {
   id: string;
   hackathonId: string;
@@ -133,6 +191,8 @@ export interface Submission {
   score: number | null;
   /** Per-judge scores, keyed by persona id. Null while redacted. */
   judgeScores: Record<string, number | null> | null;
+  /** Aggregated AI token & pricing metadata across pipeline steps. */
+  aiUsage?: SubmissionAiUsage | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -154,6 +214,7 @@ export interface CodeAnalysis {
   stats: { files: number; lines: number; packedFiles: number };
   citationsChecked: number;
   citationsValid: number;
+  aiUsage?: StepAiUsage;
 }
 
 export interface DemoClaim {
@@ -166,6 +227,7 @@ export interface DemoAnalysis {
   screens: { timestamp: string | null; description: string }[];
   claims: DemoClaim[];
   presentationNotes: string;
+  aiUsage?: StepAiUsage;
 }
 
 /**
@@ -189,6 +251,7 @@ export interface LiveAnalysis {
   /** True when the page is a script-rendered shell with little readable content */
   thinContent: boolean;
   notes: string;
+  aiUsage?: StepAiUsage;
 }
 
 export type ClaimVerdict = 'supported' | 'partial' | 'unsupported' | 'unverified';
@@ -208,6 +271,7 @@ export interface FactCheck {
   claims: CheckedClaim[];
   supported: number;
   total: number;
+  aiUsage?: StepAiUsage;
 }
 
 export interface JudgeVerdict {
@@ -220,6 +284,7 @@ export interface JudgeVerdict {
   /** Why there is no score (bad JSON after one repair, model error) */
   error?: string;
   repaired?: boolean;
+  aiUsage?: StepAiUsage;
 }
 
 /**
@@ -238,6 +303,7 @@ export interface Dossier {
     /** Markdown */
     explanation: string;
   };
+  aiUsage?: StepAiUsage;
 }
 
 /* ---------- Arena ---------- */
@@ -253,6 +319,7 @@ export interface ComparisonCard {
   bLeads: string[];
   /** One fact that is true of both projects */
   common: string;
+  aiUsage?: StepAiUsage;
 }
 
 export type CardStatus = 'none' | 'pending' | 'done' | 'failed';
