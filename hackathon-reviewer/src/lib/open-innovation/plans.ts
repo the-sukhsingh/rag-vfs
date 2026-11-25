@@ -4,7 +4,7 @@
  * organizer console, and API quota enforcement.
  */
 
-export type PlanId = 'sandbox' | 'event' | 'scale';
+export type PlanId = 'sandbox' | 'starter' | 'event' | 'scale';
 
 export interface PlanSpec {
   id: PlanId;
@@ -48,6 +48,27 @@ export const PLANS: Record<PlanId, PlanSpec> = {
       'Five AI judges with editable criteria & weights',
       'Live code citations, video watch & fact-check dossier',
       'Public leaderboard and community arena voting',
+    ],
+  },
+  starter: {
+    id: 'starter',
+    name: 'Starter',
+    priceUsd: 49,
+    billingLabel: 'per hackathon, one-time pass',
+    tagline: 'Built for club, local, and weekend sprints',
+    description: 'For student clubs, meetups, and focused hackathons reviewing up to 50 projects.',
+    ctaLabel: 'Get Starter pass',
+    includedSubmissions: 50,
+    maxRerunsPerSubmission: 1,
+    maxJudges: 6,
+    privateRepos: false,
+    priorityLane: false,
+    features: [
+      'Up to 50 AI-reviewed projects included',
+      '1 re-review per project after edits or failures',
+      'Up to 6 custom AI judges, criteria & weights',
+      'Live code citations, video watch & fact-check dossier',
+      'Top-up packs available ($29 / +25 reviews)',
     ],
   },
   event: {
@@ -95,10 +116,11 @@ export const PLANS: Record<PlanId, PlanSpec> = {
   },
 };
 
-export const PLAN_LIST: PlanSpec[] = [PLANS.sandbox, PLANS.event, PLANS.scale];
+export const PLAN_LIST: PlanSpec[] = [PLANS.sandbox, PLANS.starter, PLANS.event, PLANS.scale];
+export const PAID_PLANS: PlanSpec[] = [PLANS.starter, PLANS.event, PLANS.scale];
 
 export function normalisePlanId(raw: unknown): PlanId {
-  if (raw === 'event' || raw === 'scale' || raw === 'sandbox') return raw;
+  if (raw === 'starter' || raw === 'event' || raw === 'scale' || raw === 'sandbox') return raw;
   return 'sandbox';
 }
 
@@ -152,24 +174,19 @@ export function recommendPlanForCount(submissions: number): {
     return { plan: PLANS.sandbox, topUpPacks: 0, totalUsd: 0, coveredSubmissions: PLANS.sandbox.includedSubmissions };
   }
 
-  const eventExtra = Math.max(0, Math.ceil((count - PLANS.event.includedSubmissions) / TOP_UP_PACK.submissions));
-  const eventTotal = PLANS.event.priceUsd + eventExtra * TOP_UP_PACK.priceUsd;
-
-  const scaleExtra = Math.max(0, Math.ceil((count - PLANS.scale.includedSubmissions) / TOP_UP_PACK.submissions));
-  const scaleTotal = PLANS.scale.priceUsd + scaleExtra * TOP_UP_PACK.priceUsd;
-
-  if (eventTotal < scaleTotal) {
+  const options = PAID_PLANS.map((plan) => {
+    const topUpPacks = Math.max(0, Math.ceil((count - plan.includedSubmissions) / TOP_UP_PACK.submissions));
     return {
-      plan: PLANS.event,
-      topUpPacks: eventExtra,
-      totalUsd: eventTotal,
-      coveredSubmissions: PLANS.event.includedSubmissions + eventExtra * TOP_UP_PACK.submissions,
+      plan,
+      topUpPacks,
+      totalUsd: plan.priceUsd + topUpPacks * TOP_UP_PACK.priceUsd,
+      coveredSubmissions: plan.includedSubmissions + topUpPacks * TOP_UP_PACK.submissions,
     };
-  }
-  return {
-    plan: PLANS.scale,
-    topUpPacks: scaleExtra,
-    totalUsd: scaleTotal,
-    coveredSubmissions: PLANS.scale.includedSubmissions + scaleExtra * TOP_UP_PACK.submissions,
-  };
+  });
+
+  return options.reduce((best, cur) =>
+    cur.totalUsd < best.totalUsd || (cur.totalUsd === best.totalUsd && cur.plan.includedSubmissions > best.plan.includedSubmissions)
+      ? cur
+      : best,
+  );
 }

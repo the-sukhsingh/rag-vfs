@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CheckCircle2, ChevronRight, Minus, Plus, ShieldCheck } from "lucide-react";
 import { ColoredButton } from "@/components/ui/colored-button";
 import { DottedGuide } from "@/components/ui/dotted-guide";
-import { PLAN_LIST, TOP_UP_PACK, recommendPlanForCount, type PlanSpec } from "@/lib/open-innovation/plans";
+import { PAID_PLANS, PLANS, TOP_UP_PACK, recommendPlanForCount, type PlanSpec } from "@/lib/open-innovation/plans";
 
 function Divider() {
   return <DottedGuide orientation="horizontal" dotSize={2} gap={8} className="text-neutral-400 dark:text-border" />;
@@ -22,37 +22,37 @@ function ctaHrefFor(plan: PlanSpec) {
 type MatrixCell = string | boolean;
 interface MatrixGroup {
   group: string;
-  rows: { label: string; sandbox: MatrixCell; event: MatrixCell; scale: MatrixCell }[];
+  rows: { label: string; sandbox: MatrixCell; starter: MatrixCell; event: MatrixCell; scale: MatrixCell }[];
 }
 
 const COMPARISON_GROUPS: MatrixGroup[] = [
   {
     group: "Review volume & guardrails",
     rows: [
-      { label: "AI-reviewed projects included", sandbox: "3 projects", event: "150 projects", scale: "500 projects" },
-      { label: "Re-reviews per project (edits & reruns)", sandbox: "1 per project", event: "2 per project", scale: "3 per project" },
-      { label: "Top-up review packs (+25 projects)", sandbox: false, event: `$${TOP_UP_PACK.priceUsd} / pack`, scale: `$${TOP_UP_PACK.priceUsd} / pack` },
-      { label: "Fact-check claim cap per submission", sandbox: "18 claims", event: "18 claims", scale: "18 claims" },
+      { label: "AI-reviewed projects included", sandbox: "3 projects", starter: "50 projects", event: "150 projects", scale: "500 projects" },
+      { label: "Re-reviews per project (edits & reruns)", sandbox: "1 per project", starter: "1 per project", event: "2 per project", scale: "3 per project" },
+      { label: "Top-up review packs (+25 projects)", sandbox: false, starter: `$${TOP_UP_PACK.priceUsd} / pack`, event: `$${TOP_UP_PACK.priceUsd} / pack`, scale: `$${TOP_UP_PACK.priceUsd} / pack` },
+      { label: "Fact-check claim cap per submission", sandbox: "18 claims", starter: "18 claims", event: "18 claims", scale: "18 claims" },
     ],
   },
   {
     group: "Judging & arena",
     rows: [
-      { label: "AI judge personas & custom weights", sandbox: "Up to 5 judges", event: "Up to 8 judges", scale: "Up to 8 judges" },
-      { label: "Public YouTube demo video review", sandbox: true, event: true, scale: true },
-      { label: "Line-verified repository citations", sandbox: true, event: true, scale: true },
-      { label: "Private GitHub repositories", sandbox: false, event: true, scale: true },
-      { label: "Configurable arena judge / vote ratio", sandbox: "Default 70/30", event: "Custom 0–100%", scale: "Custom 0–100%" },
+      { label: "AI judge personas & custom weights", sandbox: "Up to 5 judges", starter: "Up to 6 judges", event: "Up to 8 judges", scale: "Up to 8 judges" },
+      { label: "Public YouTube demo video review", sandbox: true, starter: true, event: true, scale: true },
+      { label: "Line-verified repository citations", sandbox: true, starter: true, event: true, scale: true },
+      { label: "Private GitHub repositories", sandbox: false, starter: false, event: true, scale: true },
+      { label: "Configurable arena judge / vote ratio", sandbox: "Default 70/30", starter: "Custom 0–100%", event: "Custom 0–100%", scale: "Custom 0–100%" },
     ],
   },
   {
     group: "Team & reliability",
     rows: [
-      { label: "Managed Gemini AI & Inngest queue", sandbox: true, event: true, scale: true },
-      { label: "Co-organizers invited by email", sandbox: "Up to 2", event: "Unlimited", scale: "Unlimited" },
-      { label: "Priority deadline burst queue", sandbox: false, event: false, scale: true },
-      { label: "Per-submission token & cost breakdown", sandbox: true, event: true, scale: true },
-      { label: "Dedicated weekend support", sandbox: "Email", event: "Priority email", scale: "Dedicated Slack / email" },
+      { label: "Managed Gemini AI & Inngest queue", sandbox: true, starter: true, event: true, scale: true },
+      { label: "Co-organizers invited by email", sandbox: "Up to 2", starter: "Up to 5", event: "Unlimited", scale: "Unlimited" },
+      { label: "Priority deadline burst queue", sandbox: false, starter: false, event: false, scale: true },
+      { label: "Per-submission token & cost breakdown", sandbox: true, starter: true, event: true, scale: true },
+      { label: "Dedicated weekend support", sandbox: "Email", starter: "Email", event: "Priority email", scale: "Dedicated Slack / email" },
     ],
   },
 ];
@@ -92,10 +92,10 @@ const PRICING_FAQS = [
 
 const PRESETS = [
   { label: "3 (Sandbox)", value: 3 },
-  { label: "50 (Club)", value: 50 },
+  { label: "50 (Starter)", value: 50 },
   { label: "150 (Event)", value: 150 },
   { label: "300 (University)", value: 300 },
-  { label: "500 (Flagship)", value: 500 },
+  { label: "500 (Scale)", value: 500 },
 ];
 
 function CellValue({ value }: { value: MatrixCell }) {
@@ -144,7 +144,7 @@ export function PricingPageClient() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            {PLAN_LIST.map((plan) => {
+            {PAID_PLANS.map((plan) => {
               const inverted = !!plan.recommended;
               const href = ctaHrefFor(plan);
               const isMail = href.startsWith("mailto:");
@@ -221,6 +221,25 @@ export function PricingPageClient() {
                 </div>
               );
             })}
+          </div>
+
+          <div className="rounded-[22px] border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-card/70 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{PLANS.sandbox.name}</span>
+                <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200 tabular-nums">
+                  $0 · {PLANS.sandbox.includedSubmissions} projects
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400">
+                {PLANS.sandbox.description} Includes {PLANS.sandbox.maxRerunsPerSubmission} re-review per project and {PLANS.sandbox.maxJudges} default AI judges.
+              </p>
+            </div>
+            <Link href={ctaHrefFor(PLANS.sandbox)} className="shrink-0">
+              <ColoredButton color="neutral" size="lg" className="font-semibold text-xs tracking-tight">
+                <span>{PLANS.sandbox.ctaLabel}</span>
+              </ColoredButton>
+            </Link>
           </div>
         </section>
 
@@ -326,32 +345,36 @@ export function PricingPageClient() {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-border/70 text-xs">
-                    <th className="py-3.5 px-5 font-semibold text-foreground min-w-[220px]">Capability</th>
-                    <th className="py-3.5 px-4 font-semibold text-foreground text-center w-36">Sandbox ($0)</th>
-                    <th className="py-3.5 px-4 font-semibold text-[#1E66F5] dark:text-blue-400 text-center w-36 bg-[#1E66F5]/[0.04]">
+                    <th className="py-3.5 px-5 font-semibold text-foreground min-w-[200px]">Capability</th>
+                    <th className="py-3.5 px-3 font-semibold text-foreground text-center w-28">Sandbox ($0)</th>
+                    <th className="py-3.5 px-3 font-semibold text-foreground text-center w-28">Starter ($49)</th>
+                    <th className="py-3.5 px-3 font-semibold text-[#1E66F5] dark:text-blue-400 text-center w-32 bg-[#1E66F5]/[0.04]">
                       Event ($149)
                     </th>
-                    <th className="py-3.5 px-4 font-semibold text-foreground text-center w-36">Scale ($349)</th>
+                    <th className="py-3.5 px-3 font-semibold text-foreground text-center w-28">Scale ($349)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {COMPARISON_GROUPS.map((group) => (
                     <React.Fragment key={group.group}>
                       <tr className="bg-muted/40 border-y border-border/60">
-                        <td colSpan={4} className="py-2 px-5 text-xs font-semibold text-foreground">
+                        <td colSpan={5} className="py-2 px-5 text-xs font-semibold text-foreground">
                           {group.group}
                         </td>
                       </tr>
                       {group.rows.map((row) => (
                         <tr key={row.label} className="border-b border-border/50 last:border-b-0">
                           <td className="py-3 px-5 text-xs text-muted-foreground">{row.label}</td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3 px-3 text-center">
                             <CellValue value={row.sandbox} />
                           </td>
-                          <td className="py-3 px-4 text-center bg-[#1E66F5]/[0.04]">
+                          <td className="py-3 px-3 text-center">
+                            <CellValue value={row.starter} />
+                          </td>
+                          <td className="py-3 px-3 text-center bg-[#1E66F5]/[0.04]">
                             <CellValue value={row.event} />
                           </td>
-                          <td className="py-3 px-4 text-center">
+                          <td className="py-3 px-3 text-center">
                             <CellValue value={row.scale} />
                           </td>
                         </tr>

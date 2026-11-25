@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { ColoredButton } from "@/components/ui/colored-button";
-import { PLAN_LIST, TOP_UP_PACK, type PlanSpec } from "@/lib/open-innovation/plans";
+import { PAID_PLANS, PLANS, TOP_UP_PACK, type PlanSpec } from "@/lib/open-innovation/plans";
 
 function Feature({ children, inverted }: { children: React.ReactNode; inverted?: boolean }) {
   return (
@@ -27,6 +27,7 @@ function ctaHrefFor(plan: PlanSpec) {
 
 /** Plans are for organizers; entering a hackathon is always free for participants. */
 export function PricingSection() {
+  const sandbox = PLANS.sandbox;
   return (
     <section id="pricing" className="py-12 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
@@ -48,7 +49,7 @@ export function PricingSection() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        {PLAN_LIST.map((plan) => {
+        {PAID_PLANS.map((plan) => {
           const inverted = !!plan.recommended;
           const href = ctaHrefFor(plan);
           const isMail = href.startsWith("mailto:");
@@ -125,17 +126,29 @@ export function PricingSection() {
         })}
       </div>
 
-      <p className="text-xs text-slate-500 dark:text-slate-400">
-        Need extra capacity mid-event? Add top-up packs anytime at{" "}
-        <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
-          ${TOP_UP_PACK.priceUsd} per +{TOP_UP_PACK.submissions} reviews
-        </span>
-        .{" "}
-        <Link href="/pricing#compare" className="text-[#1E66F5] dark:text-blue-400 hover:underline underline-offset-2">
-          See full breakdown
+      {/* Sandbox free trial banner */}
+      <div className="rounded-[22px] border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-card/70 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{sandbox.name}</span>
+            <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200 tabular-nums">
+              $0 · {sandbox.includedSubmissions} projects
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            {sandbox.description} Top-up packs for paid passes are{" "}
+            <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+              ${TOP_UP_PACK.priceUsd} / +{TOP_UP_PACK.submissions} reviews
+            </span>
+            .
+          </p>
+        </div>
+        <Link href={ctaHrefFor(sandbox)} className="shrink-0">
+          <ColoredButton color="neutral" size="lg" className="font-semibold text-xs tracking-tight">
+            <span>{sandbox.ctaLabel}</span>
+          </ColoredButton>
         </Link>
-        .
-      </p>
+      </div>
     </section>
   );
 }
