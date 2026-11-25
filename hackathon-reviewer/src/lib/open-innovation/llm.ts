@@ -29,9 +29,15 @@ function client() {
 }
 
 /** One Gemini call, retried on rate limits and overload with the wait Gemini asks for. */
-async function generate(system: string, input: Input, label = 'gemini'): Promise<{ text: string; model: string; usage: AiCallUsage }> {
+async function generate(
+  system: string,
+  input: Input,
+  label = 'gemini',
+  jsonMode = false,
+): Promise<{ text: string; model: string; usage: AiCallUsage }> {
   const { ai, model } = client();
   const startedAt = Date.now();
+  let useJsonMime = jsonMode;
   for (let attempt = 0; ; attempt++) {
     try {
       const interaction = await ai.interactions.create(
@@ -41,6 +47,7 @@ async function generate(system: string, input: Input, label = 'gemini'): Promise
           system_instruction: system,
           input,
           api_version: API_VERSION,
+          ...(useJsonMime ? { response_mime_type: 'application/json' } : {}),
         } as Parameters<typeof ai.interactions.create>[0],
         // The SDK's own 5XX retry re-sends a consumed body and fails with "TypeError: unusable",
         // hiding the real status. Retry here instead, where the status is visible.
@@ -56,6 +63,10 @@ async function generate(system: string, input: Input, label = 'gemini'): Promise
     } catch (err) {
       const msg = (err as Error)?.message || String(err);
       const status = Number((err as { status?: number }).status);
+      if (useJsonMime && status === 400 && /response_mime_type/i.test(msg)) {
+        useJsonMime = false;
+        continue;
+      }
       const retryable =
         status === 429 || status === 500 || status === 502 || status === 503 || status === 504 ||
         /RESOURCE_EXHAUSTED|UNAVAILABLE|high demand|overloaded|rate limit/i.test(msg);
@@ -116,6 +127,7 @@ async function parseOrRepair<T>(
       ),
       [{ type: 'text', text: `Problem: ${(first as Error).message}\n\nInput:\n${raw.slice(0, 20000)}` }],
       `${label}:repair`,
+      true,
     );
     try {
       return {
@@ -138,7 +150,7 @@ export async function geminiJson<T>(opts: {
   validate: (v: unknown) => T;
 }): Promise<JsonResult<T>> {
   const label = opts.label ?? 'json';
-  const { text, usage } = await generate(withSchema(opts.system, opts.schemaHint), [{ type: 'text', text: opts.user }], label);
+  const { text, usage } = await generate(withSchema(opts.system, opts.schemaHint), [{ type: 'text', text: opts.user }], label, true);
   if (!text.trim()) throw new ModelError('Gemini returned an empty answer.');
   return parseOrRepair(text, usage, label, opts.schemaHint, opts.validate);
 }
@@ -168,6 +180,7 @@ export async function geminiVideoJson<T>(opts: {
       { type: 'text', text: opts.prompt },
     ],
     label,
+    true,
   );
   if (!text.trim()) throw new ModelError('Gemini returned an empty answer for the video.');
   return parseOrRepair(text, usage, label, opts.schemaHint, opts.validate);

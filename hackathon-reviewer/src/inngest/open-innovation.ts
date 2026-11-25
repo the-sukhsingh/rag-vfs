@@ -33,7 +33,10 @@ export const openInnovationPipeline = inngest.createFunction(
     id: 'open-innovation-pipeline',
     name: 'Open innovation: judge a submission',
     triggers: [{ event: 'open-innovation/submission.created' }],
-    concurrency: { limit: Math.max(1, Number(process.env.OI_CONCURRENCY) || 2) },
+    concurrency: [
+      { limit: Math.max(1, Number(process.env.OI_CONCURRENCY) || 2) },
+      { key: 'event.data.submissionId', limit: 1 },
+    ],
     retries: 1,
   },
   async ({ event, step }: { event: { data: { submissionId: string } }; step: any }) => {

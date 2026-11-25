@@ -5,6 +5,7 @@
  */
 
 import { arr, geminiJson, geminiVideoJson, num, obj, str } from './llm';
+import { pipelineGuardrails } from '@/lib/config';
 import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type RepoIndex } from './repo';
 import { fetchLivePage, readPage } from './live';
 import { claimTerms, loadTexts, repoMap, retrieve } from './retrieve';
@@ -303,14 +304,29 @@ export async function runFactCheckAgent(
     let repairedCalls = extracted.usage.repairedCalls;
 
     claims.push(...extracted.value);
-    if (claims.length === 0) {
+    const guardrails = pipelineGuardrails();
+    const seenClaims = new Set<string>();
+    const dedupedClaims = claims.filter((c) => {
+      const key = c.claim.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!key || seenClaims.has(key)) return false;
+      seenClaims.add(key);
+      return true;
+    });
+    const cappedClaims = dedupedClaims.slice(0, guardrails.maxFactCheckClaims);
+    if (dedupedClaims.length > cappedClaims.length) {
+      await rep.log(
+        `Fact-check guardrail: checking top ${cappedClaims.length} of ${dedupedClaims.length} unique claims`,
+        'warn',
+      );
+    }
+    if (cappedClaims.length === 0) {
       const aiUsage = summarizeStepUsage(allCalls, repairedCalls, 'factcheck');
       const empty: FactCheck = { claims: [], supported: 0, total: 0, aiUsage };
       await rep.log(formatUsageLine(aiUsage));
       await rep.done('No checkable claims were found', empty);
       return empty;
     }
-    await rep.progress(30, `${claims.length} claims to check`);
+    await rep.progress(30, `${cappedClaims.length} claims to check`);
 
     // Every claim is searched for across the whole repo, not just a fixed pack of top files
     const texts = await loadTexts(sub.id, index);
@@ -373,8 +389,10 @@ export async function runFactCheckAgent(
     const needsSecondLook = (a: Attempt) => a.verdict === 'unsupported' || a.verdict === 'unverified' || a.valid === 0;
 
     let done = 0;
+    let pass2Used = 0;
+    let pass2Capped = false;
     let downgradedCount = 0;
-    const indexedClaims = claims.map((c, idx) => ({ c, idx }));
+    const indexedClaims = cappedClaims.map((c, idx) => ({ c, idx }));
     const perClaim = await pool(indexedClaims, 3, async ({ c, idx }): Promise<{ checked: CheckedClaim; calls: AiCallUsage[]; repairedCalls: number }> => {
       let result: CheckedClaim;
       const claimCalls: AiCallUsage[] = [];
@@ -384,17 +402,25 @@ export async function runFactCheckAgent(
         claimCalls.push(...a.calls);
         claimRepaired += a.repairedCalls;
         if (needsSecondLook(a)) {
-          const first = a;
-          try {
-            a = await attempt(c.claim, idx, 2, first.searchTerms);
-            claimCalls.push(...a.calls);
-            claimRepaired += a.repairedCalls;
-            if ((first.verdict === 'unsupported' || first.verdict === 'unverified') && (a.verdict === 'supported' || a.verdict === 'partial') && a.valid > 0) {
-              await rep.log(`Found on the second search: "${c.claim.slice(0, 80)}"`);
+          if (pass2Used < guardrails.maxFactCheckPass2) {
+            pass2Used++;
+            const first = a;
+            try {
+              a = await attempt(c.claim, idx, 2, first.searchTerms);
+              claimCalls.push(...a.calls);
+              claimRepaired += a.repairedCalls;
+              if ((first.verdict === 'unsupported' || first.verdict === 'unverified') && (a.verdict === 'supported' || a.verdict === 'partial') && a.valid > 0) {
+                await rep.log(`Found on the second search: "${c.claim.slice(0, 80)}"`);
+              }
+            } catch (err) {
+              // The wider search failed: never turn that into a claim about the code
+              a = first.verdict === 'unsupported' ? { ...first, verdict: 'unverified', reason: `${first.reason} (the second search could not run: ${errMessage(err)})` } : first;
             }
-          } catch (err) {
-            // The wider search failed: never turn that into a claim about the code
-            a = first.verdict === 'unsupported' ? { ...first, verdict: 'unverified', reason: `${first.reason} (the second search could not run: ${errMessage(err)})` } : first;
+          } else {
+            pass2Capped = true;
+            if (a.verdict === 'unsupported') {
+              a = { ...a, verdict: 'unverified', reason: `${a.reason} (second search skipped by pipeline cap)` };
+            }
           }
         }
         let verdict = a.verdict;
@@ -412,9 +438,12 @@ export async function runFactCheckAgent(
         result = { ...c, verdict: 'unverified', downgraded: false, reason: `The fact-checker could not check this claim: ${errMessage(err)}`, citations: [] };
       }
       done++;
-      await rep.progress(35 + Math.round((55 * done) / claims.length), `Checked ${done} of ${claims.length} claims`);
+      await rep.progress(35 + Math.round((55 * done) / cappedClaims.length), `Checked ${done} of ${cappedClaims.length} claims`);
       return { checked: result, calls: claimCalls, repairedCalls: claimRepaired };
     });
+    if (pass2Capped) {
+      await rep.log(`Fact-check guardrail: capped second-pass searches at ${guardrails.maxFactCheckPass2}`, 'warn');
+    }
     const out = perClaim.map((x) => x.checked);
     for (const item of perClaim) {
       allCalls.push(...item.calls);
