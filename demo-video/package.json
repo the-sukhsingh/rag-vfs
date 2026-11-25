@@ -1,0 +1,27 @@
+{
+  "name": "kiroween-2026-demo-video",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render KiroweenDemo out/kiroween-demo.mp4",
+    "voiceover": "node scripts/generate-voiceover.mjs",
+    "capture": "node scripts/capture.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.545",
+    "@remotion/media": "^4.0.545",
+    "@remotion/transitions": "^4.0.545",
+    "lucide-react": "^0.511.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.545"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.65.1",
+    "typescript": "^5.7.0"
+  }
+}
