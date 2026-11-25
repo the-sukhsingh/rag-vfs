@@ -470,6 +470,13 @@ export function OrganizerConsole({
               </span>
             </span>
           ))}
+          <span aria-hidden className="size-0.5 rounded-full bg-muted-foreground/50" />
+          <Link href="/pricing" className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+            <span className="font-semibold text-foreground">{hackathon.quota.planName}</span>
+            <span className="tabular-nums">
+              ({hackathon.quota.used}/{hackathon.quota.limit} AI reviews)
+            </span>
+          </Link>
         </p>
       </header>
       <TabsPrimitive.Root value={tab} onValueChange={change}>

@@ -22,6 +22,7 @@ export function Navbar() {
 
   const { user } = useAuth();
   const navLinks = [
+    { href: '/pricing', label: 'Pricing' },
     ...(user?.role === 'organizer'
       ? [{ href: '/organize', label: 'Organize' }]
       : user?.role === 'participant'

@@ -189,7 +189,8 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
           <button
             type="button"
             onClick={addJudge}
-            disabled={config.judges.length >= 8}
+            disabled={config.judges.length >= hackathon.quota.maxJudges}
+            title={config.judges.length >= hackathon.quota.maxJudges ? `${hackathon.quota.planName} plan supports up to ${hackathon.quota.maxJudges} judges` : undefined}
             className="shrink-0 inline-flex items-center gap-1 h-8 pl-2.5 pr-3 rounded-full text-xs font-medium text-foreground hover:bg-muted/70 enabled:active:scale-[0.96] transition-[background-color,transform] duration-150 disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden />

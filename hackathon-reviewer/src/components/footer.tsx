@@ -20,20 +20,35 @@ function groupsFor(user: User | null): FooterGroup[] {
           { href: "/organize#new", label: "New hackathon" },
         ],
       },
-      { title: "Explore", links: [{ href: "/hackathons", label: "All hackathons" }] },
+      {
+        title: "Explore",
+        links: [
+          { href: "/hackathons", label: "All hackathons" },
+          { href: "/pricing", label: "Pricing" },
+        ],
+      },
     ];
   }
   if (user?.role === "participant") {
     return [
       {
         title: "Explore",
-        links: [{ href: "/hackathons", label: "Hackathons" }],
+        links: [
+          { href: "/hackathons", label: "Hackathons" },
+          { href: "/pricing", label: "Pricing" },
+        ],
       },
       { title: "You", links: [{ href: "/me", label: "Your projects" }] },
     ];
   }
   return [
-    { title: "Explore", links: [{ href: "/hackathons", label: "Hackathons" }] },
+    {
+      title: "Explore",
+      links: [
+        { href: "/hackathons", label: "Hackathons" },
+        { href: "/pricing", label: "Pricing" },
+      ],
+    },
     {
       title: "Get started",
       links: [
