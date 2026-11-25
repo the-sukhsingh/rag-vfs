@@ -29,29 +29,27 @@ const COMPARISON_GROUPS: MatrixGroup[] = [
   {
     group: "Review volume & guardrails",
     rows: [
-      { label: "AI-reviewed projects included", sandbox: "3 projects", starter: "50 projects", event: "150 projects", scale: "500 projects" },
+      { label: "Reviewed projects included", sandbox: "3 projects", starter: "50 projects", event: "150 projects", scale: "500 projects" },
       { label: "Re-reviews per project (edits & reruns)", sandbox: "1 per project", starter: "1 per project", event: "2 per project", scale: "3 per project" },
-      { label: "Top-up review packs (+25 projects)", sandbox: false, starter: `$${TOP_UP_PACK.priceUsd} / pack`, event: `$${TOP_UP_PACK.priceUsd} / pack`, scale: `$${TOP_UP_PACK.priceUsd} / pack` },
-      { label: "Fact-check claim cap per submission", sandbox: "18 claims", starter: "18 claims", event: "18 claims", scale: "18 claims" },
+      { label: "Fact-check claim cap per submission", sandbox: "8 claims", starter: "14 claims", event: "20 claims", scale: "30 claims" },
+      { label: "Top-up packs (+25 projects)", sandbox: false, starter: `$${TOP_UP_PACK.priceUsd} / pack`, event: `$${TOP_UP_PACK.priceUsd} / pack`, scale: `$${TOP_UP_PACK.priceUsd} / pack` },
     ],
   },
   {
     group: "Judging & arena",
     rows: [
       { label: "AI judge personas & custom weights", sandbox: "Up to 5 judges", starter: "Up to 6 judges", event: "Up to 8 judges", scale: "Up to 8 judges" },
-      { label: "Public YouTube demo video review", sandbox: true, starter: true, event: true, scale: true },
+      { label: "YouTube demo video review", sandbox: true, starter: true, event: true, scale: true },
       { label: "Line-verified repository citations", sandbox: true, starter: true, event: true, scale: true },
-      { label: "Private GitHub repositories", sandbox: false, starter: false, event: true, scale: true },
+      { label: "Live deployed URL check", sandbox: true, starter: true, event: true, scale: true },
       { label: "Configurable arena judge / vote ratio", sandbox: "Default 70/30", starter: "Custom 0–100%", event: "Custom 0–100%", scale: "Custom 0–100%" },
     ],
   },
   {
     group: "Team & reliability",
     rows: [
-      { label: "Managed Gemini AI & Inngest queue", sandbox: true, starter: true, event: true, scale: true },
       { label: "Co-organizers invited by email", sandbox: "Up to 2", starter: "Up to 5", event: "Unlimited", scale: "Unlimited" },
       { label: "Priority deadline burst queue", sandbox: false, starter: false, event: false, scale: true },
-      { label: "Per-submission token & cost breakdown", sandbox: true, starter: true, event: true, scale: true },
       { label: "Dedicated weekend support", sandbox: "Email", starter: "Email", event: "Priority email", scale: "Dedicated Slack / email" },
     ],
   },
@@ -59,34 +57,34 @@ const COMPARISON_GROUPS: MatrixGroup[] = [
 
 const PRICING_FAQS = [
   {
-    question: "Do I need my own Gemini API key or Inngest account?",
-    answer:
-      "No. Every pass includes managed Gemini AI calls, durable Inngest workflow execution, repository cloning, and arena hosting out of the box. Organizers never touch API keys or billing quotas.",
-  },
-  {
-    question: "What counts as one AI review credit?",
-    answer:
-      "One initial submission pipeline run (code analysis, demo video watch, live-site visit, fact-check, judge scoring, and dossier) uses 1 credit. If a participant edits and resubmits, or an organizer clicks Re-run, that uses 1 credit—capped per submission so a single team can never exhaust your event pool.",
-  },
-  {
-    question: "Why does Sandbox include 3 projects?",
-    answer:
-      "Sandbox lets you test the full pipeline end-to-end on 2–3 real repositories and demo videos with your team before opening registration to participants, with zero upfront cost.",
-  },
-  {
     question: "What happens if more teams submit than my plan includes?",
     answer:
-      "Existing reviews, scores, leaderboards, and arena voting stay live. Before hitting your cap, you can add +25 review top-up packs for $29 or upgrade from Event to Scale without recreating your hackathon.",
+      "Existing reviews, scorecards, leaderboards, and arena voting stay live. Before hitting your cap, you can add +25 project top-up packs for $29 or upgrade to the next pass without recreating your hackathon.",
   },
   {
-    question: "Are participants charged anything?",
+    question: "How fast are submissions reviewed near the deadline?",
+    answer:
+      "Each project runs code analysis, demo watch, and live-site inspection in parallel, typically finishing in a couple of minutes. Scale passes get priority queue capacity so large deadline spikes finish smoothly.",
+  },
+  {
+    question: "Can we customize the judges, criteria, and arena voting split?",
+    answer:
+      "Yes. You can edit judge personas, criteria, and weights anytime before reviews start, and choose how much weight goes to AI judges versus community arena votes (70/30 by default).",
+  },
+  {
+    question: "What if a team submits a broken live link or non-public YouTube video?",
+    answer:
+      "A single problem—like an unreachable live site or unlisted video—is flagged clearly on the project's review page without blocking the rest of the pipeline. Participants or organizers can fix the link and re-run within their plan's re-review limit.",
+  },
+  {
+    question: "Are participants charged anything to join or vote?",
     answer:
       "Never. Joining a hackathon, submitting a project, watching live review progress, and voting in the arena are always free for participants.",
   },
   {
-    question: "Do you offer multi-event or student club pricing?",
+    question: "Can we try Quorum before paying, or get student / multi-event pricing?",
     answer:
-      "Yes. Foundations, MLH/university organizers running multiple hackathons a year, and accelerator cohorts can email judges@kiroween.dev for bundled multi-event pricing.",
+      "Start with Sandbox for $0 to test the full judging and arena workflow on up to 3 real projects. Student clubs, MLH organizers, and multi-event series can email judges@kiroween.dev for bundled pricing.",
   },
 ];
 
@@ -389,7 +387,7 @@ export function PricingPageClient() {
           <div className="rounded-2xl border border-border/70 bg-muted/30 px-5 py-4 flex items-start gap-3 text-xs text-muted-foreground">
             <ShieldCheck className="size-4 text-[#1E66F5] dark:text-blue-400 shrink-0 mt-0.5" aria-hidden />
             <p className="leading-relaxed">
-              <strong className="text-foreground">Built-in cost &amp; fairness guardrails:</strong> repositories are shallow-cloned read-only with hooks off and never executed, fact-checking deduplicates and caps claims at 18 per submission, and per-project re-review limits stop one team from burning your hackathon&apos;s quota.
+              <strong className="text-foreground">Built-in fairness &amp; reliability guardrails:</strong> repositories are shallow-cloned read-only with hooks off and never executed, fact-checking deduplicates and scales checked claims by plan (8 to 30 claims per submission), and per-project re-review limits prevent one team from exhausting your event pool.
             </p>
           </div>
         </section>
@@ -470,7 +468,7 @@ export function PricingPageClient() {
               Try Quorum on 3 real projects first
             </h2>
             <p className="text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
-              Spin up a Sandbox hackathon in under a minute, point it at past submissions, and inspect every citation and token cost before going live.
+              Spin up a Sandbox hackathon in under a minute, point it at past submissions, and inspect every verified citation and scorecard before going live.
             </p>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <Link href="/login?mode=signup&role=organizer&plan=sandbox">

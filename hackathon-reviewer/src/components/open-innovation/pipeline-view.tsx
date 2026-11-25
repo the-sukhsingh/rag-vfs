@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ArrowLeft, Check, ChevronDown, Copy, ExternalLink, Loader2, Pencil, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Loader2, Pencil, RotateCcw, X } from 'lucide-react';
 import { Markdown } from '@/components/open-innovation/markdown';
 import { Morph } from '@/components/ui/morph';
 import { JudgingBreakdown } from '@/components/open-innovation/judging-breakdown';
@@ -17,10 +17,8 @@ import type {
   JudgeVerdict,
   LiveAnalysis,
   PipelineStep,
-  StepAiUsage,
   StepEvent,
   Submission,
-  SubmissionAiUsage,
 } from '@/lib/open-innovation/types';
 
 interface Snapshot {
@@ -303,184 +301,6 @@ function ClaimsEvidence({ o }: { o: FactCheck }) {
         ))}
       </ul>
     </div>
-  );
-}
-
-function formatCost(cost: number | null | undefined) {
-  if (cost == null) return 'n/a';
-  if (cost === 0) return '$0.00';
-  if (cost < 0.01) return `$${cost.toFixed(5)}`;
-  return `$${cost.toFixed(4)}`;
-}
-
-function AiUsageSection({ usage, judges }: { usage: SubmissionAiUsage; judges: { id: string; name: string }[] }) {
-  const [openStep, setOpenStep] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const labelFor = (stepKey: string) => {
-    if (stepKey === 'code') return 'Code analysis';
-    if (stepKey === 'demo') return 'Demo video';
-    if (stepKey === 'live') return 'Live site';
-    if (stepKey === 'factcheck') return 'Fact-check';
-    if (stepKey === 'dossier') return 'Dossier & explanation';
-    if (stepKey.startsWith('judge:')) {
-      const id = stepKey.slice('judge:'.length);
-      return judges.find((j) => j.id === id)?.name ?? stepKey;
-    }
-    return stepKey;
-  };
-
-  const orderedKeys = ['code', 'demo', 'live', 'factcheck', ...judges.map((j) => `judge:${j.id}`), 'dossier'];
-  const entries = [
-    ...orderedKeys.filter((k) => usage.steps[k]).map((k) => [k, usage.steps[k]] as [string, StepAiUsage]),
-    ...Object.entries(usage.steps).filter(([k]) => !orderedKeys.includes(k)),
-  ];
-
-  const copyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(JSON.stringify(usage, null, 2));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {}
-  };
-
-  return (
-    <section aria-labelledby="ai-usage-h" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h2 id="ai-usage-h" className="text-lg font-bold tracking-tight text-foreground">
-            AI token usage &amp; cost
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Per-stage token counts and estimated Gemini pricing ({usage.models.join(', ') || 'unknown model'}).
-          </p>
-        </div>
-        <button type="button" onClick={copyJson} className={secondary}>
-          {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-          {copied ? 'Copied JSON' : 'Copy usage JSON'}
-        </button>
-      </div>
-
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          { label: 'Input tokens', value: usage.inputTokens.toLocaleString('en-US') },
-          {
-            label: 'Output tokens',
-            value: usage.outputTokens.toLocaleString('en-US'),
-            sub: usage.thoughtTokens > 0 ? `+${usage.thoughtTokens.toLocaleString('en-US')} thought` : undefined,
-          },
-          { label: 'All tokens', value: usage.allTokens.toLocaleString('en-US') },
-          {
-            label: 'AI calls',
-            value: String(usage.calls),
-            sub: usage.repairedCalls > 0 ? `${usage.repairedCalls} repaired` : undefined,
-          },
-          { label: 'Estimated cost', value: formatCost(usage.costUsd) },
-        ].map((stat) => (
-          <div key={stat.label} className="rounded-xl border border-border/70 bg-card px-3.5 py-3">
-            <div className="text-xs text-muted-foreground">{stat.label}</div>
-            <div className="mt-1 text-lg font-bold tracking-tight text-foreground tabular-nums">{stat.value}</div>
-            {stat.sub && <div className="text-[11px] text-muted-foreground tabular-nums">{stat.sub}</div>}
-          </div>
-        ))}
-      </div>
-
-      <div className="rounded-xl border border-border/70 bg-card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border/70 text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Stage</th>
-                <th className="px-3 py-2.5 font-medium">Model</th>
-                <th className="px-3 py-2.5 font-medium text-right">Calls</th>
-                <th className="px-3 py-2.5 font-medium text-right">Input</th>
-                <th className="px-3 py-2.5 font-medium text-right">Output</th>
-                <th className="px-3 py-2.5 font-medium text-right">All tokens</th>
-                <th className="px-4 py-2.5 font-medium text-right">Cost</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              {entries.map(([key, st]) => {
-                const expanded = openStep === key;
-                const hasBreakdown = (st.breakdown?.length ?? 0) > 1 || (st.breakdown?.[0]?.inputByModality?.length ?? 0) > 0;
-                return (
-                  <FragmentRow
-                    key={key}
-                    label={labelFor(key)}
-                    st={st}
-                    expanded={expanded}
-                    hasBreakdown={hasBreakdown}
-                    onToggle={() => setOpenStep(expanded ? null : key)}
-                  />
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FragmentRow({
-  label,
-  st,
-  expanded,
-  hasBreakdown,
-  onToggle,
-}: {
-  label: string;
-  st: StepAiUsage;
-  expanded: boolean;
-  hasBreakdown: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <>
-      <tr className="hover:bg-muted/40 transition-colors">
-        <td className="px-4 py-2.5 font-medium text-foreground">
-          {hasBreakdown ? (
-            <button type="button" onClick={onToggle} className="inline-flex items-center gap-1.5 text-left hover:text-[#1E66F5]">
-              <ChevronDown className={`size-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
-              {label}
-            </button>
-          ) : (
-            label
-          )}
-        </td>
-        <td className="px-3 py-2.5 font-mono text-[11px] text-muted-foreground">{st.model ?? '–'}</td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{st.calls}</td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-foreground">{st.inputTokens.toLocaleString('en-US')}</td>
-        <td className="px-3 py-2.5 text-right tabular-nums text-foreground">
-          {st.outputTokens.toLocaleString('en-US')}
-          {st.thoughtTokens > 0 && <span className="block text-[10px] text-muted-foreground">+{st.thoughtTokens.toLocaleString('en-US')} thought</span>}
-        </td>
-        <td className="px-3 py-2.5 text-right tabular-nums font-medium text-foreground">{st.allTokens.toLocaleString('en-US')}</td>
-        <td className="px-4 py-2.5 text-right tabular-nums font-medium text-foreground">{formatCost(st.costUsd)}</td>
-      </tr>
-      {expanded &&
-        st.breakdown.map((call, idx) => (
-          <tr key={`${call.label}-${idx}`} className="bg-muted/25 text-[11px] text-muted-foreground">
-            <td className="pl-9 pr-4 py-2 font-mono">{call.label}</td>
-            <td className="px-3 py-2 font-mono">
-              {call.model}
-              {call.inputByModality && call.inputByModality.length > 0 && (
-                <span className="block text-[10px]">
-                  {call.inputByModality.map((m) => `${m.modality}: ${m.tokens.toLocaleString('en-US')}`).join(', ')}
-                </span>
-              )}
-            </td>
-            <td className="px-3 py-2 text-right tabular-nums">{call.durationMs ? `${(call.durationMs / 1000).toFixed(1)}s` : '1'}</td>
-            <td className="px-3 py-2 text-right tabular-nums">{call.inputTokens.toLocaleString('en-US')}</td>
-            <td className="px-3 py-2 text-right tabular-nums">
-              {call.outputTokens.toLocaleString('en-US')}
-              {call.thoughtTokens > 0 ? ` (+${call.thoughtTokens.toLocaleString('en-US')})` : ''}
-            </td>
-            <td className="px-3 py-2 text-right tabular-nums">{call.allTokens.toLocaleString('en-US')}</td>
-            <td className="px-4 py-2 text-right tabular-nums">{formatCost(call.costUsd)}</td>
-          </tr>
-        ))}
-    </>
   );
 }
 
@@ -815,8 +635,6 @@ export function PipelineView({ id }: { id: string }) {
           )}
         </TabsPrimitive.Root>
       </section>
-
-      {s.aiUsage && s.aiUsage.calls > 0 && <AiUsageSection usage={s.aiUsage} judges={snap.judges} />}
     </div>
   );
 }
