@@ -2,21 +2,25 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CheckCircle2, ChevronRight, Minus, Plus, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/components/auth-context";
 import { ColoredButton } from "@/components/ui/colored-button";
 import { DottedGuide } from "@/components/ui/dotted-guide";
-import { PAID_PLANS, PLANS, TOP_UP_PACK, recommendPlanForCount, type PlanSpec } from "@/lib/open-innovation/plans";
+import { PlanCards } from "@/components/pricing/plan-cards";
+import { PlanCheckoutDialog, type CheckoutTarget } from "@/components/pricing/plan-checkout-dialog";
+import { TOP_UP_PACK, recommendPlanForCount, type PlanSpec } from "@/lib/open-innovation/plans";
 
 function Divider() {
   return <DottedGuide orientation="horizontal" dotSize={2} gap={8} className="text-neutral-400 dark:text-border" />;
 }
 
 function ctaHrefFor(plan: PlanSpec) {
-  if (plan.id === "scale") {
-    return "mailto:judges@kiroween.dev?subject=Quorum%20Scale%20pass%20($349)";
+  if (plan.id === "sandbox") {
+    return "/login?mode=signup&role=organizer&next=/organize%23new";
   }
-  return `/login?mode=signup&role=organizer&plan=${plan.id}`;
+  return "/login?mode=signup&role=organizer&next=/pricing";
 }
 
 type MatrixCell = string | boolean;
@@ -107,12 +111,27 @@ function CellValue({ value }: { value: MatrixCell }) {
 }
 
 export function PricingPageClient() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [expectedProjects, setExpectedProjects] = useState(120);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [estimatorCheckout, setEstimatorCheckout] = useState<CheckoutTarget | null>(null);
   const shouldReduceMotion = useReducedMotion();
 
   const estimate = recommendPlanForCount(expectedProjects);
   const perProjectCost = estimate.totalUsd > 0 ? (estimate.totalUsd / expectedProjects).toFixed(2) : "0.00";
+
+  const handleEstimateClick = () => {
+    if (estimate.plan.id === "sandbox") {
+      router.push(ctaHrefFor(estimate.plan));
+      return;
+    }
+    if (user?.role === "organizer") {
+      setEstimatorCheckout({ kind: "plan", planId: estimate.plan.id });
+    } else {
+      router.push(ctaHrefFor(estimate.plan));
+    }
+  };
 
   return (
     <div className="relative min-h-screen w-full bg-white dark:bg-background font-sans selection:bg-[#1E66F5] selection:text-white overflow-x-hidden">
@@ -141,104 +160,7 @@ export function PricingPageClient() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-            {PAID_PLANS.map((plan) => {
-              const inverted = !!plan.recommended;
-              const href = ctaHrefFor(plan);
-              const isMail = href.startsWith("mailto:");
-              return (
-                <div
-                  key={plan.id}
-                  className={
-                    inverted
-                      ? "rounded-[26px] bg-[#1E66F5] text-white p-7 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]"
-                      : "rounded-[26px] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-card p-7 sm:p-8 flex flex-col justify-between gap-6 shadow-xs"
-                  }
-                >
-                  <div className="space-y-5 relative z-10">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className={`text-sm font-semibold ${inverted ? "text-white" : "text-slate-900 dark:text-slate-100"}`}>
-                        {plan.name}
-                      </h2>
-                      {inverted && (
-                        <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 text-white font-medium">
-                          Recommended
-                        </span>
-                      )}
-                    </div>
-
-                    <div>
-                      <div className={`text-4xl font-extrabold tracking-tight tabular-nums ${inverted ? "text-white" : "text-slate-900 dark:text-slate-100"}`}>
-                        ${plan.priceUsd}
-                      </div>
-                      <div className={`text-xs mt-1 ${inverted ? "text-blue-100" : "text-slate-500 dark:text-slate-400"}`}>
-                        {plan.billingLabel}
-                      </div>
-                    </div>
-
-                    <p className={`text-xs leading-relaxed ${inverted ? "text-blue-50" : "text-slate-600 dark:text-slate-400"}`}>
-                      {plan.description}
-                    </p>
-
-                    <ul
-                      className={`space-y-3 pt-5 border-t text-xs ${
-                        inverted ? "border-white/20 text-white" : "border-slate-100 dark:border-white/10 text-slate-600 dark:text-slate-300"
-                      }`}
-                    >
-                      {plan.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2.5">
-                          <CheckCircle2
-                            className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${inverted ? "text-white" : "text-[#1E66F5] dark:text-blue-400"}`}
-                            aria-hidden
-                          />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  {isMail ? (
-                    <a href={href} className="w-full block relative z-10">
-                      <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
-                        <span>{plan.ctaLabel}</span>
-                      </ColoredButton>
-                    </a>
-                  ) : (
-                    <Link href={href} className="w-full block relative z-10">
-                      {inverted ? (
-                        <span className="w-full h-10 rounded-full bg-white hover:bg-slate-100 text-[#1E66F5] font-bold text-xs tracking-tight transition-[background-color,transform] duration-150 shadow-md active:scale-[0.98] inline-flex items-center justify-center">
-                          {plan.ctaLabel}
-                        </span>
-                      ) : (
-                        <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
-                          <span>{plan.ctaLabel}</span>
-                        </ColoredButton>
-                      )}
-                    </Link>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="rounded-[22px] border border-slate-200/90 dark:border-white/10 bg-slate-50/70 dark:bg-card/70 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">{PLANS.sandbox.name}</span>
-                <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-slate-800 dark:text-slate-200 tabular-nums">
-                  $0 · {PLANS.sandbox.includedSubmissions} projects
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                {PLANS.sandbox.description} Includes {PLANS.sandbox.maxRerunsPerSubmission} re-review per project and {PLANS.sandbox.maxJudges} default AI judges.
-              </p>
-            </div>
-            <Link href={ctaHrefFor(PLANS.sandbox)} className="shrink-0">
-              <ColoredButton color="neutral" size="lg" className="font-semibold text-xs tracking-tight">
-                <span>{PLANS.sandbox.ctaLabel}</span>
-              </ColoredButton>
-            </Link>
-          </div>
+          <PlanCards />
         </section>
 
         <Divider />
@@ -315,14 +237,13 @@ export function PricingPageClient() {
                 <span className="font-semibold text-foreground tabular-nums">{estimate.plan.maxRerunsPerSubmission}</span> re-review
                 {estimate.plan.maxRerunsPerSubmission === 1 ? "" : "s"} per project.
               </p>
-              <Link href={ctaHrefFor(estimate.plan)} className="block">
-                <ColoredButton color="blue" size="lg" className="w-full font-semibold text-xs">
-                  <span>{estimate.plan.ctaLabel}</span>
-                  <ChevronRight className="size-4" aria-hidden />
-                </ColoredButton>
-              </Link>
+              <ColoredButton type="button" onClick={handleEstimateClick} color="blue" size="lg" className="w-full font-semibold text-xs">
+                <span>{estimate.plan.ctaLabel}</span>
+                <ChevronRight className="size-4" aria-hidden />
+              </ColoredButton>
             </div>
           </div>
+          <PlanCheckoutDialog target={estimatorCheckout} onClose={() => setEstimatorCheckout(null)} />
         </section>
 
         <Divider />
