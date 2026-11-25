@@ -11,6 +11,7 @@ import type {
   StepEvent,
   StepStatus,
   Submission,
+  SubmissionAiUsage,
   SubmissionStatus,
 } from './types';
 
@@ -22,8 +23,12 @@ export function stepIdsFor(judges: JudgePersona[]) {
 
 function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission {
   let judgeScores: Record<string, number | null> | null = null;
+  let aiUsage: SubmissionAiUsage | null = null;
   try {
     judgeScores = row.judgeScoresJson ? JSON.parse(row.judgeScoresJson) : null;
+  } catch {}
+  try {
+    aiUsage = row.aiUsageJson ? JSON.parse(row.aiUsageJson) : null;
   } catch {}
   return {
     id: row.id,
@@ -37,6 +42,7 @@ function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission 
     status: row.status as SubmissionStatus,
     score: row.score,
     judgeScores,
+    aiUsage,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -148,7 +154,12 @@ export async function updateSubmissionFields(
 
 export async function setSubmission(
   id: string,
-  patch: Partial<{ status: SubmissionStatus; score: number | null; judgeScores: Record<string, number | null> }>,
+  patch: Partial<{
+    status: SubmissionStatus;
+    score: number | null;
+    judgeScores: Record<string, number | null>;
+    aiUsage: SubmissionAiUsage | null;
+  }>,
 ) {
   await getDb()
     .update(schema.submissions)
@@ -156,6 +167,7 @@ export async function setSubmission(
       ...(patch.status ? { status: patch.status } : {}),
       ...(patch.score !== undefined ? { score: patch.score } : {}),
       ...(patch.judgeScores ? { judgeScoresJson: JSON.stringify(patch.judgeScores) } : {}),
+      ...(patch.aiUsage !== undefined ? { aiUsageJson: patch.aiUsage ? JSON.stringify(patch.aiUsage) : null } : {}),
       updatedAt: now(),
     })
     .where(eq(schema.submissions.id, id));

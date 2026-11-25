@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -183,10 +183,13 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
   }
 
-  // Submissions created before the live link existed
+  // Submissions created before the live link or AI usage tracking existed
   const subCols = await client.execute('PRAGMA table_info(submissions)');
   if (!subCols.rows.some((r) => String(r.name) === 'live_url')) {
     await client.execute('ALTER TABLE submissions ADD COLUMN live_url TEXT');
+  }
+  if (!subCols.rows.some((r) => String(r.name) === 'ai_usage_json')) {
+    await client.execute('ALTER TABLE submissions ADD COLUMN ai_usage_json TEXT');
   }
 
   // Matches created before the AI debate existed

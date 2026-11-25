@@ -62,6 +62,7 @@ export const submissions = sqliteTable(
     status: text('status').notNull().default('queued'),
     score: real('score'),
     judgeScoresJson: text('judge_scores_json'),
+    aiUsageJson: text('ai_usage_json'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
