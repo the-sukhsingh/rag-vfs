@@ -81,7 +81,8 @@ export async function generateCard(matchId: string): Promise<void> {
   if (!a || !b) throw new Error('A project in this match no longer exists.');
   const [fa, fb] = await Promise.all([projectFacts(a), projectFacts(b)]);
 
-  const { value } = await geminiJson<ComparisonCard>({
+  const { value, usage } = await geminiJson<ComparisonCard>({
+    label: 'comparison',
     system: `You write the head-to-head card shown to an audience that is about to vote between two hackathon projects, "${a.teamName}" (project A) and "${b.teamName}" (project B). You are neutral and concrete. Use only facts from the two fact files and never invent a feature. Each point is one plain sentence under 22 words that names the specific thing (a feature, a verified claim, a gap), not a general impression. Where a fact file says something is unverified or missing, that counts against that project. Nobody here knows any judge score or mark, so never mention or guess one. Do not tell the audience how to vote.`,
     user: `FACT FILE: ${a.teamName} (project A)\nPitch: ${a.pitch}\n${fa}\n\nFACT FILE: ${b.teamName} (project B)\nPitch: ${b.pitch}\n${fb}\n\nWrite the card: up to three points where project A is stronger, up to three where project B is stronger, and one fact that is true of both.`,
     schemaHint: '{ "aLeads": ["where project A is stronger"], "bLeads": ["where project B is stronger"], "common": "one fact true of both projects" }',
@@ -92,5 +93,6 @@ export async function generateCard(matchId: string): Promise<void> {
       return card;
     },
   });
-  await db.update(schema.matches).set({ cardJson: JSON.stringify(value) }).where(eq(schema.matches.id, matchId));
+  const cardWithUsage: ComparisonCard = { ...value, aiUsage: { ...usage, step: 'comparison' } };
+  await db.update(schema.matches).set({ cardJson: JSON.stringify(cardWithUsage) }).where(eq(schema.matches.id, matchId));
 }

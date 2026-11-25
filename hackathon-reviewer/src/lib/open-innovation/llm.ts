@@ -9,6 +9,8 @@
 
 import { GoogleGenAI } from '@google/genai';
 import { geminiConfig } from '@/lib/config';
+import type { AiCallUsage, StepAiUsage } from './types';
+import { extractInteractionUsage, summarizeStepUsage } from './usage';
 
 export class ModelError extends Error {}
 
@@ -27,8 +29,9 @@ function client() {
 }
 
 /** One Gemini call, retried on rate limits and overload with the wait Gemini asks for. */
-async function generate(system: string, input: Input): Promise<{ text: string; model: string }> {
+async function generate(system: string, input: Input, label = 'gemini'): Promise<{ text: string; model: string; usage: AiCallUsage }> {
   const { ai, model } = client();
+  const startedAt = Date.now();
   for (let attempt = 0; ; attempt++) {
     try {
       const interaction = await ai.interactions.create(
@@ -43,7 +46,13 @@ async function generate(system: string, input: Input): Promise<{ text: string; m
         // hiding the real status. Retry here instead, where the status is visible.
         { retries: { strategy: 'none' } } as Parameters<typeof ai.interactions.create>[1],
       );
-      return { text: String((interaction as { output_text?: string }).output_text ?? ''), model };
+      const usage = extractInteractionUsage(
+        (interaction as { usage?: Parameters<typeof extractInteractionUsage>[0] }).usage,
+        model,
+        label,
+        Date.now() - startedAt,
+      );
+      return { text: String((interaction as { output_text?: string }).output_text ?? ''), model, usage };
     } catch (err) {
       const msg = (err as Error)?.message || String(err);
       const status = Number((err as { status?: number }).status);
@@ -78,6 +87,7 @@ export interface JsonResult<T> {
   /** True when the first answer was bad and the repair attempt fixed it */
   repaired: boolean;
   model: string;
+  usage: StepAiUsage;
 }
 
 function withSchema(system: string, schemaHint: string) {
@@ -86,12 +96,18 @@ function withSchema(system: string, schemaHint: string) {
 
 async function parseOrRepair<T>(
   raw: string,
-  model: string,
+  firstCall: AiCallUsage,
+  label: string,
   schemaHint: string,
   validate: (v: unknown) => T,
 ): Promise<JsonResult<T>> {
   try {
-    return { value: validate(parseJson(raw)), repaired: false, model };
+    return {
+      value: validate(parseJson(raw)),
+      repaired: false,
+      model: firstCall.model,
+      usage: summarizeStepUsage([firstCall], 0),
+    };
   } catch (first) {
     const fixed = await generate(
       withSchema(
@@ -99,9 +115,15 @@ async function parseOrRepair<T>(
         schemaHint,
       ),
       [{ type: 'text', text: `Problem: ${(first as Error).message}\n\nInput:\n${raw.slice(0, 20000)}` }],
+      `${label}:repair`,
     );
     try {
-      return { value: validate(parseJson(fixed.text)), repaired: true, model };
+      return {
+        value: validate(parseJson(fixed.text)),
+        repaired: true,
+        model: fixed.model,
+        usage: summarizeStepUsage([firstCall, fixed.usage], 1),
+      };
     } catch (second) {
       throw new ModelError(`Invalid JSON after one repair attempt: ${(second as Error).message}`);
     }
@@ -109,38 +131,46 @@ async function parseOrRepair<T>(
 }
 
 export async function geminiJson<T>(opts: {
+  label?: string;
   system: string;
   user: string;
   schemaHint: string;
   validate: (v: unknown) => T;
 }): Promise<JsonResult<T>> {
-  const { text, model } = await generate(withSchema(opts.system, opts.schemaHint), [{ type: 'text', text: opts.user }]);
+  const label = opts.label ?? 'json';
+  const { text, usage } = await generate(withSchema(opts.system, opts.schemaHint), [{ type: 'text', text: opts.user }], label);
   if (!text.trim()) throw new ModelError('Gemini returned an empty answer.');
-  return parseOrRepair(text, model, opts.schemaHint, opts.validate);
+  return parseOrRepair(text, usage, label, opts.schemaHint, opts.validate);
 }
 
 /** Free-text answer (the debate turns). Empty answers are an error, never a blank turn. */
-export async function geminiText(opts: { system: string; user: string }): Promise<{ text: string; model: string }> {
-  const { text, model } = await generate(opts.system, [{ type: 'text', text: opts.user }]);
+export async function geminiText(opts: { label?: string; system: string; user: string }): Promise<{ text: string; model: string; usage: StepAiUsage }> {
+  const { text, model, usage } = await generate(opts.system, [{ type: 'text', text: opts.user }], opts.label ?? 'text');
   const clean = text.trim();
   if (!clean) throw new ModelError('Gemini returned an empty answer.');
-  return { text: clean, model };
+  return { text: clean, model, usage: summarizeStepUsage([usage], 0) };
 }
 
 /** Gemini watches a public YouTube video and answers in JSON. */
 export async function geminiVideoJson<T>(opts: {
+  label?: string;
   videoUrl: string;
   system: string;
   prompt: string;
   schemaHint: string;
   validate: (v: unknown) => T;
 }): Promise<JsonResult<T>> {
-  const { text, model } = await generate(withSchema(opts.system, opts.schemaHint), [
-    { type: 'video', uri: opts.videoUrl },
-    { type: 'text', text: opts.prompt },
-  ]);
+  const label = opts.label ?? 'video';
+  const { text, usage } = await generate(
+    withSchema(opts.system, opts.schemaHint),
+    [
+      { type: 'video', uri: opts.videoUrl },
+      { type: 'text', text: opts.prompt },
+    ],
+    label,
+  );
   if (!text.trim()) throw new ModelError('Gemini returned an empty answer for the video.');
-  return parseOrRepair(text, model, opts.schemaHint, opts.validate);
+  return parseOrRepair(text, usage, label, opts.schemaHint, opts.validate);
 }
 
 /* ---------- Small validators ---------- */
