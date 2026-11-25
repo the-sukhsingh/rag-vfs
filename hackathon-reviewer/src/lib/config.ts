@@ -5,8 +5,15 @@
 
 export function geminiConfig() {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const model = (process.env.GEMINI_MODEL || 'gemini-4-hydrogen').trim();
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
   return { apiKey, model };
+}
+
+export function pipelineGuardrails() {
+  const maxFactCheckClaims = Math.max(1, Math.min(40, Number(process.env.OI_MAX_FACTCHECK_CLAIMS) || 18));
+  const maxFactCheckPass2 = Math.max(0, Math.min(25, Number(process.env.OI_MAX_FACTCHECK_PASS2) || 8));
+  const quotaDisabled = process.env.OI_DISABLE_QUOTA === '1' || process.env.OI_DISABLE_QUOTA === 'true';
+  return { maxFactCheckClaims, maxFactCheckPass2, quotaDisabled };
 }
 
 export function githubToken(): string | undefined {

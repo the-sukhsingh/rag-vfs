@@ -193,6 +193,8 @@ export interface Submission {
   judgeScores: Record<string, number | null> | null;
   /** Aggregated AI token & pricing metadata across pipeline steps. */
   aiUsage?: SubmissionAiUsage | null;
+  /** Number of pipeline runs executed for this submission (1 initial + reruns). */
+  runCount?: number;
   createdAt: string;
   updatedAt: string;
 }
