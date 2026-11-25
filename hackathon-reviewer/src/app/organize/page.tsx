@@ -11,5 +11,5 @@ export default async function OrganizePage() {
   if (user.role !== 'organizer') redirect('/me');
 
   const [all, ids] = await Promise.all([getAllHackathons(), managedHackathonIds(user)]);
-  return <OrganizeList hackathons={all.filter((h) => ids.includes(h.id))} name={user.name} />;
+  return <OrganizeList hackathons={all.filter((h) => ids.includes(h.id))}/>;
 }

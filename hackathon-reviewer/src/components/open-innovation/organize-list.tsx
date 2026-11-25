@@ -10,7 +10,7 @@ import { CreateHackathonForm } from './create-hackathon-form';
 import { StatusBadge } from './hackathon-card';
 
 /** The organizer's hackathons: a compact list with the participant link one click away. */
-export function OrganizeList({ hackathons, name }: { hackathons: Hackathon[]; name: string }) {
+export function OrganizeList({ hackathons }: { hackathons: Hackathon[]; }) {
   const [creating, setCreating] = useState(false);
 
   // The old "New hackathon" link points at #new
@@ -23,7 +23,6 @@ export function OrganizeList({ hackathons, name }: { hackathons: Hackathon[]; na
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">Hackathons</h1>
-          <p className="text-sm text-muted-foreground">Signed in as {name}.</p>
         </div>
         {!creating && (
           <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => setCreating(true)}>
