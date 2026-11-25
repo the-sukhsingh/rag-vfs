@@ -5,20 +5,26 @@
  * tree, neighbours in the ranking facing each other so every first match is
  * between projects of similar strength. The root (the final) is on the right.
  * Nothing starts by itself: an organizer starts each battle. While it runs,
- * the AI debate and the audience vote; when the organizer ends it, the
- * result blends each side's share of the judge scores with its share of the
- * votes, and the winner moves into the next round.
+ * the audience votes, with a comparison card of the two projects above the
+ * vote. When the organizer ends it, the result blends each side's share of
+ * the judge scores with its share of the votes, and the winner moves into
+ * the next round. A result that is too close goes to a sudden-death re-vote.
  *
- * Judge scores and vote counts stay hidden while a project is still in the
- * tournament, so voters judge the projects rather than follow the AI.
+ * Fairness rules, all enforced here on the server:
+ *  - the vote is blind: judge scores stay hidden until the match closes,
+ *  - the live vote bar is shown only to people it cannot sway: organizers,
+ *    people who have already voted, and the two teams,
+ *  - one vote per person, none from a team in the match, none after close,
+ *  - each judge's own scores stay hidden for every project until the final
+ *    has been decided.
  */
 
-import { and, eq, gt, inArray, or, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { getHackathonById } from '@/lib/hackathons';
 import { getSubmissionsByIds, listSubmissions } from './store';
-import { startBattle } from './battle';
-import { scoreMatch, type ArenaMatch, type MatchSide } from './types';
+import { startComparison } from './comparison';
+import { scoreMatch, scoreTiebreak, type ArenaMatch, type CardStatus, type ComparisonCard, type MatchSide } from './types';
 
 export class ArenaError extends Error {
   constructor(message: string, public status = 400) {
@@ -28,13 +34,54 @@ export class ArenaError extends Error {
 
 const now = () => new Date().toISOString();
 
-/** Submission ids still in the tournament (in a match that has not been decided), for redaction. */
+const envNumber = (name: string, fallback: number) => {
+  const raw = process.env[name];
+  const n = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+
+/** A result closer than this many points (out of 100) goes to a sudden-death re-vote. 0 turns it off. */
+export const TIEBREAK_MARGIN = envNumber('OI_TIEBREAK_MARGIN', 5);
+/** How long the sudden-death re-vote stays open */
+export const TIEBREAK_MINUTES = envNumber('OI_TIEBREAK_MINUTES', 10) || 10;
+
+/**
+ * Submission ids whose judge scores must stay hidden, for redaction: every project
+ * in a bracket until its final has been decided (so voters never see a score before
+ * the champion is known), and every project in an unfinished earlier-style match.
+ */
 export async function openMatchSubmissionIds(hackathonId?: string): Promise<Set<string>> {
   await ensureDatabaseInitialized();
-  const live = inArray(schema.matches.status, ['pending', 'ready', 'open']);
-  const where = hackathonId ? and(live, eq(schema.matches.hackathonId, hackathonId)) : live;
-  const rows = await getDb().select({ a: schema.matches.aId, b: schema.matches.bId }).from(schema.matches).where(where);
-  return new Set(rows.flatMap((r) => [r.a, r.b]).filter(Boolean));
+  const where = hackathonId ? eq(schema.matches.hackathonId, hackathonId) : undefined;
+  const rows = await getDb()
+    .select({
+      hackathonId: schema.matches.hackathonId,
+      a: schema.matches.aId,
+      b: schema.matches.bId,
+      status: schema.matches.status,
+      round: schema.matches.round,
+      slot: schema.matches.slot,
+    })
+    .from(schema.matches)
+    .where(where);
+
+  const finished = new Set<string>();
+  const byHackathon = new Map<string, typeof rows>();
+  for (const r of rows) byHackathon.set(r.hackathonId, [...(byHackathon.get(r.hackathonId) ?? []), r]);
+  for (const [id, list] of byHackathon) {
+    const rounds = list.reduce((n, m) => Math.max(n, m.round), 0);
+    const final = list.find((m) => m.round === rounds && m.slot === 0);
+    if (rounds > 0 && final?.status === 'closed') finished.add(id);
+  }
+
+  const hidden = new Set<string>();
+  for (const r of rows) {
+    const hide = r.round > 0 ? !finished.has(r.hackathonId) : ['pending', 'ready', 'open'].includes(r.status);
+    if (!hide) continue;
+    if (r.a) hidden.add(r.a);
+    if (r.b) hidden.add(r.b);
+  }
+  return hidden;
 }
 
 /**
@@ -75,7 +122,6 @@ export async function generateMatchups(hackathonId: string): Promise<{ matches: 
 
   if (existing.length) {
     const ids = existing.map((m) => m.id);
-    await db.delete(schema.matchTurns).where(inArray(schema.matchTurns.matchId, ids));
     await db.delete(schema.matches).where(inArray(schema.matches.id, ids));
   }
 
@@ -196,8 +242,28 @@ async function voteCounts(matchIds: string[]) {
   return map;
 }
 
-export async function listMatches(hackathonId: string, userId: string | null, includeLive = false): Promise<ArenaMatch[]> {
+/** Close any sudden-death re-vote whose time is up. Nothing else would end it, so reads do. */
+async function settleExpiredTiebreaks(hackathonId: string) {
+  const expired = await getDb()
+    .select({ id: schema.matches.id })
+    .from(schema.matches)
+    .where(
+      and(
+        eq(schema.matches.hackathonId, hackathonId),
+        eq(schema.matches.status, 'open'),
+        lt(schema.matches.tiebreakEndsAt, now()),
+      ),
+    );
+  for (const m of expired) {
+    try {
+      await closeMatch(m.id);
+    } catch {}
+  }
+}
+
+export async function listMatches(hackathonId: string, userId: string | null, canManage = false): Promise<ArenaMatch[]> {
   await ensureDatabaseInitialized();
+  await settleExpiredTiebreaks(hackathonId);
   const db = getDb();
   const rows = await db.select().from(schema.matches).where(eq(schema.matches.hackathonId, hackathonId));
   rows.sort((x, y) => x.round - y.round || x.slot - y.slot || y.createdAt.localeCompare(x.createdAt));
@@ -215,11 +281,21 @@ export async function listMatches(hackathonId: string, userId: string | null, in
       )
     : new Map<string, 'a' | 'b'>();
 
+  // Each judge's own scores are shown only once the final has been decided
+  const tree = rows.filter((r) => r.round > 0);
+  const lastRound = tree.reduce((n, r) => Math.max(n, r.round), 0);
+  const finalDecided = tree.some((r) => r.round === lastRound && r.slot === 0 && r.status === 'closed');
+  const judges = finalDecided ? ((await getHackathonById(hackathonId))?.config.judges ?? []) : [];
+
   return rows.map((r) => {
     const closed = r.status === 'closed';
-    let result: { a: number; b: number } | null = null;
+    let result: { a: number; b: number; tiebreak?: boolean } | null = null;
     try {
       result = r.resultJson ? JSON.parse(r.resultJson) : null;
+    } catch {}
+    let card: ComparisonCard | null = null;
+    try {
+      card = r.cardJson ? JSON.parse(r.cardJson) : null;
     } catch {}
     const c = counts.get(r.id) ?? { a: 0, b: 0 };
     const side = (id: string, key: 'a' | 'b'): MatchSide | null => {
@@ -235,8 +311,13 @@ export async function listMatches(hackathonId: string, userId: string | null, in
         judgeScore: closed ? (s?.score ?? null) : null,
         votes: closed ? c[key] : null,
         combined: closed && result ? result[key] : null,
+        judgeBreakdown:
+          closed && finalDecided ? judges.map((j) => ({ judge: j.name, score: s?.judgeScores?.[j.id] ?? null })) : null,
       };
     };
+    const ownMatch = !!userId && [subs.get(r.aId), subs.get(r.bId)].some((s) => s?.submittedBy === userId);
+    // The running tally can sway a vote, so it goes only to people it cannot sway
+    const seesTally = canManage || ownMatch || mine.has(r.id);
     return {
       id: r.id,
       hackathonId: r.hackathonId,
@@ -248,9 +329,14 @@ export async function listMatches(hackathonId: string, userId: string | null, in
       winnerId: r.winnerId,
       judgeWeight: r.judgeWeight,
       myVote: mine.get(r.id) ?? null,
-      ownMatch: !!userId && [subs.get(r.aId), subs.get(r.bId)].some((s) => s?.submittedBy === userId),
+      ownMatch,
       totalVotes: closed ? c.a + c.b : null,
-      liveVotes: includeLive && r.status === 'open' ? c : null,
+      liveVotes: r.status === 'open' && seesTally ? c : null,
+      card,
+      cardStatus: r.cardStatus as CardStatus,
+      cardError: r.cardError,
+      tiebreakEndsAt: r.status === 'open' ? r.tiebreakEndsAt : null,
+      decidedByTiebreak: closed && !!result?.tiebreak,
       createdAt: r.createdAt,
       closedAt: r.closedAt,
     };
@@ -276,7 +362,7 @@ export async function submissionInAnyMatch(submissionId: string): Promise<boolea
 }
 
 /** Open a ready match: the battle goes live and the audience can vote. One battle is live at a time. */
-export async function startMatch(matchId: string): Promise<{ debateError: string | null }> {
+export async function startMatch(matchId: string): Promise<{ cardError: string | null }> {
   const match = await getMatchRow(matchId);
   if (match.status === 'open') throw new ArenaError('This battle is already live.', 409);
   if (match.status !== 'ready') {
@@ -293,14 +379,18 @@ export async function startMatch(matchId: string): Promise<{ debateError: string
   if (live) throw new ArenaError('Another battle is live. End it before starting the next one.', 409);
 
   await getDb().update(schema.matches).set({ status: 'open' }).where(eq(schema.matches.id, matchId));
-  // The debate runs while the audience votes; if it cannot be queued the match still opens and says why
-  return { debateError: await startBattle(matchId) };
+  // The comparison card is written while the audience votes; if it cannot be queued the match still opens and says why
+  return { cardError: await startComparison(matchId) };
 }
 
-/** One vote per user per match, final on the first click. Nobody votes in a match their own project is in. */
+/**
+ * One vote per user per match, final on the first click. Nobody votes in a match their own
+ * project is in, and nobody votes after a sudden-death re-vote has run out of time.
+ */
 export async function castVote(matchId: string, userId: string, side: 'a' | 'b') {
   const match = await getMatchRow(matchId);
   if (match.status !== 'open') throw new ArenaError('Voting is not open for this match.', 409);
+  if (match.tiebreakEndsAt && match.tiebreakEndsAt <= now()) throw new ArenaError('The re-vote has ended.', 409);
   const own = await getSubmissionsByIds([match.aId, match.bId]);
   if (own.some((s) => s.submittedBy === userId)) {
     throw new ArenaError('You cannot vote in a match your own project is in.', 403);
@@ -313,24 +403,55 @@ export async function castVote(matchId: string, userId: string, side: 'a' | 'b')
   if (res.length === 0) throw new ArenaError('You already voted in this match.', 409);
 }
 
-/** End the battle, pick the winner and move them into the next round. */
-export async function closeMatch(matchId: string) {
+/**
+ * End the battle. A result closer than the margin does not decide the match:
+ * the votes are cleared and the audience votes again for a few minutes
+ * (sudden death), once. Otherwise the winner is picked and moves into the next round.
+ */
+export async function closeMatch(matchId: string): Promise<{ tiebreakEndsAt: string | null }> {
   const match = await getMatchRow(matchId);
   if (match.status !== 'open') throw new ArenaError('This match is not live.', 409);
   const list = await getSubmissionsByIds([match.aId, match.bId]);
   const a = list.find((s) => s.id === match.aId);
   const b = list.find((s) => s.id === match.bId);
   const c = (await voteCounts([matchId])).get(matchId) ?? { a: 0, b: 0 };
-  const result = scoreMatch(a?.score ?? 0, b?.score ?? 0, c.a, c.b, match.judgeWeight);
+  const db = getDb();
+
+  if (!match.tiebreakEndsAt) {
+    const first = scoreMatch(a?.score ?? 0, b?.score ?? 0, c.a, c.b, match.judgeWeight);
+    if (Math.abs(first.a - first.b) < TIEBREAK_MARGIN) {
+      const endsAt = new Date(Date.now() + TIEBREAK_MINUTES * 60_000).toISOString();
+      const claimed = await db
+        .update(schema.matches)
+        .set({ tiebreakEndsAt: endsAt, resultJson: JSON.stringify({ firstRound: { a: first.a, b: first.b, votes: c } }) })
+        .where(and(eq(schema.matches.id, matchId), eq(schema.matches.status, 'open'), isNull(schema.matches.tiebreakEndsAt)))
+        .returning({ id: schema.matches.id });
+      // Everyone votes again from scratch, so the re-vote is not the same crowd repeating itself
+      if (claimed.length) await db.delete(schema.votes).where(eq(schema.votes.matchId, matchId));
+      return { tiebreakEndsAt: claimed.length ? endsAt : null };
+    }
+  }
+
+  const tiebreak = !!match.tiebreakEndsAt;
+  const result = tiebreak
+    ? scoreTiebreak(c.a, c.b, a?.score ?? 0, b?.score ?? 0)
+    : scoreMatch(a?.score ?? 0, b?.score ?? 0, c.a, c.b, match.judgeWeight);
   const winnerId = result.winner === 'a' ? match.aId : match.bId;
-  await getDb()
+  let firstRound: unknown;
+  try {
+    firstRound = match.resultJson ? JSON.parse(match.resultJson).firstRound : undefined;
+  } catch {}
+  // Claimed by status, so a second caller (an organizer click racing a timed-out re-vote) cannot advance twice
+  const closed = await db
     .update(schema.matches)
     .set({
       status: 'closed',
       winnerId,
-      resultJson: JSON.stringify({ a: result.a, b: result.b, votes: c }),
+      resultJson: JSON.stringify({ a: result.a, b: result.b, votes: c, ...(tiebreak ? { tiebreak: true, firstRound } : {}) }),
       closedAt: now(),
     })
-    .where(eq(schema.matches.id, matchId));
-  if (match.round > 0) await advance(match, winnerId);
+    .where(and(eq(schema.matches.id, matchId), eq(schema.matches.status, 'open')))
+    .returning({ id: schema.matches.id });
+  if (closed.length && match.round > 0) await advance(match, winnerId);
+  return { tiebreakEndsAt: null };
 }

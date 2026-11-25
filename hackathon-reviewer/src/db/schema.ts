@@ -119,9 +119,15 @@ export const matches = sqliteTable(
     judgeWeight: integer('judge_weight').notNull(),
     winnerId: text('winner_id'),
     resultJson: text('result_json'),
-    /** none | pending | running | done | failed: the AI debate that runs alongside voting */
+    /** none | pending | running | done | failed: the AI debate that ran alongside voting (no longer used) */
     battleStatus: text('battle_status').notNull().default('none'),
     battleError: text('battle_error'),
+    /** none | pending | done | failed: the head-to-head comparison card */
+    cardStatus: text('card_status').notNull().default('none'),
+    cardError: text('card_error'),
+    cardJson: text('card_json'),
+    /** Set while a sudden-death re-vote runs: when it ends */
+    tiebreakEndsAt: text('tiebreak_ends_at'),
     createdAt: text('created_at').notNull(),
     closedAt: text('closed_at'),
   },

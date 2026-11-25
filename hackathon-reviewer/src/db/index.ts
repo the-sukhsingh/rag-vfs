@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -200,6 +200,15 @@ export async function ensureDatabaseInitialized(): Promise<void> {
   }
   if (!matchCols.rows.some((r) => String(r.name) === 'battle_error')) {
     await client.execute('ALTER TABLE matches ADD COLUMN battle_error TEXT');
+  }
+  // Comparison card and sudden-death re-vote
+  if (!matchCols.rows.some((r) => String(r.name) === 'card_status')) {
+    await client.execute("ALTER TABLE matches ADD COLUMN card_status TEXT NOT NULL DEFAULT 'none'");
+    await client.execute('ALTER TABLE matches ADD COLUMN card_error TEXT');
+    await client.execute('ALTER TABLE matches ADD COLUMN card_json TEXT');
+  }
+  if (!matchCols.rows.some((r) => String(r.name) === 'tiebreak_ends_at')) {
+    await client.execute('ALTER TABLE matches ADD COLUMN tiebreak_ends_at TEXT');
   }
 
   // Two roles only: the old judge and organizer roles become organizer,

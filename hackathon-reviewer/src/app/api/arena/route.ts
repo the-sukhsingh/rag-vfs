@@ -9,7 +9,7 @@ export async function GET(req: Request) {
   if (!hackathonId) return NextResponse.json({ success: false, error: 'hackathonId is required' }, { status: 400 });
   const user = await getSessionUser();
   const canManage = await canManageHackathon(user, hackathonId);
-  // Live vote counts are for organizers only; voters never see them.
+  // The running tally is limited inside listMatches to people it cannot sway: organizers, those who voted, the teams.
   const matches = await listMatches(hackathonId, user?.id ?? null, canManage);
   return NextResponse.json({
     success: true,

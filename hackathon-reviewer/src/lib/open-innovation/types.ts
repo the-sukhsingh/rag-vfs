@@ -242,23 +242,25 @@ export interface Dossier {
 
 /* ---------- Arena ---------- */
 
-/** One spoken turn of a match's debate */
-export interface BattleTurn {
-  seq: number;
-  round: number;
-  /** moderator asks, a and b answer for the two projects */
-  role: 'moderator' | 'a' | 'b';
-  kind: 'intro' | 'question' | 'answer' | 'closing';
-  content: string;
-  createdAt: string;
+/**
+ * The head-to-head card shown above the vote: where each project leads and one
+ * thing both share. Written from the fact files only, so it never carries a score.
+ */
+export interface ComparisonCard {
+  /** Up to three short points on where project A is stronger */
+  aLeads: string[];
+  /** Up to three short points on where project B is stronger */
+  bLeads: string[];
+  /** One fact that is true of both projects */
+  common: string;
 }
 
-export type BattleStatus = 'none' | 'pending' | 'running' | 'done' | 'failed';
+export type CardStatus = 'none' | 'pending' | 'done' | 'failed';
 
 /**
  * pending: waiting for earlier matches to decide who plays
  * ready:   both projects known, waiting for an organizer to start the battle
- * open:    the battle is live (debate and voting)
+ * open:    the battle is live (voting; a sudden-death re-vote is also "open")
  * closed:  decided
  * bye:     a lone project that moves straight to the next round
  */
@@ -275,6 +277,8 @@ export interface MatchSide {
   judgeScore: number | null;
   votes: number | null;
   combined: number | null;
+  /** Each judge's score for this project. Null until the final has been decided. */
+  judgeBreakdown: { judge: string; score: number | null }[] | null;
 }
 
 export interface ArenaMatch {
@@ -295,8 +299,19 @@ export interface ArenaMatch {
   /** True when the signed-in user's own project is in this match (they cannot vote) */
   ownMatch: boolean;
   totalVotes: number | null;
-  /** Running vote counts while the match is open. Only sent to organizers. */
+  /**
+   * Running vote counts while the match is open. Sent only to people who cannot be
+   * swayed by them: organizers, anyone who has already voted, and the two teams.
+   */
   liveVotes: { a: number; b: number } | null;
+  /** The head-to-head card, and whether it is still being written */
+  card: ComparisonCard | null;
+  cardStatus: CardStatus;
+  cardError: string | null;
+  /** Set while a sudden-death re-vote is running: when it ends */
+  tiebreakEndsAt: string | null;
+  /** True once the result was settled by a sudden-death re-vote */
+  decidedByTiebreak: boolean;
   createdAt: string;
   closedAt: string | null;
 }
@@ -327,6 +342,18 @@ export function scoreMatch(
 
 function round(n: number) {
   return Math.round(n * 10) / 10;
+}
+
+/**
+ * A sudden-death re-vote decides on its votes alone: the judges already had their
+ * say in the first result, which was too close. Equal votes (or none) fall back
+ * to the higher judge score.
+ */
+export function scoreTiebreak(votesA: number, votesB: number, judgeA: number, judgeB: number) {
+  const total = votesA + votesB;
+  const a = total > 0 ? votesA / total : 0.5;
+  const winner: 'a' | 'b' = votesA === votesB ? (judgeA >= judgeB ? 'a' : 'b') : votesA > votesB ? 'a' : 'b';
+  return { a: round(a * 100), b: round((1 - a) * 100), winner };
 }
 
 export function isYouTubeUrl(url: string) {
