@@ -42,8 +42,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   if (body.config) {
     const judges = Array.isArray(body.config.judges) ? (body.config.judges as JudgePersona[]) : [];
-    if (judges.length < 1 || judges.length > 8) {
-      return NextResponse.json({ success: false, error: 'Use between 1 and 8 judges.' }, { status: 400 });
+    const maxJudges = hackathon.quota.maxJudges;
+    if (judges.length < 1 || judges.length > maxJudges) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Your ${hackathon.quota.planName} plan supports between 1 and ${maxJudges} judges.`,
+        },
+        { status: 400 },
+      );
     }
     const ids = new Set<string>();
     for (const j of judges) {

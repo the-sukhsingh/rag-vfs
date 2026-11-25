@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getHackathonById } from '@/lib/hackathons';
+import { consumeHackathonRun, getHackathonById, refundHackathonRun } from '@/lib/hackathons';
 import { getSessionUser, isHackathonParticipant, isParticipant } from '@/lib/session';
 import { createSubmission, getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
 import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
@@ -52,6 +52,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: 'Check the highlighted fields.', fields: checked.errors }, { status: 400 });
   }
 
+  const credit = await consumeHackathonRun(hackathon.id);
+  if (!credit.ok) {
+    return NextResponse.json({ success: false, error: credit.error, quota: credit.quota }, { status: 402 });
+  }
+
   const sub = await createSubmission({
     hackathonId: hackathon.id,
     ...checked.fields,
@@ -59,5 +64,6 @@ export async function POST(req: Request) {
     judges: hackathon.config.judges,
   });
   const startError = await startPipeline(sub.id);
+  if (startError) await refundHackathonRun(hackathon.id);
   return NextResponse.json({ success: true, submission: sub, warning: startError ?? undefined });
 }

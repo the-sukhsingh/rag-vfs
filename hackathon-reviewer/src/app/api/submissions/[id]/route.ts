@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getHackathonById } from '@/lib/hackathons';
+import { consumeHackathonRun, getHackathonById, refundHackathonRun } from '@/lib/hackathons';
+import { pipelineGuardrails } from '@/lib/config';
 import { canManageHackathon, getSessionUser } from '@/lib/session';
 import { submissionSnapshot } from '@/lib/open-innovation/views';
 import { getSubmission, resetPipeline, setSubmission, updateSubmissionFields } from '@/lib/open-innovation/store';
@@ -53,9 +54,26 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ success: false, error: 'Check the highlighted fields.', fields: checked.errors }, { status: 400 });
   }
 
+  const currentRuns = sub.runCount ?? 1;
+  const maxRuns = 1 + hackathon.quota.maxRerunsPerSubmission;
+  if (!pipelineGuardrails().quotaDisabled && currentRuns >= maxRuns) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `This submission has reached the ${hackathon.quota.maxRerunsPerSubmission} re-review limit on the ${hackathon.quota.planName} plan.`,
+      },
+      { status: 429 },
+    );
+  }
+  const credit = await consumeHackathonRun(hackathon.id);
+  if (!credit.ok) {
+    return NextResponse.json({ success: false, error: credit.error, quota: credit.quota }, { status: 402 });
+  }
+
   await updateSubmissionFields(id, checked.fields);
   await resetPipeline(id, hackathon.config.judges);
-  await setSubmission(id, { status: 'queued', score: null, judgeScores: {}, aiUsage: null });
+  await setSubmission(id, { status: 'queued', score: null, judgeScores: {}, aiUsage: null, runCount: currentRuns + 1 });
   const startError = await startPipeline(id);
+  if (startError) await refundHackathonRun(hackathon.id);
   return NextResponse.json({ success: true, warning: startError ?? undefined });
 }
