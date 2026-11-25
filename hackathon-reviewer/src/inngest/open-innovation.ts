@@ -1,7 +1,8 @@
 import { inngest } from './client';
 import { getHackathonById } from '@/lib/hackathons';
 import { normaliseConfig, type CodeAnalysis, type DemoAnalysis, type FactCheck, type JudgeVerdict, type LiveAnalysis } from '@/lib/open-innovation/types';
-import { getStepOutput, getSubmission, reporter, setSubmission } from '@/lib/open-innovation/store';
+import { getStepOutput, getSteps, getSubmission, reporter, setSubmission } from '@/lib/open-innovation/store';
+import { summarizeSubmissionUsage } from '@/lib/open-innovation/usage';
 import {
   runCodeAgent,
   runDemoAgent,
@@ -32,7 +33,7 @@ export const openInnovationPipeline = inngest.createFunction(
     id: 'open-innovation-pipeline',
     name: 'Open innovation: judge a submission',
     triggers: [{ event: 'open-innovation/submission.created' }],
-    concurrency: { limit: 2 },
+    concurrency: { limit: Math.max(1, Number(process.env.OI_CONCURRENCY) || 2) },
     retries: 1,
   },
   async ({ event, step }: { event: { data: { submissionId: string } }; step: any }) => {
@@ -102,8 +103,10 @@ export const openInnovationPipeline = inngest.createFunction(
       const verdicts = scores.map((s) => ({ ...s, criteria: [], summary: '', strengths: [], concerns: [] }));
       const score = weightedScore(judges, verdicts);
       const judgeScores = Object.fromEntries(scores.map((s) => [s.persona, s.score]));
-      await setSubmission(submissionId, { status: score == null ? 'failed' : 'judged', score, judgeScores });
-      return { submissionId, score, judgeScores };
+      const allSteps = await getSteps(submissionId);
+      const aiUsage = summarizeSubmissionUsage(allSteps);
+      await setSubmission(submissionId, { status: score == null ? 'failed' : 'judged', score, judgeScores, aiUsage });
+      return { submissionId, score, judgeScores, aiUsage };
     });
   },
 );

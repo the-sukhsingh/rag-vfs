@@ -10,7 +10,7 @@ export const openInnovationComparison = inngest.createFunction(
     id: 'open-innovation-comparison',
     name: 'Open innovation: compare a match',
     triggers: [{ event: 'open-innovation/match.started' }],
-    concurrency: { limit: 2 },
+    concurrency: { limit: Math.max(1, Number(process.env.OI_CONCURRENCY) || 2) },
     retries: 1,
   },
   async ({ event, step }: { event: { data: { matchId: string } }; step: any }) => {

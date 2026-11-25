@@ -8,6 +8,7 @@ import { getHackathonById } from '@/lib/hackathons';
 import { openMatchSubmissionIds } from './arena';
 import { getEvents, getSteps, getSubmission } from './store';
 import { normaliseConfig, type PipelineStep, type Submission } from './types';
+import { summarizeSubmissionUsage } from './usage';
 
 export const SCORES_HIDDEN = 'Scores are hidden while this project is in an open arena match.';
 
@@ -36,8 +37,11 @@ export async function submissionSnapshot(id: string, afterEventId = 0) {
   ]);
   const hidden = open.has(id);
   const judges = normaliseConfig(hackathon?.config ?? null).judges;
+  // Compute AI token & pricing rollup from raw steps before score redaction (usage has no scores)
+  const aiUsage = sub.aiUsage ?? summarizeSubmissionUsage(steps);
+  const submissionWithUsage: Submission = { ...sub, aiUsage };
   return {
-    submission: hidden ? redactSubmission(sub) : sub,
+    submission: hidden ? redactSubmission(submissionWithUsage) : submissionWithUsage,
     steps: hidden ? steps.map(redactStep) : steps,
     // Judge log lines include scores ("scored 72 / 100"); hide those too
     events: hidden ? events.map((e) => (e.step.startsWith('judge:') && /scored/i.test(e.message) ? { ...e, message: SCORES_HIDDEN } : e)) : events,
