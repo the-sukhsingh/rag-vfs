@@ -1,13 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, CreditCard, Loader2, Plus, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Loader2, Minus, Plus } from 'lucide-react';
 import { ColoredButton } from '@/components/ui/colored-button';
+import { Morph } from '@/components/ui/morph';
 import type { Hackathon } from '@/lib/hackathon-types';
 import type { BillingPaymentRecord } from '@/lib/open-innovation/billing';
 import { PAID_PLANS, TOP_UP_PACK, type PlanId } from '@/lib/open-innovation/plans';
 
 const RANK: Record<PlanId, number> = { sandbox: 0, starter: 1, event: 2, scale: 3 };
+const EASE = '[transition-timing-function:cubic-bezier(0.23,1,0.32,1)]';
 
 function formatAmount(cents: number | null, currency: string | null) {
   if (cents == null) return '–';
@@ -28,9 +30,8 @@ const PAY_STATUS: Record<string, { label: string; tone: string }> = {
 export function BillingPanel({ hackathon }: { hackathon: Hackathon }) {
   const [payments, setPayments] = useState<BillingPaymentRecord[]>([]);
   const [dodoConfigured, setDodoConfigured] = useState(true);
-  const [dodoEnv, setDodoEnv] = useState<'test_mode' | 'live_mode'>('test_mode');
   const [loadingHistory, setLoadingHistory] = useState(true);
-  const [topUpQty, setTopUpQty] = useState(1);
+  const [packs, setPacks] = useState(1);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,17 +41,16 @@ export function BillingPanel({ hackathon }: { hackathon: Hackathon }) {
       .then((d) => {
         if (d.success) {
           setPayments(d.payments ?? []);
-          if (d.dodo) {
-            setDodoConfigured(!!d.dodo.configured);
-            setDodoEnv(d.dodo.environment === 'live_mode' ? 'live_mode' : 'test_mode');
-          }
+          if (d.dodo) setDodoConfigured(!!d.dodo.configured);
         }
       })
       .catch(() => {})
       .finally(() => setLoadingHistory(false));
   }, [hackathon.id]);
 
-  const startCheckout = async (payload: { kind: 'plan'; planId: Exclude<PlanId, 'sandbox'> } | { kind: 'topup'; quantity: number }) => {
+  const startCheckout = async (
+    payload: { kind: 'plan'; planId: Exclude<PlanId, 'sandbox'> } | { kind: 'topup'; quantity: number },
+  ) => {
     const key = payload.kind === 'plan' ? `plan:${payload.planId}` : 'topup';
     setBusyKey(key);
     setError(null);
@@ -62,7 +62,7 @@ export function BillingPanel({ hackathon }: { hackathon: Hackathon }) {
       });
       const data = await res.json();
       if (!res.ok || !data.success || !data.checkoutUrl) {
-        throw new Error(data.error || 'Could not start Dodo Payments checkout.');
+        throw new Error(data.error || 'Could not start checkout.');
       }
       window.location.href = data.checkoutUrl;
     } catch (err) {
@@ -73,38 +73,41 @@ export function BillingPanel({ hackathon }: { hackathon: Hackathon }) {
 
   const pct = hackathon.quota.limit > 0 ? Math.min(100, Math.round((hackathon.quota.used / hackathon.quota.limit) * 100)) : 100;
   const upgradeOptions = PAID_PLANS.filter((p) => RANK[p.id] > RANK[hackathon.planId]);
+  const addedReviews = packs * TOP_UP_PACK.submissions;
+  const topUpCost = packs * TOP_UP_PACK.priceUsd;
 
   return (
     <div className="space-y-6">
-      {/* Current pass & review quota */}
+      {/* Current pass & quota bar */}
       <section className="rounded-xl border border-border/70 bg-card p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Current pass: {hackathon.quota.planName}</h2>
-              <span className="h-5 px-2 inline-flex items-center rounded-full bg-[#1E66F5]/10 text-[11px] font-medium text-[#1E66F5] dark:text-blue-400">
-                This hackathon only
+              <h2 className="text-sm font-semibold text-foreground">{hackathon.quota.planName} pass</h2>
+              <span className="h-5 px-2 inline-flex items-center rounded-md bg-muted text-[11px] font-medium text-muted-foreground">
+                Single hackathon
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Up to {hackathon.quota.maxFactCheckClaims} verified claims/project · {hackathon.quota.maxRerunsPerSubmission} re-review
+              {hackathon.quota.maxFactCheckClaims} claims/project · {hackathon.quota.maxRerunsPerSubmission} re-review
               {hackathon.quota.maxRerunsPerSubmission === 1 ? '' : 's'}/project · up to {hackathon.quota.maxJudges} judges
             </p>
           </div>
+
           <div className="text-right tabular-nums">
-            <div className="text-xl font-extrabold text-foreground">
-              {hackathon.quota.remaining} <span className="text-xs font-normal text-muted-foreground">remaining</span>
-            </div>
+            <Morph as="div" className="text-xl font-bold tracking-tight text-foreground">
+              {`${hackathon.quota.remaining} left`}
+            </Morph>
             <div className="text-xs text-muted-foreground">
               {hackathon.quota.used} of {hackathon.quota.limit} reviews used
-              {hackathon.quota.extraSubmissions > 0 ? ` (includes +${hackathon.quota.extraSubmissions} top-up)` : ''}
+              {hackathon.quota.extraSubmissions > 0 ? ` · +${hackathon.quota.extraSubmissions} topped up` : ''}
             </div>
           </div>
         </div>
 
-        <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+        <div className="h-2 w-full rounded-full bg-foreground/10 overflow-hidden">
           <div
-            className={`h-full rounded-full transition-[width] duration-300 ${
+            className={`h-full rounded-full transition-[width] duration-300 ${EASE} ${
               hackathon.quota.remaining === 0 ? 'bg-destructive' : 'bg-[#1E66F5]'
             }`}
             style={{ width: `${pct}%` }}
@@ -112,160 +115,170 @@ export function BillingPanel({ hackathon }: { hackathon: Hackathon }) {
         </div>
 
         {!dodoConfigured && (
-          <p className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
-            Dodo Payments checkout is in setup mode ({dodoEnv}). Set <code className="font-mono">DODO_PAYMENTS_API_KEY</code>,{' '}
-            <code className="font-mono">DODO_PAYMENTS_WEBHOOK_KEY</code>, and product IDs in <code className="font-mono">.env.local</code> to accept payments.
+          <p className="text-xs text-amber-700 dark:text-amber-400">
+            Checkout requires <code className="font-mono">DODO_PAYMENTS_API_KEY</code>,{' '}
+            <code className="font-mono">DODO_PAYMENTS_WEBHOOK_KEY</code>, and product IDs in{' '}
+            <code className="font-mono">.env.local</code>.
           </p>
         )}
 
         {error && (
-          <p role="alert" className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
+          <p role="alert" className="text-xs text-destructive">
             {error}
           </p>
         )}
       </section>
 
-      {/* Top-up packs */}
-      <section className="rounded-xl border border-border/70 bg-card p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h3 className="text-sm font-semibold text-foreground">Top up this hackathon</h3>
-            <p className="text-xs text-muted-foreground">
-              Need more submissions mid-event? Add +{TOP_UP_PACK.submissions} AI-reviewed projects per pack (${TOP_UP_PACK.priceUsd}/pack).
-            </p>
-          </div>
-          {hackathon.planId === 'sandbox' ? (
-            <span className="text-xs text-muted-foreground">Available after upgrading from Sandbox</span>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-1 rounded-full border border-border/70 p-0.5 bg-background">
-                {[1, 2, 4].map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    onClick={() => setTopUpQty(q)}
-                    className={`h-7 px-2.5 rounded-full text-xs font-medium tabular-nums transition-colors ${
-                      topUpQty === q ? 'bg-[#1E66F5] text-white' : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    +{q * TOP_UP_PACK.submissions}
-                  </button>
-                ))}
+      {/* Top-up & upgrades in one clean hairline list */}
+      <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
+        <header className="px-5 pt-4 pb-3 border-b border-border/60">
+          <h3 className="text-sm font-semibold text-foreground">Add capacity</h3>
+          <p className="text-xs text-muted-foreground">
+            Top up extra projects or move {hackathon.name} to a higher tier.
+          </p>
+        </header>
+
+        <div className="divide-y divide-border/60">
+          {/* Top-up row */}
+          <div className="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium text-foreground">Extra review pack</span>
+                <span className="text-xs font-mono text-muted-foreground tabular-nums">
+                  ${TOP_UP_PACK.priceUsd} / +{TOP_UP_PACK.submissions}
+                </span>
               </div>
-              <ColoredButton
-                type="button"
-                color="blue"
-                size="lg"
-                className="h-9"
-                disabled={busyKey !== null}
-                onClick={() => startCheckout({ kind: 'topup', quantity: topUpQty })}
-              >
-                {busyKey === 'topup' ? (
-                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                ) : (
-                  <Plus className="size-3.5" aria-hidden />
-                )}
-                <span>Add +{topUpQty * TOP_UP_PACK.submissions} reviews (${topUpQty * TOP_UP_PACK.priceUsd})</span>
-              </ColoredButton>
+              <p className="text-xs text-muted-foreground">
+                {hackathon.planId === 'sandbox'
+                  ? 'Available once this hackathon is on Starter, Event, or Scale.'
+                  : `Adds ${addedReviews} project reviews immediately after checkout.`}
+              </p>
             </div>
-          )}
+
+            {hackathon.planId !== 'sandbox' && (
+              <div className="flex items-center gap-2.5 shrink-0">
+                <div className="inline-flex items-center h-8 rounded-full border border-border/70 bg-background px-1">
+                  <button
+                    type="button"
+                    aria-label="Decrease top-up packs"
+                    disabled={packs <= 1 || busyKey !== null}
+                    onClick={() => setPacks((p) => Math.max(1, p - 1))}
+                    className="size-6 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-35 transition-colors"
+                  >
+                    <Minus className="size-3" aria-hidden />
+                  </button>
+                  <span className="px-2.5 text-xs font-mono font-medium text-foreground tabular-nums">
+                    +{addedReviews}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase top-up packs"
+                    disabled={packs >= 20 || busyKey !== null}
+                    onClick={() => setPacks((p) => Math.min(20, p + 1))}
+                    className="size-6 grid place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-35 transition-colors"
+                  >
+                    <Plus className="size-3" aria-hidden />
+                  </button>
+                </div>
+
+                <ColoredButton
+                  type="button"
+                  color="blue"
+                  size="lg"
+                  className="h-8 px-4 text-xs"
+                  disabled={busyKey !== null}
+                  onClick={() => startCheckout({ kind: 'topup', quantity: packs })}
+                >
+                  {busyKey === 'topup' ? (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                  ) : (
+                    <span>Top up · ${topUpCost}</span>
+                  )}
+                </ColoredButton>
+              </div>
+            )}
+          </div>
+
+          {/* Plan upgrade rows */}
+          {upgradeOptions.map((plan) => {
+            const loadingThis = busyKey === `plan:${plan.id}`;
+            return (
+              <div key={plan.id} className="px-5 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-muted/20 transition-colors">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-foreground">{plan.name} pass</span>
+                    {plan.recommended && (
+                      <span className="h-5 px-2 inline-flex items-center rounded-full bg-[#1E66F5]/10 text-[11px] font-medium text-[#1E66F5] dark:text-blue-400">
+                        Recommended
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {plan.includedSubmissions} projects · {plan.maxFactCheckClaims} claims/project ·{' '}
+                    {plan.maxRerunsPerSubmission} re-review{plan.maxRerunsPerSubmission === 1 ? '' : 's'} · up to{' '}
+                    {plan.maxJudges} judges
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-sm font-mono font-semibold text-foreground tabular-nums">${plan.priceUsd}</span>
+                  <ColoredButton
+                    type="button"
+                    color={plan.recommended ? 'blue' : 'neutral'}
+                    size="lg"
+                    className="h-8 px-3.5 text-xs"
+                    disabled={busyKey !== null}
+                    onClick={() => startCheckout({ kind: 'plan', planId: plan.id as Exclude<PlanId, 'sandbox'> })}
+                  >
+                    {loadingThis ? (
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                    ) : (
+                      <>
+                        <span>Upgrade</span>
+                        <ArrowUpRight className="size-3.5" aria-hidden />
+                      </>
+                    )}
+                  </ColoredButton>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* Upgrade options */}
-      {upgradeOptions.length > 0 && (
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold text-foreground">Upgrade this hackathon</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {upgradeOptions.map((plan) => (
-              <div
-                key={plan.id}
-                className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${
-                  plan.recommended ? 'border-[#1E66F5]/60 bg-[#1E66F5]/[0.03]' : 'border-border/70 bg-card'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">{plan.name}</span>
-                    <span className="font-mono text-lg font-extrabold text-foreground tabular-nums">${plan.priceUsd}</span>
-                  </div>
-                  <ul className="space-y-1.5 text-xs text-muted-foreground">
-                    {plan.features.slice(0, 4).map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <CheckCircle2 className="size-3.5 mt-0.5 shrink-0 text-[#1E66F5] dark:text-blue-400" aria-hidden />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <ColoredButton
-                  type="button"
-                  color={plan.recommended ? 'blue' : 'neutral'}
-                  size="lg"
-                  className="w-full text-xs font-semibold"
-                  disabled={busyKey !== null}
-                  onClick={() => startCheckout({ kind: 'plan', planId: plan.id as Exclude<PlanId, 'sandbox'> })}
-                >
-                  {busyKey === `plan:${plan.id}` ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden />
-                  ) : (
-                    <Sparkles className="size-3.5" aria-hidden />
-                  )}
-                  <span>Upgrade to {plan.name} · ${plan.priceUsd}</span>
-                </ColoredButton>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Payment history */}
       <section className="rounded-xl border border-border/70 bg-card overflow-hidden">
-        <header className="px-4 py-3 border-b border-border/60 flex items-center gap-2">
-          <CreditCard className="size-4 text-muted-foreground" aria-hidden />
-          <h3 className="text-sm font-semibold text-foreground">Payment history</h3>
+        <header className="px-5 py-3 border-b border-border/60 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-foreground">Payments</h3>
+          <span className="text-xs text-muted-foreground tabular-nums">{payments.length}</span>
         </header>
         {loadingHistory ? (
-          <div className="px-4 py-6 text-xs text-muted-foreground">Loading payments…</div>
+          <div className="px-5 py-4 text-xs text-muted-foreground">Loading…</div>
         ) : payments.length === 0 ? (
-          <div className="px-4 py-6 text-xs text-muted-foreground">No payments recorded for this hackathon yet.</div>
+          <div className="px-5 py-4 text-xs text-muted-foreground">No payments recorded for this hackathon yet.</div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
-              <thead className="border-b border-border/60 text-muted-foreground">
-                <tr>
-                  <th className="py-2.5 pl-4 font-medium">Item</th>
-                  <th className="py-2.5 font-medium">Status</th>
-                  <th className="py-2.5 font-medium text-right">Amount</th>
-                  <th className="py-2.5 pr-4 font-medium text-right">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/50">
-                {payments.map((p) => {
-                  const st = PAY_STATUS[p.status] ?? { label: p.status, tone: 'bg-muted text-muted-foreground' };
-                  const itemLabel =
-                    p.kind === 'topup'
-                      ? `Top-up (+${p.quantity * TOP_UP_PACK.submissions} reviews)`
-                      : `${(p.planId || 'event').replace(/^\w/, (c) => c.toUpperCase())} pass`;
-                  return (
-                    <tr key={p.id}>
-                      <td className="py-2.5 pl-4 font-medium text-foreground">{itemLabel}</td>
-                      <td className="py-2.5">
-                        <span className={`inline-flex h-5 px-2 items-center rounded-full text-[11px] font-medium ${st.tone}`}>
-                          {st.label}
-                        </span>
-                      </td>
-                      <td className="py-2.5 text-right font-mono tabular-nums text-foreground">
-                        {formatAmount(p.amountCents, p.currency)}
-                      </td>
-                      <td className="py-2.5 pr-4 text-right text-muted-foreground tabular-nums">
-                        {new Date(p.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="divide-y divide-border/50">
+            {payments.map((p) => {
+              const st = PAY_STATUS[p.status] ?? { label: p.status, tone: 'bg-muted text-muted-foreground' };
+              const itemLabel =
+                p.kind === 'topup'
+                  ? `Extra review pack (+${p.quantity * TOP_UP_PACK.submissions})`
+                  : `${(p.planId || 'event').replace(/^\w/, (c) => c.toUpperCase())} pass`;
+              return (
+                <div key={p.id} className="px-5 py-3 flex items-center justify-between gap-4 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-medium text-foreground truncate">{itemLabel}</span>
+                    <span className={`inline-flex h-5 px-2 items-center rounded-full text-[11px] font-medium ${st.tone}`}>
+                      {st.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 shrink-0 tabular-nums">
+                    <span className="font-mono font-medium text-foreground">{formatAmount(p.amountCents, p.currency)}</span>
+                    <span className="text-muted-foreground">{new Date(p.createdAt).toLocaleDateString()}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
       </section>
