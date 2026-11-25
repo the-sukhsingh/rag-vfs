@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { Check, ExternalLink, Loader2, Trophy, X } from 'lucide-react';
-import { BattleFeed } from '@/components/open-innovation/battle-feed';
 import { ColoredButton } from '@/components/ui/colored-button';
 import { Morph } from '@/components/ui/morph';
 import type { Hackathon } from '@/lib/hackathon-types';
@@ -309,7 +308,7 @@ function MatchCard({
             {busy ? <Loader2 className="animate-spin" aria-label="Starting" /> : 'Start battle'}
           </ColoredButton>
         ) : (
-          <p className="text-xs text-muted-foreground">The organizers will start this battle. The debate and voting open when they do.</p>
+          <p className="text-xs text-muted-foreground">The organizers will start this battle. Voting opens when they do.</p>
         ))}
       {m.status === 'pending' && <p className="text-xs text-muted-foreground">This match is waiting for the earlier matches to finish.</p>}
       {m.status === 'bye' && <p className="text-xs text-muted-foreground">{winner?.teamName} has a bye and moves straight to the next round.</p>}
@@ -333,7 +332,7 @@ function MatchCard({
             )}
           </div>
           <button type="button" onClick={onWatch} className="text-xs font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
-            Read the debate
+            See the full result
           </button>
         </div>
       )}
@@ -357,7 +356,6 @@ function Fighter({
   onVote,
   voting,
   signedIn,
-  tally,
 }: {
   side: MatchSide;
   match: ArenaMatch;
@@ -365,8 +363,6 @@ function Fighter({
   onVote: (which: Which) => void;
   voting: boolean;
   signedIn: boolean;
-  /** Organizer-only live share of the votes */
-  tally?: { n: number; pct: number };
 }) {
   const live = match.status === 'open';
   const mine = match.myVote === which;
@@ -410,18 +406,6 @@ function Fighter({
         </a>
       </div>
 
-      {live && tally && (
-        <div className="space-y-1.5 pt-1" aria-label={`Live votes for ${side.teamName}, organizers only`}>
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Live votes · organizers only</span>
-            <Morph className="font-mono tabular-nums text-foreground">{`${tally.n} · ${tally.pct}%`}</Morph>
-          </div>
-          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-            <div className={`h-full rounded-full ${SIDE[which].bar} transition-[width] duration-500 ease-out`} style={{ width: `${tally.pct}%` }} />
-          </div>
-        </div>
-      )}
-
       {!live ? (
         <dl className="grid grid-cols-3 gap-2 pt-1 text-xs">
           <div>
@@ -461,7 +445,7 @@ function Fighter({
 
 /**
  * The battle, full screen over the bracket: project A in the left column, project B
- * in the right, each pinned to the top, and the debate filling the centre.
+ * in the right, each pinned to the top, and the vote, comparison and result in the centre.
  */
 function BattlePanel({
   m,
@@ -470,6 +454,7 @@ function BattlePanel({
   busy,
   vote,
   end,
+  retryCard,
   onClose,
 }: {
   m: ArenaMatch;
@@ -478,6 +463,7 @@ function BattlePanel({
   busy: string | null;
   vote: (id: string, side: Which) => void;
   end: (id: string) => void;
+  retryCard: (id: string) => void;
   onClose?: () => void;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -502,9 +488,6 @@ function BattlePanel({
   if (!m.a || !m.b) return null;
   const live = m.status === 'open';
   const winner = !live ? [m.a, m.b].find((s) => s.submissionId === m.winnerId) : null;
-  const votes = m.liveVotes ?? { a: 0, b: 0 };
-  const total = votes.a + votes.b;
-  const tally = (n: number) => (live && data.canManage ? { n, pct: total ? Math.round((n / total) * 100) : 0 } : undefined);
   // Portalled to the body: a transformed ancestor would otherwise anchor `fixed` to itself and shift the overlay
   return createPortal(
     <div
@@ -554,7 +537,7 @@ function BattlePanel({
                   : 'bg-neutral-900 border-neutral-700/60 text-neutral-100 hover:bg-neutral-800 dark:border-white/15'
               }`}
             >
-              <Morph>{confirm ? 'Confirm: end the battle' : 'End battle and pick the winner'}</Morph>
+              <Morph>{confirm ? (m.tiebreakEndsAt ? 'Confirm: end the re-vote' : 'Confirm: end the battle') : m.tiebreakEndsAt ? 'End the re-vote and pick the winner' : 'End battle and pick the winner'}</Morph>
             </button>
           )}
           {onClose && (
@@ -572,19 +555,243 @@ function BattlePanel({
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 sm:grid-cols-2 content-start lg:content-stretch lg:overflow-hidden lg:grid-cols-[17rem_minmax(0,1fr)_17rem] xl:grid-cols-[19rem_minmax(0,1fr)_19rem] 2xl:grid-cols-[21rem_minmax(0,1fr)_21rem]">
         <aside aria-label="Project A" className="order-1 border-b sm:border-r lg:border-b-0 border-border/60 lg:overflow-y-auto lg:overscroll-contain">
-          <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} tally={tally(votes.a)} />
+          <Fighter side={m.a} match={m} which="a" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
         </aside>
 
-        <main className="order-3 sm:col-span-2 lg:order-2 lg:col-span-1 min-w-0 lg:min-h-0 lg:flex lg:flex-col">
-          <BattleFeed matchId={m.id} nameA={m.a.teamName} nameB={m.b.teamName} fill />
+        <main className="order-3 sm:col-span-2 lg:order-2 lg:col-span-1 min-w-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
+          <div className="max-w-3xl mx-auto px-5 sm:px-8 py-8 space-y-8">
+            {live && m.tiebreakEndsAt && <TiebreakBanner endsAt={m.tiebreakEndsAt} />}
+            {live && <VoteBar m={m} signedIn={data.signedIn} />}
+            {!live && <Reveal m={m} />}
+            <Comparison m={m} canManage={data.canManage} busy={busy === `card-${m.id}`} onRetry={() => retryCard(m.id)} />
+            {!live && m.a.judgeBreakdown && m.b.judgeBreakdown && <JudgeBreakdown a={m.a} b={m.b} />}
+          </div>
         </main>
 
         <aside aria-label="Project B" className="order-2 lg:order-3 border-b lg:border-b-0 lg:border-l border-border/60 lg:overflow-y-auto lg:overscroll-contain">
-          <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} tally={tally(votes.b)} />
+          <Fighter side={m.b} match={m} which="b" onVote={(w) => vote(m.id, w)} voting={busy === `vote-${m.id}`} signedIn={data.signedIn} />
         </aside>
       </div>
     </div>,
     document.body,
+  );
+}
+
+/* ---------- Vote, comparison and result ---------- */
+
+const pct = (x: number, y: number) => (x + y > 0 ? Math.round((x / (x + y)) * 100) : 50);
+
+const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{children}</p>
+);
+
+/** A two-sided bar: project A from the left in blue, project B from the right in grey. */
+function SplitBar({ a, empty }: { a: number; empty?: boolean }) {
+  return (
+    <div className="flex h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+      {!empty && (
+        <>
+          <div className={`h-full ${SIDE.a.bar} transition-[width] duration-500 ease-out`} style={{ width: `${a}%` }} />
+          <div className={`h-full flex-1 ${SIDE.b.bar}`} />
+        </>
+      )}
+    </div>
+  );
+}
+
+function Countdown({ endsAt }: { endsAt: string }) {
+  const [left, setLeft] = useState(() => Math.max(0, Date.parse(endsAt) - Date.now()));
+  useEffect(() => {
+    const tick = () => setLeft(Math.max(0, Date.parse(endsAt) - Date.now()));
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [endsAt]);
+  const s = Math.ceil(left / 1000);
+  return <span className="font-mono tabular-nums">{left === 0 ? 'Ending' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`}</span>;
+}
+
+function TiebreakBanner({ endsAt }: { endsAt: string }) {
+  return (
+    <div role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 space-y-0.5">
+      <p className="text-sm font-semibold text-foreground">Sudden death: too close to call</p>
+      <p className="text-sm text-muted-foreground">
+        The first result was a near tie, so everyone votes again from scratch. The re-vote decides it. Time left: <Countdown endsAt={endsAt} />
+      </p>
+    </div>
+  );
+}
+
+/**
+ * The live vote bar. The server sends the tally only to organizers, to the two teams, and to
+ * people who have already voted, so a vote is never swayed by the running count.
+ */
+function VoteBar({ m, signedIn }: { m: ArenaMatch; signedIn: boolean }) {
+  const v = m.liveVotes;
+  const total = v ? v.a + v.b : 0;
+  const a = v ? pct(v.a, v.b) : 50;
+  return (
+    <section aria-label="Live vote" className="space-y-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <SectionLabel>Live vote</SectionLabel>
+        {v && <Morph className="text-xs text-muted-foreground tabular-nums">{`${total} ${total === 1 ? 'vote' : 'votes'}`}</Morph>}
+      </div>
+      {v ? (
+        <>
+          <SplitBar a={a} empty={total === 0} />
+          <div className="flex items-start justify-between gap-4 text-sm">
+            <p className="min-w-0 text-foreground">
+              <span className="font-semibold truncate block">{m.a!.teamName}</span>
+              <Morph className="font-mono tabular-nums text-muted-foreground text-xs">{total ? `${a}% · ${v.a}` : '–'}</Morph>
+            </p>
+            <p className="min-w-0 text-right text-foreground">
+              <span className="font-semibold truncate block">{m.b!.teamName}</span>
+              <Morph className="font-mono tabular-nums text-muted-foreground text-xs">{total ? `${100 - a}% · ${v.b}` : '–'}</Morph>
+            </p>
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {signedIn
+            ? 'Cast your vote to see the live tally. It stays hidden until you vote, so the crowd can’t sway you.'
+            : 'Sign in and vote to see the live tally.'}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The head-to-head card: where each project leads, and what they share. */
+function Comparison({ m, canManage, busy, onRetry }: { m: ArenaMatch; canManage: boolean; busy: boolean; onRetry: () => void }) {
+  const card = m.card;
+  const writing = m.cardStatus === 'pending';
+  const failed = m.cardStatus === 'failed';
+  const list = (items: string[]) => (
+    <ul className="space-y-2">
+      {items.length === 0 && <li className="text-sm text-muted-foreground">Nothing stood out on this side.</li>}
+      {items.map((t, i) => (
+        <li key={i} className="text-sm leading-relaxed text-foreground/90 [text-wrap:pretty]">
+          {t}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <section aria-label="Head to head" className="space-y-3">
+      <SectionLabel>Head to head</SectionLabel>
+      {card ? (
+        <div className="space-y-3 animate-in fade-in-0 slide-in-from-bottom-1 duration-300 motion-reduce:animate-none">
+          <div className="grid sm:grid-cols-2 gap-px overflow-hidden rounded-xl border border-border/70 bg-border/70">
+            {[
+              { side: 'a' as const, name: m.a!.teamName, items: card.aLeads },
+              { side: 'b' as const, name: m.b!.teamName, items: card.bLeads },
+            ].map((c) => (
+              <div key={c.side} className="bg-card p-4 space-y-2.5 min-w-0">
+                <p className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <span className={`size-1.5 rounded-full ${SIDE[c.side].dot}`} aria-hidden />
+                  <span className="truncate">{c.name} leads on</span>
+                </p>
+                {list(c.items)}
+              </div>
+            ))}
+          </div>
+          {card.common && (
+            <p className="text-sm text-muted-foreground [text-wrap:pretty]">
+              <span className="font-medium text-foreground">Both: </span>
+              {card.common}
+            </p>
+          )}
+        </div>
+      ) : writing ? (
+        <p className="text-sm text-muted-foreground inline-flex items-center gap-2">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          Writing the comparison
+        </p>
+      ) : failed ? (
+        <div role="alert" className="space-y-2">
+          <p className="text-sm text-foreground">The comparison could not be written.</p>
+          {m.cardError && <p className="text-sm text-muted-foreground">{m.cardError}</p>}
+          {canManage && m.status === 'open' && (
+            <ColoredButton type="button" color="blue" size="default" onClick={onRetry} disabled={busy}>
+              {busy ? <Loader2 className="animate-spin" aria-label="Retrying" /> : 'Try again'}
+            </ColoredButton>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{m.status === 'open' ? 'The comparison will appear here.' : 'This match has no comparison.'}</p>
+      )}
+    </section>
+  );
+}
+
+/** After the vote closes: the judges and the audience side by side, then the combined result. */
+function Reveal({ m }: { m: ArenaMatch }) {
+  const { a, b } = m;
+  if (!a || !b || m.status !== 'closed') return null;
+  const judgeA = pct(a.judgeScore ?? 0, b.judgeScore ?? 0);
+  const voteA = pct(a.votes ?? 0, b.votes ?? 0);
+  const noVotes = (a.votes ?? 0) + (b.votes ?? 0) === 0;
+  const lead = (x: number) => (x === 50 ? null : x > 50 ? a.teamName : b.teamName);
+  const judgesLead = lead(judgeA);
+  const crowdLead = noVotes ? null : lead(voteA);
+  const rows = [
+    { label: 'Judges', a: judgeA, note: `${a.judgeScore ?? '–'} to ${b.judgeScore ?? '–'}`, empty: false },
+    { label: m.decidedByTiebreak ? 'Audience (re-vote)' : 'Audience', a: voteA, note: `${a.votes ?? 0} to ${b.votes ?? 0}`, empty: noVotes },
+    { label: 'Result', a: Math.round(a.combined ?? 50), note: m.decidedByTiebreak ? 'decided by the re-vote' : `${m.judgeWeight}% judges, ${100 - m.judgeWeight}% votes`, empty: false },
+  ];
+  return (
+    <section aria-label="Result" className="space-y-4 animate-in fade-in-0 slide-in-from-bottom-1 duration-500 motion-reduce:animate-none">
+      <SectionLabel>The reveal</SectionLabel>
+      {judgesLead && crowdLead && judgesLead !== crowdLead && (
+        <p className="text-sm font-medium text-foreground">
+          Split decision: the judges favored {judgesLead}, the audience favored {crowdLead}.
+        </p>
+      )}
+      {m.decidedByTiebreak && <p className="text-sm text-muted-foreground">The first result was too close to call, so a sudden-death re-vote decided it.</p>}
+      <div className="space-y-3">
+        {rows.map((r) => (
+          <div key={r.label} className="space-y-1.5">
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="font-semibold text-foreground">{r.label}</span>
+              <span className="text-muted-foreground tabular-nums">{r.note}</span>
+            </div>
+            <SplitBar a={r.a} empty={r.empty} />
+            <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+              <span>{r.empty ? '–' : `${a.teamName} ${r.a}%`}</span>
+              <span>{r.empty ? '–' : `${b.teamName} ${100 - r.a}%`}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Each judge's own marks. Only sent once the final has been decided. */
+function JudgeBreakdown({ a, b }: { a: MatchSide; b: MatchSide }) {
+  const rows = a.judgeBreakdown!.map((j, i) => ({ judge: j.judge, a: j.score, b: b.judgeBreakdown![i]?.score ?? null }));
+  return (
+    <section aria-label="Judges' breakdown" className="space-y-2">
+      <SectionLabel>Judges’ breakdown</SectionLabel>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="text-xs text-muted-foreground text-left">
+            <th scope="col" className="py-1.5 pr-3 font-medium">Judge</th>
+            <th scope="col" className="py-1.5 px-3 font-medium text-right truncate max-w-[10rem]">{a.teamName}</th>
+            <th scope="col" className="py-1.5 pl-3 font-medium text-right truncate max-w-[10rem]">{b.teamName}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.judge} className="border-t border-border/60">
+              <th scope="row" className="py-1.5 pr-3 text-left font-normal text-foreground">{r.judge}</th>
+              <td className={`py-1.5 px-3 text-right font-mono tabular-nums ${r.a != null && r.b != null && r.a > r.b ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{r.a ?? '–'}</td>
+              <td className={`py-1.5 pl-3 text-right font-mono tabular-nums ${r.a != null && r.b != null && r.b > r.a ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{r.b ?? '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }
 
@@ -700,11 +907,12 @@ export function ArenaBoard({
     const d = await post(`start-${id}`, `/api/arena/matches/${id}/start`);
     if (d?.success) {
       setFocusId(null);
-      if (d.debateError) setMessage({ tone: 'error', text: d.debateError });
+      if (d.cardError) setMessage({ tone: 'error', text: d.cardError });
     }
   };
 
   const end = (id: string) => post(`end-${id}`, `/api/arena/matches/${id}/close`);
+  const retryCard = (id: string) => post(`card-${id}`, `/api/arena/matches/${id}/comparison`);
 
   const jw = hackathon.config.arena.judgeWeight;
   const finalMatch = tree.find((m) => m.round === rounds && m.slot === 0);
@@ -725,7 +933,7 @@ export function ArenaBoard({
           <h2 id="arena-h" className="text-lg font-bold tracking-tight text-foreground">Arena</h2>
           <p className="text-sm text-muted-foreground max-w-2xl">
             A knockout bracket. Projects are seeded by overall score, so each first match is between projects of similar strength. In every
-            battle the crowd gets one vote, and the result is {jw}% judges and {100 - jw}% votes.
+            battle the crowd gets one vote, and the result is {jw}% judges and {100 - jw}% votes. Judge scores stay hidden until the battle ends, and a near tie goes to a sudden-death re-vote.
           </p>
         </div>
         {data?.canManage &&
@@ -823,7 +1031,7 @@ export function ArenaBoard({
                   <span className="text-muted-foreground"> · won by {[m.a, m.b].find((s) => s?.submissionId === m.winnerId)?.teamName}</span>
                 </span>
                 <button type="button" onClick={() => setReviewId(m.id)} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline shrink-0">
-                  Read the debate
+                  See the result
                 </button>
               </li>
             ))}
@@ -831,8 +1039,8 @@ export function ArenaBoard({
         </section>
       )}
 
-      {data && live && <BattlePanel key={live.id} m={live} rounds={rounds} data={data} busy={busy} vote={vote} end={end} />}
-      {data && !live && reviewing && <BattlePanel key={reviewing.id} m={reviewing} rounds={rounds} data={data} busy={busy} vote={vote} end={end} onClose={() => setReviewId(null)} />}
+      {data && live && <BattlePanel key={live.id} m={live} rounds={rounds} data={data} busy={busy} vote={vote} end={end} retryCard={retryCard} />}
+      {data && !live && reviewing && <BattlePanel key={reviewing.id} m={reviewing} rounds={rounds} data={data} busy={busy} vote={vote} end={end} retryCard={retryCard} onClose={() => setReviewId(null)} />}
     </div>
   );
 }

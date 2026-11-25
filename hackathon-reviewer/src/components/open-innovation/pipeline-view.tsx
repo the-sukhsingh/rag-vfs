@@ -626,7 +626,7 @@ export function PipelineView({ id }: { id: string }) {
           {dossier?.document && (
             <TabsPrimitive.Content value="document" className={`pt-5 focus-visible:outline-none animate-in fade-in-0 duration-150 ${EASE}`}>
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Every fact about the project, written for the arena debate. It contains no scores.</p>
+                <p className="text-sm text-muted-foreground">Every fact about the project, written for the arena comparison. It contains no scores.</p>
                 <div className="rounded-xl border border-border/70 bg-card p-5">
                   <Markdown text={dossier.document} />
                 </div>
