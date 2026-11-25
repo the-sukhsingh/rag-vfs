@@ -1,3 +1,4 @@
+import type { HackathonQuota, PlanId } from './open-innovation/plans';
 import type { OpenInnovationConfig } from './open-innovation/types';
 
 export type HackathonStatus = 'active' | 'upcoming' | 'completed';
@@ -15,12 +16,16 @@ export interface Hackathon {
   status: HackathonStatus;
   startDate: string;
   config: OpenInnovationConfig;
+  planId: PlanId;
+  extraSubmissions: number;
+  aiRunsUsed: number;
+  quota: HackathonQuota;
   /** Filled by list endpoints */
   submissionsCount?: number;
 }
 
 /** Seeded into an empty database */
-export const DEFAULT_HACKATHONS: Omit<Hackathon, 'config'>[] = [
+export const DEFAULT_HACKATHONS: Omit<Hackathon, 'config' | 'planId' | 'extraSubmissions' | 'aiRunsUsed' | 'quota'>[] = [
   {
     id: 'kiroween-grand-final',
     name: 'Kiroween Grand Final 2026',

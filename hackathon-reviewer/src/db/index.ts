@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -177,19 +177,39 @@ export async function ensureDatabaseInitialized(): Promise<void> {
     );
   `);
 
-  // Hackathons created before judge configs existed
+  // Hackathons created before judge configs or plans existed
   const hackathonCols = await client.execute('PRAGMA table_info(hackathons)');
   if (!hackathonCols.rows.some((r) => String(r.name) === 'config_json')) {
     await client.execute('ALTER TABLE hackathons ADD COLUMN config_json TEXT');
   }
+  const addedPlan = !hackathonCols.rows.some((r) => String(r.name) === 'plan_id');
+  if (addedPlan) {
+    await client.execute("ALTER TABLE hackathons ADD COLUMN plan_id TEXT NOT NULL DEFAULT 'sandbox'");
+  }
+  if (!hackathonCols.rows.some((r) => String(r.name) === 'extra_submissions')) {
+    await client.execute('ALTER TABLE hackathons ADD COLUMN extra_submissions INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!hackathonCols.rows.some((r) => String(r.name) === 'ai_runs_used')) {
+    await client.execute('ALTER TABLE hackathons ADD COLUMN ai_runs_used INTEGER NOT NULL DEFAULT 0');
+  }
 
-  // Submissions created before the live link or AI usage tracking existed
+  // Submissions created before the live link, AI usage tracking, or runCount existed
   const subCols = await client.execute('PRAGMA table_info(submissions)');
   if (!subCols.rows.some((r) => String(r.name) === 'live_url')) {
     await client.execute('ALTER TABLE submissions ADD COLUMN live_url TEXT');
   }
   if (!subCols.rows.some((r) => String(r.name) === 'ai_usage_json')) {
     await client.execute('ALTER TABLE submissions ADD COLUMN ai_usage_json TEXT');
+  }
+  if (!subCols.rows.some((r) => String(r.name) === 'run_count')) {
+    await client.execute('ALTER TABLE submissions ADD COLUMN run_count INTEGER NOT NULL DEFAULT 1');
+  }
+
+  if (addedPlan) {
+    await client.execute("UPDATE hackathons SET plan_id = 'event' WHERE id = 'kiroween-grand-final'");
+    await client.execute(
+      'UPDATE hackathons SET ai_runs_used = (SELECT COALESCE(SUM(run_count), 0) FROM submissions WHERE submissions.hackathon_id = hackathons.id)',
+    );
   }
 
   // Matches created before the AI debate existed
@@ -232,6 +252,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
         totalPoints: 100,
         createdAt: new Date().toISOString(),
         configJson: JSON.stringify(DEFAULT_OPEN_INNOVATION_CONFIG),
+        planId: 'event',
       });
     }
   }

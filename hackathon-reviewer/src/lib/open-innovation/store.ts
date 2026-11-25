@@ -43,6 +43,7 @@ function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission 
     score: row.score,
     judgeScores,
     aiUsage,
+    runCount: row.runCount ?? 1,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -159,6 +160,7 @@ export async function setSubmission(
     score: number | null;
     judgeScores: Record<string, number | null>;
     aiUsage: SubmissionAiUsage | null;
+    runCount: number;
   }>,
 ) {
   await getDb()
@@ -168,6 +170,7 @@ export async function setSubmission(
       ...(patch.score !== undefined ? { score: patch.score } : {}),
       ...(patch.judgeScores ? { judgeScoresJson: JSON.stringify(patch.judgeScores) } : {}),
       ...(patch.aiUsage !== undefined ? { aiUsageJson: patch.aiUsage ? JSON.stringify(patch.aiUsage) : null } : {}),
+      ...(patch.runCount !== undefined ? { runCount: patch.runCount } : {}),
       updatedAt: now(),
     })
     .where(eq(schema.submissions.id, id));

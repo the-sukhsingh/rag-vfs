@@ -13,6 +13,9 @@ export const hackathons = sqliteTable(
     createdAt: text('created_at').notNull(),
     /** Judge personas, weights and arena ratio, as JSON (OpenInnovationConfig) */
     configJson: text('config_json'),
+    planId: text('plan_id').notNull().default('sandbox'),
+    extraSubmissions: integer('extra_submissions').notNull().default(0),
+    aiRunsUsed: integer('ai_runs_used').notNull().default(0),
   }
 );
 
@@ -63,6 +66,7 @@ export const submissions = sqliteTable(
     score: real('score'),
     judgeScoresJson: text('judge_scores_json'),
     aiUsageJson: text('ai_usage_json'),
+    runCount: integer('run_count').notNull().default(1),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },

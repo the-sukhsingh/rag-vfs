@@ -1,7 +1,9 @@
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, lt, or, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import type { Hackathon, HackathonStatus } from './hackathon-types';
+import { computeHackathonQuota, normalisePlanId, type HackathonQuota } from './open-innovation/plans';
 import { DEFAULT_OPEN_INNOVATION_CONFIG, normaliseConfig } from './open-innovation/types';
+import { pipelineGuardrails } from './config';
 
 export type { Hackathon };
 
@@ -10,6 +12,9 @@ function mapRowToHackathon(row: typeof schema.hackathons.$inferSelect): Hackatho
   try {
     config = normaliseConfig(row.configJson ? JSON.parse(row.configJson) : null);
   } catch {}
+  const planId = normalisePlanId(row.planId);
+  const extraSubmissions = row.extraSubmissions ?? 0;
+  const aiRunsUsed = row.aiRunsUsed ?? 0;
   return {
     id: row.id,
     slug: row.slug,
@@ -18,6 +23,10 @@ function mapRowToHackathon(row: typeof schema.hackathons.$inferSelect): Hackatho
     status: (['active', 'upcoming', 'completed'].includes(row.status) ? row.status : 'active') as HackathonStatus,
     startDate: row.startDate,
     config,
+    planId,
+    extraSubmissions,
+    aiRunsUsed,
+    quota: computeHackathonQuota(planId, extraSubmissions, aiRunsUsed),
   };
 }
 
@@ -105,6 +114,52 @@ export async function updateHackathon(
     })
     .where(eq(schema.hackathons.id, current.id));
   return getHackathonById(current.id);
+}
+
+/**
+ * Atomically reserve one AI review credit on the hackathon when quota is enabled.
+ * Returns `{ ok: false }` if the hackathon has exhausted its plan + top-up credits.
+ */
+export async function consumeHackathonRun(
+  hackathonId: string,
+): Promise<{ ok: true; quota: HackathonQuota } | { ok: false; error: string; quota: HackathonQuota }> {
+  const h = await getHackathonById(hackathonId);
+  if (!h) {
+    const empty = computeHackathonQuota('sandbox', 0, 0);
+    return { ok: false, error: 'Hackathon not found.', quota: empty };
+  }
+  if (pipelineGuardrails().quotaDisabled) {
+    await getDb()
+      .update(schema.hackathons)
+      .set({ aiRunsUsed: sql`${schema.hackathons.aiRunsUsed} + 1` })
+      .where(eq(schema.hackathons.id, h.id));
+    const updated = await getHackathonById(h.id);
+    return { ok: true, quota: updated?.quota ?? h.quota };
+  }
+
+  const limit = h.quota.limit;
+  const res = await getDb()
+    .update(schema.hackathons)
+    .set({ aiRunsUsed: sql`${schema.hackathons.aiRunsUsed} + 1` })
+    .where(and(eq(schema.hackathons.id, h.id), lt(schema.hackathons.aiRunsUsed, limit)));
+
+  const updated = await getHackathonById(h.id);
+  const quota = updated?.quota ?? h.quota;
+  if ((res.rowsAffected ?? 0) === 0) {
+    return {
+      ok: false,
+      quota,
+      error: `This hackathon has used all ${limit} AI review${limit === 1 ? '' : 's'} included in its ${h.quota.planName} plan. Upgrade or add top-up credits on /pricing to run more reviews.`,
+    };
+  }
+  return { ok: true, quota };
+}
+
+export async function refundHackathonRun(hackathonId: string): Promise<void> {
+  await getDb()
+    .update(schema.hackathons)
+    .set({ aiRunsUsed: sql`MAX(0, ${schema.hackathons.aiRunsUsed} - 1)` })
+    .where(eq(schema.hackathons.id, hackathonId));
 }
 
 /* ---------- Organizers ---------- */
