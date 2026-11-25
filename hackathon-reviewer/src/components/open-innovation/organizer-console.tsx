@@ -15,6 +15,7 @@ import { Morph } from '@/components/ui/morph';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CopyLink } from './copy-link';
 import { ArenaBoard } from './arena-board';
+import { BillingPanel } from './billing-panel';
 import { JudgesSettings } from './judges-settings';
 import { SaveBar } from './save-bar';
 import { StatusBadge } from './hackathon-card';
@@ -380,6 +381,7 @@ const TABS = [
   ['participants', 'Participants'],
   ['arena', 'Arena'],
   ['judging', 'Judging'],
+  ['billing', 'Plan & top-ups'],
   ['settings', 'Settings'],
 ] as const;
 type TabId = (typeof TABS)[number][0];
@@ -471,13 +473,34 @@ export function OrganizerConsole({
             </span>
           ))}
           <span aria-hidden className="size-0.5 rounded-full bg-muted-foreground/50" />
-          <Link href="/pricing" className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+          <button
+            type="button"
+            onClick={() => change('billing')}
+            className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+          >
             <span className="font-semibold text-foreground">{hackathon.quota.planName}</span>
             <span className="tabular-nums">
-              ({hackathon.quota.used}/{hackathon.quota.limit} AI reviews)
+              ({hackathon.quota.used}/{hackathon.quota.limit} reviews)
             </span>
-          </Link>
+          </button>
         </p>
+
+        {hackathon.quota.remaining <= 1 && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span className="text-foreground">
+              {hackathon.quota.remaining === 0
+                ? `This hackathon has used all ${hackathon.quota.limit} reviews on its ${hackathon.quota.planName} pass.`
+                : `Only 1 review credit remaining on this hackathon's ${hackathon.quota.planName} pass.`}
+            </span>
+            <button
+              type="button"
+              onClick={() => change('billing')}
+              className="font-semibold text-[#1E66F5] dark:text-blue-400 hover:underline"
+            >
+              {hackathon.planId === 'sandbox' ? 'Upgrade hackathon' : 'Top up +25 reviews ($29)'}
+            </button>
+          </div>
+        )}
       </header>
       <TabsPrimitive.Root value={tab} onValueChange={change}>
         <TabsPrimitive.List aria-label="Sections" className="flex gap-6 border-b border-border/70">
@@ -516,6 +539,9 @@ export function OrganizerConsole({
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="judging" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JudgesSettings hackathon={hackathon} onSaved={saved} />
+        </TabsPrimitive.Content>
+        <TabsPrimitive.Content value="billing" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
+          <BillingPanel hackathon={hackathon} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="settings" className="pt-5 space-y-4 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <Details hackathon={hackathon} onSaved={saved} />
