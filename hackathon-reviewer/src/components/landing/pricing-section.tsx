@@ -2,97 +2,140 @@
 
 import React from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { ColoredButton } from "@/components/ui/colored-button";
-
-const ORGANIZER_SIGNUP = "/login?mode=signup&role=organizer";
+import { PLAN_LIST, TOP_UP_PACK, type PlanSpec } from "@/lib/open-innovation/plans";
 
 function Feature({ children, inverted }: { children: React.ReactNode; inverted?: boolean }) {
   return (
     <li className="flex items-start gap-2.5">
-      <CheckCircle2 className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${inverted ? "text-white" : "text-[#1E66F5] dark:text-blue-400"}`} aria-hidden />
+      <CheckCircle2
+        className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${inverted ? "text-white" : "text-[#1E66F5] dark:text-blue-400"}`}
+        aria-hidden
+      />
       <span>{children}</span>
     </li>
   );
 }
 
+function ctaHrefFor(plan: PlanSpec) {
+  if (plan.id === "scale") {
+    return "mailto:judges@kiroween.dev?subject=Quorum%20Scale%20pass%20($349)";
+  }
+  return `/login?mode=signup&role=organizer&plan=${plan.id}`;
+}
+
 /** Plans are for organizers; entering a hackathon is always free for participants. */
 export function PricingSection() {
   return (
-    <section className="py-12 space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">Plans for organizers</h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400">Participants always enter for free.</p>
+    <section id="pricing" className="py-12 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="space-y-2">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-foreground">
+            Plans for organizers
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            AI reviews, queue compute, and arena hosting included—no API keys to configure. Participants always enter for free.
+          </p>
+        </div>
+        <Link
+          href="/pricing"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E66F5] dark:text-blue-400 hover:underline underline-offset-4 shrink-0 group"
+        >
+          <span>Compare plans &amp; estimate cost</span>
+          <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-        <div className="rounded-[26px] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-card p-7 sm:p-8 flex flex-col justify-between gap-6 shadow-xs">
-          <div className="space-y-5">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Community</h3>
-            <div>
-              <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">$0</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">For local and student hackathons</div>
-            </div>
-            <ul className="space-y-3 pt-5 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
-              <Feature>Up to 50 projects a month</Feature>
-              <Feature>Five AI judges with the default criteria</Feature>
-              <Feature>A live review page for every project</Feature>
-              <Feature>Public leaderboard and arena voting</Feature>
-            </ul>
-          </div>
-          <Link href={ORGANIZER_SIGNUP} className="w-full block">
-            <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
-              <span>Start for free</span>
-            </ColoredButton>
-          </Link>
-        </div>
+        {PLAN_LIST.map((plan) => {
+          const inverted = !!plan.recommended;
+          const href = ctaHrefFor(plan);
+          const isMail = href.startsWith("mailto:");
+          return (
+            <div
+              key={plan.id}
+              className={
+                inverted
+                  ? "rounded-[26px] bg-[#1E66F5] text-white p-7 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]"
+                  : "rounded-[26px] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-card p-7 sm:p-8 flex flex-col justify-between gap-6 shadow-xs"
+              }
+            >
+              <div className="space-y-5 relative z-10">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className={`text-sm font-semibold ${inverted ? "text-white" : "text-slate-900 dark:text-slate-100"}`}>
+                    {plan.name}
+                  </h3>
+                  {inverted && (
+                    <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 text-white font-medium">
+                      Most popular
+                    </span>
+                  )}
+                </div>
 
-        <div className="rounded-[26px] bg-[#1E66F5] text-white p-7 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden shadow-[0_0_8px_4px_rgba(255,255,255,0.3)_inset]">
-          <div className="space-y-5 relative z-10">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-white">Event</h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/20 text-white font-medium">Most popular</span>
-            </div>
-            <div>
-              <div className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">$499</div>
-              <div className="text-xs text-blue-100 mt-1">Per hackathon, unlimited participants</div>
-            </div>
-            <ul className="space-y-3 pt-5 border-t border-white/20 text-xs text-white">
-              <Feature inverted>Unlimited projects and re-reviews</Feature>
-              <Feature inverted>Up to eight judges with your own criteria and weights</Feature>
-              <Feature inverted>Unlimited co-organizers</Feature>
-              <Feature inverted>Arena with your own judge and vote split</Feature>
-              <Feature inverted>Private repositories</Feature>
-            </ul>
-          </div>
-          <Link href={ORGANIZER_SIGNUP} className="w-full block relative z-10">
-            <span className="w-full h-10 rounded-full bg-white hover:bg-slate-100 text-[#1E66F5] dark:text-blue-400 font-bold text-xs tracking-tight transition-[background-color,transform] duration-150 shadow-md active:scale-[0.98] inline-flex items-center justify-center">
-              Run a hackathon
-            </span>
-          </Link>
-        </div>
+                <div>
+                  <div
+                    className={`text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums ${
+                      inverted ? "text-white" : "text-slate-900 dark:text-slate-100"
+                    }`}
+                  >
+                    ${plan.priceUsd}
+                  </div>
+                  <div className={`text-xs mt-1 ${inverted ? "text-blue-100" : "text-slate-500 dark:text-slate-400"}`}>
+                    {plan.billingLabel}
+                  </div>
+                </div>
 
-        <div className="rounded-[26px] border border-slate-200/90 dark:border-white/10 bg-white dark:bg-card p-7 sm:p-8 flex flex-col justify-between gap-6 shadow-xs">
-          <div className="space-y-5">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Series</h3>
-            <div>
-              <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">$999</div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">For multi-event series and foundations</div>
+                <ul
+                  className={`space-y-3 pt-5 border-t text-xs ${
+                    inverted
+                      ? "border-white/20 text-white"
+                      : "border-slate-100 dark:border-white/10 text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  {plan.features.map((f) => (
+                    <Feature key={f} inverted={inverted}>
+                      {f}
+                    </Feature>
+                  ))}
+                </ul>
+              </div>
+
+              {isMail ? (
+                <a href={href} className="w-full block relative z-10">
+                  <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
+                    <span>{plan.ctaLabel}</span>
+                  </ColoredButton>
+                </a>
+              ) : (
+                <Link href={href} className="w-full block relative z-10">
+                  {inverted ? (
+                    <span className="w-full h-10 rounded-full bg-white hover:bg-slate-100 text-[#1E66F5] font-bold text-xs tracking-tight transition-[background-color,transform] duration-150 shadow-md active:scale-[0.98] inline-flex items-center justify-center">
+                      {plan.ctaLabel}
+                    </span>
+                  ) : (
+                    <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
+                      <span>{plan.ctaLabel}</span>
+                    </ColoredButton>
+                  )}
+                </Link>
+              )}
             </div>
-            <ul className="space-y-3 pt-5 border-t border-slate-100 dark:border-white/10 text-xs text-slate-600 dark:text-slate-300">
-              <Feature>Everything in Event, for every hackathon in the series</Feature>
-              <Feature>One organizer team across all events</Feature>
-              <Feature>Priority review capacity near deadlines</Feature>
-              <Feature>Dedicated support</Feature>
-            </ul>
-          </div>
-          <a href="mailto:judges@kiroween.dev?subject=Series%20plan" className="w-full block">
-            <ColoredButton color="neutral" size="lg" className="w-full font-semibold text-xs tracking-tight">
-              <span>Talk to us</span>
-            </ColoredButton>
-          </a>
-        </div>
+          );
+        })}
       </div>
+
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        Need extra capacity mid-event? Add top-up packs anytime at{" "}
+        <span className="font-mono font-semibold text-slate-700 dark:text-slate-200 tabular-nums">
+          ${TOP_UP_PACK.priceUsd} per +{TOP_UP_PACK.submissions} reviews
+        </span>
+        .{" "}
+        <Link href="/pricing#compare" className="text-[#1E66F5] dark:text-blue-400 hover:underline underline-offset-2">
+          See full breakdown
+        </Link>
+        .
+      </p>
     </section>
   );
 }
