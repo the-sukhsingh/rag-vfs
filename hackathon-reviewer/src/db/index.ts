@@ -29,7 +29,7 @@ const globalForDb = globalThis as unknown as {
  * migrations until a restart; a version mismatch re-runs them instead (every
  * step here is safe to run twice).
  */
-const SCHEMA_VERSION = 11;
+const SCHEMA_VERSION = 12;
 
 export function getRawClient(): Client {
   if (!globalForDb.__libsqlClient) {
@@ -174,6 +174,30 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       side TEXT NOT NULL,
       created_at TEXT NOT NULL,
       PRIMARY KEY (match_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS billing_payments (
+      id TEXT PRIMARY KEY,
+      hackathon_id TEXT NOT NULL,
+      user_id TEXT,
+      checkout_session_id TEXT,
+      payment_id TEXT,
+      kind TEXT NOT NULL,
+      plan_id TEXT,
+      quantity INTEGER NOT NULL DEFAULT 1,
+      amount_cents INTEGER,
+      currency TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS billing_payments_hackathon_idx ON billing_payments (hackathon_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS billing_payments_payment_idx ON billing_payments (payment_id);
+
+    CREATE TABLE IF NOT EXISTS billing_webhook_events (
+      webhook_id TEXT PRIMARY KEY,
+      event_type TEXT NOT NULL,
+      received_at TEXT NOT NULL
     );
   `);
 

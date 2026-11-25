@@ -173,6 +173,34 @@ export const votes = sqliteTable(
   })
 );
 
+export const billingPayments = sqliteTable(
+  'billing_payments',
+  {
+    id: text('id').primaryKey(),
+    hackathonId: text('hackathon_id').notNull(),
+    userId: text('user_id'),
+    checkoutSessionId: text('checkout_session_id'),
+    paymentId: text('payment_id'),
+    kind: text('kind').notNull(),
+    planId: text('plan_id'),
+    quantity: integer('quantity').notNull().default(1),
+    amountCents: integer('amount_cents'),
+    currency: text('currency'),
+    status: text('status').notNull().default('pending'),
+    createdAt: text('created_at').notNull(),
+    updatedAt: text('updated_at').notNull(),
+  },
+  (table) => ({
+    hackathonIdx: index('billing_payments_hackathon_idx').on(table.hackathonId),
+  })
+);
+
+export const billingWebhookEvents = sqliteTable('billing_webhook_events', {
+  webhookId: text('webhook_id').primaryKey(),
+  eventType: text('event_type').notNull(),
+  receivedAt: text('received_at').notNull(),
+});
+
 export const users = sqliteTable(
   'users',
   {
