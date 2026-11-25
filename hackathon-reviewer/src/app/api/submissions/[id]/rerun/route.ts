@@ -22,7 +22,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
 
   const hackathon = await getHackathonById(sub.hackathonId);
   await resetPipeline(id, hackathon!.config.judges);
-  await setSubmission(id, { status: 'queued', score: null, judgeScores: {} });
+  await setSubmission(id, { status: 'queued', score: null, judgeScores: {}, aiUsage: null });
   const startError = await startPipeline(id);
   if (startError) return NextResponse.json({ success: false, error: startError }, { status: 503 });
   return NextResponse.json({ success: true });

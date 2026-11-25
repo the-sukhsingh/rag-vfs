@@ -55,7 +55,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
 
   await updateSubmissionFields(id, checked.fields);
   await resetPipeline(id, hackathon.config.judges);
-  await setSubmission(id, { status: 'queued', score: null, judgeScores: {} });
+  await setSubmission(id, { status: 'queued', score: null, judgeScores: {}, aiUsage: null });
   const startError = await startPipeline(id);
   return NextResponse.json({ success: true, warning: startError ?? undefined });
 }
