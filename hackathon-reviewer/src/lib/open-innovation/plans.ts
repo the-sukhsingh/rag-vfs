@@ -18,7 +18,8 @@ export interface PlanSpec {
   includedSubmissions: number;
   maxRerunsPerSubmission: number;
   maxJudges: number;
-  privateRepos: boolean;
+  maxFactCheckClaims: number;
+  maxFactCheckPass2: number;
   priorityLane: boolean;
   features: string[];
 }
@@ -40,13 +41,14 @@ export const PLANS: Record<PlanId, PlanSpec> = {
     includedSubmissions: 3,
     maxRerunsPerSubmission: 1,
     maxJudges: 5,
-    privateRepos: false,
+    maxFactCheckClaims: 8,
+    maxFactCheckPass2: 3,
     priorityLane: false,
     features: [
-      'Up to 3 AI-reviewed projects included',
+      'Up to 3 reviewed projects included',
       '1 re-review per project after edits or failures',
+      'Up to 8 verified claims checked per project',
       'Five AI judges with editable criteria & weights',
-      'Live code citations, video watch & fact-check dossier',
       'Public leaderboard and community arena voting',
     ],
   },
@@ -61,14 +63,15 @@ export const PLANS: Record<PlanId, PlanSpec> = {
     includedSubmissions: 50,
     maxRerunsPerSubmission: 1,
     maxJudges: 6,
-    privateRepos: false,
+    maxFactCheckClaims: 14,
+    maxFactCheckPass2: 6,
     priorityLane: false,
     features: [
-      'Up to 50 AI-reviewed projects included',
+      'Up to 50 reviewed projects included',
       '1 re-review per project after edits or failures',
+      'Up to 14 verified claims checked per project',
       'Up to 6 custom AI judges, criteria & weights',
-      'Live code citations, video watch & fact-check dossier',
-      'Top-up packs available ($29 / +25 reviews)',
+      'Top-up packs available ($29 / +25 projects)',
     ],
   },
   event: {
@@ -83,13 +86,14 @@ export const PLANS: Record<PlanId, PlanSpec> = {
     includedSubmissions: 150,
     maxRerunsPerSubmission: 2,
     maxJudges: 8,
-    privateRepos: true,
+    maxFactCheckClaims: 20,
+    maxFactCheckPass2: 10,
     priorityLane: false,
     features: [
-      'Up to 150 AI-reviewed projects included',
+      'Up to 150 reviewed projects included',
       'Up to 2 re-reviews per project (edits or organizer reruns)',
-      'Up to 8 custom AI judges, rubrics, and weights',
-      'Private GitHub repositories & unlimited co-organizers',
+      'Up to 20 verified claims checked per project',
+      'Up to 8 custom AI judges & unlimited co-organizers',
       'Custom arena judge/vote split & top-up packs ($29 / +25)',
     ],
   },
@@ -104,13 +108,14 @@ export const PLANS: Record<PlanId, PlanSpec> = {
     includedSubmissions: 500,
     maxRerunsPerSubmission: 3,
     maxJudges: 8,
-    privateRepos: true,
+    maxFactCheckClaims: 30,
+    maxFactCheckPass2: 15,
     priorityLane: true,
     features: [
-      'Up to 500 AI-reviewed projects included',
+      'Up to 500 reviewed projects included',
       'Up to 3 re-reviews per project with full audit logs',
-      'Priority Inngest concurrency lane near submission deadlines',
-      'All Event features, custom rubrics & private repo support',
+      'Up to 30 verified claims checked per project',
+      'Priority review queue near submission deadlines',
       'Dedicated event-weekend support & volume top-ups',
     ],
   },
@@ -138,6 +143,8 @@ export interface HackathonQuota {
   remaining: number;
   maxRerunsPerSubmission: number;
   maxJudges: number;
+  maxFactCheckClaims: number;
+  maxFactCheckPass2: number;
 }
 
 export function computeHackathonQuota(
@@ -159,6 +166,8 @@ export function computeHackathonQuota(
     remaining: Math.max(0, limit - used),
     maxRerunsPerSubmission: plan.maxRerunsPerSubmission,
     maxJudges: plan.maxJudges,
+    maxFactCheckClaims: plan.maxFactCheckClaims,
+    maxFactCheckPass2: plan.maxFactCheckPass2,
   };
 }
 

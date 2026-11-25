@@ -50,9 +50,19 @@ export const openInnovationPipeline = inngest.createFunction(
       const hackathon = await getHackathonById(sub.hackathonId);
       const config = normaliseConfig(hackathon?.config ?? null);
       await setSubmission(submissionId, { status: 'running' });
-      return { sub, judges: config.judges };
+      return {
+        sub,
+        judges: config.judges,
+        factCheckLimits: hackathon
+          ? { maxClaims: hackathon.quota.maxFactCheckClaims, maxPass2: hackathon.quota.maxFactCheckPass2 }
+          : undefined,
+      };
     });
-    const { sub, judges } = ctx as { sub: NonNullable<Awaited<ReturnType<typeof getSubmission>>>; judges: ReturnType<typeof normaliseConfig>['judges'] };
+    const { sub, judges, factCheckLimits } = ctx as {
+      sub: NonNullable<Awaited<ReturnType<typeof getSubmission>>>;
+      judges: ReturnType<typeof normaliseConfig>['judges'];
+      factCheckLimits?: { maxClaims: number; maxPass2: number };
+    };
 
     const [codeOk, demoOk] = (await Promise.all([
       step.run('code', async () => !!(await runCodeAgent(sub, reporter(submissionId, 'code')))),
@@ -63,7 +73,7 @@ export const openInnovationPipeline = inngest.createFunction(
     await step.run('factcheck', async () => {
       const demo = demoOk ? await getStepOutput<DemoAnalysis>(submissionId, 'demo') : null;
       const live = await getStepOutput<LiveAnalysis>(submissionId, 'live');
-      return !!(await runFactCheckAgent(sub, reporter(submissionId, 'factcheck'), demo, codeOk, live));
+      return !!(await runFactCheckAgent(sub, reporter(submissionId, 'factcheck'), demo, codeOk, live, factCheckLimits));
     });
 
     const scores = (await Promise.all(

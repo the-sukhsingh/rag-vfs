@@ -10,7 +10,7 @@ import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type Rep
 import { fetchLivePage, readPage } from './live';
 import { claimTerms, loadTexts, repoMap, retrieve } from './retrieve';
 import type { Reporter } from './store';
-import { formatUsageLine, summarizeStepUsage } from './usage';
+import { summarizeStepUsage } from './usage';
 import type {
   AiCallUsage,
   CheckedClaim,
@@ -72,7 +72,6 @@ export async function runCodeAgent(sub: Submission, rep: Reporter): Promise<Code
     });
     if (repaired) await rep.log('The analyst answer needed one JSON repair', 'warn');
     const aiUsage = { ...usage, step: 'code' };
-    await rep.log(formatUsageLine(aiUsage));
     await rep.progress(80, `Analyst found ${value.features.length} features; checking every citation against the clone`);
 
     let checked = 0;
@@ -144,7 +143,6 @@ export async function runDemoAgent(sub: Submission, rep: Reporter): Promise<Demo
     if (repaired) await rep.log('The video answer needed one JSON repair', 'warn');
     const aiUsage = { ...usage, step: 'demo' };
     const output: DemoAnalysis = { ...value, aiUsage };
-    await rep.log(formatUsageLine(aiUsage));
     await rep.done(`${model} described ${output.screens.length} screens and ${output.claims.length} claims`, output);
     return output;
   } catch (err) {
@@ -228,7 +226,6 @@ export async function runLiveAgent(sub: Submission, rep: Reporter): Promise<Live
       thinContent: read.thin,
       aiUsage,
     };
-    await rep.log(formatUsageLine(aiUsage));
     await rep.done(`The live site is up: ${out.features.length} things to see or do, ${out.claims.length} claims`, out);
     return out;
   } catch (err) {
@@ -259,6 +256,7 @@ export async function runFactCheckAgent(
   demo: DemoAnalysis | null,
   codeOk: boolean,
   live: LiveAnalysis | null = null,
+  limits?: { maxClaims?: number; maxPass2?: number },
 ): Promise<FactCheck | null> {
   try {
     await rep.start('Collecting claims from the demo, README and pitch');
@@ -305,6 +303,8 @@ export async function runFactCheckAgent(
 
     claims.push(...extracted.value);
     const guardrails = pipelineGuardrails();
+    const maxClaims = Math.max(1, limits?.maxClaims ?? guardrails.maxFactCheckClaims);
+    const maxPass2 = Math.max(0, limits?.maxPass2 ?? guardrails.maxFactCheckPass2);
     const seenClaims = new Set<string>();
     const dedupedClaims = claims.filter((c) => {
       const key = c.claim.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -312,7 +312,7 @@ export async function runFactCheckAgent(
       seenClaims.add(key);
       return true;
     });
-    const cappedClaims = dedupedClaims.slice(0, guardrails.maxFactCheckClaims);
+    const cappedClaims = dedupedClaims.slice(0, maxClaims);
     if (dedupedClaims.length > cappedClaims.length) {
       await rep.log(
         `Fact-check guardrail: checking top ${cappedClaims.length} of ${dedupedClaims.length} unique claims`,
@@ -322,7 +322,6 @@ export async function runFactCheckAgent(
     if (cappedClaims.length === 0) {
       const aiUsage = summarizeStepUsage(allCalls, repairedCalls, 'factcheck');
       const empty: FactCheck = { claims: [], supported: 0, total: 0, aiUsage };
-      await rep.log(formatUsageLine(aiUsage));
       await rep.done('No checkable claims were found', empty);
       return empty;
     }
@@ -402,7 +401,7 @@ export async function runFactCheckAgent(
         claimCalls.push(...a.calls);
         claimRepaired += a.repairedCalls;
         if (needsSecondLook(a)) {
-          if (pass2Used < guardrails.maxFactCheckPass2) {
+          if (pass2Used < maxPass2) {
             pass2Used++;
             const first = a;
             try {
@@ -442,7 +441,7 @@ export async function runFactCheckAgent(
       return { checked: result, calls: claimCalls, repairedCalls: claimRepaired };
     });
     if (pass2Capped) {
-      await rep.log(`Fact-check guardrail: capped second-pass searches at ${guardrails.maxFactCheckPass2}`, 'warn');
+      await rep.log(`Fact-check guardrail: capped second-pass searches at ${maxPass2}`, 'warn');
     }
     const out = perClaim.map((x) => x.checked);
     for (const item of perClaim) {
@@ -452,7 +451,6 @@ export async function runFactCheckAgent(
     const supported = out.filter((c) => c.verdict === 'supported').length;
     const aiUsage = summarizeStepUsage(allCalls, repairedCalls, 'factcheck');
     const result: FactCheck = { claims: out, supported, total: out.length, aiUsage };
-    await rep.log(formatUsageLine(aiUsage));
     await rep.done(
       `${supported} of ${out.length} claims supported by code${downgradedCount ? `, ${downgradedCount} downgraded` : ''}`,
       result,
@@ -555,7 +553,6 @@ export async function runJudgeAgent(persona: JudgePersona, evidence: Evidence, r
     const aiUsage = { ...usage, step: `judge:${persona.id}` };
     const verdict: JudgeVerdict = { persona: persona.id, score, ...value, repaired, aiUsage };
     if (repaired) await rep.log('This judge needed one JSON repair', 'warn');
-    await rep.log(formatUsageLine(aiUsage));
     await rep.done(`${persona.name} scored ${score} / 100`, verdict);
     return verdict;
   } catch (err) {
@@ -697,7 +694,6 @@ export async function runDossierAgent(
 
     const aiUsage = summarizeStepUsage(dossierCalls, dossierRepaired, 'dossier');
     const dossier: Dossier = { document: doc.document, scoring: { overall, judges: rows, deductions, explanation }, aiUsage };
-    await rep.log(formatUsageLine(aiUsage));
     await rep.done('Project document and marking explanation written', dossier);
     return dossier;
   } catch (err) {
