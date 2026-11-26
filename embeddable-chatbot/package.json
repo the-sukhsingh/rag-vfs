@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev --port 3001",
+    "dev": "vite dev --port 3002",
     "build": "vite build",
     "build:sdk": "npm run build --prefix packages/sdk && node -e \"require('fs').copyFileSync('packages/sdk/dist/docket-sdk.js','public/docket-sdk.js')\"",
-    "preview": "vite preview --port 3001"
+    "preview": "vite preview --port 3002"
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.4.3",

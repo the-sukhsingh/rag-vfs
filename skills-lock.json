@@ -121,6 +121,12 @@
       "skillPath": "skills/gestures/SKILL.md",
       "computedHash": "be44990b89574d76849dd1a5b6223bd9ec61ecf044f47dc4cbf890304dd688a2"
     },
+    "guizang-product-video-skill": {
+      "source": "op7418/guizang-product-video-skill",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "c1e728ea881fe5e8431e1158d380c6c6573777dc06aa2c7372adf2d6898e9af7"
+    },
     "hairline-adopt": {
       "source": "lucasmarkes/hairline",
       "sourceType": "github",
