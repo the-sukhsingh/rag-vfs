@@ -807,6 +807,7 @@ export function ArenaBoard({
 }) {
   const hackathonId = hackathon.id;
   const [data, setData] = useState<ArenaData | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: 'error' | 'info'; text: string } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -820,8 +821,13 @@ export function ArenaBoard({
     try {
       const res = await fetch(`/api/arena?hackathonId=${encodeURIComponent(hackathonId)}`, { cache: 'no-store' });
       const d = await res.json();
-      if (d.success) setData(d);
-    } catch {}
+      if (d.success) {
+        setData(d);
+        setLoadFailed(false);
+      } else setLoadFailed(true);
+    } catch {
+      setLoadFailed(true);
+    }
   }, [hackathonId]);
 
   useEffect(() => {
@@ -963,7 +969,7 @@ export function ArenaBoard({
       {!data ? (
         <p className="text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin inline mr-2" aria-hidden />
-          Loading the bracket
+          {loadFailed ? 'Couldn’t reach the bracket yet. Trying again…' : 'Loading the bracket'}
         </p>
       ) : tree.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border p-10 text-center space-y-1">
