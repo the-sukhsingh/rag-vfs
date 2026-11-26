@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
+import { nitro } from 'nitro/vite';
 import viteReact from '@vitejs/plugin-react';
 import viteTsConfigPaths from 'vite-tsconfig-paths';
 
@@ -70,6 +71,7 @@ export default defineConfig(({ mode }) => {
         projects: ['./tsconfig.json'],
       }),
       tanstackStart(),
+      nitro(),
       viteReact(),
     ],
   };

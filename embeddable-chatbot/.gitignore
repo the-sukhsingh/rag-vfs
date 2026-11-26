@@ -4,3 +4,4 @@
 packages/*/dist/
 public/docket-sdk.js
 .kiro/
+.vercel/
