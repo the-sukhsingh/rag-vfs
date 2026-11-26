@@ -1,11 +1,11 @@
 {
   "demo": false,
-  "product": "RAG-VFS Core ? Docket ? Quorum",
+  "product": "RAG-VFS Core · Docket · Quorum",
   "style": "default",
   "width": 1920,
   "height": 1080,
   "fps": 30,
-  "duration": 97,
+  "duration": 144.2,
   "repo": "..",
   "audioRequired": true,
   "sfxRequired": true,
@@ -40,7 +40,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 2.099,
+        "at": 1.999,
         "actionId": "ai-bubble",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -49,7 +49,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 6.099,
+        "at": 5.684,
         "actionId": "doubt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -58,7 +58,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 9.299,
+        "at": 8.847,
         "actionId": "receipt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -67,7 +67,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 10.097,
+        "at": 9.645,
         "actionId": "hook-stamp",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -76,7 +76,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 11.198,
+        "at": 10.596,
         "actionId": "engine-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -85,7 +85,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 12.399,
+        "at": 11.247,
         "actionId": "engine-question",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -94,7 +94,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 13.999,
+        "at": 12.947,
         "actionId": "tool-ls",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -103,7 +103,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 14.999,
+        "at": 13.947,
         "actionId": "tool-grep",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -112,7 +112,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 15.999,
+        "at": 14.947,
         "actionId": "tool-cat",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -121,7 +121,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 17.965,
+        "at": 16.513,
         "actionId": "engine-highlight",
         "file": "assets/sfx/sweep.wav",
         "gain": 1.4,
@@ -130,7 +130,7 @@
         "syncOffset": 0.135
       },
       {
-        "at": 19.999,
+        "at": 18.8,
         "actionId": "engine-receipt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -139,7 +139,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 20.897,
+        "at": 19.698,
         "actionId": "engine-stamp",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -148,7 +148,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 21.798,
+        "at": 21.049,
         "actionId": "d_home-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -157,7 +157,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 23.199,
+        "at": 22,
         "actionId": "d-home-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -166,7 +166,25 @@
         "syncOffset": 0.001
       },
       {
-        "at": 30.398,
+        "at": 27.287,
+        "actionId": "d_docs-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 28.938,
+        "actionId": "d-docs-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 33.37,
         "actionId": "d_chat1-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -175,7 +193,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 35.697,
+        "at": 37.219,
         "actionId": "d-verified",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -184,7 +202,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 38.198,
+        "at": 40.549,
         "actionId": "d_chat2-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -193,7 +211,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 43.599,
+        "at": 43.6,
         "actionId": "d-honest",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -202,7 +220,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 46.998,
+        "at": 46.27,
         "actionId": "d_dash-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -211,7 +229,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 48.799,
+        "at": 48.071,
         "actionId": "d-dash-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -220,7 +238,25 @@
         "syncOffset": 0.001
       },
       {
-        "at": 52.198,
+        "at": 50.57,
+        "actionId": "d_logs-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 51.971,
+        "actionId": "d-logs-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 54.568,
         "actionId": "d_embed-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -229,7 +265,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 52.899,
+        "at": 55.269,
         "actionId": "embed-type",
         "file": "assets/sfx/typing.wav",
         "gain": 3,
@@ -238,7 +274,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 55.399,
+        "at": 57.419,
         "actionId": "embed-widget",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -247,7 +283,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 55.997,
+        "at": 58.017,
         "actionId": "embed-tag",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -256,7 +292,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 57.198,
+        "at": 59.603,
         "actionId": "q_title-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -265,7 +301,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 58.399,
+        "at": 60.554,
         "actionId": "q-judge-1",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -274,7 +310,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 58.649,
+        "at": 60.804,
         "actionId": "q-judge-2",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -283,7 +319,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 58.899,
+        "at": 61.054,
         "actionId": "q-judge-3",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -292,7 +328,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 59.149,
+        "at": 61.304,
         "actionId": "q-judge-4",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -301,7 +337,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 59.399,
+        "at": 61.554,
         "actionId": "q-judge-5",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -310,8 +346,8 @@
         "syncOffset": 0.001
       },
       {
-        "at": 62.198,
-        "actionId": "q_hacks-enter",
+        "at": 64.305,
+        "actionId": "q_create-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
         "role": "sfx",
@@ -319,8 +355,8 @@
         "syncOffset": 0.202
       },
       {
-        "at": 67.899,
-        "actionId": "q-hacks-tag",
+        "at": 66.106,
+        "actionId": "q-create-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
         "role": "sfx",
@@ -328,7 +364,79 @@
         "syncOffset": 0.001
       },
       {
-        "at": 72.398,
+        "at": 67.305,
+        "actionId": "q_settings-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 68.906,
+        "actionId": "q-settings-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 70.325,
+        "actionId": "q_judging-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 73.176,
+        "actionId": "q-judging-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 76.289,
+        "actionId": "q_people-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 78.54,
+        "actionId": "q-people-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 81.72,
+        "actionId": "q_subs-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 84.371,
+        "actionId": "q-subs-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 89.271,
         "actionId": "q_score-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -337,7 +445,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 75.199,
+        "at": 91.222,
         "actionId": "q-score-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -346,7 +454,25 @@
         "syncOffset": 0.001
       },
       {
-        "at": 79.098,
+        "at": 94.851,
+        "actionId": "q_arena-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 96.902,
+        "actionId": "q-arena-tag",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 101.811,
         "actionId": "q_board-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -355,7 +481,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 81.499,
+        "at": 102.862,
         "actionId": "q-board-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -364,7 +490,97 @@
         "syncOffset": 0.001
       },
       {
-        "at": 85.398,
+        "at": 106.182,
+        "actionId": "kiro-enter",
+        "file": "assets/sfx/whoosh.wav",
+        "gain": 1.6,
+        "role": "sfx",
+        "kind": "whoosh",
+        "syncOffset": 0.202
+      },
+      {
+        "at": 106.933,
+        "actionId": "kiro-title",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 107.833,
+        "actionId": "kiro-terminal",
+        "file": "assets/sfx/typing.wav",
+        "gain": 3,
+        "role": "sfx",
+        "kind": "typing",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 110.999,
+        "actionId": "kiro-steer",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 113.599,
+        "actionId": "kiro-hook",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 118.458,
+        "actionId": "kiro-skills",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 120.658,
+        "actionId": "kiro-agent",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 125.296,
+        "actionId": "kiro-specs",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 129.096,
+        "actionId": "kiro-tests",
+        "file": "assets/sfx/pop.wav",
+        "gain": 1.4,
+        "role": "sfx",
+        "kind": "pop",
+        "syncOffset": 0.001
+      },
+      {
+        "at": 132.102,
+        "actionId": "kiro-proof",
+        "file": "assets/sfx/success.wav",
+        "gain": 1.1,
+        "role": "sfx",
+        "kind": "success",
+        "syncOffset": 0.003
+      },
+      {
+        "at": 133.653,
         "actionId": "outro-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -373,7 +589,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 87.599,
+        "at": 134.804,
         "actionId": "outro-docket",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -382,7 +598,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 88.199,
+        "at": 135.504,
         "actionId": "outro-quorum",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -391,7 +607,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 90.598,
+        "at": 138.26,
         "actionId": "outro-end",
         "file": "assets/sfx/ding-dong.wav",
         "gain": 0.9,
@@ -404,67 +620,117 @@
   "voice": {
     "c01": {
       "start": 0.6,
-      "end": 5.263,
+      "end": 4.685,
       "text": "Ask an AI a question, and it answers with total confidence."
     },
     "c02": {
-      "start": 5.7,
-      "end": 11.225,
+      "start": 5.185,
+      "end": 10.548,
       "text": "But is it actually right? Wouldn’t it be nice if every answer came with a receipt?"
     },
     "c03": {
-      "start": 11.9,
-      "end": 21.79,
-      "text": "So we built an engine that reads your files the way a developer does. It opens the file, finds the exact line, and checks the quote before it speaks."
+      "start": 11.048,
+      "end": 21.001,
+      "text": "So we built an engine that reads your files like a developer. It opens the file, finds the exact line, and checks the quote before it speaks."
     },
     "c04": {
-      "start": 22.3,
-      "end": 30.49,
-      "text": "Meet Docket. Drop in your help docs, and your customers get a support chatbot that shows its work."
+      "start": 21.501,
+      "end": 25.039,
+      "text": "Meet Docket, a support chatbot that shows its work."
     },
     "c05": {
-      "start": 30.9,
-      "end": 38.079,
-      "text": "Ask about refunds, and the answer comes back with a Verified badge, pointing to the exact lines in your policy."
+      "start": 27.739,
+      "end": 32.522,
+      "text": "Add your help docs, group them by product, and Docket reads every line."
     },
     "c06": {
-      "start": 38.7,
-      "end": 47.088,
-      "text": "Ask about something your docs never mention, like a free trial? Docket doesn’t guess. It says so, and points to a real person."
+      "start": 33.822,
+      "end": 40.501,
+      "text": "Ask about refunds, and the answer comes back Verified, with the exact lines from your policy."
     },
     "c07": {
-      "start": 47.5,
-      "end": 56.962,
-      "text": "Your team gets a live dashboard for questions, spend, and verified answers. And adding the chatbot to your site takes one line of code."
+      "start": 41.001,
+      "end": 46.222,
+      "text": "Ask about something your docs never mention, and Docket says so instead of guessing."
     },
     "c08": {
-      "start": 57.6,
-      "end": 62.059,
-      "text": "Now, the same engine, judging hackathons. Meet Quorum."
+      "start": 46.722,
+      "end": 54.52,
+      "text": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified."
     },
     "c09": {
-      "start": 62.7,
-      "end": 72.494,
-      "text": "Organizers set the rules. Participants submit a GitHub repo. Then five AI judges read the real code, and score it."
+      "start": 55.02,
+      "end": 59.555,
+      "text": "Create a key, paste one line into your site, and the chatbot is live."
     },
     "c10": {
-      "start": 72.9,
-      "end": 78.98,
-      "text": "Every score comes with reasons. You can see exactly where points were lost, and why."
+      "start": 60.055,
+      "end": 64.257,
+      "text": "Now, the same engine, judging hackathons. Meet Quorum."
     },
     "c11": {
-      "start": 79.6,
-      "end": 85.289,
-      "text": "Scores roll up into a live leaderboard, so everyone sees a fair result."
+      "start": 64.757,
+      "end": 70.277,
+      "text": "Organizers create a hackathon, invite co-organizers, and share one link."
     },
     "c12": {
-      "start": 85.9,
-      "end": 89.276,
-      "text": "One engine. Two products. Answers you can check."
+      "start": 70.777,
+      "end": 76.241,
+      "text": "They choose the judges, what each one looks at, and how much each one counts."
     },
     "c13": {
-      "start": 89.8,
-      "end": 92.947,
+      "start": 76.741,
+      "end": 81.672,
+      "text": "Participants ask to join, and organizers approve them with a click."
+    },
+    "c14": {
+      "start": 82.172,
+      "end": 89.223,
+      "text": "Each submitted repo is reviewed step by step, and a review can be run again at any time."
+    },
+    "c15": {
+      "start": 89.723,
+      "end": 94.803,
+      "text": "Every score comes with reasons, so you can see exactly where points were lost."
+    },
+    "c16": {
+      "start": 95.303,
+      "end": 101.763,
+      "text": "Then the Arena: a knockout bracket where the AI judges and the crowd decide each battle together."
+    },
+    "c17": {
+      "start": 102.263,
+      "end": 104.534,
+      "text": "Winners land on a live leaderboard."
+    },
+    "c18": {
+      "start": 106.634,
+      "end": 110.1,
+      "text": "We built all of this with Kiro, mostly in the command line."
+    },
+    "c19": {
+      "start": 110.6,
+      "end": 117.559,
+      "text": "A steering rule has Kiro commit small, clear changes after every task, and a hook now enforces it."
+    },
+    "c20": {
+      "start": 118.059,
+      "end": 124.397,
+      "text": "Project skills guided the interface work, and a custom agent was set up for this video."
+    },
+    "c21": {
+      "start": 124.897,
+      "end": 133.605,
+      "text": "We also wrote specs for the citation checker and the Arena, and property-based tests for the rule that nothing is verified without proof."
+    },
+    "c22": {
+      "start": 134.105,
+      "end": 137.462,
+      "text": "One engine. Two products. Answers you can check."
+    },
+    "c23": {
+      "start": 137.962,
+      "end": 140.79,
       "text": "RAG-VFS Core. Docket. Quorum."
     }
   },
@@ -472,7 +738,7 @@
     {
       "id": "hook",
       "start": 0,
-      "end": 11.4,
+      "end": 10.798,
       "type": "title",
       "headlineEn": "Every answer, with a receipt",
       "headline": "Every answer, with a receipt",
@@ -491,25 +757,25 @@
         },
         {
           "id": "ai-bubble",
-          "at": 2.1,
+          "at": 2,
           "action": "ai bubble",
           "soundRequired": true
         },
         {
           "id": "doubt",
-          "at": 6.1,
+          "at": 5.685,
           "action": "doubt",
           "soundRequired": true
         },
         {
           "id": "receipt",
-          "at": 9.3,
+          "at": 8.848,
           "action": "receipt",
           "soundRequired": true
         },
         {
           "id": "hook-stamp",
-          "at": 10.1,
+          "at": 9.648,
           "action": "hook stamp",
           "soundRequired": true
         }
@@ -517,14 +783,14 @@
     },
     {
       "id": "engine",
-      "start": 11.4,
-      "end": 22,
+      "start": 10.798,
+      "end": 21.251,
       "type": "explainer",
       "headlineEn": "The engine opens the file and checks the line",
       "headline": "The engine opens the file and checks the line",
-      "plainExplanation": "So we built an engine that reads your files the way a developer does. It opens the file, finds the exact line, and checks the quote before it speaks.",
-      "description": "So we built an engine that reads your files the way a developer does. It opens the file, finds the exact line, and checks the quote before it speaks.",
-      "descriptionAt": 0.5,
+      "plainExplanation": "So we built an engine that reads your files like a developer. It opens the file, finds the exact line, and checks the quote before it speaks.",
+      "description": "So we built an engine that reads your files like a developer. It opens the file, finds the exact line, and checks the quote before it speaks.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:rag-vfs-core/src/verification.ts",
@@ -540,43 +806,43 @@
         },
         {
           "id": "engine-question",
-          "at": 1,
+          "at": 0.45,
           "action": "engine question",
           "soundRequired": true
         },
         {
           "id": "tool-ls",
-          "at": 2.6,
+          "at": 2.15,
           "action": "tool ls",
           "soundRequired": true
         },
         {
           "id": "tool-grep",
-          "at": 3.6,
+          "at": 3.15,
           "action": "tool grep",
           "soundRequired": true
         },
         {
           "id": "tool-cat",
-          "at": 4.6,
+          "at": 4.15,
           "action": "tool cat",
           "soundRequired": true
         },
         {
           "id": "engine-highlight",
-          "at": 6.7,
+          "at": 5.85,
           "action": "engine highlight",
           "soundRequired": true
         },
         {
           "id": "engine-receipt",
-          "at": 8.6,
+          "at": 8.003,
           "action": "engine receipt",
           "soundRequired": true
         },
         {
           "id": "engine-stamp",
-          "at": 9.5,
+          "at": 8.903,
           "action": "engine stamp",
           "soundRequired": true
         }
@@ -584,14 +850,14 @@
     },
     {
       "id": "d_home",
-      "start": 22,
-      "end": 30.6,
+      "start": 21.251,
+      "end": 27.489,
       "type": "product",
       "headlineEn": "Docket",
       "headline": "Docket",
-      "plainExplanation": "Meet Docket. Drop in your help docs, and your customers get a support chatbot that shows its work.",
-      "description": "Meet Docket. Drop in your help docs, and your customers get a support chatbot that shows its work.",
-      "descriptionAt": 0.3000000000000007,
+      "plainExplanation": "Meet Docket, a support chatbot that shows its work.",
+      "description": "Meet Docket, a support chatbot that shows its work.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:embeddable-chatbot/src/routes/index.tsx"
@@ -606,22 +872,52 @@
         },
         {
           "id": "d-home-tag",
-          "at": 1.2,
+          "at": 0.75,
           "action": "d home tag",
           "soundRequired": true
         }
       ]
     },
     {
+      "id": "d_docs",
+      "start": 27.489,
+      "end": 33.572,
+      "type": "product",
+      "headlineEn": "Documents and groups",
+      "headline": "Documents and groups",
+      "plainExplanation": "Add your help docs, group them by product, and Docket reads every line.",
+      "description": "Add your help docs, group them by product, and Docket reads every line.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "repo:embeddable-chatbot/src/routes/knowledge.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "d_docs-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "d-docs-tag",
+          "at": 1.45,
+          "action": "d docs tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
       "id": "d_chat1",
-      "start": 30.6,
-      "end": 38.4,
+      "start": 33.572,
+      "end": 40.751,
       "type": "product",
       "headlineEn": "Verified answer",
       "headline": "Verified answer",
-      "plainExplanation": "Ask about refunds, and the answer comes back with a Verified badge, pointing to the exact lines in your policy.",
-      "description": "Ask about refunds, and the answer comes back with a Verified badge, pointing to the exact lines in your policy.",
-      "descriptionAt": 0.29999999999999716,
+      "plainExplanation": "Ask about refunds, and the answer comes back Verified, with the exact lines from your policy.",
+      "description": "Ask about refunds, and the answer comes back Verified, with the exact lines from your policy.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:embeddable-chatbot/src/lib/storage/convex-adapter.ts"
@@ -636,7 +932,7 @@
         },
         {
           "id": "d-verified",
-          "at": 5.1,
+          "at": 3.65,
           "action": "d verified",
           "soundRequired": true
         }
@@ -644,14 +940,14 @@
     },
     {
       "id": "d_chat2",
-      "start": 38.4,
-      "end": 47.2,
+      "start": 40.751,
+      "end": 46.472,
       "type": "product",
       "headlineEn": "Honest refusal",
       "headline": "Honest refusal",
-      "plainExplanation": "Ask about something your docs never mention, like a free trial? Docket doesn’t guess. It says so, and points to a real person.",
-      "description": "Ask about something your docs never mention, like a free trial? Docket doesn’t guess. It says so, and points to a real person.",
-      "descriptionAt": 0.30000000000000426,
+      "plainExplanation": "Ask about something your docs never mention, and Docket says so instead of guessing.",
+      "description": "Ask about something your docs never mention, and Docket says so instead of guessing.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:embeddable-chatbot/src/lib/storage/convex-adapter.ts"
@@ -666,7 +962,7 @@
         },
         {
           "id": "d-honest",
-          "at": 5.2,
+          "at": 2.85,
           "action": "d honest",
           "soundRequired": true
         }
@@ -674,14 +970,14 @@
     },
     {
       "id": "d_dash",
-      "start": 47.2,
-      "end": 52.4,
+      "start": 46.472,
+      "end": 50.772,
       "type": "product",
       "headlineEn": "Live dashboard",
       "headline": "Live dashboard",
-      "plainExplanation": "Your team gets a live dashboard for questions, spend, and verified answers. And adding the chatbot to your site takes one line of code.",
-      "description": "Your team gets a live dashboard for questions, spend, and verified answers. And adding the chatbot to your site takes one line of code.",
-      "descriptionAt": 0.29999999999999716,
+      "plainExplanation": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified.",
+      "description": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:embeddable-chatbot/src/routes/knowledge.tsx"
@@ -703,15 +999,45 @@
       ]
     },
     {
+      "id": "d_logs",
+      "start": 50.772,
+      "end": 54.77,
+      "type": "product",
+      "headlineEn": "Conversation logs",
+      "headline": "Conversation logs",
+      "plainExplanation": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified.",
+      "description": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified.",
+      "descriptionAt": 0,
+      "claim": true,
+      "source": [
+        "repo:embeddable-chatbot/src/routes/knowledge.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "d_logs-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "d-logs-tag",
+          "at": 1.2,
+          "action": "d logs tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
       "id": "d_embed",
-      "start": 52.4,
-      "end": 57.4,
+      "start": 54.77,
+      "end": 59.805,
       "type": "explainer",
       "headlineEn": "One line of code",
       "headline": "One line of code",
-      "plainExplanation": "Your team gets a live dashboard for questions, spend, and verified answers. And adding the chatbot to your site takes one line of code.",
-      "description": "Your team gets a live dashboard for questions, spend, and verified answers. And adding the chatbot to your site takes one line of code.",
-      "descriptionAt": 0,
+      "plainExplanation": "Create a key, paste one line into your site, and the chatbot is live.",
+      "description": "Create a key, paste one line into your site, and the chatbot is live.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:embeddable-chatbot/public/docket-sdk.js"
@@ -732,13 +1058,13 @@
         },
         {
           "id": "embed-widget",
-          "at": 3,
+          "at": 2.65,
           "action": "embed widget",
           "soundRequired": true
         },
         {
           "id": "embed-tag",
-          "at": 3.6,
+          "at": 3.25,
           "action": "embed tag",
           "soundRequired": true
         }
@@ -746,14 +1072,14 @@
     },
     {
       "id": "q_title",
-      "start": 57.4,
-      "end": 62.4,
+      "start": 59.805,
+      "end": 64.507,
       "type": "title",
       "headlineEn": "Meet Quorum",
       "headline": "Meet Quorum",
       "plainExplanation": "Now, the same engine, judging hackathons. Meet Quorum.",
       "description": "Now, the same engine, judging hackathons. Meet Quorum.",
-      "descriptionAt": 0.20000000000000284,
+      "descriptionAt": 0.25,
       "claim": false,
       "source": [],
       "component": null,
@@ -766,76 +1092,196 @@
         },
         {
           "id": "q-judge-1",
-          "at": 1,
+          "at": 0.75,
           "action": "q judge 1",
           "soundRequired": true
         },
         {
           "id": "q-judge-2",
-          "at": 1.25,
+          "at": 1,
           "action": "q judge 2",
           "soundRequired": true
         },
         {
           "id": "q-judge-3",
-          "at": 1.5,
+          "at": 1.25,
           "action": "q judge 3",
           "soundRequired": true
         },
         {
           "id": "q-judge-4",
-          "at": 1.75,
+          "at": 1.5,
           "action": "q judge 4",
           "soundRequired": true
         },
         {
           "id": "q-judge-5",
-          "at": 2,
+          "at": 1.75,
           "action": "q judge 5",
           "soundRequired": true
         }
       ]
     },
     {
-      "id": "q_hacks",
-      "start": 62.4,
-      "end": 72.6,
+      "id": "q_create",
+      "start": 64.507,
+      "end": 67.507,
       "type": "product",
-      "headlineEn": "Hackathons and judges",
-      "headline": "Hackathons and judges",
-      "plainExplanation": "Organizers set the rules. Participants submit a GitHub repo. Then five AI judges read the real code, and score it.",
-      "description": "Organizers set the rules. Participants submit a GitHub repo. Then five AI judges read the real code, and score it.",
-      "descriptionAt": 0.30000000000000426,
+      "headlineEn": "Create a hackathon",
+      "headline": "Create a hackathon",
+      "plainExplanation": "Organizers create a hackathon, invite co-organizers, and share one link.",
+      "description": "Organizers create a hackathon, invite co-organizers, and share one link.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
-        "repo:hackathon-reviewer/src/app/hackathons/page.tsx"
+        "repo:hackathon-reviewer/src/components/open-innovation/create-hackathon-form.tsx"
       ],
       "component": "live screen recording of the running app",
       "actions": [
         {
-          "id": "q_hacks-enter",
+          "id": "q_create-enter",
           "at": 0,
           "action": "iris transition into the shot",
           "soundRequired": true
         },
         {
-          "id": "q-hacks-tag",
-          "at": 5.5,
-          "action": "q hacks tag",
+          "id": "q-create-tag",
+          "at": 1.6,
+          "action": "q create tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "q_settings",
+      "start": 67.507,
+      "end": 70.527,
+      "type": "product",
+      "headlineEn": "Settings and organizers",
+      "headline": "Settings and organizers",
+      "plainExplanation": "Organizers create a hackathon, invite co-organizers, and share one link.",
+      "description": "Organizers create a hackathon, invite co-organizers, and share one link.",
+      "descriptionAt": 0,
+      "claim": true,
+      "source": [
+        "repo:hackathon-reviewer/src/components/open-innovation/organizer-console.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "q_settings-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "q-settings-tag",
+          "at": 1.4,
+          "action": "q settings tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "q_judging",
+      "start": 70.527,
+      "end": 76.491,
+      "type": "product",
+      "headlineEn": "Judges and weights",
+      "headline": "Judges and weights",
+      "plainExplanation": "They choose the judges, what each one looks at, and how much each one counts.",
+      "description": "They choose the judges, what each one looks at, and how much each one counts.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "repo:hackathon-reviewer/src/components/open-innovation/judges-settings.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "q_judging-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "q-judging-tag",
+          "at": 2.65,
+          "action": "q judging tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "q_people",
+      "start": 76.491,
+      "end": 81.922,
+      "type": "product",
+      "headlineEn": "Participants",
+      "headline": "Participants",
+      "plainExplanation": "Participants ask to join, and organizers approve them with a click.",
+      "description": "Participants ask to join, and organizers approve them with a click.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "repo:hackathon-reviewer/src/components/open-innovation/join-requests.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "q_people-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "q-people-tag",
+          "at": 2.05,
+          "action": "q people tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
+      "id": "q_subs",
+      "start": 81.922,
+      "end": 89.473,
+      "type": "product",
+      "headlineEn": "Submissions and reviews",
+      "headline": "Submissions and reviews",
+      "plainExplanation": "Each submitted repo is reviewed step by step, and a review can be run again at any time.",
+      "description": "Each submitted repo is reviewed step by step, and a review can be run again at any time.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "repo:hackathon-reviewer/src/components/open-innovation/submissions-board.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "q_subs-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "q-subs-tag",
+          "at": 2.45,
+          "action": "q subs tag",
           "soundRequired": true
         }
       ]
     },
     {
       "id": "q_score",
-      "start": 72.6,
-      "end": 79.3,
+      "start": 89.473,
+      "end": 95.053,
       "type": "product",
       "headlineEn": "Scorecard with reasons",
       "headline": "Scorecard with reasons",
-      "plainExplanation": "Every score comes with reasons. You can see exactly where points were lost, and why.",
-      "description": "Every score comes with reasons. You can see exactly where points were lost, and why.",
-      "descriptionAt": 0.30000000000001137,
+      "plainExplanation": "Every score comes with reasons, so you can see exactly where points were lost.",
+      "description": "Every score comes with reasons, so you can see exactly where points were lost.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:hackathon-reviewer/src/app/submissions/[id]/page.tsx"
@@ -850,22 +1296,52 @@
         },
         {
           "id": "q-score-tag",
-          "at": 2.6,
+          "at": 1.75,
           "action": "q score tag",
           "soundRequired": true
         }
       ]
     },
     {
+      "id": "q_arena",
+      "start": 95.053,
+      "end": 102.013,
+      "type": "product",
+      "headlineEn": "The Arena",
+      "headline": "The Arena",
+      "plainExplanation": "Then the Arena: a knockout bracket where the AI judges and the crowd decide each battle together.",
+      "description": "Then the Arena: a knockout bracket where the AI judges and the crowd decide each battle together.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "repo:hackathon-reviewer/src/components/open-innovation/arena-board.tsx"
+      ],
+      "component": "live screen recording of the running app",
+      "actions": [
+        {
+          "id": "q_arena-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "q-arena-tag",
+          "at": 1.85,
+          "action": "q arena tag",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
       "id": "q_board",
-      "start": 79.3,
-      "end": 85.6,
+      "start": 102.013,
+      "end": 106.384,
       "type": "product",
       "headlineEn": "Live leaderboard",
       "headline": "Live leaderboard",
-      "plainExplanation": "Scores roll up into a live leaderboard, so everyone sees a fair result.",
-      "description": "Scores roll up into a live leaderboard, so everyone sees a fair result.",
-      "descriptionAt": 0.29999999999999716,
+      "plainExplanation": "Winners land on a live leaderboard.",
+      "description": "Winners land on a live leaderboard.",
+      "descriptionAt": 0.25,
       "claim": true,
       "source": [
         "repo:hackathon-reviewer/src/app/hackathons/[id]/page.tsx"
@@ -880,22 +1356,100 @@
         },
         {
           "id": "q-board-tag",
-          "at": 2.2,
+          "at": 0.85,
           "action": "q board tag",
           "soundRequired": true
         }
       ]
     },
     {
+      "id": "kiro",
+      "start": 106.384,
+      "end": 133.855,
+      "type": "explainer",
+      "headlineEn": "Built with Kiro",
+      "headline": "Built with Kiro",
+      "plainExplanation": "We built all of this with Kiro, mostly in the command line. A steering rule has Kiro commit small, clear changes after every task, and a hook now enforces it. Project skills guided the interface work, and a custom agent was set up for this video. We also wrote specs for the citation checker and the Arena, and property-based tests for the rule that nothing is verified without proof.",
+      "description": "We built all of this with Kiro, mostly in the command line. A steering rule has Kiro commit small, clear changes after every task, and a hook now enforces it. Project skills guided the interface work, and a custom agent was set up for this video. We also wrote specs for the citation checker and the Arena, and property-based tests for the rule that nothing is verified without proof.",
+      "descriptionAt": 0.25,
+      "claim": true,
+      "source": [
+        "file:../KIRO_USAGE.md"
+      ],
+      "component": null,
+      "actions": [
+        {
+          "id": "kiro-enter",
+          "at": 0,
+          "action": "iris transition into the shot",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-title",
+          "at": 0.55,
+          "action": "kiro title",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-terminal",
+          "at": 1.45,
+          "action": "kiro terminal",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-steer",
+          "at": 4.616,
+          "action": "kiro steer",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-hook",
+          "at": 7.216,
+          "action": "kiro hook",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-skills",
+          "at": 12.075,
+          "action": "kiro skills",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-agent",
+          "at": 14.275,
+          "action": "kiro agent",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-specs",
+          "at": 18.913,
+          "action": "kiro specs",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-tests",
+          "at": 22.713,
+          "action": "kiro tests",
+          "soundRequired": true
+        },
+        {
+          "id": "kiro-proof",
+          "at": 25.721,
+          "action": "kiro proof",
+          "soundRequired": true
+        }
+      ]
+    },
+    {
       "id": "outro",
-      "start": 85.6,
-      "end": 97,
+      "start": 133.855,
+      "end": 144.2,
       "type": "end",
       "headlineEn": "Answers you can check",
       "headline": "Answers you can check",
       "plainExplanation": "One engine. Two products. Answers you can check. RAG-VFS Core. Docket. Quorum.",
       "description": "One engine. Two products. Answers you can check. RAG-VFS Core. Docket. Quorum.",
-      "descriptionAt": 0.30000000000001137,
+      "descriptionAt": 0.25,
       "claim": false,
       "source": [],
       "component": null,
@@ -908,19 +1462,19 @@
         },
         {
           "id": "outro-docket",
-          "at": 2,
+          "at": 0.95,
           "action": "outro docket",
           "soundRequired": true
         },
         {
           "id": "outro-quorum",
-          "at": 2.6,
+          "at": 1.65,
           "action": "outro quorum",
           "soundRequired": true
         },
         {
           "id": "outro-end",
-          "at": 5,
+          "at": 4.407,
           "action": "outro end",
           "soundRequired": true
         }

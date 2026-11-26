@@ -5,7 +5,7 @@ import {CUES} from './script.mjs';
 
 const env = fs.readFileSync('../.env', 'utf8');
 const KEY = (process.env.SARVAM_API_KEY || env.split(/\r?\n/).find(l => l.startsWith('SARVAM_API_KEY=')).slice(15)).trim().replace(/^["']|["']$/g, '');
-const SPEAKER = process.env.SARVAM_SPEAKER || 'shubh_en_narration';
+const SPEAKER = process.env.SARVAM_SPEAKER || 'kabir';
 fs.mkdirSync('assets/vo', {recursive: true});
 const dur = f => parseFloat(execSync(`ffprobe -v error -show_entries format=duration -of csv=p=0 "${f}"`, {encoding: 'utf8'}));
 
@@ -16,7 +16,7 @@ async function tts(text, out) {
       const r = await fetch('https://api.sarvam.ai/text-to-speech', {
         method: 'POST', headers: {'api-subscription-key': KEY, 'content-type': 'application/json'},
         signal: AbortSignal.timeout(40000),
-        body: JSON.stringify({text, language_code: 'en-IN', model: 'bulbul:v4-flash', speaker: SPEAKER, pace: 1.08, enable_preprocessing: true, speech_sample_rate: 24000}),
+        body: JSON.stringify({text, language_code: 'en-IN', model: 'bulbul:v3', speaker: SPEAKER, pace: 0.95, enable_preprocessing: true, speech_sample_rate: 24000}),
       });
       if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
       const d = await r.json();
