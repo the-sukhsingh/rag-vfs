@@ -11,6 +11,8 @@
     "test:core": "npm --workspace=rag-vfs-core test",
     "dev:reviewer": "npm --workspace=hackathon-reviewer run dev",
     "dev:chatbot": "npm --workspace=embeddable-chatbot run dev"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
   }
 }
-
