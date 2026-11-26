@@ -5,7 +5,7 @@
   "width": 1920,
   "height": 1080,
   "fps": 30,
-  "duration": 144.2,
+  "duration": 146.23333333333332,
   "repo": "..",
   "audioRequired": true,
   "sfxRequired": true,
@@ -49,7 +49,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 5.684,
+        "at": 5.553,
         "actionId": "doubt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -58,7 +58,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 8.847,
+        "at": 8.313,
         "actionId": "receipt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -67,7 +67,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 9.645,
+        "at": 9.111,
         "actionId": "hook-stamp",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -76,7 +76,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 10.596,
+        "at": 10.062,
         "actionId": "engine-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -85,7 +85,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 11.247,
+        "at": 10.713,
         "actionId": "engine-question",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -94,7 +94,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 12.947,
+        "at": 12.413,
         "actionId": "tool-ls",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -103,7 +103,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 13.947,
+        "at": 13.413,
         "actionId": "tool-grep",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -112,7 +112,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 14.947,
+        "at": 14.413,
         "actionId": "tool-cat",
         "file": "assets/sfx/click.wav",
         "gain": 1.4,
@@ -121,7 +121,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 16.513,
+        "at": 15.979,
         "actionId": "engine-highlight",
         "file": "assets/sfx/sweep.wav",
         "gain": 1.4,
@@ -130,7 +130,7 @@
         "syncOffset": 0.135
       },
       {
-        "at": 18.8,
+        "at": 18.945,
         "actionId": "engine-receipt",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -139,7 +139,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 19.698,
+        "at": 19.843,
         "actionId": "engine-stamp",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -148,7 +148,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 21.049,
+        "at": 21.194,
         "actionId": "d_home-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -157,7 +157,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 22,
+        "at": 22.145,
         "actionId": "d-home-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -166,7 +166,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 27.287,
+        "at": 27.654,
         "actionId": "d_docs-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -175,7 +175,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 28.938,
+        "at": 29.305,
         "actionId": "d-docs-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -184,7 +184,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 33.37,
+        "at": 34.458,
         "actionId": "d_chat1-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -193,7 +193,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 37.219,
+        "at": 39.207,
         "actionId": "d-verified",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -202,7 +202,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 40.549,
+        "at": 41.518,
         "actionId": "d_chat2-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -211,7 +211,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 43.6,
+        "at": 44.569,
         "actionId": "d-honest",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -220,7 +220,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 46.27,
+        "at": 47.698,
         "actionId": "d_dash-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -229,7 +229,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 48.071,
+        "at": 49.499,
         "actionId": "d-dash-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -238,7 +238,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 50.57,
+        "at": 51.998,
         "actionId": "d_logs-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -247,7 +247,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 51.971,
+        "at": 53.399,
         "actionId": "d-logs-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -256,7 +256,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 54.568,
+        "at": 56.598,
         "actionId": "d_embed-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -265,7 +265,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 55.269,
+        "at": 57.299,
         "actionId": "embed-type",
         "file": "assets/sfx/typing.wav",
         "gain": 3,
@@ -274,7 +274,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 57.419,
+        "at": 59.449,
         "actionId": "embed-widget",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -283,7 +283,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 58.017,
+        "at": 60.047,
         "actionId": "embed-tag",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -292,7 +292,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 59.603,
+        "at": 62.698,
         "actionId": "q_title-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -301,7 +301,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 60.554,
+        "at": 63.649,
         "actionId": "q-judge-1",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -310,7 +310,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 60.804,
+        "at": 63.899,
         "actionId": "q-judge-2",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -319,7 +319,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 61.054,
+        "at": 64.149,
         "actionId": "q-judge-3",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -328,7 +328,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 61.304,
+        "at": 64.399,
         "actionId": "q-judge-4",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -337,7 +337,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 61.554,
+        "at": 64.649,
         "actionId": "q-judge-5",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -346,7 +346,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 64.305,
+        "at": 66.714,
         "actionId": "q_create-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -355,7 +355,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 66.106,
+        "at": 68.515,
         "actionId": "q-create-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -364,7 +364,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 67.305,
+        "at": 69.714,
         "actionId": "q_settings-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -373,7 +373,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 68.906,
+        "at": 71.315,
         "actionId": "q-settings-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -382,7 +382,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 70.325,
+        "at": 72.174,
         "actionId": "q_judging-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -391,7 +391,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 73.176,
+        "at": 75.025,
         "actionId": "q-judging-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -400,7 +400,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 76.289,
+        "at": 79.074,
         "actionId": "q_people-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -409,7 +409,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 78.54,
+        "at": 81.325,
         "actionId": "q-people-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -418,7 +418,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 81.72,
+        "at": 84.041,
         "actionId": "q_subs-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -427,7 +427,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 84.371,
+        "at": 86.692,
         "actionId": "q-subs-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -436,7 +436,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 89.271,
+        "at": 90.701,
         "actionId": "q_score-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -445,7 +445,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 91.222,
+        "at": 92.652,
         "actionId": "q-score-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -454,7 +454,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 94.851,
+        "at": 96.842,
         "actionId": "q_arena-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -463,7 +463,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 96.902,
+        "at": 98.893,
         "actionId": "q-arena-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -472,7 +472,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 101.811,
+        "at": 104.542,
         "actionId": "q_board-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -481,7 +481,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 102.862,
+        "at": 105.593,
         "actionId": "q-board-tag",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -490,7 +490,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 106.182,
+        "at": 108.309,
         "actionId": "kiro-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -499,7 +499,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 106.933,
+        "at": 109.06,
         "actionId": "kiro-title",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -508,7 +508,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 107.833,
+        "at": 109.96,
         "actionId": "kiro-terminal",
         "file": "assets/sfx/typing.wav",
         "gain": 3,
@@ -517,7 +517,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 110.999,
+        "at": 113.96,
         "actionId": "kiro-steer",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -526,7 +526,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 113.599,
+        "at": 116.56,
         "actionId": "kiro-hook",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -535,7 +535,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 118.458,
+        "at": 122.056,
         "actionId": "kiro-skills",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -544,7 +544,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 120.658,
+        "at": 124.256,
         "actionId": "kiro-agent",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -553,7 +553,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 125.296,
+        "at": 127.657,
         "actionId": "kiro-specs",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -562,7 +562,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 129.096,
+        "at": 131.457,
         "actionId": "kiro-tests",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -571,7 +571,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 132.102,
+        "at": 134.653,
         "actionId": "kiro-proof",
         "file": "assets/sfx/success.wav",
         "gain": 1.1,
@@ -580,7 +580,7 @@
         "syncOffset": 0.003
       },
       {
-        "at": 133.653,
+        "at": 136.204,
         "actionId": "outro-enter",
         "file": "assets/sfx/whoosh.wav",
         "gain": 1.6,
@@ -589,7 +589,7 @@
         "syncOffset": 0.202
       },
       {
-        "at": 134.804,
+        "at": 137.355,
         "actionId": "outro-docket",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -598,7 +598,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 135.504,
+        "at": 138.055,
         "actionId": "outro-quorum",
         "file": "assets/sfx/pop.wav",
         "gain": 1.4,
@@ -607,7 +607,7 @@
         "syncOffset": 0.001
       },
       {
-        "at": 138.26,
+        "at": 140.574,
         "actionId": "outro-end",
         "file": "assets/sfx/ding-dong.wav",
         "gain": 0.9,
@@ -620,117 +620,117 @@
   "voice": {
     "c01": {
       "start": 0.6,
-      "end": 4.685,
+      "end": 4.554,
       "text": "Ask an AI a question, and it answers with total confidence."
     },
     "c02": {
-      "start": 5.185,
-      "end": 10.548,
+      "start": 5.054,
+      "end": 10.014,
       "text": "But is it actually right? Wouldn’t it be nice if every answer came with a receipt?"
     },
     "c03": {
-      "start": 11.048,
-      "end": 21.001,
+      "start": 10.514,
+      "end": 21.146,
       "text": "So we built an engine that reads your files like a developer. It opens the file, finds the exact line, and checks the quote before it speaks."
     },
     "c04": {
-      "start": 21.501,
-      "end": 25.039,
+      "start": 21.646,
+      "end": 25.406,
       "text": "Meet Docket, a support chatbot that shows its work."
     },
     "c05": {
-      "start": 27.739,
-      "end": 32.522,
+      "start": 28.106,
+      "end": 33.61,
       "text": "Add your help docs, group them by product, and Docket reads every line."
     },
     "c06": {
-      "start": 33.822,
-      "end": 40.501,
+      "start": 34.91,
+      "end": 41.47,
       "text": "Ask about refunds, and the answer comes back Verified, with the exact lines from your policy."
     },
     "c07": {
-      "start": 41.001,
-      "end": 46.222,
+      "start": 41.97,
+      "end": 47.65,
       "text": "Ask about something your docs never mention, and Docket says so instead of guessing."
     },
     "c08": {
-      "start": 46.722,
-      "end": 54.52,
+      "start": 48.15,
+      "end": 56.55,
       "text": "Every question is logged, so your team can see what customers ask, what it costs, and how many answers were verified."
     },
     "c09": {
-      "start": 55.02,
-      "end": 59.555,
+      "start": 57.05,
+      "end": 62.65,
       "text": "Create a key, paste one line into your site, and the chatbot is live."
     },
     "c10": {
-      "start": 60.055,
-      "end": 64.257,
+      "start": 63.15,
+      "end": 66.666,
       "text": "Now, the same engine, judging hackathons. Meet Quorum."
     },
     "c11": {
-      "start": 64.757,
-      "end": 70.277,
+      "start": 67.166,
+      "end": 72.126,
       "text": "Organizers create a hackathon, invite co-organizers, and share one link."
     },
     "c12": {
-      "start": 70.777,
-      "end": 76.241,
+      "start": 72.626,
+      "end": 79.026,
       "text": "They choose the judges, what each one looks at, and how much each one counts."
     },
     "c13": {
-      "start": 76.741,
-      "end": 81.672,
+      "start": 79.526,
+      "end": 83.993,
       "text": "Participants ask to join, and organizers approve them with a click."
     },
     "c14": {
-      "start": 82.172,
-      "end": 89.223,
+      "start": 84.493,
+      "end": 90.653,
       "text": "Each submitted repo is reviewed step by step, and a review can be run again at any time."
     },
     "c15": {
-      "start": 89.723,
-      "end": 94.803,
+      "start": 91.153,
+      "end": 96.794,
       "text": "Every score comes with reasons, so you can see exactly where points were lost."
     },
     "c16": {
-      "start": 95.303,
-      "end": 101.763,
+      "start": 97.294,
+      "end": 104.494,
       "text": "Then the Arena: a knockout bracket where the AI judges and the crowd decide each battle together."
     },
     "c17": {
-      "start": 102.263,
-      "end": 104.534,
+      "start": 104.994,
+      "end": 106.661,
       "text": "Winners land on a live leaderboard."
     },
     "c18": {
-      "start": 106.634,
-      "end": 110.1,
+      "start": 108.761,
+      "end": 113.061,
       "text": "We built all of this with Kiro, mostly in the command line."
     },
     "c19": {
-      "start": 110.6,
-      "end": 117.559,
+      "start": 113.561,
+      "end": 121.157,
       "text": "A steering rule has Kiro commit small, clear changes after every task, and a hook now enforces it."
     },
     "c20": {
-      "start": 118.059,
-      "end": 124.397,
+      "start": 121.657,
+      "end": 126.758,
       "text": "Project skills guided the interface work, and a custom agent was set up for this video."
     },
     "c21": {
-      "start": 124.897,
-      "end": 133.605,
+      "start": 127.258,
+      "end": 136.156,
       "text": "We also wrote specs for the citation checker and the Arena, and property-based tests for the rule that nothing is verified without proof."
     },
     "c22": {
-      "start": 134.105,
-      "end": 137.462,
+      "start": 136.656,
+      "end": 139.776,
       "text": "One engine. Two products. Answers you can check."
     },
     "c23": {
-      "start": 137.962,
-      "end": 140.79,
+      "start": 140.276,
+      "end": 142.816,
       "text": "RAG-VFS Core. Docket. Quorum."
     }
   },
@@ -738,7 +738,7 @@
     {
       "id": "hook",
       "start": 0,
-      "end": 10.798,
+      "end": 10.264,
       "type": "title",
       "headlineEn": "Every answer, with a receipt",
       "headline": "Every answer, with a receipt",
@@ -763,19 +763,19 @@
         },
         {
           "id": "doubt",
-          "at": 5.685,
+          "at": 5.554,
           "action": "doubt",
           "soundRequired": true
         },
         {
           "id": "receipt",
-          "at": 8.848,
+          "at": 8.314,
           "action": "receipt",
           "soundRequired": true
         },
         {
           "id": "hook-stamp",
-          "at": 9.648,
+          "at": 9.114,
           "action": "hook stamp",
           "soundRequired": true
         }
@@ -783,8 +783,8 @@
     },
     {
       "id": "engine",
-      "start": 10.798,
-      "end": 21.251,
+      "start": 10.264,
+      "end": 21.396,
       "type": "explainer",
       "headlineEn": "The engine opens the file and checks the line",
       "headline": "The engine opens the file and checks the line",
@@ -836,13 +836,13 @@
         },
         {
           "id": "engine-receipt",
-          "at": 8.003,
+          "at": 8.682,
           "action": "engine receipt",
           "soundRequired": true
         },
         {
           "id": "engine-stamp",
-          "at": 8.903,
+          "at": 9.582,
           "action": "engine stamp",
           "soundRequired": true
         }
@@ -850,8 +850,8 @@
     },
     {
       "id": "d_home",
-      "start": 21.251,
-      "end": 27.489,
+      "start": 21.396,
+      "end": 27.856,
       "type": "product",
       "headlineEn": "Docket",
       "headline": "Docket",
@@ -880,8 +880,8 @@
     },
     {
       "id": "d_docs",
-      "start": 27.489,
-      "end": 33.572,
+      "start": 27.856,
+      "end": 34.66,
       "type": "product",
       "headlineEn": "Documents and groups",
       "headline": "Documents and groups",
@@ -910,8 +910,8 @@
     },
     {
       "id": "d_chat1",
-      "start": 33.572,
-      "end": 40.751,
+      "start": 34.66,
+      "end": 41.72,
       "type": "product",
       "headlineEn": "Verified answer",
       "headline": "Verified answer",
@@ -932,7 +932,7 @@
         },
         {
           "id": "d-verified",
-          "at": 3.65,
+          "at": 4.55,
           "action": "d verified",
           "soundRequired": true
         }
@@ -940,8 +940,8 @@
     },
     {
       "id": "d_chat2",
-      "start": 40.751,
-      "end": 46.472,
+      "start": 41.72,
+      "end": 47.9,
       "type": "product",
       "headlineEn": "Honest refusal",
       "headline": "Honest refusal",
@@ -970,8 +970,8 @@
     },
     {
       "id": "d_dash",
-      "start": 46.472,
-      "end": 50.772,
+      "start": 47.9,
+      "end": 52.2,
       "type": "product",
       "headlineEn": "Live dashboard",
       "headline": "Live dashboard",
@@ -1000,8 +1000,8 @@
     },
     {
       "id": "d_logs",
-      "start": 50.772,
-      "end": 54.77,
+      "start": 52.2,
+      "end": 56.8,
       "type": "product",
       "headlineEn": "Conversation logs",
       "headline": "Conversation logs",
@@ -1030,8 +1030,8 @@
     },
     {
       "id": "d_embed",
-      "start": 54.77,
-      "end": 59.805,
+      "start": 56.8,
+      "end": 62.9,
       "type": "explainer",
       "headlineEn": "One line of code",
       "headline": "One line of code",
@@ -1072,8 +1072,8 @@
     },
     {
       "id": "q_title",
-      "start": 59.805,
-      "end": 64.507,
+      "start": 62.9,
+      "end": 66.916,
       "type": "title",
       "headlineEn": "Meet Quorum",
       "headline": "Meet Quorum",
@@ -1124,8 +1124,8 @@
     },
     {
       "id": "q_create",
-      "start": 64.507,
-      "end": 67.507,
+      "start": 66.916,
+      "end": 69.916,
       "type": "product",
       "headlineEn": "Create a hackathon",
       "headline": "Create a hackathon",
@@ -1154,8 +1154,8 @@
     },
     {
       "id": "q_settings",
-      "start": 67.507,
-      "end": 70.527,
+      "start": 69.916,
+      "end": 72.376,
       "type": "product",
       "headlineEn": "Settings and organizers",
       "headline": "Settings and organizers",
@@ -1184,8 +1184,8 @@
     },
     {
       "id": "q_judging",
-      "start": 70.527,
-      "end": 76.491,
+      "start": 72.376,
+      "end": 79.276,
       "type": "product",
       "headlineEn": "Judges and weights",
       "headline": "Judges and weights",
@@ -1214,8 +1214,8 @@
     },
     {
       "id": "q_people",
-      "start": 76.491,
-      "end": 81.922,
+      "start": 79.276,
+      "end": 84.243,
       "type": "product",
       "headlineEn": "Participants",
       "headline": "Participants",
@@ -1244,8 +1244,8 @@
     },
     {
       "id": "q_subs",
-      "start": 81.922,
-      "end": 89.473,
+      "start": 84.243,
+      "end": 90.903,
       "type": "product",
       "headlineEn": "Submissions and reviews",
       "headline": "Submissions and reviews",
@@ -1274,8 +1274,8 @@
     },
     {
       "id": "q_score",
-      "start": 89.473,
-      "end": 95.053,
+      "start": 90.903,
+      "end": 97.044,
       "type": "product",
       "headlineEn": "Scorecard with reasons",
       "headline": "Scorecard with reasons",
@@ -1304,8 +1304,8 @@
     },
     {
       "id": "q_arena",
-      "start": 95.053,
-      "end": 102.013,
+      "start": 97.044,
+      "end": 104.744,
       "type": "product",
       "headlineEn": "The Arena",
       "headline": "The Arena",
@@ -1334,8 +1334,8 @@
     },
     {
       "id": "q_board",
-      "start": 102.013,
-      "end": 106.384,
+      "start": 104.744,
+      "end": 108.511,
       "type": "product",
       "headlineEn": "Live leaderboard",
       "headline": "Live leaderboard",
@@ -1364,8 +1364,8 @@
     },
     {
       "id": "kiro",
-      "start": 106.384,
-      "end": 133.855,
+      "start": 108.511,
+      "end": 136.406,
       "type": "explainer",
       "headlineEn": "Built with Kiro",
       "headline": "Built with Kiro",
@@ -1398,43 +1398,43 @@
         },
         {
           "id": "kiro-steer",
-          "at": 4.616,
+          "at": 5.45,
           "action": "kiro steer",
           "soundRequired": true
         },
         {
           "id": "kiro-hook",
-          "at": 7.216,
+          "at": 8.05,
           "action": "kiro hook",
           "soundRequired": true
         },
         {
           "id": "kiro-skills",
-          "at": 12.075,
+          "at": 13.546,
           "action": "kiro skills",
           "soundRequired": true
         },
         {
           "id": "kiro-agent",
-          "at": 14.275,
+          "at": 15.746,
           "action": "kiro agent",
           "soundRequired": true
         },
         {
           "id": "kiro-specs",
-          "at": 18.913,
+          "at": 19.147,
           "action": "kiro specs",
           "soundRequired": true
         },
         {
           "id": "kiro-tests",
-          "at": 22.713,
+          "at": 22.947,
           "action": "kiro tests",
           "soundRequired": true
         },
         {
           "id": "kiro-proof",
-          "at": 25.721,
+          "at": 26.145,
           "action": "kiro proof",
           "soundRequired": true
         }
@@ -1442,8 +1442,8 @@
     },
     {
       "id": "outro",
-      "start": 133.855,
-      "end": 144.2,
+      "start": 136.406,
+      "end": 146.23333333333332,
       "type": "end",
       "headlineEn": "Answers you can check",
       "headline": "Answers you can check",
@@ -1474,7 +1474,7 @@
         },
         {
           "id": "outro-end",
-          "at": 4.407,
+          "at": 4.17,
           "action": "outro end",
           "soundRequired": true
         }

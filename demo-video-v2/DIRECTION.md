@@ -1,7 +1,7 @@
 # Direction: "Every answer, with a receipt"
 
 Film: product demo for RAG-VFS Core, Docket and Quorum. English only, 1920x1080, 30 fps, about 2:25 (limit: under 3 minutes). Platform: hackathon submission page.
-Narration: Sarvam `bulbul:v3`, speaker `kabir` (a calm male voice), pace 0.95. Captions are burned in. Timings come from the generated narration (`assets/vo/manifest.json`), and `make-plan.mjs` lays shots and sound cues out from them.
+Narration: Sarvam `bulbul:v4-flash`, speaker `kalpit_en_edtech` (the Kalpit voice, a clear male explainer voice), pace 1.0. Captions are burned in. Timings come from the generated narration (`assets/vo/manifest.json`), and `make-plan.mjs` lays shots and sound cues out from them.
 
 ## 1. What changed from the first cut
 | First cut | Problem | This film |

@@ -41,7 +41,7 @@ const SHOTS = [
   {id: 'd_docs', type: 'product', title: 'Documents and groups', say: ['c05'], until: 'c05', claim: true, source: [R + 'embeddable-chatbot/src/routes/knowledge.tsx'],
    actions: [['d-docs-tag', 'c05+1.2', 'pop']]},
   {id: 'd_chat1', type: 'product', title: 'Verified answer', say: ['c06'], until: 'c06', claim: true, source: [R + 'embeddable-chatbot/src/lib/storage/convex-adapter.ts'],
-   actions: [['d-verified', 'c06+3.4', 'success']]},
+   actions: [['d-verified', 'c06+4.3', 'success']]},
   {id: 'd_chat2', type: 'product', title: 'Honest refusal', say: ['c07'], until: 'c07', claim: true, source: [R + 'embeddable-chatbot/src/lib/storage/convex-adapter.ts'],
    actions: [['d-honest', 'c07+2.6', 'pop']]},
   {id: 'd_dash', type: 'product', title: 'Live dashboard', say: ['c08'], len: 4.3, claim: true, source: [R + 'embeddable-chatbot/src/routes/knowledge.tsx'],
@@ -120,3 +120,4 @@ const plan = {
 fs.writeFileSync('plan.json', JSON.stringify(plan, null, 2));
 console.log(`plan.json: ${shots.length} shots, ${cues.length} sfx cues, ${DURATION.toFixed(2)} s (${Math.floor(DURATION / 60)}:${String(Math.round(DURATION % 60)).padStart(2, '0')})`);
 for (const s of shots) console.log(s.id.padEnd(11), s.start.toFixed(1).padStart(6), s.end.toFixed(1).padStart(6));
+
