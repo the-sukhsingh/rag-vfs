@@ -1,9 +1,9 @@
 {
-  "planSha256": "cdf8ebba78d8b0c9e1f8f5fa3384c8e00f7625a98f8d0ccc5e202a0d23ad06f3",
+  "planSha256": "cf680cbb17669ce43e6c38afdcdaaac9b207c6406f3122577a93fad6e453e28c",
   "music": {
     "file": "assets/bed.wav",
     "gain": 1,
-    "sha256": "aa59be70f811fae02e3090a3c2e7d1830d31ecab2c5b32b074ef59dbf9c1f009"
+    "sha256": "149cafe32ffbf89bbd2ff79ac874e357052f60a71dfe0f7da9969bb10b26fa84"
   },
   "cues": [
     {
@@ -17,7 +17,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 2.099,
+      "at": 1.999,
       "actionId": "ai-bubble",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -27,7 +27,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 6.099,
+      "at": 5.684,
       "actionId": "doubt",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -37,7 +37,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 9.299,
+      "at": 8.847,
       "actionId": "receipt",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -47,7 +47,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 10.097,
+      "at": 9.645,
       "actionId": "hook-stamp",
       "file": "assets/sfx/success.wav",
       "gain": 1.1,
@@ -57,7 +57,7 @@
       "sha256": "91522be11e71b96367384523bc578eea1f70d93485647b77a22777eb41969ccc"
     },
     {
-      "at": 11.198,
+      "at": 10.596,
       "actionId": "engine-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -67,7 +67,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 12.399,
+      "at": 11.247,
       "actionId": "engine-question",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -77,7 +77,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 13.999,
+      "at": 12.947,
       "actionId": "tool-ls",
       "file": "assets/sfx/click.wav",
       "gain": 1.4,
@@ -87,7 +87,7 @@
       "sha256": "8cb3444a4ab4640a7417dcb539a556bd10c697b19869c17c3d4289a4c1eebc13"
     },
     {
-      "at": 14.999,
+      "at": 13.947,
       "actionId": "tool-grep",
       "file": "assets/sfx/click.wav",
       "gain": 1.4,
@@ -97,7 +97,7 @@
       "sha256": "8cb3444a4ab4640a7417dcb539a556bd10c697b19869c17c3d4289a4c1eebc13"
     },
     {
-      "at": 15.999,
+      "at": 14.947,
       "actionId": "tool-cat",
       "file": "assets/sfx/click.wav",
       "gain": 1.4,
@@ -107,7 +107,7 @@
       "sha256": "8cb3444a4ab4640a7417dcb539a556bd10c697b19869c17c3d4289a4c1eebc13"
     },
     {
-      "at": 17.965,
+      "at": 16.513,
       "actionId": "engine-highlight",
       "file": "assets/sfx/sweep.wav",
       "gain": 1.4,
@@ -117,7 +117,7 @@
       "sha256": "0314aeff52ddc02f88cdf855d66c579f2b93312709dd9c49b6ea63dc7cbb4078"
     },
     {
-      "at": 19.999,
+      "at": 18.8,
       "actionId": "engine-receipt",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -127,7 +127,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 20.897,
+      "at": 19.698,
       "actionId": "engine-stamp",
       "file": "assets/sfx/success.wav",
       "gain": 1.1,
@@ -137,7 +137,7 @@
       "sha256": "91522be11e71b96367384523bc578eea1f70d93485647b77a22777eb41969ccc"
     },
     {
-      "at": 21.798,
+      "at": 21.049,
       "actionId": "d_home-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -147,7 +147,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 23.199,
+      "at": 22,
       "actionId": "d-home-tag",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -157,7 +157,27 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 30.398,
+      "at": 27.287,
+      "actionId": "d_docs-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 28.938,
+      "actionId": "d-docs-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 33.37,
       "actionId": "d_chat1-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -167,7 +187,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 35.697,
+      "at": 37.219,
       "actionId": "d-verified",
       "file": "assets/sfx/success.wav",
       "gain": 1.1,
@@ -177,7 +197,7 @@
       "sha256": "91522be11e71b96367384523bc578eea1f70d93485647b77a22777eb41969ccc"
     },
     {
-      "at": 38.198,
+      "at": 40.549,
       "actionId": "d_chat2-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -187,7 +207,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 43.599,
+      "at": 43.6,
       "actionId": "d-honest",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -197,7 +217,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 46.998,
+      "at": 46.27,
       "actionId": "d_dash-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -207,7 +227,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 48.799,
+      "at": 48.071,
       "actionId": "d-dash-tag",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -217,7 +237,27 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 52.198,
+      "at": 50.57,
+      "actionId": "d_logs-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 51.971,
+      "actionId": "d-logs-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 54.568,
       "actionId": "d_embed-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -227,7 +267,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 52.899,
+      "at": 55.269,
       "actionId": "embed-type",
       "file": "assets/sfx/typing.wav",
       "gain": 3,
@@ -237,7 +277,7 @@
       "sha256": "e0494ffecdd4a637ac582cbf7407fcbdea62320a5c67d1106c9e12e77324e9d1"
     },
     {
-      "at": 55.399,
+      "at": 57.419,
       "actionId": "embed-widget",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -247,7 +287,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 55.997,
+      "at": 58.017,
       "actionId": "embed-tag",
       "file": "assets/sfx/success.wav",
       "gain": 1.1,
@@ -257,7 +297,7 @@
       "sha256": "91522be11e71b96367384523bc578eea1f70d93485647b77a22777eb41969ccc"
     },
     {
-      "at": 57.198,
+      "at": 59.603,
       "actionId": "q_title-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -267,7 +307,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 58.399,
+      "at": 60.554,
       "actionId": "q-judge-1",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -277,7 +317,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 58.649,
+      "at": 60.804,
       "actionId": "q-judge-2",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -287,7 +327,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 58.899,
+      "at": 61.054,
       "actionId": "q-judge-3",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -297,7 +337,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 59.149,
+      "at": 61.304,
       "actionId": "q-judge-4",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -307,7 +347,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 59.399,
+      "at": 61.554,
       "actionId": "q-judge-5",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -317,8 +357,8 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 62.198,
-      "actionId": "q_hacks-enter",
+      "at": 64.305,
+      "actionId": "q_create-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
       "role": "sfx",
@@ -327,8 +367,8 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 67.899,
-      "actionId": "q-hacks-tag",
+      "at": 66.106,
+      "actionId": "q-create-tag",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
       "role": "sfx",
@@ -337,7 +377,87 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 72.398,
+      "at": 67.305,
+      "actionId": "q_settings-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 68.906,
+      "actionId": "q-settings-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 70.325,
+      "actionId": "q_judging-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 73.176,
+      "actionId": "q-judging-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 76.289,
+      "actionId": "q_people-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 78.54,
+      "actionId": "q-people-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 81.72,
+      "actionId": "q_subs-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 84.371,
+      "actionId": "q-subs-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 89.271,
       "actionId": "q_score-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -347,7 +467,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 75.199,
+      "at": 91.222,
       "actionId": "q-score-tag",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -357,7 +477,27 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 79.098,
+      "at": 94.851,
+      "actionId": "q_arena-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 96.902,
+      "actionId": "q-arena-tag",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 101.811,
       "actionId": "q_board-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -367,7 +507,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 81.499,
+      "at": 102.862,
       "actionId": "q-board-tag",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -377,7 +517,107 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 85.398,
+      "at": 106.182,
+      "actionId": "kiro-enter",
+      "file": "assets/sfx/whoosh.wav",
+      "gain": 1.6,
+      "role": "sfx",
+      "kind": "whoosh",
+      "syncOffset": 0.202,
+      "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
+    },
+    {
+      "at": 106.933,
+      "actionId": "kiro-title",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 107.833,
+      "actionId": "kiro-terminal",
+      "file": "assets/sfx/typing.wav",
+      "gain": 3,
+      "role": "sfx",
+      "kind": "typing",
+      "syncOffset": 0.001,
+      "sha256": "e0494ffecdd4a637ac582cbf7407fcbdea62320a5c67d1106c9e12e77324e9d1"
+    },
+    {
+      "at": 110.999,
+      "actionId": "kiro-steer",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 113.599,
+      "actionId": "kiro-hook",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 118.458,
+      "actionId": "kiro-skills",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 120.658,
+      "actionId": "kiro-agent",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 125.296,
+      "actionId": "kiro-specs",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 129.096,
+      "actionId": "kiro-tests",
+      "file": "assets/sfx/pop.wav",
+      "gain": 1.4,
+      "role": "sfx",
+      "kind": "pop",
+      "syncOffset": 0.001,
+      "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
+    },
+    {
+      "at": 132.102,
+      "actionId": "kiro-proof",
+      "file": "assets/sfx/success.wav",
+      "gain": 1.1,
+      "role": "sfx",
+      "kind": "success",
+      "syncOffset": 0.003,
+      "sha256": "91522be11e71b96367384523bc578eea1f70d93485647b77a22777eb41969ccc"
+    },
+    {
+      "at": 133.653,
       "actionId": "outro-enter",
       "file": "assets/sfx/whoosh.wav",
       "gain": 1.6,
@@ -387,7 +627,7 @@
       "sha256": "1e7e24117c5b226510e2e9bb438055f5a84bcb7cc97ca2a5938e8f280937a193"
     },
     {
-      "at": 87.599,
+      "at": 134.804,
       "actionId": "outro-docket",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -397,7 +637,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 88.199,
+      "at": 135.504,
       "actionId": "outro-quorum",
       "file": "assets/sfx/pop.wav",
       "gain": 1.4,
@@ -407,7 +647,7 @@
       "sha256": "ea11b896eb402c995a63f01ff298f0def88deed0ce96d37eb5f52d266b654dc9"
     },
     {
-      "at": 90.598,
+      "at": 138.26,
       "actionId": "outro-end",
       "file": "assets/sfx/ding-dong.wav",
       "gain": 0.9,
@@ -419,15 +659,15 @@
   ],
   "master": {
     "file": "assets/master.wav",
-    "sha256": "97294a04562a0a6046fe60ce1128d71cce736d544f5db87300acba955d222d7b"
+    "sha256": "113ec560457105cc3120ce79cdc0526f4b6dd280c2375c5a72d6d83cba7008a9"
   },
   "sfxStem": {
     "file": "assets/sfx-stem.wav",
-    "sha256": "213c8abeef5bb7f0de5604269a2ab1857845a8088f74978943e9007a16f20818"
+    "sha256": "f35a9a6ec3e235b2be908d836c48ea1a8b6f4c721f08c894032de6950d733bb7"
   },
   "musicStem": {
     "file": "assets/music-ducked.wav",
-    "sha256": "a08627de5d27b8bab43adbeb112990739a98815efe026eb46f74c47ff0c3a291"
+    "sha256": "0b74fda5101c47395992329a095067c305069306e7085b2b0ed845613bccb5c2"
   },
   "ducking": {
     "method": "cue-envelope",
@@ -444,312 +684,480 @@
     },
     {
       "actionId": "ai-bubble",
-      "fileStart": 2.099,
-      "audibleLandmark": 2.1,
-      "actionTime": 2.1,
+      "fileStart": 1.999,
+      "audibleLandmark": 2.0,
+      "actionTime": 2,
       "errorFrames": 0.0
     },
     {
       "actionId": "doubt",
-      "fileStart": 6.099,
-      "audibleLandmark": 6.1000000000000005,
-      "actionTime": 6.1,
+      "fileStart": 5.684,
+      "audibleLandmark": 5.6850000000000005,
+      "actionTime": 5.685,
       "errorFrames": 0.0
     },
     {
       "actionId": "receipt",
-      "fileStart": 9.299,
-      "audibleLandmark": 9.299999999999999,
-      "actionTime": 9.3,
+      "fileStart": 8.847,
+      "audibleLandmark": 8.847999999999999,
+      "actionTime": 8.848,
       "errorFrames": -0.0
     },
     {
       "actionId": "hook-stamp",
-      "fileStart": 10.097,
-      "audibleLandmark": 10.1,
-      "actionTime": 10.1,
+      "fileStart": 9.645,
+      "audibleLandmark": 9.648,
+      "actionTime": 9.648,
       "errorFrames": 0.0
     },
     {
       "actionId": "engine-enter",
-      "fileStart": 11.198,
-      "audibleLandmark": 11.4,
-      "actionTime": 11.4,
+      "fileStart": 10.596,
+      "audibleLandmark": 10.798,
+      "actionTime": 10.798,
       "errorFrames": 0.0
     },
     {
       "actionId": "engine-question",
-      "fileStart": 12.399,
-      "audibleLandmark": 12.399999999999999,
-      "actionTime": 12.4,
-      "errorFrames": -0.0
+      "fileStart": 11.247,
+      "audibleLandmark": 11.248,
+      "actionTime": 11.248,
+      "errorFrames": 0.0
     },
     {
       "actionId": "tool-ls",
-      "fileStart": 13.999,
-      "audibleLandmark": 14.0,
-      "actionTime": 14.0,
-      "errorFrames": 0.0
+      "fileStart": 12.947,
+      "audibleLandmark": 12.947999999999999,
+      "actionTime": 12.948,
+      "errorFrames": -0.0
     },
     {
       "actionId": "tool-grep",
-      "fileStart": 14.999,
-      "audibleLandmark": 15.0,
-      "actionTime": 15.0,
-      "errorFrames": 0.0
+      "fileStart": 13.947,
+      "audibleLandmark": 13.947999999999999,
+      "actionTime": 13.948,
+      "errorFrames": -0.0
     },
     {
       "actionId": "tool-cat",
-      "fileStart": 15.999,
-      "audibleLandmark": 16.0,
-      "actionTime": 16.0,
-      "errorFrames": 0.0
+      "fileStart": 14.947,
+      "audibleLandmark": 14.947999999999999,
+      "actionTime": 14.948,
+      "errorFrames": -0.0
     },
     {
       "actionId": "engine-highlight",
-      "fileStart": 17.965,
-      "audibleLandmark": 18.1,
-      "actionTime": 18.1,
+      "fileStart": 16.513,
+      "audibleLandmark": 16.648000000000003,
+      "actionTime": 16.648,
       "errorFrames": 0.0
     },
     {
       "actionId": "engine-receipt",
-      "fileStart": 19.999,
-      "audibleLandmark": 20.0,
-      "actionTime": 20.0,
+      "fileStart": 18.8,
+      "audibleLandmark": 18.801000000000002,
+      "actionTime": 18.801000000000002,
       "errorFrames": 0.0
     },
     {
       "actionId": "engine-stamp",
-      "fileStart": 20.897,
-      "audibleLandmark": 20.9,
-      "actionTime": 20.9,
+      "fileStart": 19.698,
+      "audibleLandmark": 19.701,
+      "actionTime": 19.701,
       "errorFrames": 0.0
     },
     {
       "actionId": "d_home-enter",
-      "fileStart": 21.798,
-      "audibleLandmark": 22.0,
-      "actionTime": 22,
+      "fileStart": 21.049,
+      "audibleLandmark": 21.251,
+      "actionTime": 21.251,
       "errorFrames": 0.0
     },
     {
       "actionId": "d-home-tag",
-      "fileStart": 23.199,
-      "audibleLandmark": 23.200000000000003,
-      "actionTime": 23.2,
+      "fileStart": 22,
+      "audibleLandmark": 22.001,
+      "actionTime": 22.001,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "d_docs-enter",
+      "fileStart": 27.287,
+      "audibleLandmark": 27.489,
+      "actionTime": 27.489,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "d-docs-tag",
+      "fileStart": 28.938,
+      "audibleLandmark": 28.939,
+      "actionTime": 28.939,
       "errorFrames": 0.0
     },
     {
       "actionId": "d_chat1-enter",
-      "fileStart": 30.398,
-      "audibleLandmark": 30.6,
-      "actionTime": 30.6,
-      "errorFrames": 0.0
+      "fileStart": 33.37,
+      "audibleLandmark": 33.571999999999996,
+      "actionTime": 33.572,
+      "errorFrames": -0.0
     },
     {
       "actionId": "d-verified",
-      "fileStart": 35.697,
-      "audibleLandmark": 35.7,
-      "actionTime": 35.7,
+      "fileStart": 37.219,
+      "audibleLandmark": 37.222,
+      "actionTime": 37.222,
       "errorFrames": 0.0
     },
     {
       "actionId": "d_chat2-enter",
-      "fileStart": 38.198,
-      "audibleLandmark": 38.4,
-      "actionTime": 38.4,
+      "fileStart": 40.549,
+      "audibleLandmark": 40.751,
+      "actionTime": 40.751,
       "errorFrames": 0.0
     },
     {
       "actionId": "d-honest",
-      "fileStart": 43.599,
-      "audibleLandmark": 43.599999999999994,
-      "actionTime": 43.6,
-      "errorFrames": -0.0
+      "fileStart": 43.6,
+      "audibleLandmark": 43.601,
+      "actionTime": 43.601,
+      "errorFrames": 0.0
     },
     {
       "actionId": "d_dash-enter",
-      "fileStart": 46.998,
-      "audibleLandmark": 47.199999999999996,
-      "actionTime": 47.2,
-      "errorFrames": -0.0
+      "fileStart": 46.27,
+      "audibleLandmark": 46.472,
+      "actionTime": 46.472,
+      "errorFrames": 0.0
     },
     {
       "actionId": "d-dash-tag",
-      "fileStart": 48.799,
-      "audibleLandmark": 48.8,
-      "actionTime": 48.800000000000004,
+      "fileStart": 48.071,
+      "audibleLandmark": 48.071999999999996,
+      "actionTime": 48.072,
+      "errorFrames": -0.0
+    },
+    {
+      "actionId": "d_logs-enter",
+      "fileStart": 50.57,
+      "audibleLandmark": 50.772,
+      "actionTime": 50.772,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "d-logs-tag",
+      "fileStart": 51.971,
+      "audibleLandmark": 51.971999999999994,
+      "actionTime": 51.972,
       "errorFrames": -0.0
     },
     {
       "actionId": "d_embed-enter",
-      "fileStart": 52.198,
-      "audibleLandmark": 52.4,
-      "actionTime": 52.4,
-      "errorFrames": 0.0
+      "fileStart": 54.568,
+      "audibleLandmark": 54.769999999999996,
+      "actionTime": 54.77,
+      "errorFrames": -0.0
     },
     {
       "actionId": "embed-type",
-      "fileStart": 52.899,
-      "audibleLandmark": 52.9,
-      "actionTime": 52.9,
-      "errorFrames": 0.0
+      "fileStart": 55.269,
+      "audibleLandmark": 55.269999999999996,
+      "actionTime": 55.27,
+      "errorFrames": -0.0
     },
     {
       "actionId": "embed-widget",
-      "fileStart": 55.399,
-      "audibleLandmark": 55.4,
-      "actionTime": 55.4,
-      "errorFrames": 0.0
+      "fileStart": 57.419,
+      "audibleLandmark": 57.419999999999995,
+      "actionTime": 57.42,
+      "errorFrames": -0.0
     },
     {
       "actionId": "embed-tag",
-      "fileStart": 55.997,
-      "audibleLandmark": 56.0,
-      "actionTime": 56.0,
+      "fileStart": 58.017,
+      "audibleLandmark": 58.02,
+      "actionTime": 58.02,
       "errorFrames": 0.0
     },
     {
       "actionId": "q_title-enter",
-      "fileStart": 57.198,
-      "audibleLandmark": 57.4,
-      "actionTime": 57.4,
+      "fileStart": 59.603,
+      "audibleLandmark": 59.805,
+      "actionTime": 59.805,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-judge-1",
-      "fileStart": 58.399,
-      "audibleLandmark": 58.4,
-      "actionTime": 58.4,
+      "fileStart": 60.554,
+      "audibleLandmark": 60.555,
+      "actionTime": 60.555,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-judge-2",
-      "fileStart": 58.649,
-      "audibleLandmark": 58.65,
-      "actionTime": 58.65,
+      "fileStart": 60.804,
+      "audibleLandmark": 60.805,
+      "actionTime": 60.805,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-judge-3",
-      "fileStart": 58.899,
-      "audibleLandmark": 58.9,
-      "actionTime": 58.9,
+      "fileStart": 61.054,
+      "audibleLandmark": 61.055,
+      "actionTime": 61.055,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-judge-4",
-      "fileStart": 59.149,
-      "audibleLandmark": 59.15,
-      "actionTime": 59.15,
+      "fileStart": 61.304,
+      "audibleLandmark": 61.305,
+      "actionTime": 61.305,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-judge-5",
-      "fileStart": 59.399,
-      "audibleLandmark": 59.4,
-      "actionTime": 59.4,
+      "fileStart": 61.554,
+      "audibleLandmark": 61.555,
+      "actionTime": 61.555,
       "errorFrames": 0.0
     },
     {
-      "actionId": "q_hacks-enter",
-      "fileStart": 62.198,
-      "audibleLandmark": 62.4,
-      "actionTime": 62.4,
+      "actionId": "q_create-enter",
+      "fileStart": 64.305,
+      "audibleLandmark": 64.507,
+      "actionTime": 64.507,
       "errorFrames": 0.0
     },
     {
-      "actionId": "q-hacks-tag",
-      "fileStart": 67.899,
-      "audibleLandmark": 67.9,
-      "actionTime": 67.9,
+      "actionId": "q-create-tag",
+      "fileStart": 66.106,
+      "audibleLandmark": 66.107,
+      "actionTime": 66.107,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q_settings-enter",
+      "fileStart": 67.305,
+      "audibleLandmark": 67.507,
+      "actionTime": 67.507,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q-settings-tag",
+      "fileStart": 68.906,
+      "audibleLandmark": 68.90700000000001,
+      "actionTime": 68.90700000000001,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q_judging-enter",
+      "fileStart": 70.325,
+      "audibleLandmark": 70.527,
+      "actionTime": 70.527,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q-judging-tag",
+      "fileStart": 73.176,
+      "audibleLandmark": 73.177,
+      "actionTime": 73.177,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q_people-enter",
+      "fileStart": 76.289,
+      "audibleLandmark": 76.491,
+      "actionTime": 76.491,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q-people-tag",
+      "fileStart": 78.54,
+      "audibleLandmark": 78.54100000000001,
+      "actionTime": 78.541,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q_subs-enter",
+      "fileStart": 81.72,
+      "audibleLandmark": 81.922,
+      "actionTime": 81.922,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q-subs-tag",
+      "fileStart": 84.371,
+      "audibleLandmark": 84.372,
+      "actionTime": 84.372,
       "errorFrames": 0.0
     },
     {
       "actionId": "q_score-enter",
-      "fileStart": 72.398,
-      "audibleLandmark": 72.6,
-      "actionTime": 72.6,
+      "fileStart": 89.271,
+      "audibleLandmark": 89.473,
+      "actionTime": 89.473,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-score-tag",
-      "fileStart": 75.199,
-      "audibleLandmark": 75.2,
-      "actionTime": 75.19999999999999,
+      "fileStart": 91.222,
+      "audibleLandmark": 91.223,
+      "actionTime": 91.223,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q_arena-enter",
+      "fileStart": 94.851,
+      "audibleLandmark": 95.053,
+      "actionTime": 95.053,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "q-arena-tag",
+      "fileStart": 96.902,
+      "audibleLandmark": 96.903,
+      "actionTime": 96.90299999999999,
       "errorFrames": 0.0
     },
     {
       "actionId": "q_board-enter",
-      "fileStart": 79.098,
-      "audibleLandmark": 79.3,
-      "actionTime": 79.3,
+      "fileStart": 101.811,
+      "audibleLandmark": 102.013,
+      "actionTime": 102.013,
       "errorFrames": 0.0
     },
     {
       "actionId": "q-board-tag",
-      "fileStart": 81.499,
-      "audibleLandmark": 81.5,
-      "actionTime": 81.5,
+      "fileStart": 102.862,
+      "audibleLandmark": 102.863,
+      "actionTime": 102.863,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-enter",
+      "fileStart": 106.182,
+      "audibleLandmark": 106.384,
+      "actionTime": 106.384,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-title",
+      "fileStart": 106.933,
+      "audibleLandmark": 106.93400000000001,
+      "actionTime": 106.934,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-terminal",
+      "fileStart": 107.833,
+      "audibleLandmark": 107.834,
+      "actionTime": 107.834,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-steer",
+      "fileStart": 110.999,
+      "audibleLandmark": 111.0,
+      "actionTime": 111.0,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-hook",
+      "fileStart": 113.599,
+      "audibleLandmark": 113.60000000000001,
+      "actionTime": 113.6,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-skills",
+      "fileStart": 118.458,
+      "audibleLandmark": 118.459,
+      "actionTime": 118.459,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-agent",
+      "fileStart": 120.658,
+      "audibleLandmark": 120.659,
+      "actionTime": 120.659,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-specs",
+      "fileStart": 125.296,
+      "audibleLandmark": 125.29700000000001,
+      "actionTime": 125.297,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-tests",
+      "fileStart": 129.096,
+      "audibleLandmark": 129.097,
+      "actionTime": 129.097,
+      "errorFrames": 0.0
+    },
+    {
+      "actionId": "kiro-proof",
+      "fileStart": 132.102,
+      "audibleLandmark": 132.105,
+      "actionTime": 132.105,
       "errorFrames": 0.0
     },
     {
       "actionId": "outro-enter",
-      "fileStart": 85.398,
-      "audibleLandmark": 85.6,
-      "actionTime": 85.6,
+      "fileStart": 133.653,
+      "audibleLandmark": 133.855,
+      "actionTime": 133.855,
       "errorFrames": 0.0
     },
     {
       "actionId": "outro-docket",
-      "fileStart": 87.599,
-      "audibleLandmark": 87.60000000000001,
-      "actionTime": 87.6,
+      "fileStart": 134.804,
+      "audibleLandmark": 134.805,
+      "actionTime": 134.80499999999998,
       "errorFrames": 0.0
     },
     {
       "actionId": "outro-quorum",
-      "fileStart": 88.199,
-      "audibleLandmark": 88.2,
-      "actionTime": 88.19999999999999,
+      "fileStart": 135.504,
+      "audibleLandmark": 135.505,
+      "actionTime": 135.505,
       "errorFrames": 0.0
     },
     {
       "actionId": "outro-end",
-      "fileStart": 90.598,
-      "audibleLandmark": 90.6,
-      "actionTime": 90.6,
+      "fileStart": 138.26,
+      "audibleLandmark": 138.262,
+      "actionTime": 138.262,
       "errorFrames": 0.0
     }
   ],
   "warnings": [],
   "normalization": {
     "requested": "linear",
-    "normalization_type": "linear",
+    "normalization_type": "dynamic",
     "measurement": {
-      "input_i": "-12.06",
-      "input_tp": "1.20",
+      "input_i": "-17.24",
+      "input_tp": "0.13",
       "input_lra": "3.00",
-      "input_thresh": "-22.57",
-      "output_i": "-16.21",
-      "output_tp": "-3.11",
-      "output_lra": "2.90",
-      "output_thresh": "-26.67",
+      "input_thresh": "-27.45",
+      "output_i": "-16.42",
+      "output_tp": "-1.50",
+      "output_lra": "2.80",
+      "output_thresh": "-26.61",
       "normalization_type": "dynamic",
-      "target_offset": "0.21"
+      "target_offset": "0.42"
     },
     "output": {
-      "input_i": "-11.94",
-      "input_tp": "1.20",
+      "input_i": "-17.24",
+      "input_tp": "0.13",
       "input_lra": "3.00",
-      "input_thresh": "-22.42",
-      "output_i": "-15.88",
-      "output_tp": "-2.74",
-      "output_lra": "3.00",
-      "output_thresh": "-26.36",
-      "normalization_type": "linear",
-      "target_offset": "-0.12"
+      "input_thresh": "-27.45",
+      "output_i": "-16.10",
+      "output_tp": "-1.50",
+      "output_lra": "2.90",
+      "output_thresh": "-26.28",
+      "normalization_type": "dynamic",
+      "target_offset": "0.10"
     }
   },
   "listeningStatus": "Not auditioned by script; listen to isolated SFX, final mix and encoded MP4."

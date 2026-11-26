@@ -2,10 +2,12 @@
 Code-synthesised (numpy), fixed seed, no samples. Run: python score.py  -> assets/music.wav
 Sections follow plan.json: 0-11.4 hook, 11.4-22 engine, 22-57.4 Docket, 57.4-62.4 Quorum lift,
 62.4-85.6 Quorum, 85.6-97 finale (resolves on the last chord)."""
-import wave, numpy as np
+import wave, json, numpy as np
 from pathlib import Path
 
-SR = 48000; BPM = 120; BEAT = 60 / BPM; BAR = BEAT * 4; DUR = 97.0
+PLAN = json.loads(Path('plan.json').read_text())
+SH = {s['id']: s for s in PLAN['shots']}
+SR = 48000; BPM = 120; BEAT = 60 / BPM; BAR = BEAT * 4; DUR = float(PLAN['duration'])
 N = int(SR * DUR); L = np.zeros(N); R = np.zeros(N)
 rng = np.random.default_rng(2026)
 
@@ -55,11 +57,12 @@ C = (48, [60, 64, 67, 71]); G = (43, [59, 62, 67, 71]); Am = (45, [57, 60, 64, 6
 LOOP_A = [C, G, Am, F]; LOOP_B = [F, G, C, Am]
 def section(bar):
     t = bar * BAR
-    if t < 11.4: return 'intro'
-    if t < 22.0: return 'engine'
-    if t < 57.4: return 'docket'
-    if t < 62.4: return 'lift'
-    if t < 85.6: return 'quorum'
+    if t < SH['engine']['start']: return 'intro'
+    if t < SH['d_home']['start']: return 'engine'
+    if t < SH['q_title']['start']: return 'docket'
+    if t < SH['q_create']['start']: return 'lift'
+    if t < SH['kiro']['start']: return 'quorum'
+    if t < SH['outro']['start']: return 'docket'
     return 'finale'
 
 MEL = [0, 2, 4, 2, 5, 4, 2, 0]      # scale-degree walk over the arpeggio (indices into chord tones)
@@ -67,7 +70,7 @@ for bar in range(int(DUR / BAR) + 1):
     t0 = bar * BAR; sec = section(bar)
     chord = (LOOP_B if sec in ('quorum', 'finale') else LOOP_A)[bar % 4]
     root, tones = chord
-    if sec == 'finale' and t0 >= 92.4:
+    if sec == 'finale' and t0 >= DUR - 4.6:
         root, tones = C                      # resolve on the tonic
     # pad under everything
     for i, m in enumerate(tones[:3]):
@@ -99,14 +102,13 @@ for bar in range(int(DUR / BAR) + 1):
         pass
 
 # riser into Quorum, impact + cymbal-ish crash on the section hits
-put(55.4, riser(2.0), 0.16); put(57.4, kick(0.5), 0.6); put(57.4, hat(open_=True), 0.5)
-put(60.4, riser(2.0), 0.12); put(62.4, hat(open_=True), 0.4)
-put(83.6, riser(2.0), 0.14); put(85.6, kick(0.5), 0.6); put(85.6, hat(open_=True), 0.5)
+for hit in (SH['q_title']['start'], SH['q_create']['start'], SH['kiro']['start'], SH['outro']['start']):
+    put(max(0, hit - 2.0), riser(2.0), 0.14); put(hit, kick(0.5), 0.6); put(hit, hat(open_=True), 0.5)
 # final chord: C major with shimmer, rings out
 for m in (48, 60, 64, 67, 72, 76):
-    put(92.4, pad(m, 4.6), 0.07, (m - 62) / 40)
+    put(DUR - 4.6, pad(m, 4.4), 0.07, (m - 62) / 40)
 for k, m in enumerate((84, 88, 91, 96)):
-    put(92.4 + k * 0.09, marimba(m, 1.6), 0.12, (k - 1.5) * 0.3)
+    put(DUR - 4.6 + k * 0.09, marimba(m, 1.6), 0.12, (k - 1.5) * 0.3)
 
 # gentle bus: soft-clip, fade ends
 def bus(x):
