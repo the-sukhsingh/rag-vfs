@@ -1,5 +1,5 @@
 /**
- * Types & Interfaces for @core/rag-vfs-engine
+ * Types & Interfaces for rag-vfs-core
  * Hybrid Retrieval & Virtual File-System Agent Engine
  */
 

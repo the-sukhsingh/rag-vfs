@@ -15,8 +15,8 @@ import type {
   StatResult,
   KeywordSearchOptions,
   KeywordHit,
-} from './types';
-import { searchKeywords } from './keyword-search';
+} from './types.js';
+import { searchKeywords } from './keyword-search.js';
 
 const encoder = new TextEncoder();
 

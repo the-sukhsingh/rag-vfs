@@ -6,8 +6,8 @@
  * Run: node ../node_modules/jiti/bin/jiti.js src/__tests__/properties.test.ts
  */
 import fc from 'fast-check';
-import { VirtualFileSystem } from '../vfs';
-import { VerificationHarness } from '../verification';
+import { VirtualFileSystem } from '../vfs.js';
+import { VerificationHarness } from '../verification.js';
 
 let failures = 0;
 function property(name: string, prop: fc.IPropertyWithHooks<unknown>, runs = 200) {

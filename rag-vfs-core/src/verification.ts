@@ -9,15 +9,15 @@
  * Claims attached to a code block are checked against the snippet text instead.
  */
 
-import { VirtualFileSystem } from './vfs';
+import { VirtualFileSystem } from './vfs.js';
 import type {
   Citation,
   CitationVerification,
   VerificationOptions,
   VerificationReport,
   VirtualFile,
-} from './types';
-import { contentTerms, getLineIndex, isNumberToken } from './text';
+} from './types.js';
+import { contentTerms, getLineIndex, isNumberToken } from './text.js';
 
 const DEFAULTS: Required<VerificationOptions> = {
   minSupport: 0.34,

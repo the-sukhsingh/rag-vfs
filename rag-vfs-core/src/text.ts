@@ -6,7 +6,7 @@
  * (which has no spaces) split into character bigrams.
  */
 
-import type { VirtualFile } from './types';
+import type { VirtualFile } from './types.js';
 
 const STOPWORDS = new Set(
   (

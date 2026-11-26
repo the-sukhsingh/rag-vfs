@@ -7,9 +7,9 @@
  * The per-file token index is cached, so a search is a few posting-list lookups.
  */
 
-import type { VirtualFileSystem } from './vfs';
-import type { KeywordHit, KeywordSearchOptions } from './types';
-import { contentTerms, getLineIndex, isNumberToken } from './text';
+import type { VirtualFileSystem } from './vfs.js';
+import type { KeywordHit, KeywordSearchOptions } from './types.js';
+import { contentTerms, getLineIndex, isNumberToken } from './text.js';
 
 const MAX_TERMS = 10;
 

@@ -3,8 +3,8 @@
  * keyword search and VFS robustness with real-world documents and model output.
  */
 
-import { VirtualFileSystem } from '../vfs';
-import { VerificationHarness } from '../verification';
+import { VirtualFileSystem } from '../vfs.js';
+import { VerificationHarness } from '../verification.js';
 
 let failures = 0;
 function check(condition: boolean, message: string) {

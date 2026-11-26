@@ -3,9 +3,9 @@
  * Semantic routing across VFS file trees with code/markdown-aware chunking
  */
 
-import { VirtualFileSystem } from './vfs';
-import type { VectorChunk, SearchResult, EmbeddingProvider } from './types';
-import { cosineSimilarity, createEmbeddingProvider } from './embeddings';
+import { VirtualFileSystem } from './vfs.js';
+import type { VectorChunk, SearchResult, EmbeddingProvider } from './types.js';
+import { cosineSimilarity, createEmbeddingProvider } from './embeddings.js';
 
 export interface ChunkingOptions {
   maxLinesPerChunk?: number;

@@ -3,7 +3,7 @@
  * Hybrid Local (ONNX/@xenova) & Cloud (Gemini/OpenAI) Vector Embeddings
  */
 
-import type { EmbeddingProvider } from './types';
+import type { EmbeddingProvider } from './types.js';
 
 /**
  * Calculates cosine similarity between two numeric vectors

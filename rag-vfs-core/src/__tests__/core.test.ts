@@ -3,10 +3,10 @@
  * Validates VFS, VectorStore, and Two-Pass Auto-Correction Verification Harness
  */
 
-import { VirtualFileSystem } from '../vfs';
-import { VectorStore } from '../vector-store';
-import { VerificationHarness } from '../verification';
-import { DeterministicLocalEmbeddingProvider } from '../embeddings';
+import { VirtualFileSystem } from '../vfs.js';
+import { VectorStore } from '../vector-store.js';
+import { VerificationHarness } from '../verification.js';
+import { DeterministicLocalEmbeddingProvider } from '../embeddings.js';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
