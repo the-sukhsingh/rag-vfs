@@ -53,7 +53,7 @@ export function HookView() {
   </div>;
 }
 export function buildHook(tl) {
-  const id = 'hook', s = shot(id);
+  const id = 'hook', s = shot(id), c2 = plan.voice.c02;
   tl.set(sec(id), {opacity: 1}, 0);
   tl.fromTo('#poster', {opacity: 1}, {opacity: 0, duration: 0.3, ease: 'none'}, 0.3);
   bobBlobs(tl, id, s);
@@ -61,21 +61,19 @@ export function buildHook(tl) {
   tl.fromTo(A, {opacity: 0, y: 60, scale: .92}, {opacity: 1, y: 0, scale: 1, duration: .8, ease: 'back.out(1.8)'}, .35);
   pop(tl, q(id, 'user'), at(id, 'user-bubble'), {rot: 0, y: 30});
   pop(tl, q(id, 'ai'), at(id, 'ai-bubble'), {rot: 0, y: 30});
-  tl.to(q(id, 'ai'), {rotation: -1.5, duration: .12, yoyo: true, repeat: 5, ease: 'sine.inOut'}, 3.3);
-  hide(tl, A, 5.3, .35);
-  tl.fromTo(B, {opacity: 0, y: 60}, {opacity: 1, y: 0, duration: .7, ease: 'back.out(1.8)'}, 5.7);
+  tl.to(q(id, 'ai'), {rotation: -1.5, duration: .12, yoyo: true, repeat: 5, ease: 'sine.inOut'}, c2.start - 1.4);
+  hide(tl, A, c2.start - .5, .35);
+  tl.fromTo(B, {opacity: 0, y: 60}, {opacity: 1, y: 0, duration: .7, ease: 'back.out(1.8)'}, c2.start);
   pop(tl, q(id, 'qm'), at(id, 'doubt'), {rot: 10, from: .1, dur: .7});
-  tl.to(q(id, 'qm'), {rotation: -8, duration: .3, yoyo: true, repeat: 3, ease: 'sine.inOut'}, 6.9);
-  hide(tl, B, 8.8, .3);
-  // the confident answer drops away, the receipt takes its place
-  tl.to(q(id, 'ai'), {y: 520, rotation: 14, opacity: 0, duration: .6, ease: 'power3.in'}, 8.9);
-  hide(tl, q(id, 'qm'), 8.9, .25);
-  tl.fromTo(C, {opacity: 0, y: 60}, {opacity: 1, y: 0, duration: .8, ease: 'back.out(1.8)'}, 9.2);
+  tl.to(q(id, 'qm'), {rotation: -8, duration: .3, yoyo: true, repeat: 3, ease: 'sine.inOut'}, at(id, 'doubt') + .8);
+  hide(tl, B, c2.end - 2.3, .3);
+  tl.to(q(id, 'ai'), {y: 520, rotation: 14, opacity: 0, duration: .6, ease: 'power3.in'}, c2.end - 2.2);
+  hide(tl, q(id, 'qm'), c2.end - 2.2, .25);
+  tl.fromTo(C, {opacity: 0, y: 60}, {opacity: 1, y: 0, duration: .8, ease: 'back.out(1.8)'}, c2.end - 2.0);
   pop(tl, q(id, 'receipt'), at(id, 'receipt'), {from: .5, rot: 2, y: 80, dur: .7});
   tl.fromTo(q(id, 'stamp'), {scale: 2.6, opacity: 0, rotation: -14}, {scale: 1, opacity: 1, rotation: -6, duration: .35, ease: 'back.out(2)'}, at(id, 'hook-stamp'));
   confetti(tl, q(id, 'fx'), at(id, 'hook-stamp') + .05, 1650, 560, {seed: 3});
 }
-
 /* ================= 2. ENGINE ================= */
 const POLICY = [[1, '# Acme Cloud SaaS Support Policy'], [2, ''], [3, '## Refunds'], [4, 'Customers may request a full refund within 30 days of purchase.'], [5, 'After 30 days, refunds are issued as account credit only.'], [6, 'Annual plans are refunded pro rata if cancelled within the first 60 days.']];
 export function EngineView() {
@@ -101,45 +99,65 @@ export function EngineView() {
   </div>;
 }
 export function buildEngine(tl) {
-  const id = 'engine', s = shot(id);
+  const id = 'engine', s = shot(id), c3 = plan.voice.c03;
   iris(tl, id, s, '30% 50%'); bobBlobs(tl, id, s);
-  const t0 = s.start;
-  tl.fromTo([q(id, 'k'), q(id, 't')], {opacity: 0, y: -30}, {opacity: 1, y: 0, duration: .6, ease: 'back.out(2)', stagger: .12}, t0 + .45);
+  tl.fromTo([q(id, 'k'), q(id, 't')], {opacity: 0, y: -30}, {opacity: 1, y: 0, duration: .6, ease: 'back.out(2)', stagger: .12}, s.start + .45);
   pop(tl, q(id, 'q'), at(id, 'engine-question'), {from: .4, y: 40});
-  pop(tl, q(id, 'file'), t0 + 2.0, {from: .7, y: 80, dur: .7});
+  pop(tl, q(id, 'file'), c3.start + 1.2, {from: .7, y: 80, dur: .7});
   ['tool-ls', 'tool-grep', 'tool-cat'].forEach((a, i) => pop(tl, q(id, 'p' + (i + 1)), at(id, a), {from: .3, dur: .45}));
   // lines read top to bottom, then the marker lands on lines 3-5
-  qa(id, '.ln').forEach((l, i) => tl.fromTo(l, {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .35, ease: 'power2.out'}, t0 + 2.6 + i * .12));
+  qa(id, '.ln').forEach((l, i) => tl.fromTo(l, {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .35, ease: 'power2.out'}, c3.start + 1.9 + i * .12));
   [3, 4, 5].forEach((n, i) => tl.fromTo(q(id, 'hl' + n), {scaleX: 0}, {scaleX: 1, duration: .4, ease: 'power2.out'}, at(id, 'engine-highlight') + i * .22));
   tl.fromTo(q(id, 'arrow'), {opacity: 0, x: -30}, {opacity: 1, x: 0, duration: .5, ease: 'back.out(2)'}, at(id, 'engine-receipt') - .15);
   pop(tl, q(id, 'receipt'), at(id, 'engine-receipt'), {from: .5, rot: 2, y: 80, dur: .7});
   tl.fromTo(q(id, 'stamp'), {scale: 2.6, opacity: 0, rotation: -14}, {scale: 1, opacity: 1, rotation: -6, duration: .35, ease: 'back.out(2)'}, at(id, 'engine-stamp'));
   confetti(tl, q(id, 'fx'), at(id, 'engine-stamp') + .05, 1650, 560, {seed: 8});
 }
-
 /* ================= video scenes ================= */
+const TAG = (a, text, sub, cls, style, rot, extra = {}) => ({a, text, sub, cls, style, rot, ...extra});
 const V = {
   d_home: {clip: 'd_home', theme: 't-peach', app: 'docket', title: 'Docket', from: 0, rate: 1.0,
-    cam: [{t: 0, z: 1, x: 960, y: 540}, {t: 1.4, z: 1.45, x: 960, y: 300}, {t: 3.6, z: 1.45, x: 960, y: 420}, {t: 5.0, z: 1.0, x: 960, y: 540}, {t: 8.6, z: 1.0, x: 960, y: 540}],
-    tags: [{a: 'd-home-tag', text: 'Docket', sub: 'a support chatbot that shows its work', cls: 'orange', style: {right: 40, top: 560}, rot: 3}]},
-  d_chat1: {clip: 'd_chat', theme: 't-peach', app: 'docket', title: 'Docket · Try it', from: 1.5, rate: 1.0,
-    cam: [{t: 0, z: 1.25, x: 1150, y: 700}, {t: 4.6, z: 1.3, x: 1150, y: 720}, {t: 7.8, z: 1.4, x: 1100, y: 740}],
-    tags: [{a: 'd-verified', text: '✓ Verified', sub: 'with the exact lines', cls: 'mint', style: {right: 30, top: 640}, rot: -4, confetti: [1470, 620]}]},
-  d_chat2: {clip: 'd_chat', theme: 't-peach', app: 'docket', title: 'Docket · Try it', from: 9.0, rate: 1.0,
-    cam: [{t: 0, z: 1.25, x: 1150, y: 700}, {t: 4.2, z: 1.3, x: 1150, y: 720}, {t: 8.8, z: 1.45, x: 1100, y: 750}],
-    tags: [{a: 'd-honest', text: 'No guessing', sub: 'it points you to a person', cls: 'sun', style: {right: 30, top: 640}, rot: 3}]},
-  d_dash: {clip: 'd_dash', theme: 't-peach', app: 'docket', title: 'Docket · Dashboard', from: 1.9, rate: 1.0,
-    cam: [{t: 0, z: 1, x: 960, y: 540}, {t: 1.2, z: 1.15, x: 960, y: 360}, {t: 3.4, z: 1.15, x: 960, y: 400}, {t: 5.2, z: 1.2, x: 960, y: 450}],
-    tags: [{a: 'd-dash-tag', text: '100% verified', sub: 'questions, spend, answers', cls: 'mint', style: {right: 30, top: 700}, rot: -3}]},
-  q_hacks: {clip: 'q_hacks', theme: 't-sky', app: 'quorum', title: 'Quorum · Hackathons', from: 0.3, rate: 1.25,
-    cam: [{t: 0, z: 1, x: 960, y: 540}, {t: 3.0, z: 1.3, x: 960, y: 330}, {t: 6.0, z: 1.25, x: 960, y: 420}, {t: 10.2, z: 1.2, x: 960, y: 560}],
-    tags: [{a: 'q-hacks-tag', text: '5 AI judges', sub: 'read the real code', cls: 'blue', style: {right: 30, top: 560}, rot: 3}]},
-  q_score: {clip: 'q_score', theme: 't-sky', app: 'quorum', title: 'Quorum · Scorecard', from: 0.8, rate: 1.25,
-    cam: [{t: 0, z: 1.25, x: 960, y: 260}, {t: 3.2, z: 1.3, x: 960, y: 560}, {t: 6.7, z: 1.3, x: 960, y: 760}],
-    tags: [{a: 'q-score-tag', text: 'Reasons included', sub: 'see where points were lost', cls: 'sun', style: {right: 30, top: 600}, rot: -3}]},
-  q_board: {clip: 'q_board', theme: 't-sky', app: 'quorum', title: 'Quorum · Leaderboard', from: 0.0, rate: 1.0,
-    cam: [{t: 0, z: 1.2, x: 960, y: 460}, {t: 3.0, z: 1.3, x: 960, y: 520}, {t: 6.3, z: 1.2, x: 960, y: 700}],
-    tags: [{a: 'q-board-tag', text: 'Fair & live', sub: 'one leaderboard for all', cls: 'mint', style: {right: 30, top: 600}, rot: 3}]},
+    cam: [{t: 0, z: 1, x: 960, y: 540}, {t: 1.4, z: 1.45, x: 960, y: 300}, {t: 3.8, z: 1.45, x: 960, y: 420}, {t: 5.4, z: 1.0, x: 960, y: 540}, {t: 9, z: 1.0, x: 960, y: 540}],
+    tags: [TAG('d-home-tag', 'Docket', 'a support chatbot that shows its work', 'orange', {right: 40, top: 560}, 3)]},
+  d_docs: {clip: 'd_dash', theme: 't-peach', app: 'docket', title: 'Docket · Documents', from: 5.4, rate: 1.0,
+    cam: [{t: 0, z: 1.0, x: 960, y: 540}, {t: 2.4, z: 1.25, x: 1020, y: 470}, {t: 6, z: 1.3, x: 1020, y: 500}],
+    tags: [TAG('d-docs-tag', 'Groups & docs', 'every line is indexed', 'sun', {right: 30, top: 640}, -3)]},
+  d_chat1: {clip: 'd_chat', theme: 't-peach', app: 'docket', title: 'Docket · Try it', from: 2.3, rate: 1.0,
+    cam: [{t: 0, z: 1.25, x: 1150, y: 700}, {t: 4.6, z: 1.3, x: 1150, y: 720}, {t: 7.2, z: 1.4, x: 1100, y: 740}],
+    tags: [TAG('d-verified', '✓ Verified', 'with the exact lines', 'mint', {right: 30, top: 640}, -4, {confetti: [1470, 620]})]},
+  d_chat2: {clip: 'd_chat', theme: 't-peach', app: 'docket', title: 'Docket · Try it', from: 9.6, rate: 1.0,
+    cam: [{t: 0, z: 1.25, x: 1150, y: 700}, {t: 4.2, z: 1.3, x: 1150, y: 720}, {t: 6, z: 1.45, x: 1100, y: 750}],
+    tags: [TAG('d-honest', 'No guessing', 'it points you to a person', 'sun', {right: 30, top: 640}, 3)]},
+  d_dash: {clip: 'd_dash', theme: 't-peach', app: 'docket', title: 'Docket · Dashboard', from: 3.0, rate: 1.0,
+    cam: [{t: 0, z: 1, x: 960, y: 540}, {t: 4.3, z: 1.05, x: 960, y: 500}],
+    tags: [TAG('d-dash-tag', '100% verified', 'questions, spend, answers', 'mint', {right: 30, top: 700}, -3)]},
+  d_logs: {clip: 'd_logs', theme: 't-peach', app: 'docket', title: 'Docket · Chats', from: 0.2, rate: 1.0,
+    cam: [{t: 0, z: 1.0, x: 960, y: 540}, {t: 4.2, z: 1.1, x: 1000, y: 540}],
+    tags: [TAG('d-logs-tag', 'Every chat logged', 'prompt, time, cost', 'sun', {right: 30, top: 700}, 3)]},
+  q_create: {clip: 'q_create', theme: 't-sky', app: 'quorum', title: 'Quorum · Organize', from: 8.0, rate: 1.0,
+    cam: [{t: 0, z: 1.1, x: 960, y: 420}, {t: 3.2, z: 1.3, x: 960, y: 520}],
+    tags: [TAG('q-create-tag', 'New hackathon', 'a name and a one-line brief', 'blue', {right: 30, top: 640}, 3)]},
+  q_settings: {clip: 'q_settings', theme: 't-sky', app: 'quorum', title: 'Quorum · Settings', from: 0.8, rate: 1.0,
+    cam: [{t: 0, z: 1.15, x: 960, y: 330}, {t: 3.2, z: 1.3, x: 960, y: 420}],
+    tags: [TAG('q-settings-tag', 'Share one link', 'invite co-organizers too', 'mint', {right: 30, top: 700}, -3)]},
+  q_judging: {clip: 'q_judging', theme: 't-sky', app: 'quorum', title: 'Quorum · Judging', from: 25.5, rate: 1.0,
+    cam: [{t: 0, z: 1.15, x: 960, y: 520}, {t: 3.2, z: 1.2, x: 960, y: 640}, {t: 6.3, z: 1.2, x: 960, y: 700}],
+    tags: [TAG('q-judging-tag', 'Pick the judges', 'criteria and weights', 'blue', {right: 30, top: 700}, 3)]},
+  q_people: {clip: 'q_people', theme: 't-sky', app: 'quorum', title: 'Quorum · Participants', from: 0.3, rate: 1.0,
+    cam: [{t: 0, z: 1.15, x: 960, y: 520}, {t: 5.4, z: 1.25, x: 960, y: 560}],
+    tags: [TAG('q-people-tag', 'Approve in a click', 'only approved teams submit', 'mint', {right: 30, top: 700}, -3)]},
+  q_subs: {clip: 'q_subs', theme: 't-sky', app: 'quorum', title: 'Quorum · Submissions', from: 0.8, rate: 1.0,
+    cam: [{t: 0, z: 1.15, x: 960, y: 420}, {t: 7.6, z: 1.25, x: 960, y: 470}],
+    tags: [TAG('q-subs-tag', 'Re-run any review', 'scores update live', 'sun', {right: 30, top: 790}, 3)]},
+  q_score: {clip: 'q_score', theme: 't-sky', app: 'quorum', title: 'Quorum · Scorecard', from: 0.8, rate: 1.3,
+    cam: [{t: 0, z: 1.25, x: 960, y: 260}, {t: 2.6, z: 1.3, x: 960, y: 560}, {t: 5.6, z: 1.3, x: 960, y: 760}],
+    tags: [TAG('q-score-tag', 'Reasons included', 'see where points were lost', 'sun', {right: 30, top: 600}, -3)]},
+  q_arena: {clip: 'q_arena', theme: 't-sky', app: 'quorum', title: 'Quorum · Arena', from: 3.4, rate: 1.2,
+    cam: [{t: 0, z: 1.15, x: 960, y: 540}, {t: 3.6, z: 1.3, x: 960, y: 640}, {t: 7.0, z: 1.3, x: 960, y: 700}],
+    tags: [TAG('q-arena-tag', 'Judges + crowd', '70% judges, 30% votes', 'blue', {right: 30, top: 640}, 3)]},
+  q_board: {clip: 'q_arena', theme: 't-sky', app: 'quorum', title: 'Quorum · Leaderboard', from: 0.2, rate: 1.0,
+    cam: [{t: 0, z: 1.2, x: 960, y: 560}, {t: 4.4, z: 1.2, x: 960, y: 600}],
+    tags: [TAG('q-board-tag', 'Live ranking', 'Plann 74 · Resumely 70.2', 'mint', {right: 30, top: 640}, -3)]},
 };
 export function VideoView({shot: s}) {
   const c = V[s.id];
@@ -267,6 +285,61 @@ export function buildOutro(tl) {
   tl.to(sec(id), {opacity: 1, duration: .01}, s.end - .5);
 }
 
+/* ================= KIRO ================= */
+const Card = ({k, x, y, w = 540, h = 355, title, tag, children, dark}) => <div className={'kcard' + (dark ? ' dark' : '')} data-k={k} style={{left: x, top: y, width: w, height: h}}>
+  <div className="kh"><span>{title}</span>{tag && <em>{tag}</em>}</div>{children}</div>;
+export function KiroView() {
+  const col = [100, 690, 1280], row = [160, 535];
+  return <div className="scene t-lilac">
+    <Blobs a="#ffc83d" b="#ff8fb1" />
+    <div style={{position: 'absolute', left: 100, top: 34}}>
+      <div className="kicker" data-k="kk" style={{color: '#e8561f'}}>How it was built</div>
+      <div className="h2" data-k="kt" style={{marginTop: 4, fontSize: 70}}>Built with Kiro</div>
+    </div>
+    <div className="sticker mint" data-k="kc" style={{right: 100, top: 40, fontSize: 36, padding: '12px 24px'}}>600+ small commits<small>mostly from the Kiro CLI</small></div>
+    <Card k="term" dark x={col[0]} y={row[0]} title="Kiro CLI" >
+      <pre className="kpre"><span data-k="t0" className="kl">$ kiro-cli chat</span>{'\n'}<span data-k="t2" className="kl ok">✓ fix(arena): show a retry message when the bracket fails to load</span>{'\n'}<span data-k="t3" className="kl ok">✓ test(core): add property-based tests for citation verification</span></pre>
+    </Card>
+    <Card k="steer" x={col[1]} y={row[0]} title="Steering rule" tag="used all along">
+      <div className="kfile">~/.kiro/steering/git-commit-after-each-task.md</div>
+      <ul className="klist"><li>Commit after every finished prompt</li><li>Small commits, two or three files each</li><li>Conventional Commits, never push</li></ul>
+    </Card>
+    <Card k="hook" x={col[2]} y={row[0]} title="Hook" tag="added in final polish">
+      <div className="kfile">.kiro/hooks/commit-after-each-task.json</div>
+      <ul className="klist"><li>Runs when the agent tries to stop</li><li>Uncommitted changes? It keeps working</li></ul>
+    </Card>
+    <Card k="skills" x={col[0]} y={row[1]} title="Skills and a custom agent" tag="agent set up for this video">
+      <div className="kchips"><span>hackathon-reviewer</span><span>better-ui</span><span>better-typography</span><span>unslop</span><span>guizang-product-video</span></div>
+      <div className="kfile" data-k="agent" style={{marginTop: 16}}>.kiro/agents/demo-video-producer.json</div>
+    </Card>
+    <Card k="specs" x={col[1]} y={row[1]} title="Specs" tag="written from the shipped code">
+      <pre className="kpre light">{'.kiro/specs/\n  line-verified-citations/\n    requirements · design · tasks\n  arena-bracket/\n    requirements · design · tasks'}</pre>
+    </Card>
+    <Card k="tests" x={col[2]} y={row[1]} title="Property-based tests" tag="added in final polish">
+      <ul className="klist ticks"><li>citations parse back exactly</li><li>unrelated claims never verify</li><li>wrong lines get corrected</li></ul>
+      <div className="kproof" data-k="proof">✓ 6 properties passed</div>
+    </Card>
+    <div data-k="fx" style={{position: 'absolute', inset: 0, pointerEvents: 'none'}} />
+  </div>;
+}
+export function buildKiro(tl) {
+  const id = 'kiro', s = shot(id);
+  iris(tl, id, s, '50% 50%'); bobBlobs(tl, id, s);
+  tl.fromTo([q(id, 'kk'), q(id, 'kt')], {opacity: 0, y: -30}, {opacity: 1, y: 0, duration: .6, ease: 'back.out(2)', stagger: .12}, at(id, 'kiro-title'));
+  pop(tl, q(id, 'kc'), at(id, 'kiro-title') + .4, {rot: 3, from: .3, dur: .6});
+  pop(tl, q(id, 'term'), at(id, 'kiro-terminal') - .3, {from: .8, y: 60, dur: .6});
+  ['t0', 't2', 't3'].forEach((k, i) => tl.fromTo(q(id, k), {clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0% 0 0)', duration: .55, ease: 'steps(24)'}, at(id, 'kiro-terminal') + i * .75));
+  pop(tl, q(id, 'steer'), at(id, 'kiro-steer'), {rot: -1.5, from: .6, y: 60, dur: .6});
+  pop(tl, q(id, 'hook'), at(id, 'kiro-hook'), {rot: 1.5, from: .6, y: 60, dur: .6});
+  pop(tl, q(id, 'skills'), at(id, 'kiro-skills'), {rot: -1.5, from: .6, y: 60, dur: .6});
+  qa(id, '.kchips span').forEach((c, i) => pop(tl, c, at(id, 'kiro-skills') + .3 + i * .15, {from: .4, dur: .4}));
+  pop(tl, q(id, 'agent'), at(id, 'kiro-agent'), {from: .5, dur: .5});
+  pop(tl, q(id, 'specs'), at(id, 'kiro-specs'), {rot: 1.5, from: .6, y: 60, dur: .6});
+  pop(tl, q(id, 'tests'), at(id, 'kiro-tests'), {rot: -1.5, from: .6, y: 60, dur: .6});
+  qa(id, '.ticks li').forEach((c, i) => tl.fromTo(c, {opacity: 0, x: -24}, {opacity: 1, x: 0, duration: .35, ease: 'power2.out'}, at(id, 'kiro-tests') + .4 + i * .45));
+  tl.fromTo(q(id, 'proof'), {scale: 2, opacity: 0, rotation: -8}, {scale: 1, opacity: 1, rotation: -3, duration: .35, ease: 'back.out(2)'}, at(id, 'kiro-proof'));
+  confetti(tl, q(id, 'fx'), at(id, 'kiro-proof') + .05, 1500, 760, {seed: 41, n: 26});
+}
 /* ================= global subtitle layer ================= */
 export function SubsView() { return <div className="subs" data-k="subs">{
   Object.entries(plan.voice).flatMap(([id, v]) => splitCue(id, v).map((p, i) => <div className="sub" key={id + i} data-sub={id + '-' + i}>{p.text}</div>))
