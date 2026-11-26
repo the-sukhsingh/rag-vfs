@@ -177,7 +177,7 @@ function SdkSteps({ host }: { host: string }) {
       </Step>
       <Step n={3} title="Install the SDK">
         <div className="mt-3">
-          <CodeBlock language="bash" code="npm install @docket/sdk" />
+          <CodeBlock language="bash" code="npm install docket-sdk" />
         </div>
         <P>
           No build step? The{' '}
@@ -199,7 +199,7 @@ function SdkSteps({ host }: { host: string }) {
               id: 'js',
               label: 'JavaScript',
               language: 'tsx',
-              code: `import { createWidget } from "@docket/sdk";
+              code: `import { createWidget } from "docket-sdk";
 
 const chat = createWidget({
   publishableKey: "pk_live_YOUR_PUBLIC_KEY",
@@ -214,7 +214,7 @@ chat.open();`,
               id: 'react',
               label: 'React',
               language: 'tsx',
-              code: `import { DocketChat } from "@docket/sdk/react";
+              code: `import { DocketChat } from "docket-sdk/react";
 
 export function Support() {
   return (
@@ -230,7 +230,7 @@ export function Support() {
               id: 'headless',
               label: 'Your own UI',
               language: 'tsx',
-              code: `import { createClient } from "@docket/sdk";
+              code: `import { createClient } from "docket-sdk";
 
 const docket = createClient({
   apiKey: "pk_live_YOUR_PUBLIC_KEY",

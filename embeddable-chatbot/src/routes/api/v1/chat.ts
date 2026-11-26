@@ -10,7 +10,7 @@ import { hashIp } from '@/lib/ratelimit/client-ip';
 import { RateLimitError, rateLimitedResponse } from '@/lib/ratelimit/respond';
 
 /**
- * Chat endpoint for @docket/sdk. Same pipeline as /api/chat (retrieval, guardrails, citation
+ * Chat endpoint for docket-sdk. Same pipeline as /api/chat (retrieval, guardrails, citation
  * verification, billing), plus:
  *
  *  - the reply is sent as server-sent events (see src/lib/engine/sse.ts);

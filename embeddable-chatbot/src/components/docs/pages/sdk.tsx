@@ -77,7 +77,7 @@ export function SdkPage() {
         title="SDK"
         lead={
           <>
-            <Code>@docket/sdk</Code> adds a chat to your site with streamed, markdown-formatted answers and their
+            <Code>docket-sdk</Code> adds a chat to your site with streamed, markdown-formatted answers and their
             sources. Use the ready-made widget, the React component, or the headless client with your own UI.
           </>
         }
@@ -155,13 +155,13 @@ export function SdkPage() {
 
       <H2 id="install">Install from npm</H2>
       <div className="mt-3">
-        <CodeBlock language="bash" code="npm install @docket/sdk" />
+        <CodeBlock language="bash" code="npm install docket-sdk" />
       </div>
       <div className="mt-3">
         <CodeBlock
           language="tsx"
           fileName="chat.ts"
-          code={`import { createWidget } from "@docket/sdk";
+          code={`import { createWidget } from "docket-sdk";
 
 const chat = createWidget({
   publishableKey: "pk_live_YOUR_PUBLIC_KEY",
@@ -234,7 +234,7 @@ await chat.send("How do refunds work?");`}
           fileName="Support.tsx"
           code={`"use client";
 import { useRef } from "react";
-import { DocketChat, type DocketWidget } from "@docket/sdk/react";
+import { DocketChat, type DocketWidget } from "docket-sdk/react";
 
 export function Support() {
   const chat = useRef<DocketWidget | null>(null);
@@ -271,7 +271,7 @@ export function Support() {
       <div className="mt-3">
         <CodeBlock
           language="tsx"
-          code={`import { createClient } from "@docket/sdk";
+          code={`import { createClient } from "docket-sdk";
 
 const docket = createClient({ apiKey: "pk_live_YOUR_PUBLIC_KEY", apiBase: "${host}" });
 

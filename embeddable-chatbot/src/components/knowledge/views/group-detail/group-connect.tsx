@@ -39,7 +39,7 @@ const OPTIONS: Option[] = [
     keyType: 'publishable',
     fileName: 'Support.tsx',
     language: 'tsx',
-    hint: 'Install @docket/sdk and render the component once, near the root.',
+    hint: 'Install docket-sdk and render the component once, near the root.',
   },
   {
     id: 'server',
@@ -73,8 +73,8 @@ function snippetFor(id: OptionId, host: string): string {
   async
 ></script>`;
     case 'react':
-      return `// npm install @docket/sdk
-import { DocketChat } from "@docket/sdk/react";
+      return `// npm install docket-sdk
+import { DocketChat } from "docket-sdk/react";
 
 export function Support() {
   return (
@@ -86,8 +86,8 @@ export function Support() {
   );
 }`;
     case 'server':
-      return `// npm install @docket/sdk
-import { createClient } from "@docket/sdk";
+      return `// npm install docket-sdk
+import { createClient } from "docket-sdk";
 
 const docket = createClient({
   apiKey: process.env.DOCKET_SECRET_KEY!,
