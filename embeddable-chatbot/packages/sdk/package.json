@@ -1,5 +1,5 @@
 {
-  "name": "@docket/sdk",
+  "name": "docket-sdk",
   "version": "0.1.0",
   "description": "Docket chat SDK: drop-in widget, React component and headless streaming client for verified, cited answers.",
   "license": "MIT",
@@ -27,7 +27,8 @@
   ],
   "scripts": {
     "build": "vite build -c vite.config.ts && vite build -c vite.cdn.config.ts && tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "peerDependencies": {
     "react": ">=18"

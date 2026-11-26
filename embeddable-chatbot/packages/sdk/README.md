@@ -1,4 +1,4 @@
-# @docket/sdk
+# docket-sdk
 
 Chat with a Docket bot from any website. Answers stream in, render as markdown and come with
 verified citations. One publishable key = one bot; to show a different bot on another page,
@@ -31,11 +31,11 @@ same options as `createWidget` below.
 ## npm
 
 ```sh
-npm i @docket/sdk
+npm i docket-sdk
 ```
 
 ```ts
-import { createWidget } from '@docket/sdk';
+import { createWidget } from 'docket-sdk';
 
 const chat = createWidget({
   publishableKey: 'pk_live_...',
@@ -53,7 +53,7 @@ await chat.send('How do refunds work?');
 ### React
 
 ```tsx
-import { DocketChat } from '@docket/sdk/react';
+import { DocketChat } from 'docket-sdk/react';
 
 <DocketChat publishableKey="pk_live_..." apiBase="https://YOUR_DOCKET_HOST" />
 
@@ -85,7 +85,7 @@ Controller: `open()`, `close()`, `toggle()`, `send(text)`, `reset()`, `setIdenti
 ### Headless
 
 ```ts
-import { createClient } from '@docket/sdk';
+import { createClient } from 'docket-sdk';
 
 const docket = createClient({ apiKey: 'pk_live_...', apiBase: 'https://YOUR_DOCKET_HOST' });
 
