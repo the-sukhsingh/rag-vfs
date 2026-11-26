@@ -1,4 +1,4 @@
-import { VerificationHarness } from '@core/rag-vfs-engine';
+import { VerificationHarness } from 'rag-vfs-core';
 import { IKnowledgeStoreAdapter, GroupRecord } from '../storage/adapter';
 import { documentCache, mountDocuments, type CachedDocument } from './doc-cache';
 import { citationName, formatExcerpts, type Excerpt } from '../../../convex/lib/citations';

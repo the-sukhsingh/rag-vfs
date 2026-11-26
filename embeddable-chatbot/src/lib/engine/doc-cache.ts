@@ -1,4 +1,4 @@
-import { VirtualFileSystem } from '@core/rag-vfs-engine';
+import { VirtualFileSystem } from 'rag-vfs-core';
 import { citationName } from '../../../convex/lib/citations';
 
 /**

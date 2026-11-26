@@ -9,7 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@core/rag-vfs-engine": "file:../rag-vfs-core",
+    "rag-vfs-core": "file:../rag-vfs-core",
     "@google/genai": "^3.3.0",
     "@libsql/client": "^0.18.0",
     "@number-flow/react": "^0.6.2",
