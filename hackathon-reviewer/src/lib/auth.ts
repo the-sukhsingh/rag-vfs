@@ -8,6 +8,12 @@ import { User, normaliseRole } from './auth-types';
 
 export * from './auth-types';
 
+export interface UserAuthRecord {
+  user: User;
+  passwordHash: string | null;
+  googleSub: string | null;
+}
+
 function mapRowToUser(row: typeof schema.users.$inferSelect): User {
   return {
     id: row.id,
@@ -22,11 +28,31 @@ function mapRowToUser(row: typeof schema.users.$inferSelect): User {
 }
 
 export async function findUserByEmail(email: string): Promise<User | undefined> {
+  const rec = await findUserRecordByEmail(email);
+  return rec?.user;
+}
+
+export async function findUserRecordByEmail(email: string): Promise<UserAuthRecord | undefined> {
   await ensureDatabaseInitialized();
   const [row] = await getDb()
     .select()
     .from(schema.users)
     .where(eq(schema.users.email, email.trim().toLowerCase()))
+    .limit(1);
+  if (!row) return undefined;
+  return {
+    user: mapRowToUser(row),
+    passwordHash: row.passwordHash ?? null,
+    googleSub: row.googleSub ?? null,
+  };
+}
+
+export async function findUserByGoogleSub(googleSub: string): Promise<User | undefined> {
+  await ensureDatabaseInitialized();
+  const [row] = await getDb()
+    .select()
+    .from(schema.users)
+    .where(eq(schema.users.googleSub, googleSub))
     .limit(1);
   return row ? mapRowToUser(row) : undefined;
 }
@@ -40,16 +66,21 @@ export async function findUserById(id: string): Promise<User | undefined> {
 export class AccountExistsError extends Error {}
 
 /** Create an account. An email can hold only one account, with one role. */
-export async function createUser(userData: Omit<User, 'id' | 'createdAt'>): Promise<User> {
+export async function createUser(
+  userData: Omit<User, 'id' | 'createdAt'> & { passwordHash?: string | null; googleSub?: string | null },
+): Promise<User> {
   await ensureDatabaseInitialized();
   const email = userData.email.trim().toLowerCase();
   if (await findUserByEmail(email)) throw new AccountExistsError('An account with this email already exists. Sign in instead.');
 
   const newUser: User = {
-    ...userData,
+    id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    name: userData.name,
     email,
     role: normaliseRole(userData.role),
-    id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+    title: userData.title,
+    organization: userData.organization,
+    avatarUrl: userData.avatarUrl,
     createdAt: new Date().toISOString(),
   };
 
@@ -61,8 +92,22 @@ export async function createUser(userData: Omit<User, 'id' | 'createdAt'>): Prom
     title: newUser.title,
     organization: newUser.organization,
     avatarUrl: newUser.avatarUrl,
+    passwordHash: userData.passwordHash ?? null,
+    googleSub: userData.googleSub ?? null,
     createdAt: newUser.createdAt,
   });
 
   return newUser;
+}
+
+export async function linkGoogleAccount(userId: string, googleSub: string, avatarUrl?: string): Promise<User | undefined> {
+  await ensureDatabaseInitialized();
+  await getDb()
+    .update(schema.users)
+    .set({
+      googleSub,
+      ...(avatarUrl ? { avatarUrl } : {}),
+    })
+    .where(eq(schema.users.id, userId));
+  return findUserById(userId);
 }

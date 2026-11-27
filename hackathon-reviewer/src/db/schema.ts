@@ -211,6 +211,8 @@ export const users = pgTable(
     title: text('title').notNull(),
     organization: text('organization').notNull(),
     avatarUrl: text('avatar_url'),
+    passwordHash: text('password_hash'),
+    googleSub: text('google_sub'),
     createdAt: text('created_at').notNull(),
   }
 );

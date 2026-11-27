@@ -13,7 +13,7 @@ const globalForDb = globalThis as unknown as {
   __dbInitPromise?: Promise<void>;
 };
 
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 
 export function getRawClient(): Sql {
   if (!globalForDb.__pgClient) {
@@ -92,6 +92,8 @@ export async function ensureDatabaseInitialized(): Promise<void> {
         title TEXT NOT NULL,
         organization TEXT NOT NULL,
         avatar_url TEXT,
+        password_hash TEXT,
+        google_sub TEXT,
         created_at TEXT NOT NULL
       );
 
@@ -221,6 +223,10 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS tiebreak_ends_at TEXT;
 
       ALTER TABLE hackathon_participants ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'approved';
+
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub);
     `);
 
     const existingHackathons = await db.select().from(schema.hackathons).limit(1);

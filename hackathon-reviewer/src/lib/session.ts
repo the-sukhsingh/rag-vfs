@@ -9,10 +9,11 @@ import { and, eq } from 'drizzle-orm';
 import { cookies } from 'next/headers';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { AUTH_COOKIE_NAME, findUserById, type User } from './auth';
+import { verifySessionToken } from './auth-crypto';
 
 export async function getSessionUser(): Promise<User | null> {
   const store = await cookies();
-  const id = store.get(AUTH_COOKIE_NAME)?.value;
+  const id = verifySessionToken(store.get(AUTH_COOKIE_NAME)?.value);
   if (!id) return null;
   return (await findUserById(id)) ?? null;
 }
