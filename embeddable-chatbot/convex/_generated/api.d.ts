@@ -25,6 +25,7 @@ import type * as lib_ownership from "../lib/ownership.js";
 import type * as lib_promptPlaceholder from "../lib/promptPlaceholder.js";
 import type * as lib_rateLimits from "../lib/rateLimits.js";
 import type * as lib_serverAuth from "../lib/serverAuth.js";
+import type * as lib_tier from "../lib/tier.js";
 import type * as queryLogs from "../queryLogs.js";
 import type * as seed from "../seed.js";
 
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   "lib/promptPlaceholder": typeof lib_promptPlaceholder;
   "lib/rateLimits": typeof lib_rateLimits;
   "lib/serverAuth": typeof lib_serverAuth;
+  "lib/tier": typeof lib_tier;
   queryLogs: typeof queryLogs;
   seed: typeof seed;
 }>;
