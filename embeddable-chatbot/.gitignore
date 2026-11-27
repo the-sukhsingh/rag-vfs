@@ -6,3 +6,4 @@ public/docket-sdk.js
 .kiro/
 .vercel
 .env*
+.output

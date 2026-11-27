@@ -101,8 +101,8 @@ export function PrivacyPage() {
       <H2 id="contact">Contact</H2>
       <P>
         For privacy questions or data deletion requests, reach out to our team at{' '}
-        <a href="mailto:privacy@docket.dev" className="text-neutral-900 underline underline-offset-4 hover:text-[#d95829]">
-          privacy@docket.dev
+        <a href="mailto:sukhaji65@gmail.com" className="text-neutral-900 underline underline-offset-4 hover:text-[#d95829]">
+          sukhaji65@gmail.com
         </a>.
       </P>
     </>
