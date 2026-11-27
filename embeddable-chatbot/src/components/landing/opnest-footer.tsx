@@ -96,7 +96,7 @@ export function OpnestFooter() {
               </Link>
             </li>
             <li>
-              <Link to="/" className={LINK}>
+              <Link to="/privacy" hash="security" className={LINK}>
                 Security
               </Link>
             </li>

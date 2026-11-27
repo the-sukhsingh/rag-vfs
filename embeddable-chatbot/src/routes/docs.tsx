@@ -9,6 +9,9 @@ import {
   type QuickstartTab,
 } from '@/components/docs/docs-nav';
 import { IntroductionPage, headings as introductionHeadings } from '@/components/docs/pages/introduction';
+import { PrivacyPage, headings as privacyHeadings } from '@/components/docs/pages/privacy';
+import { TermsPage, headings as termsHeadings } from '@/components/docs/pages/terms';
+import { CookiesPage, headings as cookiesHeadings } from '@/components/docs/pages/cookies';
 import { QuickstartPage, headings as quickstartHeadings } from '@/components/docs/pages/quickstart';
 import { SdkPage, headings as sdkHeadings } from '@/components/docs/pages/sdk';
 import { WidgetPage, headings as widgetHeadings } from '@/components/docs/pages/widget';
@@ -30,6 +33,9 @@ const HEADINGS: Record<string, DocHeading[]> = {
   'rest-api': restApiHeadings,
   'api-keys': apiKeysHeadings,
   verification: verificationHeadings,
+  privacy: privacyHeadings,
+  terms: termsHeadings,
+  cookies: cookiesHeadings,
 };
 
 function DocsPage() {
@@ -69,6 +75,9 @@ function DocsPage() {
             {pageId === 'rest-api' && <RestApiPage />}
             {pageId === 'api-keys' && <ApiKeysPage />}
             {pageId === 'verification' && <VerificationPage />}
+            {pageId === 'privacy' && <PrivacyPage />}
+            {pageId === 'terms' && <TermsPage />}
+            {pageId === 'cookies' && <CookiesPage />}
 
             <DocsPager pageId={pageId} />
           </article>

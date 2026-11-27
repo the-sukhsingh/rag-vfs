@@ -37,6 +37,14 @@ export const DOC_NAV: DocGroup[] = [
       { id: 'verification', title: 'Verified answers' },
     ],
   },
+  {
+    label: 'Legal',
+    pages: [
+      { id: 'privacy', title: 'Privacy Policy' },
+      { id: 'terms', title: 'Terms of Service' },
+      { id: 'cookies', title: 'Cookie Policy' },
+    ],
+  },
 ];
 
 export const DOC_PAGES: DocPageMeta[] = DOC_NAV.flatMap((g) => g.pages);
