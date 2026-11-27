@@ -9,8 +9,10 @@ interface AuthContextType {
   /** Null when nobody is signed in */
   user: User | null;
   isLoading: boolean;
-  login: (email: string) => Promise<Result>;
-  signup: (data: { name: string; email: string; role: UserRole; organization?: string }) => Promise<Result>;
+  googleEnabled: boolean;
+  demoEnabled: boolean;
+  login: (email: string, password: string) => Promise<Result>;
+  signup: (data: { name: string; email: string; password: string; role: UserRole; organization?: string }) => Promise<Result>;
   demoLogin: (role: UserRole) => Promise<Result>;
   logout: () => Promise<void>;
 }
@@ -18,6 +20,8 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType>({
   user: null,
   isLoading: true,
+  googleEnabled: false,
+  demoEnabled: false,
   login: async () => ({ ok: false, error: 'Not ready' }),
   signup: async () => ({ ok: false, error: 'Not ready' }),
   demoLogin: async () => ({ ok: false, error: 'Not ready' }),
@@ -41,11 +45,17 @@ async function post(action: string, body?: unknown): Promise<Result> {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/me')
       .then((r) => r.json())
-      .then((d) => setUser(d.user ?? null))
+      .then((d) => {
+        setUser(d.user ?? null);
+        setGoogleEnabled(Boolean(d.googleEnabled));
+        setDemoEnabled(Boolean(d.demoEnabled));
+      })
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
   }, []);
@@ -62,7 +72,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthContextType = {
     user,
     isLoading,
-    login: (email) => wrap(post('login', { email })),
+    googleEnabled,
+    demoEnabled,
+    login: (email, password) => wrap(post('login', { email, password })),
     signup: (data) => wrap(post('signup', data)),
     demoLogin: (role) => wrap(post('demo', { role })),
     logout: async () => {
