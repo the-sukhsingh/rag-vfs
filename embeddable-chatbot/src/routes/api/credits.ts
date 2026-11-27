@@ -21,21 +21,17 @@ export const Route = createFileRoute('/api/credits')({
         }
       },
 
-      /** { amountUSD }: adds credits to the signed-in user's balance (demo billing, no payment step). */
+      /** Direct self-top-up is disabled; credits are added only via verified Dodo Payments webhooks. */
       POST: async ({ request }) => {
         const user = await requireUser(request);
         if (user instanceof Response) return user;
-        try {
-          const body = await request.json().catch(() => ({}));
-          const amountUSD = Number(body.amountUSD ?? 25);
-          if (!Number.isFinite(amountUSD)) {
-            return Response.json({ success: false, error: 'amountUSD must be a number.' }, { status: 400 });
-          }
-          const balanceUSD = await knowledgeStore.topUpCredits(user.id, amountUSD);
-          return Response.json({ success: true, balanceUSD, addedUSD: amountUSD });
-        } catch (err) {
-          return errorResponse(err);
-        }
+        return Response.json(
+          {
+            success: false,
+            error: 'Use /api/billing/checkout to purchase credits via Dodo Payments.',
+          },
+          { status: 403 }
+        );
       },
     },
   },

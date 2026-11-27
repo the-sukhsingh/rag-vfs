@@ -46,6 +46,7 @@
     "cn": "^0.5.2",
     "convex": "^1.49.0",
     "date-fns": "^4.4.0",
+    "dodopayments": "^2.63.1",
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.16.0",

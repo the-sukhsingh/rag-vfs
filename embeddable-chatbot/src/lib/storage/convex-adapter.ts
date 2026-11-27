@@ -421,9 +421,19 @@ export class ConvexKnowledgeStoreAdapter implements IKnowledgeStoreAdapter {
     );
   }
 
-  async topUpCredits(userId: string, amountUSD: number): Promise<number> {
+  async topUpCredits(
+    userId: string,
+    amountUSD: number,
+    options?: { referenceId?: string; description?: string }
+  ): Promise<number> {
     const { balanceUSD } = await call(() =>
-      this.db.mutation(api.credits.topUp, { secret: this.secret, userId, amountUSD })
+      this.db.mutation(api.credits.topUp, {
+        secret: this.secret,
+        userId,
+        amountUSD,
+        referenceId: options?.referenceId,
+        description: options?.description,
+      })
     );
     return balanceUSD;
   }

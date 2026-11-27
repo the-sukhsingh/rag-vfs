@@ -32,8 +32,10 @@ import { Route as ApiAuthLoginRouteImport } from './routes/api/auth/login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth/logout'
 import { Route as ApiAuthMeRouteImport } from './routes/api/auth/me'
 import { Route as ApiAuthSignupRouteImport } from './routes/api/auth/signup'
+import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
 import { Route as ApiV1ChatRouteImport } from './routes/api/v1/chat'
 import { Route as ApiV1QueryRouteImport } from './routes/api/v1/query'
+import { Route as ApiWebhooksDodoRouteImport } from './routes/api/webhooks/dodo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -150,6 +152,11 @@ const ApiAuthSignupRoute = ApiAuthSignupRouteImport.update({
   path: '/api/auth/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing/checkout',
+  path: '/api/billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiV1ChatRoute = ApiV1ChatRouteImport.update({
   id: '/api/v1/chat',
   path: '/api/v1/chat',
@@ -158,6 +165,11 @@ const ApiV1ChatRoute = ApiV1ChatRouteImport.update({
 const ApiV1QueryRoute = ApiV1QueryRouteImport.update({
   id: '/api/v1/query',
   path: '/api/v1/query',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWebhooksDodoRoute = ApiWebhooksDodoRouteImport.update({
+  id: '/api/webhooks/dodo',
+  path: '/api/webhooks/dodo',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -185,8 +197,10 @@ export interface FileRoutesByFullPath {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/v1/chat': typeof ApiV1ChatRoute
   '/api/v1/query': typeof ApiV1QueryRoute
+  '/api/webhooks/dodo': typeof ApiWebhooksDodoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -212,8 +226,10 @@ export interface FileRoutesByTo {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/v1/chat': typeof ApiV1ChatRoute
   '/api/v1/query': typeof ApiV1QueryRoute
+  '/api/webhooks/dodo': typeof ApiWebhooksDodoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -240,8 +256,10 @@ export interface FileRoutesById {
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/me': typeof ApiAuthMeRoute
   '/api/auth/signup': typeof ApiAuthSignupRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/v1/chat': typeof ApiV1ChatRoute
   '/api/v1/query': typeof ApiV1QueryRoute
+  '/api/webhooks/dodo': typeof ApiWebhooksDodoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -269,8 +287,10 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/signup'
+    | '/api/billing/checkout'
     | '/api/v1/chat'
     | '/api/v1/query'
+    | '/api/webhooks/dodo'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -296,8 +316,10 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/signup'
+    | '/api/billing/checkout'
     | '/api/v1/chat'
     | '/api/v1/query'
+    | '/api/webhooks/dodo'
   id:
     | '__root__'
     | '/'
@@ -323,8 +345,10 @@ export interface FileRouteTypes {
     | '/api/auth/logout'
     | '/api/auth/me'
     | '/api/auth/signup'
+    | '/api/billing/checkout'
     | '/api/v1/chat'
     | '/api/v1/query'
+    | '/api/webhooks/dodo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -351,8 +375,10 @@ export interface RootRouteChildren {
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthMeRoute: typeof ApiAuthMeRoute
   ApiAuthSignupRoute: typeof ApiAuthSignupRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
   ApiV1ChatRoute: typeof ApiV1ChatRoute
   ApiV1QueryRoute: typeof ApiV1QueryRoute
+  ApiWebhooksDodoRoute: typeof ApiWebhooksDodoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -518,6 +544,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/billing/checkout': {
+      id: '/api/billing/checkout'
+      path: '/api/billing/checkout'
+      fullPath: '/api/billing/checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/v1/chat': {
       id: '/api/v1/chat'
       path: '/api/v1/chat'
@@ -530,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/api/v1/query'
       fullPath: '/api/v1/query'
       preLoaderRoute: typeof ApiV1QueryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/webhooks/dodo': {
+      id: '/api/webhooks/dodo'
+      path: '/api/webhooks/dodo'
+      fullPath: '/api/webhooks/dodo'
+      preLoaderRoute: typeof ApiWebhooksDodoRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -559,8 +599,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthMeRoute: ApiAuthMeRoute,
   ApiAuthSignupRoute: ApiAuthSignupRoute,
+  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
   ApiV1ChatRoute: ApiV1ChatRoute,
   ApiV1QueryRoute: ApiV1QueryRoute,
+  ApiWebhooksDodoRoute: ApiWebhooksDodoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

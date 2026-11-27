@@ -249,7 +249,11 @@ export interface IKnowledgeStoreAdapter {
     costUSD: number;
     querySnippet: string;
   }): Promise<{ success: boolean; balanceUSD: number; error?: string }>;
-  topUpCredits(userId: string, amountUSD: number): Promise<number>;
+  topUpCredits(
+    userId: string,
+    amountUSD: number,
+    options?: { referenceId?: string; description?: string }
+  ): Promise<number>;
   listCreditTransactions(userId: string, limit?: number): Promise<CreditTransactionRecord[]>;
 
   // Telemetry
