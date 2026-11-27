@@ -36,7 +36,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   const location = useLocation();
   const isEmbed = location.pathname.startsWith('/embed');
-  const [balanceUSD, setBalanceUSD] = useState<number>(25.0);
+  const [balanceUSD, setBalanceUSD] = useState<number>(0.0);
 
   useEffect(() => {
     // Signed-out visitors have no balance to show.

@@ -52,12 +52,19 @@ export const Route = createFileRoute('/api/documents')({
           const warnings: string[] = [];
           let alreadyCleaned = false;
 
+          const MAX_UPLOAD_BYTES = 1_048_576; // 1 MB
           const contentType = request.headers.get('content-type') || '';
           if (contentType.includes('multipart/form-data')) {
             const form = await request.formData();
             const file = form.get('file');
             if (!(file instanceof File)) {
               return Response.json({ success: false, error: 'A file is required.' }, { status: 400 });
+            }
+            if (file.size >= MAX_UPLOAD_BYTES) {
+              return Response.json(
+                { success: false, error: 'Uploaded document must be less than 1 MB.' },
+                { status: 413 }
+              );
             }
             name = (form.get('name') as string) || file.name;
             groupId = (form.get('groupId') as string) || undefined;
@@ -97,6 +104,13 @@ export const Route = createFileRoute('/api/documents')({
             return Response.json(
               { success: false, error: 'Document name and content are required.' },
               { status: 400 }
+            );
+          }
+
+          if (new TextEncoder().encode(content).length >= MAX_UPLOAD_BYTES) {
+            return Response.json(
+              { success: false, error: 'Uploaded document must be less than 1 MB.' },
+              { status: 413 }
             );
           }
 

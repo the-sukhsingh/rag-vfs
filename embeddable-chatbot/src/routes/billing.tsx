@@ -20,8 +20,7 @@ interface Transaction {
   timestamp: number;
 }
 
-const PRESETS = [10, 25, 50, 100];
-const MAX_TOP_UP = 1000;
+const PRESETS = [10, 25, 50, 100] as const;
 const LOW_BALANCE_USD = 1;
 const DAY = 86_400_000;
 const MORPH = { duration: 220, ease: 'cubic-bezier(0.23, 1, 0.32, 1)' } as const;
@@ -65,10 +64,17 @@ function BillingPage() {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [preset, setPreset] = useState<number | 'custom'>(25);
-  const [custom, setCustom] = useState('');
+  const [preset, setPreset] = useState<(typeof PRESETS)[number]>(25);
   const [submitting, setSubmitting] = useState(false);
-  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('checkout') === 'success') {
+      return {
+        kind: 'ok',
+        text: 'Payment completed — your credit balance updates automatically once Dodo Payments confirms the webhook.',
+      };
+    }
+    return null;
+  });
   const [filter, setFilter] = useState<Filter>('all');
 
   useEffect(() => {
@@ -95,42 +101,23 @@ function BillingPage() {
     if (isAuthenticated) load();
   }, [isAuthenticated, load]);
 
-  // Amount to add: a preset, or a validated custom value.
-  const customValue = Number(custom);
-  const amount = preset === 'custom' ? customValue : preset;
-  const amountError =
-    preset !== 'custom'
-      ? null
-      : custom.trim() === ''
-      ? 'Enter an amount'
-      : !Number.isFinite(customValue) || customValue <= 0
-      ? 'Enter an amount above $0'
-      : customValue > MAX_TOP_UP
-      ? `The maximum is $${MAX_TOP_UP}`
-      : null;
-  const canSubmit = !submitting && !amountError && amount > 0;
+  const canSubmit = !submitting;
 
   const handleTopUp = async () => {
     if (!canSubmit) return;
-    const value = Math.round(amount * 100) / 100;
     setSubmitting(true);
     setNotice(null);
     try {
-      const data = await authFetch('/api/credits', {
+      const data = await authFetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amountUSD: value }),
+        body: JSON.stringify({ amountUSD: preset }),
       }).then((r) => r.json());
-      if (!data.success || typeof data.balanceUSD !== 'number') {
-        setNotice({ kind: 'error', text: data.error || 'Could not add credits. Please try again.' });
+      if (!data.success || typeof data.checkoutUrl !== 'string') {
+        setNotice({ kind: 'error', text: data.error || 'Could not start checkout. Please try again.' });
         return;
       }
-      setBalance(data.balanceUSD);
-      setNotice({ kind: 'ok', text: `Added ${usd(value)}` });
-      if (preset === 'custom') setCustom('');
-      // The ledger is the source of truth; reload it rather than guess the new row.
-      await load();
-      refreshUser();
+      window.location.href = data.checkoutUrl;
     } catch {
       setNotice({ kind: 'error', text: 'Could not reach the server. Please try again.' });
     } finally {
@@ -263,7 +250,9 @@ function BillingPage() {
       <section className="rounded-2xl bg-neutral-50 p-5 space-y-4">
         <div>
           <h2 className="text-sm font-semibold text-neutral-900">Add credits</h2>
-          <p className="text-xs text-neutral-500 mt-0.5">Demo billing: credits are added instantly and no card is charged.</p>
+          <p className="text-xs text-neutral-500 mt-0.5">
+            Secure checkout powered by Dodo Payments. Credits are added automatically once payment succeeds.
+          </p>
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -285,33 +274,6 @@ function BillingPage() {
                 ${p}
               </button>
             ))}
-            <label
-              className={`h-9 inline-flex items-center rounded-full px-3 text-xs transition-colors cursor-text ${
-                preset === 'custom' ? 'bg-white ring-2 ring-neutral-900' : 'bg-white hover:bg-neutral-200/60'
-              }`}
-            >
-              <span className="text-neutral-400">$</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                min={1}
-                max={MAX_TOP_UP}
-                step="0.01"
-                placeholder="Custom"
-                aria-label="Custom amount in dollars"
-                value={custom}
-                onFocus={() => setPreset('custom')}
-                onChange={(e) => {
-                  setPreset('custom');
-                  setCustom(e.target.value);
-                  setNotice(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleTopUp();
-                }}
-                className="ml-0.5 w-20 bg-transparent tabular-nums text-neutral-900 placeholder:text-neutral-400 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              />
-            </label>
           </div>
 
           <button
@@ -321,14 +283,12 @@ function BillingPage() {
             className="sm:ml-auto h-9 inline-flex items-center justify-center gap-1.5 rounded-full bg-neutral-900 px-5 text-xs font-medium text-white hover:bg-neutral-800 transition-colors cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-            <Morph>{submitting ? 'Adding…' : amountError ? 'Add credits' : `Add ${usd(amount)}`}</Morph>
+            <Morph>{submitting ? 'Redirecting…' : `Buy ${usd(preset)} credits`}</Morph>
           </button>
         </div>
 
         <p aria-live="polite" className="text-xs min-h-4">
-          {preset === 'custom' && amountError && custom.trim() !== '' ? (
-            <span className="text-red-600">{amountError}</span>
-          ) : notice ? (
+          {notice ? (
             <span className={notice.kind === 'ok' ? 'text-emerald-700' : 'text-red-600'}>{notice.text}</span>
           ) : null}
         </p>
