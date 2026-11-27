@@ -3,7 +3,7 @@ import type { MutationCtx } from './_generated/server';
 import { ConvexError, v } from 'convex/values';
 import { assertServer } from './lib/serverAuth';
 
-const STARTER_BALANCE_USD = 25.0;
+const STARTER_BALANCE_USD = 0.0;
 const MAX_TOP_UP_USD = 1000;
 
 const round5 = (n: number) => Math.round(n * 100000) / 100000;
@@ -22,15 +22,6 @@ async function getOrCreateAccount(ctx: MutationCtx, userId: string) {
     totalQueriesAllTime: 0,
     autoRechargeEnabled: false,
     updatedAt: now,
-  });
-  // Record the starter credits so the ledger adds up to the balance.
-  await ctx.db.insert('creditTransactions', {
-    userId,
-    amountUSD: STARTER_BALANCE_USD,
-    resultingBalanceUSD: STARTER_BALANCE_USD,
-    type: 'bonus',
-    description: 'Welcome credits',
-    timestamp: now,
   });
   return (await ctx.db.get(id))!;
 }
@@ -113,13 +104,29 @@ export const deduct = mutation({
 });
 
 export const topUp = mutation({
-  args: { secret: v.string(), userId: v.string(), amountUSD: v.number() },
+  args: {
+    secret: v.string(),
+    userId: v.string(),
+    amountUSD: v.number(),
+    referenceId: v.optional(v.string()),
+    description: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     assertServer(args.secret);
     if (!(args.amountUSD > 0 && args.amountUSD <= MAX_TOP_UP_USD)) {
       throw new ConvexError(`Top-up amount must be between $0 and $${MAX_TOP_UP_USD}.`);
     }
     const account = await getOrCreateAccount(ctx, args.userId);
+    if (args.referenceId) {
+      const existingTx = await ctx.db
+        .query('creditTransactions')
+        .withIndex('by_user_timestamp', (q) => q.eq('userId', args.userId))
+        .filter((q) => q.eq(q.field('referenceId'), args.referenceId))
+        .first();
+      if (existingTx) {
+        return { balanceUSD: account.balanceUSD, duplicate: true };
+      }
+    }
     const balanceUSD = round5(account.balanceUSD + args.amountUSD);
     const now = Date.now();
     await ctx.db.patch('userCredits', account._id, { balanceUSD, updatedAt: now });
@@ -128,9 +135,10 @@ export const topUp = mutation({
       amountUSD: args.amountUSD,
       resultingBalanceUSD: balanceUSD,
       type: 'deposit',
-      description: 'Credit top-up',
+      description: args.description?.slice(0, 200) || 'Credit top-up',
+      referenceId: args.referenceId,
       timestamp: now,
     });
-    return { balanceUSD };
+    return { balanceUSD, duplicate: false };
   },
 });

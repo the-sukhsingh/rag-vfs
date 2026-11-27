@@ -1,7 +1,7 @@
 import { action, env, internalAction, internalMutation, internalQuery } from './_generated/server';
 import type { ActionCtx } from './_generated/server';
 import { api, internal } from './_generated/api';
-import { v } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 import type { Id } from './_generated/dataModel';
 import { assertServer } from './lib/serverAuth';
 import { generateChatAnswer } from './lib/chatModel';
@@ -10,6 +10,7 @@ import { enforceQueryLimits, type LimitScope } from './lib/rateLimits';
 import { citationName, formatExcerpts, mergeExcerpts, type Excerpt } from './lib/citations';
 import { runDeepSearch, type ToolCallRecord } from './lib/deepAgent';
 import { lexicalSearch, queryTerms } from './lib/lexical';
+import { isFreeTierUser } from './lib/tier';
 
 /**
  * Chunking, embedding and vector search for documents.
@@ -415,6 +416,9 @@ export const markPendingIfOwned = internalMutation({
     const id = ctx.db.normalizeId('documents', args.documentId);
     const doc = id ? await ctx.db.get(id) : null;
     if (!doc || doc.userId !== args.userId) return false;
+    if (doc.status === 'indexed' && (await isFreeTierUser(ctx, args.userId))) {
+      throw new ConvexError('Re-indexing requires a positive credit balance. Add credits in Billing to re-index.');
+    }
     await ctx.db.patch('documents', doc._id, { status: 'pending', updatedAt: Date.now() });
     await ctx.scheduler.runAfter(0, internal.embeddings.indexDocument, { documentId: doc._id });
     return true;
@@ -623,7 +627,21 @@ export const answerQuery = action({
       };
     }
 
-    const documents = await docsP;
+    const [documents, balanceUSD] = await Promise.all([docsP, balanceP]);
+    // Do not run vector search, query embeddings, or generation when the account has $0.
+    if (balanceUSD <= 0.0001) {
+      return {
+        balanceUSD,
+        chunks: [],
+        excerpts: [],
+        answer: null,
+        documents,
+        contents: [],
+        indexingCount: 0,
+        timings: { limitsMs, retrievalMs: 0, generationMs: 0 },
+      };
+    }
+
     // Documents with no usable chunks (still indexing, or indexing failed) can't be found by
     // vector search, so their raw text is searched for words instead. Cheap and bounded: at most
     // three documents, and only while some are unindexed.
@@ -634,8 +652,7 @@ export const answerQuery = action({
       : Promise.resolve([]);
     // Writes that may finish while the answer is generated; awaited before returning.
     const background: Promise<unknown>[] = [];
-    const [balanceUSD, chunks, unindexedExcerpts]: [number, ChunkHit[], Excerpt[]] = await Promise.all([
-      balanceP,
+    const [chunks, unindexedExcerpts]: [ChunkHit[], Excerpt[]] = await Promise.all([
       searchChunks(ctx, args.groupId, args.query, args.topK, documents, background),
       unindexedP,
     ]);

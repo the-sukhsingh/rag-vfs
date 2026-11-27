@@ -2,6 +2,7 @@ import { mutation, query } from './_generated/server';
 import { ConvexError, v } from 'convex/values';
 import { assertServer } from './lib/serverAuth';
 import { apiKeyOut, getGroupById, getOwnedGroup, groupOut } from './lib/ownership';
+import { getAccountBalanceUSD } from './lib/tier';
 
 const LIST_LIMIT = 200;
 
@@ -44,6 +45,12 @@ export const create = mutation({
   },
   handler: async (ctx, { secret, userId, groupId, ...fields }) => {
     assertServer(secret);
+    const balanceUSD = await getAccountBalanceUSD(ctx, userId);
+    if (balanceUSD <= 0) {
+      throw new ConvexError(
+        'API keys require a positive credit balance. Add credits in Billing to generate API keys.'
+      );
+    }
     const group = await getOwnedGroup(ctx, userId, groupId);
     if (!group) throw new ConvexError('Group not found.');
     const id = await ctx.db.insert('apiKeys', {

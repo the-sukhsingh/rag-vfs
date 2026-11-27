@@ -8,9 +8,12 @@ import {
   getOwnedGroup,
   groupIdsForDocument,
 } from './lib/ownership';
+import { isFreeTierUser } from './lib/tier';
 
 // Convex documents are capped at 1 MiB; leave headroom for the other fields.
 const MAX_CONTENT_BYTES = 900_000;
+const FREE_TIER_MAX_DOCS = 1;
+const FREE_TIER_MAX_CHARS = 300;
 const LIST_LIMIT = 200;
 const CHUNK_DELETE_BATCH = 200;
 
@@ -56,9 +59,25 @@ export const create = mutation({
     const sizeBytes = new TextEncoder().encode(args.content).length;
     if (sizeBytes > MAX_CONTENT_BYTES) {
       throw new ConvexError(
-        `This file's text is ${(sizeBytes / 1024 / 1024).toFixed(1)} MB; the limit is 0.9 MB.`
+        `This file's text is ${(sizeBytes / 1024 / 1024).toFixed(1)} MB; the limit is 0.9 MB (under 1 MB).`
       );
     }
+
+    const freeTier = await isFreeTierUser(ctx, args.userId);
+    if (freeTier) {
+      const existingDocs = await ctx.db
+        .query('documents')
+        .withIndex('by_user', (q) => q.eq('userId', args.userId))
+        .take(FREE_TIER_MAX_DOCS + 1);
+      if (existingDocs.length >= FREE_TIER_MAX_DOCS) {
+        throw new ConvexError(
+          'Free accounts are limited to 1 document. Delete your existing document or add credits in Billing to upload more.'
+        );
+      }
+    }
+
+    const storedContent = freeTier ? args.content.slice(0, FREE_TIER_MAX_CHARS) : args.content;
+    const storedBytes = new TextEncoder().encode(storedContent).length;
 
     const group = args.groupId ? await getOwnedGroup(ctx, args.userId, args.groupId) : null;
     if (args.groupId && !group) throw new ConvexError('Group not found.');
@@ -68,9 +87,9 @@ export const create = mutation({
       userId: args.userId,
       name,
       fileType: args.fileType,
-      content: args.content,
-      sizeBytes,
-      lineCount: args.content.split('\n').length,
+      content: storedContent,
+      sizeBytes: storedBytes,
+      lineCount: storedContent.split('\n').length,
       status: 'pending',
       tags: [],
       createdAt: now,

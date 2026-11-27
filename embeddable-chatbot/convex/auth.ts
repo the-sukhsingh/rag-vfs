@@ -134,22 +134,14 @@ export const createAccount = internalMutation({
       updatedAt: now,
     });
 
-    // Promotional starter credits ($25.00)
+    // New accounts start with $0.00 balance until topped up via Dodo Payments.
     await ctx.db.insert('userCredits', {
       userId,
-      balanceUSD: 25.0,
+      balanceUSD: 0.0,
       totalSpentUSD: 0.0,
       totalQueriesAllTime: 0,
       autoRechargeEnabled: false,
       updatedAt: now,
-    });
-    await ctx.db.insert('creditTransactions', {
-      userId,
-      amountUSD: 25.0,
-      resultingBalanceUSD: 25.0,
-      type: 'bonus',
-      description: 'Welcome credits',
-      timestamp: now,
     });
 
     await ctx.db.insert('sessions', {

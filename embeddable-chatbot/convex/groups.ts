@@ -4,6 +4,9 @@ import { internal } from './_generated/api';
 import { ConvexError, v } from 'convex/values';
 import { assertServer } from './lib/serverAuth';
 import { getGroupById, getOwnedDocument, getOwnedGroup, groupOut } from './lib/ownership';
+import { isFreeTierUser } from './lib/tier';
+
+const FREE_TIER_MAX_GROUPS = 1;
 
 const LIST_LIMIT = 100;
 const GROUP_DOCS_LIMIT = 200;
@@ -149,6 +152,17 @@ export const create = mutation({
   args: { secret: v.string(), userId: v.string(), ...settings },
   handler: async (ctx, { secret, userId, ...fields }) => {
     assertServer(secret);
+    if (await isFreeTierUser(ctx, userId)) {
+      const existingGroups = await ctx.db
+        .query('groups')
+        .withIndex('by_user', (q) => q.eq('userId', userId))
+        .take(FREE_TIER_MAX_GROUPS + 1);
+      if (existingGroups.length >= FREE_TIER_MAX_GROUPS) {
+        throw new ConvexError(
+          'Free accounts are limited to 1 knowledge group. Add credits in Billing to create more groups.'
+        );
+      }
+    }
     const slug = cleanSlug(fields.slug);
     await assertSlugFree(ctx, slug);
     const now = Date.now();
