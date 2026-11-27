@@ -141,11 +141,12 @@ export async function consumeHackathonRun(
   const res = await getDb()
     .update(schema.hackathons)
     .set({ aiRunsUsed: sql`${schema.hackathons.aiRunsUsed} + 1` })
-    .where(and(eq(schema.hackathons.id, h.id), lt(schema.hackathons.aiRunsUsed, limit)));
+    .where(and(eq(schema.hackathons.id, h.id), lt(schema.hackathons.aiRunsUsed, limit)))
+    .returning({ id: schema.hackathons.id });
 
   const updated = await getHackathonById(h.id);
   const quota = updated?.quota ?? h.quota;
-  if ((res.rowsAffected ?? 0) === 0) {
+  if (res.length === 0) {
     return {
       ok: false,
       quota,
@@ -158,7 +159,7 @@ export async function consumeHackathonRun(
 export async function refundHackathonRun(hackathonId: string): Promise<void> {
   await getDb()
     .update(schema.hackathons)
-    .set({ aiRunsUsed: sql`MAX(0, ${schema.hackathons.aiRunsUsed} - 1)` })
+    .set({ aiRunsUsed: sql`GREATEST(0, ${schema.hackathons.aiRunsUsed} - 1)` })
     .where(eq(schema.hackathons.id, hackathonId));
 }
 

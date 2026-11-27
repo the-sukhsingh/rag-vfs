@@ -17,8 +17,9 @@ import type { Citation } from './types';
 
 const run = promisify(execFile);
 
-const ROOT = path.join(process.cwd(), '.data', 'repos');
-const EMPTY = path.join(process.cwd(), '.data', 'git-empty');
+const DATA_DIR = process.env.VERCEL ? path.join('/tmp', '.data') : path.join(process.cwd(), '.data');
+const ROOT = path.join(DATA_DIR, 'repos');
+const EMPTY = path.join(DATA_DIR, 'git-empty');
 
 const SKIP_DIRS = new Set([
   '.git', 'node_modules', 'dist', 'build', 'out', '.next', '.nuxt', '.svelte-kit', 'coverage',

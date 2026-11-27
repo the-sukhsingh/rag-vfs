@@ -120,7 +120,7 @@ async function revokeGrantForPayment(row: typeof schema.billingPayments.$inferSe
     const removed = Math.max(1, row.quantity) * TOP_UP_PACK.submissions;
     await db
       .update(schema.hackathons)
-      .set({ extraSubmissions: sql`MAX(0, ${schema.hackathons.extraSubmissions} - ${removed})` })
+      .set({ extraSubmissions: sql`GREATEST(0, ${schema.hackathons.extraSubmissions} - ${removed})` })
       .where(eq(schema.hackathons.id, row.hackathonId));
     return;
   }
@@ -161,8 +161,9 @@ export async function processDodoWebhookEvent(
   const claimed = await db
     .insert(schema.billingWebhookEvents)
     .values({ webhookId, eventType: event.type, receivedAt: at })
-    .onConflictDoNothing();
-  if ((claimed.rowsAffected ?? 0) === 0) {
+    .onConflictDoNothing()
+    .returning({ webhookId: schema.billingWebhookEvents.webhookId });
+  if (claimed.length === 0) {
     return { duplicate: true, handled: false };
   }
 
@@ -198,8 +199,9 @@ export async function processDodoWebhookEvent(
           status: 'succeeded',
           updatedAt: at,
         })
-        .where(eq(schema.billingPayments.id, checkoutRef));
-      if ((upd.rowsAffected ?? 0) === 0) {
+        .where(eq(schema.billingPayments.id, checkoutRef))
+        .returning({ id: schema.billingPayments.id });
+      if (upd.length === 0) {
         await db
           .insert(schema.billingPayments)
           .values({

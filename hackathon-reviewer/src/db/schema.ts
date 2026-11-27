@@ -1,6 +1,6 @@
-import { sqliteTable, text, integer, real, index, primaryKey } from 'drizzle-orm/sqlite-core';
+import { pgTable, text, integer, doublePrecision, serial, index, primaryKey } from 'drizzle-orm/pg-core';
 
-export const hackathons = sqliteTable(
+export const hackathons = pgTable(
   'hackathons',
   {
     id: text('id').primaryKey(),
@@ -20,7 +20,7 @@ export const hackathons = sqliteTable(
 );
 
 /** Who manages a hackathon. Keyed by email so an organizer can be added before they sign up. */
-export const hackathonOrganizers = sqliteTable(
+export const hackathonOrganizers = pgTable(
   'hackathon_organizers',
   {
     hackathonId: text('hackathon_id').notNull(),
@@ -34,7 +34,7 @@ export const hackathonOrganizers = sqliteTable(
 );
 
 /** Participants who joined a hackathon. Only they may submit a project to it. */
-export const hackathonParticipants = sqliteTable(
+export const hackathonParticipants = pgTable(
   'hackathon_participants',
   {
     hackathonId: text('hackathon_id').notNull(),
@@ -50,7 +50,7 @@ export const hackathonParticipants = sqliteTable(
 
 /* ---------- Submissions and the pipeline ---------- */
 
-export const submissions = sqliteTable(
+export const submissions = pgTable(
   'submissions',
   {
     id: text('id').primaryKey(),
@@ -63,7 +63,7 @@ export const submissions = sqliteTable(
     pitch: text('pitch').notNull(),
     submittedBy: text('submitted_by'),
     status: text('status').notNull().default('queued'),
-    score: real('score'),
+    score: doublePrecision('score'),
     judgeScoresJson: text('judge_scores_json'),
     aiUsageJson: text('ai_usage_json'),
     runCount: integer('run_count').notNull().default(1),
@@ -75,7 +75,7 @@ export const submissions = sqliteTable(
   })
 );
 
-export const pipelineSteps = sqliteTable(
+export const pipelineSteps = pgTable(
   'pipeline_steps',
   {
     submissionId: text('submission_id').notNull(),
@@ -93,10 +93,10 @@ export const pipelineSteps = sqliteTable(
   })
 );
 
-export const stepEvents = sqliteTable(
+export const stepEvents = pgTable(
   'step_events',
   {
-    id: integer('id').primaryKey({ autoIncrement: true }),
+    id: serial('id').primaryKey(),
     submissionId: text('submission_id').notNull(),
     step: text('step').notNull(),
     at: text('at').notNull(),
@@ -108,7 +108,7 @@ export const stepEvents = sqliteTable(
   })
 );
 
-export const matches = sqliteTable(
+export const matches = pgTable(
   'matches',
   {
     id: text('id').primaryKey(),
@@ -142,7 +142,7 @@ export const matches = sqliteTable(
 );
 
 /** One spoken turn of a match's debate: the moderator's questions and each project's answers. */
-export const matchTurns = sqliteTable(
+export const matchTurns = pgTable(
   'match_turns',
   {
     matchId: text('match_id').notNull(),
@@ -160,7 +160,7 @@ export const matchTurns = sqliteTable(
   })
 );
 
-export const votes = sqliteTable(
+export const votes = pgTable(
   'votes',
   {
     matchId: text('match_id').notNull(),
@@ -173,7 +173,7 @@ export const votes = sqliteTable(
   })
 );
 
-export const billingPayments = sqliteTable(
+export const billingPayments = pgTable(
   'billing_payments',
   {
     id: text('id').primaryKey(),
@@ -195,13 +195,13 @@ export const billingPayments = sqliteTable(
   })
 );
 
-export const billingWebhookEvents = sqliteTable('billing_webhook_events', {
+export const billingWebhookEvents = pgTable('billing_webhook_events', {
   webhookId: text('webhook_id').primaryKey(),
   eventType: text('event_type').notNull(),
   receivedAt: text('received_at').notNull(),
 });
 
-export const users = sqliteTable(
+export const users = pgTable(
   'users',
   {
     id: text('id').primaryKey(),
@@ -214,5 +214,3 @@ export const users = sqliteTable(
     createdAt: text('created_at').notNull(),
   }
 );
-
-
