@@ -12,7 +12,7 @@ export function DocsHeader() {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 text-neutral-900 transition-opacity hover:opacity-80">
-            <svg className="h-[18px] w-[18px] fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <svg className="h-[18px] w-[18px] fill-current -translate-y-0.5" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
             </svg>
             <span className="font-serif text-lg font-medium tracking-tight">Docket</span>

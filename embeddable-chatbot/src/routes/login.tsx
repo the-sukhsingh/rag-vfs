@@ -99,7 +99,7 @@ function LoginPage() {
               className="inline-flex items-center gap-2.5 text-neutral-900 hover:opacity-80 transition-opacity mb-4"
             >
               <svg
-                className="h-6 w-6 text-neutral-900 fill-current"
+                className="h-6 w-6 text-neutral-900 fill-current -translate-y-0.5"
                 viewBox="0 0 24 24"
               >
                 <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />

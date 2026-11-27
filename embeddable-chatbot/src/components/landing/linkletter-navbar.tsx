@@ -15,7 +15,7 @@ export function LinkletterNavbar() {
         >
           {/* Detailed Bird Emblem */}
           <svg
-            className="h-5 w-5 text-neutral-900 fill-current"
+            className="h-5 w-5 text-neutral-900 fill-current -translate-y-0.5"
             viewBox="0 0 24 24"
           >
             <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />

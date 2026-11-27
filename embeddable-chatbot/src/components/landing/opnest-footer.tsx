@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router';
 
 const SOCIALS = [
-  { label: 'X', href: 'https://x.com' },
-  { label: 'GitHub', href: 'https://github.com' },
-  { label: 'Discord', href: 'https://discord.com' },
-  { label: 'Instagram', href: 'https://instagram.com' },
-  { label: 'LinkedIn', href: 'https://linkedin.com' },
+  { label: 'X', href: 'https://x.com/thesukhjitbajwa' },
+  { label: 'GitHub', href: 'https://github.com/the-sukhsingh' },
+  { label: 'Instagram', href: 'https://instagram.com/thesukhjitbajwa' },
+  { label: 'LinkedIn', href: 'https://linkedin.com/in/sukjit-singh' },
 ];
 
 const LINK =
@@ -34,7 +33,7 @@ export function OpnestFooter() {
               to="/"
               className="inline-flex items-center gap-2.5 text-neutral-900 transition-opacity hover:opacity-80"
             >
-              <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="h-5 w-5 fill-current -translate-y-0.5" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M21 3L3 10.53L10.94 13.06L13.47 21L21 3ZM11.41 12.33L16.48 7.26L10.2 11.23L11.41 12.33Z" />
               </svg>
               <span className="font-serif text-xl font-medium tracking-tight">Docket</span>
