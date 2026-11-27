@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Eye, EyeOff, Loader2, Megaphone, Rocket } from 'lucide-react';
@@ -37,10 +37,12 @@ function LoginForm() {
   const search = useSearchParams();
   const next = search.get('next');
   const oauthError = search.get('error');
-  const { login, signup, demoLogin, googleEnabled, demoEnabled } = useAuth();
+  const urlRole = search.get('role');
+  const completeGoogleParam = search.get('completeGoogle') === '1';
+  const { login, signup, completeGoogleSignup, demoLogin, googleEnabled, demoEnabled } = useAuth();
 
   const [mode, setMode] = useState<'signin' | 'signup'>(search.get('mode') === 'signup' ? 'signup' : 'signin');
-  const [role, setRole] = useState<UserRole>(search.get('role') === 'organizer' ? 'organizer' : 'participant');
+  const [role, setRole] = useState<UserRole>(urlRole === 'organizer' ? 'organizer' : 'participant');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +50,18 @@ function LoginForm() {
   const [organization, setOrganization] = useState('');
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(oauthError);
+  const [pendingGoogle, setPendingGoogle] = useState<{ email: string; name: string; next: string } | null>(null);
+
+  useEffect(() => {
+    if (!completeGoogleParam) return;
+    fetch('/api/auth/google/complete')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.pending) setPendingGoogle(d.pending);
+        else setError('Google sign-in session expired. Please click Continue with Google again.');
+      })
+      .catch(() => setError('Could not load Google sign-in details.'));
+  }, [completeGoogleParam]);
 
   const done = (u: User) => router.push(next && next.startsWith('/') ? next : home(u));
 
@@ -62,6 +76,20 @@ function LoginForm() {
     setLoading(null);
     if (r.ok) done(r.user);
     else setError(r.error);
+  };
+
+  const finishGoogleRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading('google-complete');
+    const r = await completeGoogleSignup({ role, organization });
+    setLoading(null);
+    if (r.ok) {
+      const target = pendingGoogle?.next && pendingGoogle.next.startsWith('/') ? pendingGoogle.next : home(r.user);
+      router.push(next && next.startsWith('/') ? next : target);
+    } else {
+      setError(r.error);
+    }
   };
 
   const demo = async (r: UserRole) => {
@@ -80,10 +108,75 @@ function LoginForm() {
       return;
     }
     setLoading('google');
-    const qs = new URLSearchParams({ role });
+    const qs = new URLSearchParams();
+    if (mode === 'signup') {
+      qs.set('role', role);
+    } else if (urlRole === 'organizer' || urlRole === 'participant') {
+      qs.set('role', urlRole);
+    }
     if (next && next.startsWith('/')) qs.set('next', next);
-    window.location.href = `/api/auth/google?${qs.toString()}`;
+    const query = qs.toString();
+    window.location.href = query ? `/api/auth/google?${query}` : '/api/auth/google';
   };
+
+  if (pendingGoogle) {
+    return (
+      <div className="max-w-md w-full mx-auto px-4 pt-32 pb-24 font-sans space-y-6">
+        <Link href="/login" onClick={() => setPendingGoogle(null)} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-3.5" aria-hidden />
+          Back to sign in
+        </Link>
+
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Choose your role</h1>
+          <p className="text-sm text-muted-foreground [text-wrap:pretty]">
+            Signing up with Google as <span className="font-medium text-foreground">{pendingGoogle.email}</span>. Pick how you want to use Quorum.
+          </p>
+        </div>
+
+        <form onSubmit={finishGoogleRole} className="space-y-4">
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-semibold text-foreground mb-2">I am joining as</legend>
+            <div className="grid grid-cols-2 gap-2">
+              {ROLES.map(({ value, title, body, icon: Icon }) => (
+                <label
+                  key={value}
+                  className={`relative cursor-pointer rounded-xl border p-3 transition-[border-color,background-color] duration-150 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#1E66F5]/40 ${
+                    role === value ? 'border-[#1E66F5]/60 bg-[#1E66F5]/5' : 'border-border/70 hover:bg-muted/40'
+                  }`}
+                >
+                  <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} className="sr-only" />
+                  <Icon className={`size-4 mb-2 ${role === value ? 'text-[#1E66F5] dark:text-blue-400' : 'text-muted-foreground'}`} aria-hidden />
+                  <span className="block text-sm font-semibold text-foreground">{title}</span>
+                  <span className="block text-xs text-muted-foreground mt-0.5 leading-relaxed">{body}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {role === 'organizer' && (
+            <div className="space-y-1.5">
+              <label htmlFor="google-org" className="block text-xs font-semibold text-foreground">
+                Organization <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <input id="google-org" value={organization} onChange={(e) => setOrganization(e.target.value)} autoComplete="organization" className={input} />
+            </div>
+          )}
+
+          {error && (
+            <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+              {error}
+            </div>
+          )}
+
+          <ColoredButton type="submit" color="blue" size="sm" disabled={!!loading} className="w-full h-9 font-semibold gap-1.5">
+            {loading === 'google-complete' && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            Continue as {role}
+          </ColoredButton>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-md w-full mx-auto px-4 pt-32 pb-24 font-sans space-y-6">
@@ -130,7 +223,13 @@ function LoginForm() {
           className="w-full h-9 px-3 rounded-lg border border-border/70 bg-card/60 text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.99] transition-[background-color,transform] duration-150 disabled:opacity-50 inline-flex items-center justify-center gap-2"
         >
           {loading === 'google' ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <GoogleIcon />}
-          <span>{mode === 'signup' ? `Continue with Google as ${role}` : 'Continue with Google'}</span>
+          <span>
+            {mode === 'signup'
+              ? `Continue with Google as ${role}`
+              : urlRole === 'organizer'
+                ? 'Continue with Google as organizer'
+                : 'Continue with Google'}
+          </span>
         </button>
 
         <div className="relative flex items-center py-0.5">

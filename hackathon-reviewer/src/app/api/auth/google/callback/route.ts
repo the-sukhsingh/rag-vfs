@@ -5,11 +5,19 @@ import {
   createUser,
   findUserByGoogleSub,
   findUserRecordByEmail,
+  isInvitedOrganizer,
   linkGoogleAccount,
   type User,
   type UserRole,
 } from '@/lib/auth';
-import { GOOGLE_OAUTH_COOKIE, sessionCookieOptions, signSessionToken, verifyOAuthState } from '@/lib/auth-crypto';
+import {
+  GOOGLE_OAUTH_COOKIE,
+  GOOGLE_PENDING_COOKIE,
+  sessionCookieOptions,
+  signOAuthState,
+  signSessionToken,
+  verifyOAuthState,
+} from '@/lib/auth-crypto';
 import { appBaseUrl } from '@/lib/dodo';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +25,7 @@ export const dynamic = 'force-dynamic';
 interface OAuthStatePayload {
   state: string;
   codeVerifier: string;
-  role: UserRole;
+  explicitRole: UserRole | null;
   next: string;
 }
 
@@ -99,12 +107,33 @@ export async function GET(req: Request) {
     if (existing) {
       user = (await linkGoogleAccount(existing.user.id, profile.sub, profile.picture)) ?? existing.user;
     } else {
-      const role: UserRole = saved.role === 'organizer' ? 'organizer' : 'participant';
+      const invitedAsOrganizer = await isInvitedOrganizer(email);
+      const chosenRole: UserRole | null = saved.explicitRole ?? (invitedAsOrganizer ? 'organizer' : null);
+      const displayName = (profile.name || email.split('@')[0]).trim().slice(0, 80);
+
+      if (!chosenRole) {
+        store.set(
+          GOOGLE_PENDING_COOKIE,
+          signOAuthState({
+            sub: profile.sub,
+            email,
+            name: displayName,
+            picture: profile.picture || '',
+            next: saved.next || '',
+          }),
+          sessionCookieOptions(60 * 10),
+        );
+        const completeUrl = new URL(`${baseUrl}/login`);
+        completeUrl.searchParams.set('completeGoogle', '1');
+        if (saved.next) completeUrl.searchParams.set('next', saved.next);
+        return NextResponse.redirect(completeUrl.toString());
+      }
+
       user = await createUser({
-        name: (profile.name || email.split('@')[0]).trim().slice(0, 80),
+        name: displayName,
         email,
-        role,
-        title: role === 'organizer' ? 'Organizer' : 'Participant',
+        role: chosenRole,
+        title: chosenRole === 'organizer' ? 'Organizer' : 'Participant',
         organization: '',
         avatarUrl: profile.picture,
         googleSub: profile.sub,

@@ -19,7 +19,9 @@ export async function GET(req: Request) {
   }
 
   const url = new URL(req.url);
-  const role: UserRole = url.searchParams.get('role') === 'organizer' ? 'organizer' : 'participant';
+  const roleParam = url.searchParams.get('role');
+  const explicitRole: UserRole | null =
+    roleParam === 'organizer' || roleParam === 'participant' ? roleParam : null;
   const rawNext = url.searchParams.get('next') || '';
   const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '';
 
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
   const store = await cookies();
   store.set(
     GOOGLE_OAUTH_COOKIE,
-    signOAuthState({ state, codeVerifier, role, next }),
+    signOAuthState({ state, codeVerifier, explicitRole, next }),
     sessionCookieOptions(60 * 10),
   );
 

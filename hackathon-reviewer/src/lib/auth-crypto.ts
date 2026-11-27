@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 
 const SCRYPT_PREFIX = 'scrypt';
 export const GOOGLE_OAUTH_COOKIE = 'quorum_google_oauth';
+export const GOOGLE_PENDING_COOKIE = 'quorum_google_pending';
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');

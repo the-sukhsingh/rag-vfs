@@ -13,6 +13,7 @@ interface AuthContextType {
   demoEnabled: boolean;
   login: (email: string, password: string) => Promise<Result>;
   signup: (data: { name: string; email: string; password: string; role: UserRole; organization?: string }) => Promise<Result>;
+  completeGoogleSignup: (data: { role: UserRole; organization?: string }) => Promise<Result>;
   demoLogin: (role: UserRole) => Promise<Result>;
   logout: () => Promise<void>;
 }
@@ -24,6 +25,7 @@ const AuthContext = createContext<AuthContextType>({
   demoEnabled: false,
   login: async () => ({ ok: false, error: 'Not ready' }),
   signup: async () => ({ ok: false, error: 'Not ready' }),
+  completeGoogleSignup: async () => ({ ok: false, error: 'Not ready' }),
   demoLogin: async () => ({ ok: false, error: 'Not ready' }),
   logout: async () => {},
 });
@@ -76,6 +78,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     demoEnabled,
     login: (email, password) => wrap(post('login', { email, password })),
     signup: (data) => wrap(post('signup', data)),
+    completeGoogleSignup: (data) => wrap(post('google/complete', data)),
     demoLogin: (role) => wrap(post('demo', { role })),
     logout: async () => {
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});

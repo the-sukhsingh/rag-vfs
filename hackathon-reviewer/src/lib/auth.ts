@@ -100,6 +100,16 @@ export async function createUser(
   return newUser;
 }
 
+export async function isInvitedOrganizer(email: string): Promise<boolean> {
+  await ensureDatabaseInitialized();
+  const [row] = await getDb()
+    .select({ email: schema.hackathonOrganizers.email })
+    .from(schema.hackathonOrganizers)
+    .where(eq(schema.hackathonOrganizers.email, email.trim().toLowerCase()))
+    .limit(1);
+  return !!row;
+}
+
 export async function linkGoogleAccount(userId: string, googleSub: string, avatarUrl?: string): Promise<User | undefined> {
   await ensureDatabaseInitialized();
   await getDb()
