@@ -26,7 +26,7 @@ export function OpnestFooter() {
       className="relative w-full overflow-hidden border-t border-neutral-200/60 bg-[#fbfaf8] pt-16"
     >
       <div className="relative z-10 mx-auto max-w-6xl space-y-14 px-6 sm:px-10">
-        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-10 md:grid-cols-6">
+        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-10 md:grid-cols-4">
           {/* Brand, tagline and socials */}
           <div className="col-span-2 space-y-5">
             <Link
@@ -77,61 +77,22 @@ export function OpnestFooter() {
             </li>
           </Column>
 
-          <Column title="Resources">
-            <li>
-              <Link to="/docs" className={LINK}>
-                Blog
-              </Link>
-            </li>
-            <li>
-              <Link to="/docs" className={LINK}>
-                Documentation
-              </Link>
-            </li>
-            <li>
-              <Link to="/docs" className={LINK}>
-                Help center
-              </Link>
-            </li>
-            <li>
-              <Link to="/knowledge" className={LINK}>
-                Community
-              </Link>
-            </li>
-          </Column>
-
-          <Column title="Company">
-            <li>
-              <Link to="/" className={LINK}>
-                About
-              </Link>
-            </li>
-            <li>
-              <Link to="/" className={LINK}>
-                Career
-              </Link>
-            </li>
-            <li>
-              <a href="#contact" className={LINK}>
-                Contact
-              </a>
-            </li>
-            <li>
-              <Link to="/" className={LINK}>
-                Press
-              </Link>
-            </li>
-          </Column>
+            {/* Resources and Company columns removed */}
 
           <Column title="Legal">
             <li>
-              <Link to="/" className={LINK}>
+              <Link to="/privacy" className={LINK}>
                 Privacy Policy
               </Link>
             </li>
             <li>
-              <Link to="/" className={LINK}>
+              <Link to="/terms" className={LINK}>
                 Terms of Service
+              </Link>
+            </li>
+            <li>
+              <Link to="/cookies" className={LINK}>
+                Cookie Policy
               </Link>
             </li>
             <li>
