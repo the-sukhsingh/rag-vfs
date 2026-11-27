@@ -11,12 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BillingRouteImport } from './routes/billing'
+import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as EmbedRouteImport } from './routes/embed'
 import { Route as GroupsRouteImport } from './routes/groups'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCreditsRouteImport } from './routes/api/credits'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
@@ -40,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 const BillingRoute = BillingRouteImport.update({
   id: '/billing',
   path: '/billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocsRoute = DocsRouteImport.update({
@@ -70,6 +78,16 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatRoute = ApiChatRouteImport.update({
@@ -146,12 +164,15 @@ const ApiV1QueryRoute = ApiV1QueryRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/cookies': typeof CookiesRoute
   '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -170,12 +191,15 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/cookies': typeof CookiesRoute
   '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -195,12 +219,15 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/billing': typeof BillingRoute
+  '/cookies': typeof CookiesRoute
   '/docs': typeof DocsRoute
   '/documents': typeof DocumentsRoute
   '/embed': typeof EmbedRoute
   '/groups': typeof GroupsRoute
   '/knowledge': typeof KnowledgeRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/api/chat': typeof ApiChatRoute
   '/api/credits': typeof ApiCreditsRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -221,12 +248,15 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/billing'
+    | '/cookies'
     | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
     | '/knowledge'
     | '/login'
+    | '/privacy'
+    | '/terms'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -245,12 +275,15 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/billing'
+    | '/cookies'
     | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
     | '/knowledge'
     | '/login'
+    | '/privacy'
+    | '/terms'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -269,12 +302,15 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/billing'
+    | '/cookies'
     | '/docs'
     | '/documents'
     | '/embed'
     | '/groups'
     | '/knowledge'
     | '/login'
+    | '/privacy'
+    | '/terms'
     | '/api/chat'
     | '/api/credits'
     | '/api/documents'
@@ -294,12 +330,15 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BillingRoute: typeof BillingRoute
+  CookiesRoute: typeof CookiesRoute
   DocsRoute: typeof DocsRoute
   DocumentsRoute: typeof DocumentsRoute
   EmbedRoute: typeof EmbedRoute
   GroupsRoute: typeof GroupsRoute
   KnowledgeRoute: typeof KnowledgeRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiCreditsRoute: typeof ApiCreditsRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
@@ -330,6 +369,13 @@ declare module '@tanstack/react-router' {
       path: '/billing'
       fullPath: '/billing'
       preLoaderRoute: typeof BillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/docs': {
@@ -372,6 +418,20 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat': {
@@ -478,12 +538,15 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BillingRoute: BillingRoute,
+  CookiesRoute: CookiesRoute,
   DocsRoute: DocsRoute,
   DocumentsRoute: DocumentsRoute,
   EmbedRoute: EmbedRoute,
   GroupsRoute: GroupsRoute,
   KnowledgeRoute: KnowledgeRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   ApiChatRoute: ApiChatRoute,
   ApiCreditsRoute: ApiCreditsRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
