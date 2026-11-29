@@ -67,11 +67,35 @@ export const submissions = pgTable(
     judgeScoresJson: text('judge_scores_json'),
     aiUsageJson: text('ai_usage_json'),
     runCount: integer('run_count').notNull().default(1),
+    /** 1 when an organizer picked it for the shortlist (shortlist judging mode) */
+    shortlisted: integer('shortlisted').notNull().default(0),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
   (table) => ({
     hackathonIdx: index('submissions_hackathon_idx').on(table.hackathonId),
+  })
+);
+
+/** What a submission looked like before each edit, with the result it had then. Append-only audit trail. */
+export const submissionRevisions = pgTable(
+  'submission_revisions',
+  {
+    id: serial('id').primaryKey(),
+    submissionId: text('submission_id').notNull(),
+    /** The run these fields and scores belong to (1 = first review) */
+    runNumber: integer('run_number').notNull(),
+    teamName: text('team_name').notNull(),
+    repoUrl: text('repo_url').notNull(),
+    demoUrl: text('demo_url').notNull(),
+    liveUrl: text('live_url'),
+    pitch: text('pitch').notNull(),
+    score: doublePrecision('score'),
+    judgeScoresJson: text('judge_scores_json'),
+    createdAt: text('created_at').notNull(),
+  },
+  (table) => ({
+    submissionIdx: index('submission_revisions_submission_idx').on(table.submissionId, table.id),
   })
 );
 

@@ -3,7 +3,7 @@
  * log the project page streams.
  */
 
-import { and, asc, desc, eq, gt, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import type {
   JudgePersona,
@@ -44,6 +44,7 @@ function mapSubmission(row: typeof schema.submissions.$inferSelect): Submission 
     judgeScores,
     aiUsage,
     runCount: row.runCount ?? 1,
+    shortlisted: (row.shortlisted ?? 0) === 1,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };
@@ -131,6 +132,104 @@ export async function getUserSubmission(hackathonId: string, userId: string): Pr
     .where(and(eq(schema.submissions.hackathonId, hackathonId), eq(schema.submissions.submittedBy, userId)))
     .limit(1);
   return row ? mapSubmission(row) : undefined;
+}
+
+/**
+ * Another submission to this hackathon that uses the same repository (compared
+ * ignoring case). One repository can only be entered once, whoever enters it.
+ */
+export async function findSubmissionByRepo(
+  hackathonId: string,
+  repoUrl: string,
+  exceptId?: string,
+): Promise<Submission | undefined> {
+  await ensureDatabaseInitialized();
+  const [row] = await getDb()
+    .select()
+    .from(schema.submissions)
+    .where(
+      and(
+        eq(schema.submissions.hackathonId, hackathonId),
+        sql`lower(${schema.submissions.repoUrl}) = ${repoUrl.toLowerCase()}`,
+        exceptId ? ne(schema.submissions.id, exceptId) : undefined,
+      ),
+    )
+    .limit(1);
+  return row ? mapSubmission(row) : undefined;
+}
+
+/** True for a Postgres unique-constraint failure (the one-per-person and one-per-repo rules). */
+export function isUniqueViolation(err: unknown): boolean {
+  const e = err as { code?: string; cause?: { code?: string } } | null;
+  return e?.code === '23505' || e?.cause?.code === '23505';
+}
+
+/** Save what a submission looked like (fields and result) before an edit replaces it. */
+export async function recordRevision(sub: Submission) {
+  await getDb().insert(schema.submissionRevisions).values({
+    submissionId: sub.id,
+    runNumber: sub.runCount ?? 1,
+    teamName: sub.teamName,
+    repoUrl: sub.repoUrl,
+    demoUrl: sub.demoUrl,
+    liveUrl: sub.liveUrl,
+    pitch: sub.pitch,
+    score: sub.score,
+    judgeScoresJson: sub.judgeScores ? JSON.stringify(sub.judgeScores) : null,
+    createdAt: now(),
+  });
+}
+
+export interface SubmissionRevision {
+  runNumber: number;
+  teamName: string;
+  repoUrl: string;
+  demoUrl: string;
+  liveUrl: string | null;
+  pitch: string;
+  score: number | null;
+  createdAt: string;
+}
+
+export async function listRevisions(submissionId: string): Promise<SubmissionRevision[]> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select()
+    .from(schema.submissionRevisions)
+    .where(eq(schema.submissionRevisions.submissionId, submissionId))
+    .orderBy(asc(schema.submissionRevisions.id));
+  return rows.map((r) => ({
+    runNumber: r.runNumber,
+    teamName: r.teamName,
+    repoUrl: r.repoUrl,
+    demoUrl: r.demoUrl,
+    liveUrl: r.liveUrl,
+    pitch: r.pitch,
+    score: r.score,
+    createdAt: r.createdAt,
+  }));
+}
+
+/** Mark or unmark one submission for the shortlist. Returns false when it is not in this hackathon. */
+export async function setShortlisted(hackathonId: string, submissionId: string, value: boolean): Promise<boolean> {
+  const res = await getDb()
+    .update(schema.submissions)
+    .set({ shortlisted: value ? 1 : 0 })
+    .where(and(eq(schema.submissions.id, submissionId), eq(schema.submissions.hackathonId, hackathonId)))
+    .returning({ id: schema.submissions.id });
+  return res.length > 0;
+}
+
+/** Replace the shortlist with exactly these submissions. */
+export async function replaceShortlist(hackathonId: string, ids: string[]) {
+  const db = getDb();
+  await db.update(schema.submissions).set({ shortlisted: 0 }).where(eq(schema.submissions.hackathonId, hackathonId));
+  if (ids.length) {
+    await db
+      .update(schema.submissions)
+      .set({ shortlisted: 1 })
+      .where(and(eq(schema.submissions.hackathonId, hackathonId), inArray(schema.submissions.id, ids)));
+  }
 }
 
 export async function listUserSubmissions(userId: string): Promise<Submission[]> {

@@ -24,9 +24,25 @@ export interface ArenaConfig {
   judgeWeight: number;
 }
 
+/**
+ * How the final ranking is reached.
+ *  arena:     judged projects are paired in a public bracket and the crowd votes.
+ *  shortlist: no arena. The AI scores rank the projects, the organizer picks a
+ *             top N and hands it to their own judges. Scores stay private until
+ *             the hackathon is marked finished.
+ */
+export type JudgingMode = 'arena' | 'shortlist';
+
+export interface ShortlistConfig {
+  /** How many projects "pick top" selects, 1 to 100 */
+  size: number;
+}
+
 export interface OpenInnovationConfig {
   judges: JudgePersona[];
   arena: ArenaConfig;
+  mode: JudgingMode;
+  shortlist: ShortlistConfig;
 }
 
 export const DEFAULT_JUDGES: JudgePersona[] = [
@@ -70,6 +86,8 @@ export const DEFAULT_JUDGES: JudgePersona[] = [
 export const DEFAULT_OPEN_INNOVATION_CONFIG: OpenInnovationConfig = {
   judges: DEFAULT_JUDGES,
   arena: { judgeWeight: 70 },
+  mode: 'arena',
+  shortlist: { size: 10 },
 };
 
 export function normaliseConfig(raw: unknown): OpenInnovationConfig {
@@ -85,6 +103,8 @@ export function normaliseConfig(raw: unknown): OpenInnovationConfig {
       weight: clamp(Number(j.weight) || 0, 0, 100),
     })),
     arena: { judgeWeight },
+    mode: c.mode === 'shortlist' ? 'shortlist' : 'arena',
+    shortlist: { size: Math.round(clamp(Number(c.shortlist?.size ?? 10), 1, 100)) },
   };
 }
 
@@ -195,6 +215,8 @@ export interface Submission {
   aiUsage?: SubmissionAiUsage | null;
   /** Number of pipeline runs executed for this submission (1 initial + reruns). */
   runCount?: number;
+  /** Picked by the organizer for the hand-off to their own judges (shortlist mode) */
+  shortlisted?: boolean;
   createdAt: string;
   updatedAt: string;
 }

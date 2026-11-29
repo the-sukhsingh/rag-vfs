@@ -13,7 +13,7 @@ const globalForDb = globalThis as unknown as {
   __dbInitPromise?: Promise<void>;
 };
 
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 export function getRawClient(): Sql {
   if (!globalForDb.__pgClient) {
@@ -116,6 +116,21 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       );
       CREATE INDEX IF NOT EXISTS submissions_hackathon_idx ON submissions (hackathon_id);
 
+      CREATE TABLE IF NOT EXISTS submission_revisions (
+        id SERIAL PRIMARY KEY,
+        submission_id TEXT NOT NULL,
+        run_number INTEGER NOT NULL,
+        team_name TEXT NOT NULL,
+        repo_url TEXT NOT NULL,
+        demo_url TEXT NOT NULL,
+        live_url TEXT,
+        pitch TEXT NOT NULL,
+        score DOUBLE PRECISION,
+        judge_scores_json TEXT,
+        created_at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS submission_revisions_submission_idx ON submission_revisions (submission_id, id);
+
       CREATE TABLE IF NOT EXISTS pipeline_steps (
         submission_id TEXT NOT NULL,
         step TEXT NOT NULL,
@@ -212,6 +227,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS live_url TEXT;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_usage_json TEXT;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS run_count INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE submissions ADD COLUMN IF NOT EXISTS shortlisted INTEGER NOT NULL DEFAULT 0;
 
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS battle_status TEXT NOT NULL DEFAULT 'none';
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS round INTEGER NOT NULL DEFAULT 0;
@@ -228,6 +244,19 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
       CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub);
     `);
+
+    // One submission per person and one per repository, per hackathon. Enforced by the database so two requests
+    // sent at the same moment cannot both get in. Skipped (not fatal) if old data already holds duplicates.
+    for (const stmt of [
+      'CREATE UNIQUE INDEX IF NOT EXISTS submissions_one_per_user_idx ON submissions (hackathon_id, submitted_by) WHERE submitted_by IS NOT NULL',
+      'CREATE UNIQUE INDEX IF NOT EXISTS submissions_one_per_repo_idx ON submissions (hackathon_id, lower(repo_url))',
+    ]) {
+      try {
+        await sqlClient.unsafe(stmt);
+      } catch (err) {
+        console.warn('[db] Could not add a uniqueness index (duplicates already exist?):', (err as Error).message);
+      }
+    }
 
     const existingHackathons = await db.select().from(schema.hackathons).limit(1);
     if (existingHackathons.length === 0) {
