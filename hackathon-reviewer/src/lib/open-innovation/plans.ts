@@ -32,24 +32,23 @@ export const TOP_UP_PACK = {
 export const PLANS: Record<PlanId, PlanSpec> = {
   sandbox: {
     id: 'sandbox',
-    name: 'Sandbox',
+    name: 'Free',
     priceUsd: 0,
-    billingLabel: 'free trial per workspace',
-    tagline: 'Test on real repositories before your event',
-    description: 'For organizers verifying the pipeline on 2–3 sample projects before opening registration.',
-    ctaLabel: 'Start sandbox',
-    includedSubmissions: 3,
-    maxRerunsPerSubmission: 1,
+    billingLabel: 'set up before you upgrade',
+    tagline: 'Set up your hackathon and collect submissions',
+    description: 'Create a hackathon, configure judges and criteria, and open registration. Upgrade to any paid plan to start judging.',
+    ctaLabel: 'Create a hackathon',
+    includedSubmissions: 0,
+    maxRerunsPerSubmission: 0,
     maxJudges: 5,
     maxFactCheckClaims: 8,
     maxFactCheckPass2: 3,
     priorityLane: false,
     features: [
-      'Up to 3 reviewed projects included',
-      '1 re-review per project after edits or failures',
-      'Up to 8 verified claims checked per project',
+      'Create a hackathon and open registration',
+      'Collect project submissions',
       'Five AI judges with editable criteria & weights',
-      'Public leaderboard and community arena voting',
+      'AI judging unlocks on any paid plan',
     ],
   },
   starter: {
@@ -179,10 +178,6 @@ export function recommendPlanForCount(submissions: number): {
   coveredSubmissions: number;
 } {
   const count = Math.max(1, Math.round(submissions));
-  if (count <= PLANS.sandbox.includedSubmissions) {
-    return { plan: PLANS.sandbox, topUpPacks: 0, totalUsd: 0, coveredSubmissions: PLANS.sandbox.includedSubmissions };
-  }
-
   const options = PAID_PLANS.map((plan) => {
     const topUpPacks = Math.max(0, Math.ceil((count - plan.includedSubmissions) / TOP_UP_PACK.submissions));
     return {

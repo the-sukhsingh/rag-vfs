@@ -25,6 +25,10 @@ export async function startJudging(
   userId: string | null,
   opts: { openMatches?: Set<string> } = {},
 ): Promise<JudgingResult> {
+  // Judging is a paid feature: hackathons on the free tier can collect submissions but not judge them
+  if (hackathon.planId === 'sandbox') {
+    return { ok: false, error: 'Upgrade this hackathon to Starter, Event, or Scale to start judging.', status: 402 };
+  }
   const inProgress = sub.status === 'running' || sub.status === 'queued';
   // A review that stopped reporting for 30 minutes is stuck, not running: allow starting it over
   if (inProgress && !isStale(sub.updatedAt)) return { ok: false, error: 'This review is still running.', status: 409 };
