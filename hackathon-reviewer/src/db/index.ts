@@ -21,6 +21,12 @@ export function getRawClient(): Sql {
     if (!dbUrl) {
       throw new Error('DATABASE_URL is not set. Add your Supabase Postgres connection string.');
     }
+    if (!/^postgres(ql)?:\/\//i.test(dbUrl)) {
+      throw new Error(
+        'DATABASE_URL must be a Postgres connection string (postgresql://user:password@host:port/db). ' +
+          'This app no longer uses SQLite, so file: paths such as file:.data/reviewer.db do not work.',
+      );
+    }
     // `prepare: false` is required for Supabase Transaction Pooler (PgBouncer on port 6543)
     globalForDb.__pgClient = postgres(dbUrl, {
       prepare: false,
