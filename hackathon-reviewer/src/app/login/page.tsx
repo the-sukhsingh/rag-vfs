@@ -13,8 +13,8 @@ const input =
   'w-full h-9 px-3 rounded-lg border border-border/70 bg-card/60 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40';
 
 const ROLES: { value: UserRole; title: string; body: string; icon: typeof Rocket }[] = [
-  { value: 'participant', title: 'Participant', body: 'Enter hackathons, submit your project, watch the agents review it, vote in the arena.', icon: Rocket },
-  { value: 'organizer', title: 'Organizer', body: 'Run hackathons: set the judges, invite co-organizers, run the arena.', icon: Megaphone },
+  { value: 'participant', title: 'Participant', body: 'Enter hackathons, submit your project, see the review once organizers run judging, vote in the arena.', icon: Rocket },
+  { value: 'organizer', title: 'Organizer', body: 'Run hackathons: set the judges, invite co-organizers, run judging, then the arena or a shortlist.', icon: Megaphone },
 ];
 
 function home(user: User) {
@@ -309,24 +309,23 @@ function LoginForm() {
         </button>
       </p>
 
-      {demoEnabled && (
-        <div className="pt-4 border-t border-border/70 space-y-2">
-          <p className="text-xs text-muted-foreground">Just looking? Try a demo account.</p>
-          <div className="grid grid-cols-2 gap-2">
-            {(['participant', 'organizer'] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                onClick={() => demo(r)}
-                disabled={!!loading}
-                className="h-9 rounded-lg border border-border/70 text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50 capitalize"
-              >
-                {loading === r ? <Loader2 className="size-4 animate-spin inline" /> : `Demo ${r}`}
-              </button>
-            ))}
-          </div>
+      <div className="pt-4 border-t border-border/70 space-y-2">
+        <p className="text-sm font-medium text-foreground">Continue with a demo account</p>
+        <p className="text-xs text-muted-foreground">No sign-up. Opens an account with sample hackathons, projects and scores, so you can look around.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {(['participant', 'organizer'] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => demo(r)}
+              disabled={!!loading}
+              className="h-9 rounded-lg border border-border/70 text-sm font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50 capitalize"
+            >
+              {loading === r ? <Loader2 className="size-4 animate-spin inline" /> : `Demo ${r}`}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }

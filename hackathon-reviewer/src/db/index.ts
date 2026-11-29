@@ -13,7 +13,7 @@ const globalForDb = globalThis as unknown as {
   __dbInitPromise?: Promise<void>;
 };
 
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 
 export function getRawClient(): Sql {
   if (!globalForDb.__pgClient) {
@@ -330,15 +330,20 @@ export async function ensureDatabaseInitialized(): Promise<void> {
 
     const organizer = DEMO_USERS.find((u) => u.role === 'organizer')!;
     const nowIso = new Date().toISOString();
-    await sqlClient`
-      INSERT INTO hackathon_organizers (hackathon_id, email, added_by, created_at)
-      SELECT h.id, ${organizer.email}, NULL, ${nowIso}
-      FROM hackathons h
-      WHERE NOT EXISTS (
-        SELECT 1 FROM hackathon_organizers o WHERE o.hackathon_id = h.id
-      )
-      ON CONFLICT DO NOTHING
-    `;
+    if (process.env.NODE_ENV === 'production') {
+      // Demo sign-in is open to anyone, so the demo organizer must not run any real hackathon
+      await sqlClient`DELETE FROM hackathon_organizers WHERE email = ${organizer.email} AND hackathon_id NOT LIKE 'demo-%'`;
+    } else {
+      await sqlClient`
+        INSERT INTO hackathon_organizers (hackathon_id, email, added_by, created_at)
+        SELECT h.id, ${organizer.email}, NULL, ${nowIso}
+        FROM hackathons h
+        WHERE NOT EXISTS (
+          SELECT 1 FROM hackathon_organizers o WHERE o.hackathon_id = h.id
+        )
+        ON CONFLICT DO NOTHING
+      `;
+    }
 
     await sqlClient`
       INSERT INTO hackathon_participants (hackathon_id, user_id, status, created_at)

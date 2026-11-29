@@ -22,7 +22,8 @@ function isGoogleConfigured(): boolean {
 }
 
 function isDemoEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_LOGIN === '1';
+  // On by default so anyone can look around; set ENABLE_DEMO_LOGIN=0 to switch it off
+  return process.env.ENABLE_DEMO_LOGIN !== '0';
 }
 
 /** Email the person a link that proves they own the address. The link works for 24 hours. */
