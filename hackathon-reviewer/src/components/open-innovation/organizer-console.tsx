@@ -9,7 +9,7 @@ import { JoinRequests } from '@/components/open-innovation/join-requests';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
 import type { HackathonOrganizer } from '@/lib/hackathons';
-import type { Submission } from '@/lib/open-innovation/types';
+import type { Submission, SubmissionFlag } from '@/lib/open-innovation/types';
 import { ColoredButton } from '@/components/ui/colored-button';
 import { Morph } from '@/components/ui/morph';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -44,14 +44,27 @@ const STATUS_OPTIONS: { value: HackathonStatus; label: string; help: string }[] 
   { value: 'completed', label: 'Finished', help: 'Closed; results stay public' },
 ];
 
+function toLocalInput(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Hackathon) => void }) {
   const [name, setName] = useState(hackathon.name);
   const [description, setDescription] = useState(hackathon.description);
   const [status, setStatus] = useState<HackathonStatus>(hackathon.status);
+  const [deadline, setDeadline] = useState(toLocalInput(hackathon.submissionDeadline));
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const dirty = name !== hackathon.name || description !== hackathon.description || status !== hackathon.status;
+  const dirty =
+    name !== hackathon.name ||
+    description !== hackathon.description ||
+    status !== hackathon.status ||
+    deadline !== toLocalInput(hackathon.submissionDeadline);
 
   const touch = () => {
     setSaved(false);
@@ -65,7 +78,7 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
       const res = await fetch(`/api/hackathons/${hackathon.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, description, status }),
+        body: JSON.stringify({ name, description, status, submissionDeadline: deadline ? new Date(deadline).toISOString() : null }),
       });
       const data = await res.json();
       if (!data.success) throw new Error(data.error ?? 'Could not save.');
@@ -83,6 +96,7 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
     setName(hackathon.name);
     setDescription(hackathon.description);
     setStatus(hackathon.status);
+    setDeadline(toLocalInput(hackathon.submissionDeadline));
     setError(null);
   };
 
@@ -127,6 +141,19 @@ function Details({ hackathon, onSaved }: { hackathon: Hackathon; onSaved: (h: Ha
           <p className="text-xs text-muted-foreground">{STATUS_OPTIONS.find((o) => o.value === status)?.help}</p>
         </div>
       </div>
+      <label className="block space-y-1.5">
+        <span className="block text-xs font-medium text-muted-foreground">Submission deadline <span className="font-normal">(optional)</span></span>
+        <input
+          type="datetime-local"
+          value={deadline}
+          onChange={(e) => {
+            setDeadline(e.target.value);
+            touch();
+          }}
+          className={`${input} sm:w-64`}
+        />
+        <p className="text-xs text-muted-foreground">After this time nobody can submit or edit a project, even while the hackathon is open. Shown in your local time zone. Leave empty for no deadline.</p>
+      </label>
       <label className="block space-y-1.5">
         <span className="block text-xs font-medium text-muted-foreground">Brief</span>
         <textarea
@@ -298,7 +325,15 @@ const SUB_STATUS: Record<Submission['status'], { label: string; tone: string }> 
   failed: { label: 'Incomplete', tone: 'text-destructive bg-destructive/10' },
 };
 
-function Submissions({ initial, hackathonId }: { initial: Submission[]; hackathonId: string }) {
+const STALE_MS = 30 * 60_000;
+
+const FLAG_TONE: Record<SubmissionFlag['severity'], string> = {
+  info: 'text-muted-foreground bg-muted/70',
+  warn: 'text-amber-700 dark:text-amber-400 bg-amber-500/10',
+  high: 'text-destructive bg-destructive/10',
+};
+
+function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; hackathonId: string; flags: Record<string, SubmissionFlag[]> }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
@@ -346,6 +381,16 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
                   {s.teamName}
                 </Link>
                 {(s.runCount ?? 1) > 1 && <span className="ml-2 text-[11px] text-muted-foreground" title="Reviews run for this project">run {s.runCount}</span>}
+                {(flags[s.id] ?? []).length > 0 && (
+                  <ul className="mt-1.5 space-y-1" aria-label="Things to check">
+                    {flags[s.id].map((f, i) => (
+                      <li key={i} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                        <span className={`mt-0.5 shrink-0 inline-flex h-4 px-1.5 items-center rounded text-[10px] font-medium uppercase ${FLAG_TONE[f.severity]}`}>{f.severity}</span>
+                        <span>{f.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {msg?.id === s.id && <p className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{msg.text}</p>}
               </td>
               <td className="py-3">
@@ -353,7 +398,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
               </td>
               <td className="py-3 text-right font-mono tabular-nums text-foreground">{s.score ?? '–'}</td>
               <td className="py-3 pr-4 text-right">
-                {(s.status === 'judged' || s.status === 'failed') && (
+                {(s.status === 'judged' || s.status === 'failed' || ((s.status === 'queued' || s.status === 'running') && Date.now() - Date.parse(s.updatedAt) > STALE_MS)) && (
                   <button
                     type="button"
                     onClick={() => rerun(s.id)}
@@ -361,7 +406,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
                     className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     {busy === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" aria-hidden />}
-                    Re-run
+                    {s.status === 'queued' || s.status === 'running' ? 'Restart stuck review' : 'Re-run'}
                   </button>
                 )}
               </td>
@@ -395,11 +440,13 @@ export function OrganizerConsole({
   hackathon: initial,
   organizers,
   submissions,
+  flags,
   me,
 }: {
   hackathon: Hackathon;
   organizers: HackathonOrganizer[];
   submissions: Submission[];
+  flags: Record<string, SubmissionFlag[]>;
   me: string;
 }) {
   const [hackathon, setHackathon] = useState(initial);
@@ -532,7 +579,7 @@ export function OrganizerConsole({
         </TabsPrimitive.List>
 
         <TabsPrimitive.Content value="submissions" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
-          <Submissions initial={submissions} hackathonId={hackathon.id} />
+          <Submissions initial={submissions} hackathonId={hackathon.id} flags={flags} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="participants" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JoinRequests hackathonId={hackathon.id} onPendingChange={setPending} />

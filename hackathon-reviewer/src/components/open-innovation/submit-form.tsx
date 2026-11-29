@@ -15,7 +15,7 @@ const inputClass =
   'w-full text-sm h-9 px-3 rounded-lg border bg-card/60 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1E66F5]/40 transition-colors shadow-2xs';
 
 /** Submit a project, or edit and resubmit an existing one (which re-runs the review). */
-export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackathon; existing?: Submission }) {
+export function SubmitProjectForm({ hackathon, existing, proofCode }: { hackathon: Hackathon; existing?: Submission; proofCode?: string }) {
   const router = useRouter();
   const editing = !!existing;
   const [values, setValues] = useState<Record<Fields, string>>({
@@ -91,6 +91,16 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
         </p>
       </div>
 
+      {proofCode && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-1.5 text-sm">
+          <p className="font-semibold text-foreground">Prove the repository is yours</p>
+          <p className="text-xs text-muted-foreground">
+            The organizers require this. Add the line below to your repository's README, push it, then submit. It is unique to you and this hackathon.
+          </p>
+          <code className="block select-all rounded-lg bg-background px-3 py-2 font-mono text-xs text-foreground">{proofCode}</code>
+        </div>
+      )}
+
       <form onSubmit={submit} className="space-y-5" noValidate>
         {field(
           'teamName',
@@ -101,8 +111,8 @@ export function SubmitProjectForm({ hackathon, existing }: { hackathon: Hackatho
         {field(
           'repoUrl',
           'GitHub repository',
-          'It is cloned and read, never run.',
-          <input id="f-repoUrl" value={values.repoUrl} onChange={set('repoUrl')} placeholder="https://github.com/team/project" className={`${inputClass} font-mono text-xs ${border('repoUrl')}`} aria-describedby="f-repoUrl-hint" aria-invalid={!!errors.repoUrl} />,
+          editing ? 'Fixed after your first submission. Push your changes to this same repository.' : 'It is cloned and read, never run. It must be public.',
+          <input id="f-repoUrl" value={values.repoUrl} readOnly={editing} onChange={set('repoUrl')} placeholder="https://github.com/team/project" className={`${inputClass} font-mono text-xs ${border('repoUrl')} ${editing ? 'opacity-70 cursor-not-allowed' : ''}`} aria-describedby="f-repoUrl-hint" aria-invalid={!!errors.repoUrl} />,
         )}
         {field(
           'demoUrl',

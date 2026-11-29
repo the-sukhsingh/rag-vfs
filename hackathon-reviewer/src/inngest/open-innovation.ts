@@ -1,7 +1,8 @@
 import { inngest } from './client';
-import { getHackathonById } from '@/lib/hackathons';
+import { getHackathonById, refundHackathonRun } from '@/lib/hackathons';
+import { removeClone } from '@/lib/open-innovation/repo';
 import { normaliseConfig, type CodeAnalysis, type DemoAnalysis, type FactCheck, type JudgeVerdict, type LiveAnalysis } from '@/lib/open-innovation/types';
-import { getStepOutput, getSteps, getSubmission, reporter, setSubmission } from '@/lib/open-innovation/store';
+import { getStepOutput, getSteps, getSubmission, logEvent, reporter, setSubmission } from '@/lib/open-innovation/store';
 import { summarizeSubmissionUsage } from '@/lib/open-innovation/usage';
 import {
   runCodeAgent,
@@ -41,6 +42,33 @@ export const openInnovationPipeline = inngest.createFunction(
   },
   async ({ event, step }: { event: { data: { submissionId: string } }; step: any }) => {
     const { submissionId } = event.data;
+    try {
+      return await runPipeline(submissionId, step);
+    } catch (err) {
+      // A crash outside the agents (database, queue) must not leave the project "reviewing" forever or cost a credit
+      const reason = (err as Error)?.message || String(err);
+      await step.run('mark-failed', () => failSubmission(submissionId, `The review stopped unexpectedly: ${reason}`));
+      return { submissionId, failed: true, reason };
+    }
+  },
+);
+
+/**
+ * Mark a submission failed, tell the log why, hand the review credit back (a review that
+ * produced no score is not billed) and drop the clone. Safe to call twice.
+ */
+async function failSubmission(submissionId: string, reason: string) {
+  const sub = await getSubmission(submissionId);
+  if (!sub) return;
+  if (sub.status === 'queued' || sub.status === 'running') {
+    await setSubmission(submissionId, { status: 'failed' });
+    await logEvent(submissionId, 'code', reason, 'error');
+    await refundHackathonRun(sub.hackathonId);
+  }
+  await removeClone(submissionId).catch(() => {});
+}
+
+async function runPipeline(submissionId: string, step: any) {
 
     // The judge panel is fixed when the run starts, so later config edits
     // never change a run halfway through.
@@ -119,7 +147,9 @@ export const openInnovationPipeline = inngest.createFunction(
       const allSteps = await getSteps(submissionId);
       const aiUsage = summarizeSubmissionUsage(allSteps);
       await setSubmission(submissionId, { status: score == null ? 'failed' : 'judged', score, judgeScores, aiUsage });
+      // No score means the review produced nothing to bill for
+      if (score == null) await refundHackathonRun(sub.hackathonId);
+      await removeClone(submissionId).catch(() => {});
       return { submissionId, score, judgeScores, aiUsage };
     });
-  },
-);
+}

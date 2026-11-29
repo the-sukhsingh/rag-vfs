@@ -9,7 +9,8 @@ import { pipelineGuardrails } from '@/lib/config';
 import { buildPack, cloneRepo, indexRepo, readRepoFile, verifyCitation, type RepoIndex } from './repo';
 import { fetchLivePage, readPage } from './live';
 import { claimTerms, loadTexts, repoMap, retrieve } from './retrieve';
-import type { Reporter } from './store';
+import { addFlags, type Reporter } from './store';
+import { scanInjection } from './integrity';
 import { summarizeStepUsage } from './usage';
 import type {
   AiCallUsage,
@@ -50,6 +51,11 @@ export async function runCodeAgent(sub: Submission, rep: Reporter): Promise<Code
 
     const pack = await buildPack(sub.id, index, { budget: PACK_CHARS });
     await rep.progress(45, `Built a line-numbered pack of ${pack.files.length} files for the analyst`);
+    const injected = scanInjection(pack.text, 'repository');
+    if (injected.length) {
+      await addFlags(sub.id, injected);
+      await rep.log('The repository contains text aimed at the AI judges. It is flagged for the organizers and the judges ignore it', 'warn');
+    }
 
     await rep.log('Code analyst is reading the pack');
     const { value, repaired, usage } = await geminiJson({
@@ -193,6 +199,11 @@ export async function runLiveAgent(sub: Submission, rep: Reporter): Promise<Live
   }
 
   const read = readPage(page.body);
+  const injected = scanInjection(`${read.title ?? ''}\n${read.description ?? ''}\n${read.text}`, 'live site');
+  if (injected.length) {
+    await addFlags(sub.id, injected);
+    await rep.log('The live page contains text aimed at the AI judges. It is flagged for the organizers', 'warn');
+  }
   await rep.progress(40, `Read ${read.title ? `“${read.title}”` : 'the page'}: ${read.text.length.toLocaleString('en-US')} characters of text`);
   if (read.thin) await rep.log('The page has little readable text; it is probably rendered by scripts in the browser', 'warn');
 

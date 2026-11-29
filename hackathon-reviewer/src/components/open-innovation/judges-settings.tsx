@@ -206,6 +206,20 @@ export function JudgesSettings({ hackathon, onSaved, arenaStarted = false }: { h
             </button>
           ))}
         </div>
+        <label className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card p-3.5 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={config.requireRepoProof}
+            onChange={(e) => edit((c) => ({ ...c, requireRepoProof: e.target.checked }))}
+            className="mt-0.5 size-4 accent-[#1E66F5]"
+          />
+          <span className="space-y-0.5">
+            <span className="block text-sm font-medium text-foreground">Require proof the repository is theirs</span>
+            <span className="block text-xs text-muted-foreground">
+              Each team gets a personal code to paste into the repository's README before they can submit. Only the repository's owner can do that, so nobody can enter someone else's project.
+            </span>
+          </span>
+        </label>
         {config.mode === 'shortlist' && (
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
             Default shortlist size
@@ -215,7 +229,7 @@ export function JudgesSettings({ hackathon, onSaved, arenaStarted = false }: { h
               max={100}
               value={config.shortlist.size}
               onChange={(e) => edit((c) => ({ ...c, shortlist: { size: Number(e.target.value) } }))}
-              className={` w-20 tabular-nums`}
+              className={`${input} w-20 tabular-nums`}
             />
           </label>
         )}

@@ -42,6 +42,10 @@ const envNumber = (name: string, fallback: number) => {
 
 /** A result closer than this many points (out of 100) goes to a sudden-death re-vote. 0 turns it off. */
 export const TIEBREAK_MARGIN = envNumber('OI_TIEBREAK_MARGIN', 5);
+/** Accounts younger than this many minutes cannot vote */
+export const MIN_VOTER_ACCOUNT_AGE_MINUTES = envNumber('OI_MIN_VOTER_ACCOUNT_AGE_MINUTES', 10);
+/** Votes allowed per match from one network address. 0 turns the cap off. */
+export const MAX_VOTES_PER_IP = envNumber('OI_MAX_VOTES_PER_IP', 3);
 /** How long the sudden-death re-vote stays open */
 export const TIEBREAK_MINUTES = envNumber('OI_TIEBREAK_MINUTES', 10) || 10;
 
@@ -390,7 +394,21 @@ export async function startMatch(matchId: string): Promise<{ cardError: string |
  * One vote per user per match, final on the first click. Nobody votes in a match their own
  * project is in, and nobody votes after a sudden-death re-vote has run out of time.
  */
-export async function castVote(matchId: string, userId: string, side: 'a' | 'b') {
+export async function castVote(
+  matchId: string,
+  voter: { id: string; role: string; createdAt: string },
+  side: 'a' | 'b',
+  ipHash: string | null,
+) {
+  // Organizers run the event and see the live tally, so they never vote
+  if (voter.role !== 'participant') throw new ArenaError('Only participant accounts can vote.', 403);
+  // A brand-new account is the cheapest way to stuff a ballot box
+  const ageMinutes = (Date.now() - new Date(voter.createdAt).getTime()) / 60_000;
+  if (ageMinutes < MIN_VOTER_ACCOUNT_AGE_MINUTES) {
+    const wait = Math.ceil(MIN_VOTER_ACCOUNT_AGE_MINUTES - ageMinutes);
+    throw new ArenaError(`New accounts can vote after ${MIN_VOTER_ACCOUNT_AGE_MINUTES} minutes. Try again in about ${wait}.`, 403);
+  }
+  const userId = voter.id;
   const match = await getMatchRow(matchId);
   if (match.status !== 'open') throw new ArenaError('Voting is not open for this match.', 409);
   if (match.tiebreakEndsAt && match.tiebreakEndsAt <= now()) throw new ArenaError('The re-vote has ended.', 409);
@@ -398,14 +416,23 @@ export async function castVote(matchId: string, userId: string, side: 'a' | 'b')
   if (own.some((s) => s.submittedBy === userId)) {
     throw new ArenaError('You cannot vote in a match your own project is in.', 403);
   }
+  // Many accounts from one network address count as a few people, not a crowd
+  if (ipHash && MAX_VOTES_PER_IP > 0) {
+    const [{ n }] = await getDb()
+      .select({ n: sql<number>`count(*)` })
+      .from(schema.votes)
+      .where(and(eq(schema.votes.matchId, matchId), eq(schema.votes.ipHash, ipHash)));
+    if (Number(n) >= MAX_VOTES_PER_IP) {
+      throw new ArenaError('Too many votes in this match have come from your network.', 429);
+    }
+  }
   const res = await getDb()
     .insert(schema.votes)
-    .values({ matchId, userId, side, createdAt: now() })
+    .values({ matchId, userId, side, ipHash, createdAt: now() })
     .onConflictDoNothing()
     .returning({ side: schema.votes.side });
   if (res.length === 0) throw new ArenaError('You already voted in this match.', 409);
 }
-
 /**
  * End the battle. A result closer than the margin does not decide the match:
  * the votes are cleared and the audience votes again for a few minutes

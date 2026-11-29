@@ -40,6 +40,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     patch.status = body.status as HackathonStatus;
   }
+  if (body.submissionDeadline !== undefined) {
+    if (body.submissionDeadline === null || body.submissionDeadline === '') {
+      patch.submissionDeadline = null;
+    } else {
+      const ms = Date.parse(String(body.submissionDeadline));
+      if (!Number.isFinite(ms)) {
+        return NextResponse.json({ success: false, error: 'That deadline is not a valid date and time.' }, { status: 400 });
+      }
+      patch.submissionDeadline = new Date(ms).toISOString();
+    }
+  }
 
   if (body.config) {
     const judges = Array.isArray(body.config.judges) ? (body.config.judges as JudgePersona[]) : [];
@@ -75,6 +86,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
     patch.config = {
       mode,
+      requireRepoProof: body.config.requireRepoProof === true,
       shortlist: { size: Math.round(clamp(Number(body.config.shortlist?.size ?? 10), 1, 100)) },
       judges: judges.map((j) => ({
         id: String(j.id),

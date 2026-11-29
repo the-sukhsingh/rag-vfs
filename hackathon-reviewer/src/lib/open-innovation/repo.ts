@@ -30,6 +30,7 @@ const SKIP_EXT =
 const SKIP_FILES = new Set(['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'Cargo.lock', 'poetry.lock']);
 const MAX_FILE_BYTES = 200 * 1024;
 const MAX_FILES = 2000;
+const MAX_CLONE_BYTES = (Math.max(1, Number(process.env.OI_MAX_REPO_MB) || 300)) * 1024 * 1024;
 
 export interface RepoFile {
   path: string;
@@ -71,6 +72,13 @@ export async function cloneRepo(submissionId: string, repoUrl: string): Promise<
     '-c', 'core.symlinks=false',
     '-c', 'protocol.file.allow=never',
     '-c', 'protocol.ext.allow=never',
+    '-c', 'protocol.allow=never',
+    '-c', 'protocol.https.allow=always',
+    '-c', 'core.fsmonitor=false',
+    '-c', 'core.protectNTFS=true',
+    '-c', 'core.protectHFS=true',
+    '-c', 'transfer.fsckObjects=true',
+    '-c', 'submodule.recurse=false',
     '-c', 'filter.lfs.smudge=',
     '-c', 'filter.lfs.process=',
     '-c', 'filter.lfs.required=false',
@@ -84,7 +92,16 @@ export async function cloneRepo(submissionId: string, repoUrl: string): Promise<
     await run('git', args, {
       timeout: 120_000,
       maxBuffer: 4 * 1024 * 1024,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1', GIT_ASKPASS: 'echo' },
+      env: {
+        ...process.env,
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_LFS_SKIP_SMUDGE: '1',
+        GIT_ASKPASS: 'echo',
+        // Ignore the server's own git configuration: only the options above apply
+        GIT_CONFIG_NOSYSTEM: '1',
+        GIT_CONFIG_GLOBAL: process.platform === 'win32' ? 'NUL' : '/dev/null',
+        GIT_ALLOW_PROTOCOL: 'https',
+      },
       windowsHide: true,
     });
   } catch (err) {
@@ -94,7 +111,28 @@ export async function cloneRepo(submissionId: string, repoUrl: string): Promise<
     }
     throw new Error(`git clone failed: ${msg.split('\n').filter(Boolean).slice(-2).join(' ')}`);
   }
+  // The GitHub size check at submit time can lag behind; measure what actually landed on disk
+  const bytes = await dirBytes(dir, MAX_CLONE_BYTES);
+  if (bytes > MAX_CLONE_BYTES) {
+    await fs.rm(dir, { recursive: true, force: true });
+    throw new Error(`The repository is larger than ${Math.round(MAX_CLONE_BYTES / 1024 / 1024)} MB, so it was not reviewed.`);
+  }
   return dir;
+}
+
+/** Total size of a directory, stopping early once it passes limit */
+async function dirBytes(dir: string, limit: number): Promise<number> {
+  let total = 0;
+  const stack = [dir];
+  while (stack.length && total <= limit) {
+    const current = stack.pop()!;
+    for (const e of await fs.readdir(current, { withFileTypes: true })) {
+      const full = path.join(current, e.name);
+      if (e.isDirectory()) stack.push(full);
+      else if (e.isFile()) total += (await fs.stat(full)).size;
+    }
+  }
+  return total;
 }
 
 function isText(buf: Buffer) {

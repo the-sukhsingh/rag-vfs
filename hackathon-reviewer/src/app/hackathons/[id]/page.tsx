@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
+import { submissionsOpen } from '@/lib/hackathon-types';
 import { canManageHackathon, getJoinStatus, getSessionUser } from '@/lib/session';
 import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
@@ -54,8 +55,8 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
   else if (hackathon.status !== 'completed' && user?.role === 'participant' && joinStatus === 'none') cta = <JoinButton hackathonId={hackathon.id} />;
   else if (user?.role === 'participant' && joinStatus === 'pending') cta = <p className="text-sm text-muted-foreground max-w-56">Request sent. An organizer needs to approve it before you can submit.</p>;
   else if (user?.role === 'participant' && joinStatus === 'rejected') cta = <p className="text-sm text-muted-foreground max-w-56">The organizers declined your request to join.</p>;
-  else if (hackathon.status === 'active' && joinStatus === 'approved') cta = <Link href={`/hackathons/${hackathon.id}/submit`} className={primary}>Submit a project</Link>;
-  else if (hackathon.status === 'active' && !user) cta = <Link href={`/login?mode=signup&next=/hackathons/${hackathon.id}/submit`} className={primary}>Sign up to enter</Link>;
+  else if (submissionsOpen(hackathon) && joinStatus === 'approved') cta = <Link href={`/hackathons/${hackathon.id}/submit`} className={primary}>Submit a project</Link>;
+  else if (submissionsOpen(hackathon) && !user) cta = <Link href={`/login?mode=signup&next=/hackathons/${hackathon.id}/submit`} className={primary}>Sign up to enter</Link>;
 
   const { judges, arena: arenaConfig } = hackathon.config;
 
@@ -70,6 +71,15 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
             <span className="font-semibold text-foreground tabular-nums">{subs.length}</span> {subs.length === 1 ? 'project' : 'projects'}
             <span aria-hidden className="mx-2">·</span>
             <span className="font-semibold text-foreground tabular-nums">{judges.length}</span> AI judges
+            {hackathon.submissionDeadline && hackathon.status === 'active' && (
+              <>
+                <span aria-hidden className="mx-2">·</span>
+                {submissionsOpen(hackathon) ? 'Submissions close ' : 'Submissions closed '}
+                <time dateTime={hackathon.submissionDeadline} className="font-semibold text-foreground">
+                  {new Date(hackathon.submissionDeadline).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC
+                </time>
+              </>
+            )}
           </p>
         </div>
         {cta && <div className="shrink-0">{cta}</div>}

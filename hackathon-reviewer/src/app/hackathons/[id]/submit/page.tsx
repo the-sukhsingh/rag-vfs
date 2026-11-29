@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getHackathonById } from '@/lib/hackathons';
+import { submissionsOpen } from '@/lib/hackathon-types';
+import { ownershipCode } from '@/lib/open-innovation/integrity';
 import { getJoinStatus, getSessionUser } from '@/lib/session';
 import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission } from '@/lib/open-innovation/store';
@@ -31,8 +33,9 @@ export default async function SubmitPage({ params }: { params: Promise<{ id: str
   if (user.role !== 'participant') {
     return <Notice title="Submitting needs a participant account" body="Organizer accounts run hackathons. Sign up with another email to enter one." href={`/hackathons/${hackathon.id}`} label="Back to the hackathon" />;
   }
-  if (hackathon.status !== 'active') {
-    return <Notice title="This hackathon is not taking submissions" body={hackathon.status === 'upcoming' ? 'It has not opened yet.' : 'It has finished.'} href={`/hackathons/${hackathon.id}`} label="See the leaderboard" />;
+  if (!submissionsOpen(hackathon)) {
+    const passed = hackathon.status === 'active' && hackathon.submissionDeadline;
+    return <Notice title="This hackathon is not taking submissions" body={passed ? 'The submission deadline has passed.' : hackathon.status === 'upcoming' ? 'It has not opened yet.' : 'It has finished.'} href={`/hackathons/${hackathon.id}`} label="See the leaderboard" />;
   }
 
   const joinStatus = await getJoinStatus(user, hackathon.id);
@@ -61,5 +64,5 @@ export default async function SubmitPage({ params }: { params: Promise<{ id: str
     }
   }
 
-  return <SubmitProjectForm hackathon={hackathon} existing={existing} />;
+  return <SubmitProjectForm hackathon={hackathon} existing={existing} proofCode={!existing && hackathon.config.requireRepoProof ? ownershipCode(hackathon.id, user.id) : undefined} />;
 }
