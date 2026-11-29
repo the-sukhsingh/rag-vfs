@@ -43,6 +43,20 @@ export interface OpenInnovationConfig {
   arena: ArenaConfig;
   mode: JudgingMode;
   shortlist: ShortlistConfig;
+  /**
+   * When true a team must paste a code tied to them into the repository's README
+   * before submitting, which proves the repository is theirs.
+   */
+  requireRepoProof: boolean;
+}
+
+/** Something an organizer should look at before trusting a submission. Never changes a score by itself. */
+export interface SubmissionFlag {
+  code: string;
+  severity: 'info' | 'warn' | 'high';
+  message: string;
+  /** submit: raised when the entry was saved. pipeline: raised during the review run. */
+  source: 'submit' | 'pipeline';
 }
 
 export const DEFAULT_JUDGES: JudgePersona[] = [
@@ -88,6 +102,7 @@ export const DEFAULT_OPEN_INNOVATION_CONFIG: OpenInnovationConfig = {
   arena: { judgeWeight: 70 },
   mode: 'arena',
   shortlist: { size: 10 },
+  requireRepoProof: false,
 };
 
 export function normaliseConfig(raw: unknown): OpenInnovationConfig {
@@ -105,6 +120,7 @@ export function normaliseConfig(raw: unknown): OpenInnovationConfig {
     arena: { judgeWeight },
     mode: c.mode === 'shortlist' ? 'shortlist' : 'arena',
     shortlist: { size: Math.round(clamp(Number(c.shortlist?.size ?? 10), 1, 100)) },
+    requireRepoProof: c.requireRepoProof === true,
   };
 }
 

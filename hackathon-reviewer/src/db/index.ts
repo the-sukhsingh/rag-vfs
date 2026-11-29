@@ -13,7 +13,7 @@ const globalForDb = globalThis as unknown as {
   __dbInitPromise?: Promise<void>;
 };
 
-const SCHEMA_VERSION = 14;
+const SCHEMA_VERSION = 15;
 
 export function getRawClient(): Sql {
   if (!globalForDb.__pgClient) {
@@ -51,6 +51,10 @@ export async function ensureDatabaseInitialized(): Promise<void> {
   globalForDb.__dbInitPromise = (async () => {
     const sqlClient = getRawClient();
     const db = getDb();
+
+    // Accounts that existed before email verification was added are trusted as they are
+    const [{ had }] = await sqlClient<{ had: boolean }[]>`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'email_verified_at') AS had`;
+    const [{ usersExist }] = await sqlClient<{ usersExist: boolean }[]>`SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'users') AS "usersExist"`;
 
     await sqlClient.unsafe(`
       CREATE TABLE IF NOT EXISTS hackathons (
@@ -228,6 +232,30 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS ai_usage_json TEXT;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS run_count INTEGER NOT NULL DEFAULT 1;
       ALTER TABLE submissions ADD COLUMN IF NOT EXISTS shortlisted INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE submissions ADD COLUMN IF NOT EXISTS flags_json TEXT;
+      ALTER TABLE hackathons ADD COLUMN IF NOT EXISTS submission_deadline TEXT;
+      ALTER TABLE votes ADD COLUMN IF NOT EXISTS ip_hash TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TEXT;
+
+      -- Fixed-window counters behind the rate limits
+      CREATE TABLE IF NOT EXISTS rate_limits (
+        key TEXT PRIMARY KEY,
+        count INTEGER NOT NULL DEFAULT 0,
+        expires_at BIGINT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS rate_limits_expires_idx ON rate_limits (expires_at);
+
+      -- Every AI review a hackathon paid for: first submit, owner edit, organizer re-run
+      CREATE TABLE IF NOT EXISTS review_runs (
+        id SERIAL PRIMARY KEY,
+        hackathon_id TEXT NOT NULL,
+        submission_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        user_id TEXT,
+        at TEXT NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS review_runs_hackathon_idx ON review_runs (hackathon_id, kind, at);
+      CREATE INDEX IF NOT EXISTS review_runs_submission_idx ON review_runs (submission_id, at);
 
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS battle_status TEXT NOT NULL DEFAULT 'none';
       ALTER TABLE matches ADD COLUMN IF NOT EXISTS round INTEGER NOT NULL DEFAULT 0;
@@ -244,6 +272,10 @@ export async function ensureDatabaseInitialized(): Promise<void> {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
       CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_idx ON users (google_sub);
     `);
+
+    if (usersExist && !had) {
+      await sqlClient`UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL`;
+    }
 
     // One submission per person and one per repository, per hackathon. Enforced by the database so two requests
     // sent at the same moment cannot both get in. Skipped (not fatal) if old data already holds duplicates.
@@ -290,6 +322,7 @@ export async function ensureDatabaseInitialized(): Promise<void> {
           title: u.title,
           organization: u.organization,
           avatarUrl: u.avatarUrl,
+          emailVerifiedAt: u.createdAt,
           createdAt: u.createdAt,
         })
         .onConflictDoNothing();

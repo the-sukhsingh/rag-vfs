@@ -12,6 +12,7 @@ import type {
   StepStatus,
   Submission,
   SubmissionAiUsage,
+  SubmissionFlag,
   SubmissionStatus,
 } from './types';
 
@@ -210,6 +211,60 @@ export async function listRevisions(submissionId: string): Promise<SubmissionRev
   }));
 }
 
+function parseFlags(json: string | null): SubmissionFlag[] {
+  try {
+    const v = json ? JSON.parse(json) : [];
+    return Array.isArray(v) ? (v as SubmissionFlag[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Integrity flags are kept off `Submission` on purpose: that object goes to the
+ * public pages. They are read here and only handed to organizers.
+ */
+export async function getFlags(submissionId: string): Promise<SubmissionFlag[]> {
+  await ensureDatabaseInitialized();
+  const [row] = await getDb()
+    .select({ flagsJson: schema.submissions.flagsJson })
+    .from(schema.submissions)
+    .where(eq(schema.submissions.id, submissionId))
+    .limit(1);
+  return parseFlags(row?.flagsJson ?? null);
+}
+
+export async function listFlags(hackathonId: string): Promise<Record<string, SubmissionFlag[]>> {
+  await ensureDatabaseInitialized();
+  const rows = await getDb()
+    .select({ id: schema.submissions.id, flagsJson: schema.submissions.flagsJson })
+    .from(schema.submissions)
+    .where(eq(schema.submissions.hackathonId, hackathonId));
+  return Object.fromEntries(rows.map((r) => [r.id, parseFlags(r.flagsJson)]));
+}
+
+/** Replace the flags that came from one source, keeping the other source's flags. */
+export async function replaceFlags(submissionId: string, source: SubmissionFlag['source'], flags: SubmissionFlag[]) {
+  const kept = (await getFlags(submissionId)).filter((f) => f.source !== source);
+  const next = [...kept, ...flags.map((f) => ({ ...f, source }))];
+  await getDb()
+    .update(schema.submissions)
+    .set({ flagsJson: next.length ? JSON.stringify(next) : null })
+    .where(eq(schema.submissions.id, submissionId));
+}
+
+/** Add flags raised during a review run, skipping any already recorded. */
+export async function addFlags(submissionId: string, flags: SubmissionFlag[]) {
+  if (!flags.length) return;
+  const have = await getFlags(submissionId);
+  const fresh = flags.filter((f) => !have.some((h) => h.code === f.code && h.message === f.message));
+  if (!fresh.length) return;
+  await getDb()
+    .update(schema.submissions)
+    .set({ flagsJson: JSON.stringify([...have, ...fresh]) })
+    .where(eq(schema.submissions.id, submissionId));
+}
+
 /** Mark or unmark one submission for the shortlist. Returns false when it is not in this hackathon. */
 export async function setShortlisted(hackathonId: string, submissionId: string, value: boolean): Promise<boolean> {
   const res = await getDb()
@@ -354,6 +409,8 @@ export async function resetPipeline(submissionId: string, judges: JudgePersona[]
   const db = getDb();
   await db.delete(schema.pipelineSteps).where(eq(schema.pipelineSteps.submissionId, submissionId));
   await db.delete(schema.stepEvents).where(eq(schema.stepEvents.submissionId, submissionId));
+  // Flags raised by the last run belong to that run
+  await replaceFlags(submissionId, 'pipeline', []);
   await db
     .insert(schema.pipelineSteps)
     .values(stepIdsFor(judges).map((step) => ({ submissionId, step, status: 'waiting', progress: 0 })));

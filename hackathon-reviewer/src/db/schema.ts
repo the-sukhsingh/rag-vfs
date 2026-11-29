@@ -16,6 +16,8 @@ export const hackathons = pgTable(
     planId: text('plan_id').notNull().default('sandbox'),
     extraSubmissions: integer('extra_submissions').notNull().default(0),
     aiRunsUsed: integer('ai_runs_used').notNull().default(0),
+    /** ISO time after which nobody can submit or edit. Null means no deadline. */
+    submissionDeadline: text('submission_deadline'),
   }
 );
 
@@ -69,6 +71,8 @@ export const submissions = pgTable(
     runCount: integer('run_count').notNull().default(1),
     /** 1 when an organizer picked it for the shortlist (shortlist judging mode) */
     shortlisted: integer('shortlisted').notNull().default(0),
+    /** Integrity flags raised for organizers, as JSON (SubmissionFlag[]) */
+    flagsJson: text('flags_json'),
     createdAt: text('created_at').notNull(),
     updatedAt: text('updated_at').notNull(),
   },
@@ -96,6 +100,23 @@ export const submissionRevisions = pgTable(
   },
   (table) => ({
     submissionIdx: index('submission_revisions_submission_idx').on(table.submissionId, table.id),
+  })
+);
+
+/** Every AI review a hackathon started (first submit, owner edit, organizer re-run). Used to pace reviews. */
+export const reviewRuns = pgTable(
+  'review_runs',
+  {
+    id: serial('id').primaryKey(),
+    hackathonId: text('hackathon_id').notNull(),
+    submissionId: text('submission_id').notNull(),
+    kind: text('kind').notNull(),
+    userId: text('user_id'),
+    at: text('at').notNull(),
+  },
+  (table) => ({
+    hackathonIdx: index('review_runs_hackathon_idx').on(table.hackathonId, table.kind, table.at),
+    submissionIdx: index('review_runs_submission_idx').on(table.submissionId, table.at),
   })
 );
 
@@ -190,6 +211,8 @@ export const votes = pgTable(
     matchId: text('match_id').notNull(),
     userId: text('user_id').notNull(),
     side: text('side').notNull(),
+    /** Keyed hash of the voter's network address, to cap votes from one place */
+    ipHash: text('ip_hash'),
     createdAt: text('created_at').notNull(),
   },
   (table) => ({
@@ -237,6 +260,8 @@ export const users = pgTable(
     avatarUrl: text('avatar_url'),
     passwordHash: text('password_hash'),
     googleSub: text('google_sub'),
+    /** Set once the person proves they own the email (Google sign-in counts) */
+    emailVerifiedAt: text('email_verified_at'),
     createdAt: text('created_at').notNull(),
   }
 );

@@ -20,12 +20,14 @@ export interface Hackathon {
   extraSubmissions: number;
   aiRunsUsed: number;
   quota: HackathonQuota;
+  /** ISO time after which nobody can submit or edit a project. Null means no deadline. */
+  submissionDeadline: string | null;
   /** Filled by list endpoints */
   submissionsCount?: number;
 }
 
 /** Seeded into an empty database */
-export const DEFAULT_HACKATHONS: Omit<Hackathon, 'config' | 'planId' | 'extraSubmissions' | 'aiRunsUsed' | 'quota'>[] = [
+export const DEFAULT_HACKATHONS: Omit<Hackathon, 'config' | 'planId' | 'extraSubmissions' | 'aiRunsUsed' | 'quota' | 'submissionDeadline'>[] = [
   {
     id: 'kiroween-grand-final',
     name: 'Kiroween Grand Final 2026',
@@ -35,3 +37,11 @@ export const DEFAULT_HACKATHONS: Omit<Hackathon, 'config' | 'planId' | 'extraSub
     startDate: '2026-10-15',
   },
 ];
+
+/** Whether projects can be submitted or edited right now: the hackathon is active and its deadline, if any, has not passed. */
+export function submissionsOpen(h: Pick<Hackathon, 'status' | 'submissionDeadline'>, at = Date.now()): boolean {
+  if (h.status !== 'active') return false;
+  if (!h.submissionDeadline) return true;
+  const end = Date.parse(h.submissionDeadline);
+  return !Number.isFinite(end) || at < end;
+}

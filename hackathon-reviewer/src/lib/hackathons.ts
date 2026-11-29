@@ -27,6 +27,7 @@ function mapRowToHackathon(row: typeof schema.hackathons.$inferSelect): Hackatho
     extraSubmissions,
     aiRunsUsed,
     quota: computeHackathonQuota(planId, extraSubmissions, aiRunsUsed),
+    submissionDeadline: row.submissionDeadline ?? null,
   };
 }
 
@@ -100,7 +101,7 @@ export async function createHackathon(params: {
 
 export async function updateHackathon(
   id: string,
-  patch: { name?: string; description?: string; status?: HackathonStatus; config?: unknown },
+  patch: { name?: string; description?: string; status?: HackathonStatus; config?: unknown; submissionDeadline?: string | null },
 ): Promise<Hackathon | undefined> {
   const current = await getHackathonById(id);
   if (!current) return undefined;
@@ -110,6 +111,7 @@ export async function updateHackathon(
       ...(patch.name ? { name: patch.name.trim().slice(0, 80) } : {}),
       ...(patch.description !== undefined ? { description: patch.description.trim().slice(0, 400) } : {}),
       ...(patch.status ? { status: patch.status } : {}),
+      ...(patch.submissionDeadline !== undefined ? { submissionDeadline: patch.submissionDeadline } : {}),
       ...(patch.config ? { configJson: JSON.stringify(normaliseConfig(patch.config)) } : {}),
     })
     .where(eq(schema.hackathons.id, current.id));
