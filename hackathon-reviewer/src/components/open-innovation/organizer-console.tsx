@@ -412,8 +412,8 @@ function Submissions({ initial, hackathonId, flags, locked, onUpgrade }: { initi
         <thead>
           <tr className="text-left text-xs text-muted-foreground border-b border-border/70">
             <th className="font-medium py-2.5 pl-4">Project</th>
-            <th className="font-medium py-2.5">Status</th>
-            <th className="font-medium py-2.5 text-right">Score</th>
+            <th className="font-medium py-2.5 px-3">Status</th>
+            <th className="font-medium py-2.5 px-3 text-right">Score</th>
             <th className="font-medium py-2.5 pr-4 text-right">
               <span className="sr-only">Actions</span>
             </th>
@@ -439,17 +439,17 @@ function Submissions({ initial, hackathonId, flags, locked, onUpgrade }: { initi
                 )}
                 {msg?.id === s.id && <p className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{msg.text}</p>}
               </td>
-              <td className="py-3">
-                <span className={`inline-flex h-5 px-2 items-center rounded-full text-[11px] font-medium ${SUB_STATUS[s.status].tone}`}>{SUB_STATUS[s.status].label}</span>
+              <td className="py-3 px-3 whitespace-nowrap">
+                <span className={`inline-flex h-5 px-2 items-center whitespace-nowrap rounded-full text-[11px] font-medium ${SUB_STATUS[s.status].tone}`}>{SUB_STATUS[s.status].label}</span>
               </td>
-              <td className="py-3 text-right font-mono tabular-nums text-foreground">{s.score ?? '–'}</td>
-              <td className="py-3 pr-4 text-right">
+              <td className="py-3 px-3 text-right font-mono tabular-nums text-foreground">{s.score ?? '–'}</td>
+              <td className="py-3 pr-4 text-right whitespace-nowrap">
                 {(s.status === 'submitted' || s.status === 'judged' || s.status === 'failed' || ((s.status === 'queued' || s.status === 'running') && Date.now() - Date.parse(s.updatedAt) > STALE_MS)) && (
                   <button
                     type="button"
                     onClick={() => rerun(s.id)}
                     disabled={locked || busy === s.id}
-                    className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 h-7 px-2.5 whitespace-nowrap rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     {busy === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" aria-hidden />}
                     {s.status === 'queued' || s.status === 'running' ? 'Restart stuck review' : s.status === 'submitted' ? 'Run judging' : 'Re-run'}
