@@ -10,23 +10,40 @@ import { getEvents, getSteps, getSubmission } from './store';
 import { normaliseConfig, type PipelineStep, type Submission } from './types';
 import { summarizeSubmissionUsage } from './usage';
 
-export const SCORES_HIDDEN = 'Scores are hidden while this project is in an open arena match.';
+export const SCORES_HIDDEN = 'Scores are hidden until results are announced.';
+
+export interface Viewer {
+  canManage: boolean;
+  isOwner: boolean;
+}
+
+/**
+ * In shortlist mode there is no arena to wait for, so scores stay private to the
+ * organizers and the project's own team until the hackathon is marked finished.
+ * This is what stops results leaking before the organizers' own judges decide.
+ */
+export function shortlistHidesScores(
+  hackathon: { status: string; config: { mode: string } } | null | undefined,
+  viewer: Viewer,
+): boolean {
+  return hackathon?.config.mode === 'shortlist' && hackathon.status !== 'completed' && !viewer.canManage && !viewer.isOwner;
+}
 
 export function redactSubmission(s: Submission): Submission {
-  return { ...s, score: null, judgeScores: null };
+  return { ...s, score: null, judgeScores: null, shortlisted: false };
 }
 
 export function redactStep(step: PipelineStep): PipelineStep {
   // The fact file stays public; the marks and their explanation do not
   if (step.step === 'dossier' && step.status === 'done') {
     const o = step.output as { document?: string } | null;
-    return { ...step, summary: 'The project document is ready. The marking explanation is hidden while this project is in an open arena match.', output: { document: o?.document ?? '', scoring: null } };
+    return { ...step, summary: 'The project document is ready. The marking explanation is hidden until results are announced.', output: { document: o?.document ?? '', scoring: null } };
   }
   if (!step.step.startsWith('judge:') || step.status !== 'done') return step;
   return { ...step, summary: SCORES_HIDDEN, output: { hidden: true } };
 }
 
-export async function submissionSnapshot(id: string, afterEventId = 0) {
+export async function submissionSnapshot(id: string, afterEventId = 0, viewer: Viewer = { canManage: false, isOwner: false }) {
   const sub = await getSubmission(id);
   if (!sub) return null;
   const [steps, events, hackathon, open] = await Promise.all([
@@ -35,7 +52,7 @@ export async function submissionSnapshot(id: string, afterEventId = 0) {
     getHackathonById(sub.hackathonId),
     openMatchSubmissionIds(sub.hackathonId),
   ]);
-  const hidden = open.has(id);
+  const hidden = open.has(id) || shortlistHidesScores(hackathon, viewer);
   const judges = normaliseConfig(hackathon?.config ?? null).judges;
   // Compute AI token & pricing rollup from raw steps before score redaction (usage has no scores)
   const aiUsage = sub.aiUsage ?? summarizeSubmissionUsage(steps);

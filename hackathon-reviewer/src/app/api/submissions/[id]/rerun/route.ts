@@ -17,6 +17,9 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (sub.status === 'running' || sub.status === 'queued') {
     return NextResponse.json({ success: false, error: 'This review is still running.' }, { status: 409 });
   }
+  if (sub.shortlisted) {
+    return NextResponse.json({ success: false, error: 'Remove it from the shortlist before re-running.' }, { status: 409 });
+  }
   if ((await openMatchSubmissionIds(sub.hackathonId)).has(id)) {
     return NextResponse.json({ success: false, error: 'Close its arena match before re-running.' }, { status: 409 });
   }

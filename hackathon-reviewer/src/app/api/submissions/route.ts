@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { consumeHackathonRun, getHackathonById, refundHackathonRun } from '@/lib/hackathons';
-import { getSessionUser, isHackathonParticipant, isParticipant } from '@/lib/session';
-import { createSubmission, getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
+import { canManageHackathon, getSessionUser, isHackathonParticipant, isParticipant } from '@/lib/session';
+import { createSubmission, findSubmissionByRepo, getUserSubmission, isUniqueViolation, listSubmissions } from '@/lib/open-innovation/store';
 import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
-import { redactSubmission } from '@/lib/open-innovation/views';
+import { redactSubmission, shortlistHidesScores } from '@/lib/open-innovation/views';
 import { startPipeline, validateSubmission } from '@/lib/open-innovation/submit';
 
 export const dynamic = 'force-dynamic';
@@ -13,10 +13,19 @@ export async function GET(req: Request) {
   if (!hackathonId) {
     return NextResponse.json({ success: false, error: 'hackathonId is required' }, { status: 400 });
   }
-  const [subs, open] = await Promise.all([listSubmissions(hackathonId), openMatchSubmissionIds(hackathonId)]);
+  const [subs, open, hackathon, user] = await Promise.all([
+    listSubmissions(hackathonId),
+    openMatchSubmissionIds(hackathonId),
+    getHackathonById(hackathonId),
+    getSessionUser(),
+  ]);
+  const canManage = await canManageHackathon(user, hackathonId);
   return NextResponse.json({
     success: true,
-    submissions: subs.map((s) => (open.has(s.id) ? redactSubmission(s) : s)),
+    submissions: subs.map((s) => {
+      const hide = open.has(s.id) || shortlistHidesScores(hackathon, { canManage, isOwner: !!user && s.submittedBy === user.id });
+      return hide ? redactSubmission(s) : s;
+    }),
   });
 }
 
@@ -52,17 +61,35 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: 'Check the highlighted fields.', fields: checked.errors }, { status: 400 });
   }
 
+  const sameRepo = await findSubmissionByRepo(hackathon.id, checked.fields.repoUrl);
+  if (sameRepo) {
+    return NextResponse.json(
+      { success: false, error: 'This repository has already been submitted to this hackathon.', fields: { repoUrl: 'Already submitted to this hackathon.' } },
+      { status: 409 },
+    );
+  }
+
   const credit = await consumeHackathonRun(hackathon.id);
   if (!credit.ok) {
     return NextResponse.json({ success: false, error: credit.error, quota: credit.quota }, { status: 402 });
   }
 
-  const sub = await createSubmission({
-    hackathonId: hackathon.id,
-    ...checked.fields,
-    submittedBy: user.id,
-    judges: hackathon.config.judges,
-  });
+  let sub;
+  try {
+    sub = await createSubmission({
+      hackathonId: hackathon.id,
+      ...checked.fields,
+      submittedBy: user.id,
+      judges: hackathon.config.judges,
+    });
+  } catch (err) {
+    // Two requests raced past the checks above; the database index let only one through
+    await refundHackathonRun(hackathon.id);
+    if (isUniqueViolation(err)) {
+      return NextResponse.json({ success: false, error: 'You already submitted to this hackathon, or this repository was already entered.' }, { status: 409 });
+    }
+    throw err;
+  }
   const startError = await startPipeline(sub.id);
   if (startError) await refundHackathonRun(hackathon.id);
   return NextResponse.json({ success: true, submission: sub, warning: startError ?? undefined });

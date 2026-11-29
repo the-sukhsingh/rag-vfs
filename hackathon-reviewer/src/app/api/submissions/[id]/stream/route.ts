@@ -1,3 +1,5 @@
+import { canManageHackathon, getSessionUser } from '@/lib/session';
+import { getSubmission } from '@/lib/open-innovation/store';
 import { submissionSnapshot } from '@/lib/open-innovation/views';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +12,14 @@ export const runtime = 'nodejs';
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const first = await submissionSnapshot(id);
+  // Who is watching decides which scores they may see. Worked out once, not on every tick.
+  const user = await getSessionUser();
+  const row = await getSubmission(id);
+  const viewer = {
+    isOwner: !!user && !!row && row.submittedBy === user.id,
+    canManage: !!row && (await canManageHackathon(user, row.hackathonId)),
+  };
+  const first = await submissionSnapshot(id, 0, viewer);
   if (!first) return new Response('Submission not found', { status: 404 });
 
   const encoder = new TextEncoder();
@@ -32,7 +41,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       while (!closed) {
         await new Promise((r) => setTimeout(r, 1000));
         if (closed) break;
-        const snap = await submissionSnapshot(id, lastEvent);
+        const snap = await submissionSnapshot(id, lastEvent, viewer);
         if (!snap) break;
         if (snap.events.length) {
           lastEvent = snap.events.at(-1)!.id;
