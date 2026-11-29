@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, CheckCircle2, ChevronRight, Minus, Plus, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/components/auth-context";
 import { ColoredButton } from "@/components/ui/colored-button";
@@ -334,6 +334,8 @@ export function PricingPageClient() {
                   <div key={item.question}>
                     <button
                       type="button"
+                      id={`pricing-faq-q-${idx}`}
+                      aria-controls={`pricing-faq-panel-${idx}`}
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
                       aria-expanded={isOpen}
                       className="w-full py-5 flex items-start justify-between text-left gap-4 group"
@@ -353,26 +355,22 @@ export function PricingPageClient() {
                         {isOpen ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
                       </span>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          initial={{ height: 0, opacity: 0 }}
-                          animate={{
-                            height: "auto",
-                            opacity: 1,
-                            transition: shouldReduceMotion ? { duration: 0.12 } : { duration: 0.22 },
-                          }}
-                          exit={{
-                            height: shouldReduceMotion ? "auto" : 0,
-                            opacity: 0,
-                            transition: shouldReduceMotion ? { duration: 0.12 } : { duration: 0.16 },
-                          }}
-                          className="overflow-hidden"
-                        >
-                          <p className="pb-5 pr-8 text-sm text-muted-foreground leading-relaxed">{item.answer}</p>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <motion.div
+                      id={`pricing-faq-panel-${idx}`}
+                      role="region"
+                      aria-labelledby={`pricing-faq-q-${idx}`}
+                      // The answer is always in the page; closed panels are collapsed and inert
+                      inert={!isOpen}
+                      initial={false}
+                      animate={{
+                        height: isOpen ? "auto" : 0,
+                        opacity: isOpen ? 1 : 0,
+                        transition: shouldReduceMotion ? { duration: 0.12 } : { duration: isOpen ? 0.22 : 0.16 },
+                      }}
+                      className="overflow-hidden"
+                    >
+                      <p className="pb-5 pr-8 text-sm text-muted-foreground leading-relaxed">{item.answer}</p>
+                    </motion.div>
                   </div>
                 );
               })}
