@@ -15,6 +15,8 @@ export interface User {
   title: string;
   organization: string;
   avatarUrl?: string;
+  /** True once the person has proved they own the email address */
+  emailVerified?: boolean;
   createdAt: string;
 }
 

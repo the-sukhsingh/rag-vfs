@@ -23,6 +23,7 @@ function mapRowToUser(row: typeof schema.users.$inferSelect): User {
     title: row.title,
     organization: row.organization,
     avatarUrl: row.avatarUrl || undefined,
+    emailVerified: !!row.emailVerifiedAt,
     createdAt: row.createdAt,
   };
 }
@@ -67,7 +68,7 @@ export class AccountExistsError extends Error {}
 
 /** Create an account. An email can hold only one account, with one role. */
 export async function createUser(
-  userData: Omit<User, 'id' | 'createdAt'> & { passwordHash?: string | null; googleSub?: string | null },
+  userData: Omit<User, 'id' | 'createdAt' | 'emailVerified'> & { passwordHash?: string | null; googleSub?: string | null; emailVerified?: boolean },
 ): Promise<User> {
   await ensureDatabaseInitialized();
   const email = userData.email.trim().toLowerCase();
@@ -94,10 +95,12 @@ export async function createUser(
     avatarUrl: newUser.avatarUrl,
     passwordHash: userData.passwordHash ?? null,
     googleSub: userData.googleSub ?? null,
+    // Signing in with Google already proves the email, so those accounts start verified
+    emailVerifiedAt: userData.emailVerified || userData.googleSub ? newUser.createdAt : null,
     createdAt: newUser.createdAt,
   });
 
-  return newUser;
+  return { ...newUser, emailVerified: !!(userData.emailVerified || userData.googleSub) };
 }
 
 export async function isInvitedOrganizer(email: string): Promise<boolean> {
@@ -110,14 +113,32 @@ export async function isInvitedOrganizer(email: string): Promise<boolean> {
   return !!row;
 }
 
+/**
+ * Attach a Google identity to an existing account. Google has just proven the
+ * email, so the account becomes verified. If the email was never verified, whoever
+ * created the account may not be its owner (they could have signed up with
+ * someone else's address), so the password they set is removed.
+ */
 export async function linkGoogleAccount(userId: string, googleSub: string, avatarUrl?: string): Promise<User | undefined> {
   await ensureDatabaseInitialized();
+  const before = await findUserById(userId);
   await getDb()
     .update(schema.users)
     .set({
       googleSub,
+      emailVerifiedAt: new Date().toISOString(),
+      ...(before && !before.emailVerified ? { passwordHash: null } : {}),
       ...(avatarUrl ? { avatarUrl } : {}),
     })
+    .where(eq(schema.users.id, userId));
+  return findUserById(userId);
+}
+
+export async function markEmailVerified(userId: string): Promise<User | undefined> {
+  await ensureDatabaseInitialized();
+  await getDb()
+    .update(schema.users)
+    .set({ emailVerifiedAt: new Date().toISOString() })
     .where(eq(schema.users.id, userId));
   return findUserById(userId);
 }

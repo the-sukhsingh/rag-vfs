@@ -1,8 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FolderGit2, LayoutGrid, LogOut, User } from 'lucide-react';
+import { FolderGit2, LayoutGrid, LogOut, MailCheck, User } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,7 +16,8 @@ import { useAuth } from '@/components/auth-context';
 
 export function UserNav() {
   const router = useRouter();
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, logout, verificationRequired } = useAuth();
+  const [resent, setResent] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
 
   if (isLoading) return <span className="w-8 h-8 rounded-full bg-muted/60" aria-hidden />;
 
@@ -61,6 +63,28 @@ export function UserNav() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {verificationRequired && user.emailVerified === false && (
+          <>
+            <DropdownMenuItem
+              onSelect={async (e) => {
+                e.preventDefault();
+                setResent('sending');
+                try {
+                  const res = await fetch('/api/auth/resend', { method: 'POST' });
+                  const data = await res.json();
+                  setResent(data.success && data.sent !== false ? 'sent' : 'failed');
+                } catch {
+                  setResent('failed');
+                }
+              }}
+              className="text-xs cursor-pointer gap-2 py-1.5 text-amber-700 dark:text-amber-400 focus:text-amber-700"
+            >
+              <MailCheck className="w-3.5 h-3.5" />
+              {resent === 'sent' ? 'Check your inbox for the link' : resent === 'sending' ? 'Sending…' : resent === 'failed' ? 'Could not send. Try later' : 'Confirm your email (send link)'}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         {user.role === 'organizer' ? (
           <DropdownMenuItem asChild className="text-xs cursor-pointer gap-2 py-1.5">
             <Link href="/organize">

@@ -10,6 +10,7 @@ import { cookies } from 'next/headers';
 import { getDb, ensureDatabaseInitialized, schema } from '@/db';
 import { AUTH_COOKIE_NAME, findUserById, type User } from './auth';
 import { verifySessionToken } from './auth-crypto';
+import { verificationRequired } from './email';
 
 export async function getSessionUser(): Promise<User | null> {
   const store = await cookies();
@@ -28,6 +29,8 @@ export function isParticipant(user: User | null): user is User {
 
 export async function canManageHackathon(user: User | null, hackathonId: string): Promise<boolean> {
   if (!isOrganizer(user)) return false;
+  // Invitations are matched by email, so the email must be proven: otherwise anyone could sign up with an invited address
+  if (verificationRequired() && user.emailVerified === false) return false;
   await ensureDatabaseInitialized();
   const [row] = await getDb()
     .select({ email: schema.hackathonOrganizers.email })
@@ -79,4 +82,11 @@ export async function managedHackathonIds(user: User | null): Promise<string[]> 
     .from(schema.hackathonOrganizers)
     .where(eq(schema.hackathonOrganizers.email, user.email.toLowerCase()));
   return rows.map((r) => r.id);
+}
+
+/** A message when this person must confirm their email before acting, otherwise null. */
+export function unverifiedMessage(user: User): string | null {
+  return verificationRequired() && user.emailVerified === false
+    ? 'Confirm your email address first. Open the account menu and choose "Confirm your email" to get a link.'
+    : null;
 }

@@ -10,7 +10,11 @@ import {
   findUserRecordByEmail,
   type UserRole,
 } from '@/lib/auth';
-import { hashPassword, sessionCookieOptions, signSessionToken, verifyPassword, verifySessionToken } from '@/lib/auth-crypto';
+import { hashPassword, sessionCookieOptions, signPurposeToken, signSessionToken, verifyPassword, verifyPurposeToken, verifySessionToken } from '@/lib/auth-crypto';
+import { markEmailVerified, type User } from '@/lib/auth';
+import { sendEmail, verificationRequired } from '@/lib/email';
+import { appBaseUrl } from '@/lib/dodo';
+import { clientIp, rateLimit, tooMany } from '@/lib/rate-limit';
 
 function isGoogleConfigured(): boolean {
   return Boolean((process.env.GOOGLE_CLIENT_ID || '').trim() && (process.env.GOOGLE_CLIENT_SECRET || '').trim());
@@ -20,8 +24,28 @@ function isDemoEnabled(): boolean {
   return process.env.NODE_ENV !== 'production' || process.env.ENABLE_DEMO_LOGIN === '1';
 }
 
-export async function GET(_req: Request, { params }: { params: Promise<{ action: string }> }) {
+/** Email the person a link that proves they own the address. The link works for 24 hours. */
+async function sendVerification(req: Request, user: User): Promise<boolean> {
+  const token = signPurposeToken('verify-email', user.id, 60 * 60 * 24);
+  const link = `${appBaseUrl(req)}/api/auth/verify?token=${encodeURIComponent(token)}`;
+  return sendEmail(user.email, 'Confirm your email', `Hi ${user.name},
+
+Confirm your email address to join hackathons, submit projects and vote:
+${link}
+
+If you did not create this account, ignore this message.`);
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;
+  if (action === 'verify') {
+    const base = appBaseUrl(req);
+    const userId = verifyPurposeToken('verify-email', new URL(req.url).searchParams.get('token'));
+    if (!userId || !(await markEmailVerified(userId))) {
+      return NextResponse.redirect(`${base}/login?error=${encodeURIComponent('That confirmation link is invalid or has expired. Sign in and ask for a new one.')}`);
+    }
+    return NextResponse.redirect(`${base}/hackathons?verified=1`);
+  }
   if (action === 'me') {
     const raw = (await cookies()).get(AUTH_COOKIE_NAME)?.value;
     const id = verifySessionToken(raw);
@@ -31,6 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ action:
       user: user ?? null,
       googleEnabled: isGoogleConfigured(),
       demoEnabled: isDemoEnabled(),
+      verificationRequired: verificationRequired(),
     });
   }
   return NextResponse.json({ success: false, error: 'Unknown action' }, { status: 404 });
@@ -41,8 +66,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
   const store = await cookies();
   const body = await req.json().catch(() => ({}));
   const cookieOpts = sessionCookieOptions();
+  const ip = clientIp(req);
 
   try {
+    if (action === 'resend') {
+      const id = verifySessionToken(store.get(AUTH_COOKIE_NAME)?.value);
+      const current = id ? await findUserById(id) : undefined;
+      if (!current) return NextResponse.json({ success: false, error: 'Sign in first.' }, { status: 401 });
+      if (current.emailVerified) return NextResponse.json({ success: true, alreadyVerified: true });
+      const limit = await rateLimit('verify-resend', current.id, 3, 3600);
+      if (!limit.ok) return tooMany(limit.retryAfter, 'confirmation emails');
+      return NextResponse.json({ success: true, sent: await sendVerification(req, current) });
+    }
+
     // Demo accounts: available in development or when explicitly enabled
     if (action === 'demo') {
       if (!isDemoEnabled()) {
@@ -61,6 +97,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       if (!email || !password) {
         return NextResponse.json({ success: false, error: 'Enter your email and password.' }, { status: 400 });
       }
+      // Slow down password guessing, per address and per account
+      const [byIp, byEmail] = await Promise.all([
+        rateLimit('login-ip', ip, 20, 900),
+        rateLimit('login-email', email.toLowerCase(), 8, 900),
+      ]);
+      if (!byIp.ok || !byEmail.ok) return tooMany(Math.max(byIp.retryAfter, byEmail.retryAfter), 'sign-in attempts');
       const record = await findUserRecordByEmail(email);
       if (!record) {
         return NextResponse.json({ success: false, error: 'Invalid email or password.' }, { status: 401 });
@@ -97,6 +139,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         return NextResponse.json({ success: false, error: 'Choose organizer or participant.' }, { status: 400 });
       }
       const role = body.role as UserRole;
+      const signups = await rateLimit('signup-ip', ip, 5, 3600);
+      if (!signups.ok) return tooMany(signups.retryAfter, 'sign-ups from your network');
       const user = await createUser({
         name,
         email,
@@ -106,7 +150,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
         passwordHash: hashPassword(password),
       });
       store.set(AUTH_COOKIE_NAME, signSessionToken(user.id), cookieOpts);
-      return NextResponse.json({ success: true, user });
+      const verificationSent = verificationRequired() ? await sendVerification(req, user) : false;
+      return NextResponse.json({ success: true, user, verificationSent });
     }
 
     if (action === 'logout') {

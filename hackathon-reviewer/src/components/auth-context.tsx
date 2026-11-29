@@ -11,6 +11,8 @@ interface AuthContextType {
   isLoading: boolean;
   googleEnabled: boolean;
   demoEnabled: boolean;
+  /** True when people must confirm their email before joining, submitting or voting */
+  verificationRequired: boolean;
   login: (email: string, password: string) => Promise<Result>;
   signup: (data: { name: string; email: string; password: string; role: UserRole; organization?: string }) => Promise<Result>;
   completeGoogleSignup: (data: { role: UserRole; organization?: string }) => Promise<Result>;
@@ -23,6 +25,7 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   googleEnabled: false,
   demoEnabled: false,
+  verificationRequired: false,
   login: async () => ({ ok: false, error: 'Not ready' }),
   signup: async () => ({ ok: false, error: 'Not ready' }),
   completeGoogleSignup: async () => ({ ok: false, error: 'Not ready' }),
@@ -49,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [googleEnabled, setGoogleEnabled] = useState(false);
   const [demoEnabled, setDemoEnabled] = useState(false);
+  const [verificationRequired, setVerificationRequired] = useState(false);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -57,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(d.user ?? null);
         setGoogleEnabled(Boolean(d.googleEnabled));
         setDemoEnabled(Boolean(d.demoEnabled));
+        setVerificationRequired(Boolean(d.verificationRequired));
       })
       .catch(() => setUser(null))
       .finally(() => setIsLoading(false));
@@ -76,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isLoading,
     googleEnabled,
     demoEnabled,
+    verificationRequired,
     login: (email, password) => wrap(post('login', { email, password })),
     signup: (data) => wrap(post('signup', data)),
     completeGoogleSignup: (data) => wrap(post('google/complete', data)),

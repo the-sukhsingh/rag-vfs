@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getHackathonById } from '@/lib/hackathons';
 import { canManageHackathon, getSessionUser, isOrganizer } from '@/lib/session';
+import { rateLimit, tooMany } from '@/lib/rate-limit';
 import { appBaseUrl, getDodoClient, resolveDodoProductId, type PaidPlanId } from '@/lib/dodo';
 import { canUpgradePlan, recordPendingCheckout } from '@/lib/open-innovation/billing';
 import { PLANS, TOP_UP_PACK } from '@/lib/open-innovation/plans';
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
   if (!(await canManageHackathon(user, hackathon.id))) {
     return NextResponse.json({ success: false, error: 'You do not manage this hackathon.' }, { status: 403 });
   }
+  const limit = await rateLimit('checkout', user.id, 15, 3600);
+  if (!limit.ok) return tooMany(limit.retryAfter, 'checkout attempts');
 
   const kind = body.kind === 'topup' ? 'topup' : body.kind === 'plan' ? 'plan' : null;
   if (!kind) {
