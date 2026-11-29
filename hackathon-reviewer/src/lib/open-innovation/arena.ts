@@ -95,6 +95,9 @@ export async function openMatchSubmissionIds(hackathonId?: string): Promise<Set<
 export async function generateMatchups(hackathonId: string): Promise<{ matches: number; rounds: number }> {
   const hackathon = await getHackathonById(hackathonId);
   if (!hackathon) throw new ArenaError('Hackathon not found.', 404);
+  if (hackathon.config.mode === 'shortlist') {
+    throw new ArenaError('This hackathon uses shortlist judging, so there is no arena. Switch the judging mode first.', 409);
+  }
   await ensureDatabaseInitialized();
   const db = getDb();
 

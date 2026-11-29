@@ -104,8 +104,13 @@ function ArenaSplit({ value, onChange }: { value: number; onChange: (v: number) 
   );
 }
 
+const MODES: { value: OpenInnovationConfig['mode']; label: string; help: string }[] = [
+  { value: 'arena', label: 'Arena', help: 'Judged projects face off in a public bracket. Judge scores and crowd votes decide each match.' },
+  { value: 'shortlist', label: 'Shortlist', help: 'No arena. AI scores rank the projects, you pick a top N and your own judges choose the winners.' },
+];
+
 /** The judge panel and the arena ratio for one hackathon. */
-export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; onSaved?: (h: Hackathon) => void }) {
+export function JudgesSettings({ hackathon, onSaved, arenaStarted = false }: { hackathon: Hackathon; onSaved?: (h: Hackathon) => void; arenaStarted?: boolean }) {
   const [baseline, setBaseline] = useState<OpenInnovationConfig>(hackathon.config);
   const [config, setConfig] = useState<OpenInnovationConfig>(hackathon.config);
   const [open, setOpen] = useState<string | null>(null);
@@ -178,6 +183,44 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
 
   return (
     <div className="space-y-8">
+      <section className="space-y-3" aria-labelledby="mode-h">
+        <div className="space-y-0.5">
+          <h2 id="mode-h" className="text-sm font-semibold text-foreground">How the final ranking is decided</h2>
+          <p className="text-xs text-muted-foreground">{arenaStarted ? 'The arena already has matches, so this can no longer change.' : 'Choose before the hackathon ends.'}</p>
+        </div>
+        <div role="radiogroup" aria-labelledby="mode-h" className="grid gap-2 sm:grid-cols-2">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              type="button"
+              role="radio"
+              aria-checked={config.mode === m.value}
+              disabled={arenaStarted && config.mode !== m.value}
+              onClick={() => edit((c) => ({ ...c, mode: m.value }))}
+              className={`text-left rounded-xl border p-3.5 space-y-1 transition-[background-color,border-color] duration-150 disabled:opacity-40 ${
+                config.mode === m.value ? 'border-[#1E66F5] bg-[#1E66F5]/5' : 'border-border/70 bg-card hover:bg-muted/40'
+              }`}
+            >
+              <span className="block text-sm font-medium text-foreground">{m.label}</span>
+              <span className="block text-xs text-muted-foreground">{m.help}</span>
+            </button>
+          ))}
+        </div>
+        {config.mode === 'shortlist' && (
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Default shortlist size
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={config.shortlist.size}
+              onChange={(e) => edit((c) => ({ ...c, shortlist: { size: Number(e.target.value) } }))}
+              className={` w-20 tabular-nums`}
+            />
+          </label>
+        )}
+      </section>
+
       <section className="rounded-xl border border-border/70 bg-card overflow-hidden" aria-labelledby="panel-h">
         <header className="flex items-center justify-between gap-3 px-4 pt-4">
           <div className="min-w-0">
@@ -320,6 +363,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
         </ul>
       </section>
 
+      {config.mode === 'arena' && (
       <section className="space-y-3" aria-labelledby="arena-ratio-h">
         <div className="space-y-0.5">
           <h2 id="arena-ratio-h" className="text-sm font-semibold text-foreground">Arena result</h2>
@@ -327,6 +371,7 @@ export function JudgesSettings({ hackathon, onSaved }: { hackathon: Hackathon; o
         </div>
         <ArenaSplit value={config.arena.judgeWeight} onChange={(v) => edit((c) => ({ ...c, arena: { judgeWeight: v } }))} />
       </section>
+      )}
 
       <SaveBar dirty={dirty} saving={saving} saved={justSaved} error={error} onSave={save} onDiscard={discard} />
     </div>

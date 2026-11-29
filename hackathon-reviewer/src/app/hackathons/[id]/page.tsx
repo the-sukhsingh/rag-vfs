@@ -5,7 +5,7 @@ import { canManageHackathon, getJoinStatus, getSessionUser } from '@/lib/session
 import { JoinButton } from '@/components/open-innovation/join-button';
 import { getUserSubmission, listSubmissions } from '@/lib/open-innovation/store';
 import { finalStandings, hasMatches, openMatchSubmissionIds } from '@/lib/open-innovation/arena';
-import { redactSubmission } from '@/lib/open-innovation/views';
+import { redactSubmission, shortlistHidesScores } from '@/lib/open-innovation/views';
 import { SubmissionsBoard } from '@/components/open-innovation/submissions-board';
 import { ArenaBoard } from '@/components/open-innovation/arena-board';
 import { StatusBadge } from '@/components/open-innovation/hackathon-card';
@@ -42,7 +42,11 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
     user?.role === 'participant' ? getUserSubmission(hackathon.id, user.id) : Promise.resolve(undefined),
     getJoinStatus(user, hackathon.id),
   ]);
-  const visible = subs.map((s) => (open.has(s.id) ? redactSubmission(s) : s));
+  const shortlistMode = hackathon.config.mode === 'shortlist';
+  const visible = subs.map((s) => {
+    const hide = open.has(s.id) || shortlistHidesScores(hackathon, { canManage, isOwner: !!user && s.submittedBy === user.id });
+    return hide ? redactSubmission(s) : s;
+  });
 
   let cta: React.ReactNode = null;
   if (canManage) cta = <Link href={`/organize/${hackathon.id}`} className={primary}>Manage hackathon</Link>;
@@ -75,12 +79,12 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         <Heading
           id="board-h"
           title="Leaderboard"
-          help={standings ? 'Final standings from the arena.' : arena ? 'Scores stay hidden while a project is still in the arena.' : undefined}
+          help={shortlistMode && hackathon.status !== 'completed' && !canManage ? 'Scores are private until the organizers announce results.' : standings ? 'Final standings from the arena.' : arena ? 'Scores stay hidden while a project is still in the arena.' : undefined}
         />
         <SubmissionsBoard hackathon={hackathon} submissions={visible} standings={standings ? Object.fromEntries(standings) : null} />
       </section>
 
-      {arena && (
+      {arena && !shortlistMode && (
         <section aria-labelledby="arena-h" id="arena" className="scroll-mt-28">
           <ArenaBoard hackathon={hackathon} extras={false} />
         </section>
@@ -90,7 +94,7 @@ export default async function HackathonPage({ params }: { params: Promise<{ id: 
         <Heading
           id="judges-h"
           title="How projects are judged"
-          help={`Each project is reviewed by ${judges.length} AI judges. In the arena, a battle counts judges ${arenaConfig.judgeWeight}% and public votes ${100 - arenaConfig.judgeWeight}%.`}
+          help={shortlistMode ? `Each project is reviewed by ${judges.length} AI judges. The organizers then shortlist the top projects for their own judges to decide.` : `Each project is reviewed by ${judges.length} AI judges. In the arena, a battle counts judges ${arenaConfig.judgeWeight}% and public votes ${100 - arenaConfig.judgeWeight}%.`}
         />
         <JudgeSplit judges={judges} />
       </section>

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getHackathonById, updateHackathon } from '@/lib/hackathons';
+import { hasMatches } from '@/lib/open-innovation/arena';
 import { canManageHackathon, getSessionUser } from '@/lib/session';
 import { clamp, type JudgePersona } from '@/lib/open-innovation/types';
 import type { HackathonStatus } from '@/lib/hackathon-types';
@@ -65,7 +66,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (judges.reduce((n, j) => n + clamp(Number(j.weight) || 0, 0, 100), 0) <= 0) {
       return NextResponse.json({ success: false, error: 'At least one judge needs a weight above zero.' }, { status: 400 });
     }
+    const mode = body.config.mode === 'shortlist' ? 'shortlist' : 'arena';
+    if (mode !== hackathon.config.mode && (await hasMatches(hackathon.id))) {
+      return NextResponse.json(
+        { success: false, error: 'The arena already has matches, so the judging mode can no longer change.' },
+        { status: 409 },
+      );
+    }
     patch.config = {
+      mode,
+      shortlist: { size: Math.round(clamp(Number(body.config.shortlist?.size ?? 10), 1, 100)) },
       judges: judges.map((j) => ({
         id: String(j.id),
         name: String(j.name).trim().slice(0, 60),

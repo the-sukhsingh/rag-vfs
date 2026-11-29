@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
-import { ArrowLeft, ExternalLink, Loader2, Mail, RotateCcw, Swords, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, ListChecks, Loader2, Mail, RotateCcw, Swords, X } from 'lucide-react';
 import { JoinRequests } from '@/components/open-innovation/join-requests';
 import { useHackathon } from '@/contexts/hackathon-context';
 import type { Hackathon, HackathonStatus } from '@/lib/hackathon-types';
@@ -15,6 +15,7 @@ import { Morph } from '@/components/ui/morph';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CopyLink } from './copy-link';
 import { ArenaBoard } from './arena-board';
+import { ShortlistBoard } from './shortlist-board';
 import { BillingPanel } from './billing-panel';
 import { JudgesSettings } from './judges-settings';
 import { SaveBar } from './save-bar';
@@ -344,6 +345,7 @@ function Submissions({ initial, hackathonId }: { initial: Submission[]; hackatho
                 <Link href={`/submissions/${s.id}`} className="font-medium text-foreground hover:text-[#1E66F5] dark:hover:text-blue-400 transition-colors">
                   {s.teamName}
                 </Link>
+                {(s.runCount ?? 1) > 1 && <span className="ml-2 text-[11px] text-muted-foreground" title="Reviews run for this project">run {s.runCount}</span>}
                 {msg?.id === s.id && <p className={`text-xs ${msg.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{msg.text}</p>}
               </td>
               <td className="py-3">
@@ -428,6 +430,7 @@ export function OrganizerConsole({
     refreshHackathons();
   };
 
+  const shortlistMode = hackathon.config.mode === 'shortlist';
   const judged = submissions.filter((s) => s.status === 'judged').length;
   const reviewing = submissions.filter((s) => s.status === 'queued' || s.status === 'running').length;
   const failed = submissions.filter((s) => s.status === 'failed').length;
@@ -457,8 +460,8 @@ export function OrganizerConsole({
           <div className="flex items-center gap-2 shrink-0">
             <CopyLink path={`/hackathons/${hackathon.id}`} label="Copy participant link" />
             <ColoredButton type="button" color="blue" size="lg" className="h-9" onClick={() => change('arena')}>
-              <Swords aria-hidden />
-              Manage arena
+              {shortlistMode ? <ListChecks aria-hidden /> : <Swords aria-hidden />}
+              {shortlistMode ? 'Manage shortlist' : 'Manage arena'}
             </ColoredButton>
           </div>
         </div>
@@ -510,7 +513,7 @@ export function OrganizerConsole({
               value={id}
               className="relative py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:text-foreground transition-colors focus-visible:outline-none focus-visible:text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-full after:bg-transparent data-[state=active]:after:bg-[#1E66F5]"
             >
-              {label}
+              {id === 'arena' && shortlistMode ? 'Shortlist' : label}
               {id === 'participants' && pending > 0 && (
                 <span className="ml-1.5 rounded-full bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 tabular-nums" aria-label={`${pending} pending`}>{pending}</span>
               )}
@@ -535,7 +538,7 @@ export function OrganizerConsole({
           <JoinRequests hackathonId={hackathon.id} onPendingChange={setPending} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="arena" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
-          <ArenaBoard hackathon={hackathon} />
+          {shortlistMode ? <ShortlistBoard hackathon={hackathon} submissions={submissions} /> : <ArenaBoard hackathon={hackathon} />}
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="judging" className="pt-6 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JudgesSettings hackathon={hackathon} onSaved={saved} />
