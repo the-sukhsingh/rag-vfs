@@ -9,7 +9,7 @@
  */
 
 import { eq } from 'drizzle-orm';
-import { getDb, ensureDatabaseInitialized, schema } from '@/db';
+import { getDb, getRawClient, ensureDatabaseInitialized, schema } from '@/db';
 import { DEMO_USERS } from './auth-types';
 import {
   DEFAULT_JUDGES,
@@ -279,6 +279,33 @@ export function buildDemoDataset(now = new Date()): DemoDataset {
   participants.push({ hackathonId: 'demo-shortlist', userId: demoParticipant.id, status: 'pending' });
 
   return { users: fakeUsers, hackathons, participants, submissions };
+}
+
+/**
+ * Delete everything belonging to the demo hackathons and write the original data again.
+ * Brings back changed settings, judged/unjudged states, shortlist picks, arena matches and votes.
+ */
+export async function resetDemoData(): Promise<void> {
+  await ensureDatabaseInitialized();
+  const sql = getRawClient();
+  const ids = ['demo-arena', 'demo-shortlist'];
+  await sql.begin(async (tx) => {
+    const subs = tx`SELECT id FROM submissions WHERE hackathon_id IN ${tx(ids)}`;
+    const matches = tx`SELECT id FROM matches WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM votes WHERE match_id IN ${matches}`;
+    await tx`DELETE FROM match_turns WHERE match_id IN ${matches}`;
+    await tx`DELETE FROM matches WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM pipeline_steps WHERE submission_id IN ${subs}`;
+    await tx`DELETE FROM step_events WHERE submission_id IN ${subs}`;
+    await tx`DELETE FROM submission_revisions WHERE submission_id IN ${subs}`;
+    await tx`DELETE FROM review_runs WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM submissions WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM hackathon_participants WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM hackathon_organizers WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM billing_payments WHERE hackathon_id IN ${tx(ids)}`;
+    await tx`DELETE FROM hackathons WHERE id IN ${tx(ids)}`;
+  });
+  await ensureDemoData();
 }
 
 /** Write the demo data once. Safe to call on every demo sign-in. */
