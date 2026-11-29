@@ -1,8 +1,14 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getAllHackathons } from '@/lib/hackathons';
 import { getJoinStatus, getSessionUser, managedHackathonIds } from '@/lib/session';
 import { HackathonCard } from '@/components/open-innovation/hackathon-card';
 import { coloredButtonVariants } from '@/components/ui/colored-button-variants';
+
+export const metadata: Metadata = {
+  title: 'Hackathons | Quorum',
+  description: 'Open-innovation hackathons on Quorum: build anything, and every project gets the same review by five AI judges.',
+};
 
 export const dynamic = 'force-dynamic';
 

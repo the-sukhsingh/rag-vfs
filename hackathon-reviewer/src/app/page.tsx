@@ -1,4 +1,6 @@
 import { DottedGuide } from "@/components/ui/dotted-guide";
+import { JsonLd } from "@/components/seo/json-ld";
+import { homeStructuredData } from "@/lib/structured-data";
 import {
   HeroBackground,
   HeroSection,
@@ -15,10 +17,9 @@ function Divider() {
 }
 
 export default async function LandingPage() {
-  
-
   return (
     <div className="relative flex flex-col min-h-screen font-sans selection:bg-[#1E66F5] selection:text-white w-full bg-white dark:bg-background overflow-x-hidden">
+      <JsonLd data={homeStructuredData()} />
       <HeroBackground />
 
       <div className="relative z-10 w-full max-w-6xl mx-auto px-6 sm:px-8">

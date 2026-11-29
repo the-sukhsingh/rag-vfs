@@ -5,10 +5,25 @@ import { AuthProvider } from '@/components/auth-context';
 import { HackathonProvider } from '@/contexts/hackathon-context';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Quorum | Hackathons judged by agents that check the work',
-  description: 'Agents read the code, watch the demo and check every claim, so organizers get a ranked field and participants see exactly how they were judged.',
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: './' },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: 'Quorum | Hackathons judged by agents that check the work',
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: 'summary',
+    title: 'Quorum | Hackathons judged by agents that check the work',
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
