@@ -91,7 +91,9 @@ export async function createSubmission(input: {
     liveUrl: input.liveUrl,
     pitch: input.pitch,
     submittedBy: input.submittedBy,
-    status: 'queued',
+    // Judging starts only when an organizer runs it
+    status: 'submitted',
+    runCount: 0,
     createdAt: at,
     updatedAt: at,
   });

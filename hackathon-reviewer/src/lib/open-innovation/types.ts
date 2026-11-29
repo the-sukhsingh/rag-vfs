@@ -152,7 +152,12 @@ export interface PipelineStep {
   finishedAt: string | null;
 }
 
-export type SubmissionStatus = 'queued' | 'running' | 'judged' | 'failed';
+/**
+ * submitted: saved, waiting for an organizer to start judging (nothing runs on its own)
+ * queued/running: the review is in progress
+ * judged/failed: the review finished
+ */
+export type SubmissionStatus = 'submitted' | 'queued' | 'running' | 'judged' | 'failed';
 
 export interface AiModalityTokens {
   modality: string;
@@ -229,7 +234,7 @@ export interface Submission {
   judgeScores: Record<string, number | null> | null;
   /** Aggregated AI token & pricing metadata across pipeline steps. */
   aiUsage?: SubmissionAiUsage | null;
-  /** Number of pipeline runs executed for this submission (1 initial + reruns). */
+  /** Number of judging runs started for this submission. 0 until an organizer runs it. */
   runCount?: number;
   /** Picked by the organizer for the hand-off to their own judges (shortlist mode) */
   shortlisted?: boolean;

@@ -1,16 +1,14 @@
 import { NextResponse } from 'next/server';
-import { consumeHackathonRun, getHackathonById, refundHackathonRun } from '@/lib/hackathons';
+import { getHackathonById } from '@/lib/hackathons';
 import { submissionsOpen } from '@/lib/hackathon-types';
-import { pipelineGuardrails } from '@/lib/config';
 import { canManageHackathon, getSessionUser, unverifiedMessage } from '@/lib/session';
 import { clientIp, rateLimit, tooMany } from '@/lib/rate-limit';
 import { parseGitHubUrl } from '@/lib/github';
 import { submissionSnapshot } from '@/lib/open-innovation/views';
 import { getFlags, getSubmission, listRevisions, recordRevision, replaceFlags, resetPipeline, setSubmission, updateSubmissionFields } from '@/lib/open-innovation/store';
 import { submissionInAnyMatch } from '@/lib/open-innovation/arena';
-import { startPipeline, validateSubmission } from '@/lib/open-innovation/submit';
+import { validateSubmission } from '@/lib/open-innovation/submit';
 import { inspectRepo, scanInjection } from '@/lib/open-innovation/integrity';
-import { logReviewRun, reviewPacingError } from '@/lib/open-innovation/review-runs';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +25,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const snap = await submissionSnapshot(id, 0, { isOwner, canManage });
   if (!snap) return NextResponse.json({ success: false, error: 'Submission not found.' }, { status: 404 });
   const sub = snap.submission;
-  const finished = sub.status === 'judged' || sub.status === 'failed';
+  const finished = sub.status === 'submitted' || sub.status === 'judged' || sub.status === 'failed';
   const hackathon = await getHackathonById(row.hackathonId);
   const viewer = {
     isOwner,
@@ -40,9 +38,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 }
 
 /**
- * The owner edits their submission and it is reviewed again from scratch.
- * Allowed while the hackathon is open (active and before its deadline), the
- * last run has finished, and the project is neither in the arena nor on the shortlist.
+ * The owner edits their submission. Saving never starts a review: if it had been judged,
+ * the old score is cleared and it waits for an organizer to run judging again.
+ * Allowed while the hackathon is open (active and before its deadline), no review
+ * is in progress, and the project is neither in the arena nor on the shortlist.
  *
  * The repository is fixed at first submission. Without that rule a team could
  * read its score, swap in a different project, and be judged again as often as
@@ -95,37 +94,20 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     );
   }
 
-  const currentRuns = sub.runCount ?? 1;
-  const maxRuns = 1 + hackathon.quota.maxRerunsPerSubmission;
-  if (!pipelineGuardrails().quotaDisabled && currentRuns >= maxRuns) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: `This submission has reached the ${hackathon.quota.maxRerunsPerSubmission} re-review limit on the ${hackathon.quota.planName} plan.`,
-      },
-      { status: 429 },
-    );
-  }
-  const pacing = await reviewPacingError(hackathon.id, id, 'edit');
-  if (pacing) return NextResponse.json({ success: false, error: pacing }, { status: 429 });
-
-  const credit = await consumeHackathonRun(hackathon.id);
-  if (!credit.ok) {
-    return NextResponse.json({ success: false, error: credit.error, quota: credit.quota }, { status: 402 });
-  }
-
-  await recordRevision(sub);
+  // The score belongs to the old version, so it is not kept once the entry changes
+  const judgedBefore = sub.status === 'judged' || sub.status === 'failed';
+  if (judgedBefore) await recordRevision(sub);
   await updateSubmissionFields(id, checked.fields);
-  await resetPipeline(id, hackathon.config.judges);
-  await setSubmission(id, { status: 'queued', score: null, judgeScores: {}, aiUsage: null, runCount: currentRuns + 1 });
-  await logReviewRun(hackathon.id, id, 'edit', user.id);
+  if (judgedBefore) {
+    await resetPipeline(id, hackathon.config.judges);
+    await setSubmission(id, { status: 'submitted', score: null, judgeScores: {}, aiUsage: null });
+  }
 
   // Same repository, so only the repo-history flags are refreshed; the pitch may have changed
   const parsed = parseGitHubUrl(sub.repoUrl);
   const repo = parsed ? await inspectRepo(parsed.owner, parsed.repo, hackathon.startDate) : null;
   await replaceFlags(id, 'submit', [...(repo?.ok ? repo.flags : []), ...scanInjection(checked.fields.pitch, 'pitch', 'submit')]);
 
-  const startError = await startPipeline(id);
-  if (startError) await refundHackathonRun(hackathon.id);
-  return NextResponse.json({ success: true, warning: startError ?? undefined });
+  // Saving never starts a review: an organizer runs judging
+  return NextResponse.json({ success: true });
 }

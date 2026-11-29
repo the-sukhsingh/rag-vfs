@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { consumeHackathonRun, getHackathonById, refundHackathonRun } from '@/lib/hackathons';
+import { getHackathonById } from '@/lib/hackathons';
 import { submissionsOpen } from '@/lib/hackathon-types';
 import { canManageHackathon, getSessionUser, isHackathonParticipant, isParticipant, unverifiedMessage } from '@/lib/session';
 import { clientIp, rateLimit, tooMany } from '@/lib/rate-limit';
@@ -7,9 +7,8 @@ import { parseGitHubUrl } from '@/lib/github';
 import { createSubmission, findSubmissionByRepo, getUserSubmission, isUniqueViolation, listSubmissions, replaceFlags } from '@/lib/open-innovation/store';
 import { openMatchSubmissionIds } from '@/lib/open-innovation/arena';
 import { redactSubmission, shortlistHidesScores } from '@/lib/open-innovation/views';
-import { startPipeline, validateSubmission } from '@/lib/open-innovation/submit';
+import { validateSubmission } from '@/lib/open-innovation/submit';
 import { inspectRepo, ownershipCode, readmeHasCode, scanInjection } from '@/lib/open-innovation/integrity';
-import { logReviewRun, reviewPacingError } from '@/lib/open-innovation/review-runs';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +36,7 @@ export async function GET(req: Request) {
   });
 }
 
-/** A participant submits once per hackathon; the pipeline starts straight away. */
+/** A participant submits once per hackathon. The entry waits until an organizer runs judging. */
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ success: false, error: 'Sign in to submit a project.' }, { status: 401 });
@@ -105,13 +104,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const pacing = await reviewPacingError(hackathon.id, null, 'submit');
-  if (pacing) return NextResponse.json({ success: false, error: pacing }, { status: 429 });
-
-  const credit = await consumeHackathonRun(hackathon.id);
-  if (!credit.ok) {
-    return NextResponse.json({ success: false, error: credit.error, quota: credit.quota }, { status: 402 });
-  }
+  // Saving an entry costs nothing and runs nothing: an organizer starts judging
 
   let sub;
   try {
@@ -123,15 +116,11 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     // Two requests raced past the checks above; the database index let only one through
-    await refundHackathonRun(hackathon.id);
     if (isUniqueViolation(err)) {
       return NextResponse.json({ success: false, error: 'You already submitted to this hackathon, or this repository was already entered.' }, { status: 409 });
     }
     throw err;
   }
-  await logReviewRun(hackathon.id, sub.id, 'submit', user.id);
   await replaceFlags(sub.id, 'submit', [...repo.flags, ...scanInjection(checked.fields.pitch, 'pitch', 'submit')]);
-  const startError = await startPipeline(sub.id);
-  if (startError) await refundHackathonRun(hackathon.id);
-  return NextResponse.json({ success: true, submission: sub, warning: startError ?? undefined });
+  return NextResponse.json({ success: true, submission: sub });
 }

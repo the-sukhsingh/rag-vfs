@@ -91,7 +91,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             lastSteps = key;
             send('state', { submission: snap.submission, steps: snap.steps, scoresHidden: snap.scoresHidden });
           }
-          const finished = snap.submission.status === 'judged' || snap.submission.status === 'failed';
+          const finished = ['submitted', 'judged', 'failed'].includes(snap.submission.status);
           idleTicks = finished && !snap.events.length ? idleTicks + 1 : 0;
           if (idleTicks >= 2) {
             send('end', {});
