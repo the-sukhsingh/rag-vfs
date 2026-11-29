@@ -221,15 +221,19 @@ export function JudgesSettings({ hackathon, onSaved, arenaStarted = false }: { h
           </span>
         </label>
         {config.mode === 'shortlist' && (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Default shortlist size
+          <label className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-card p-3.5">
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium text-foreground">Default shortlist size</span>
+              <span className="block text-xs text-muted-foreground">How many projects you pick as winners from the AI-ranked list.</span>
+            </span>
             <input
               type="number"
               min={1}
               max={100}
               value={config.shortlist.size}
               onChange={(e) => edit((c) => ({ ...c, shortlist: { size: Number(e.target.value) } }))}
-              className={`${input} w-20 tabular-nums`}
+              className={`${input} !w-20 shrink-0 tabular-nums`}
+              aria-label="Default shortlist size"
             />
           </label>
         )}
