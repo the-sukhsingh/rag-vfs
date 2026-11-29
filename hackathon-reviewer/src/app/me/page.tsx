@@ -9,6 +9,7 @@ import { HackathonCard } from '@/components/open-innovation/hackathon-card';
 export const dynamic = 'force-dynamic';
 
 const STATUS = {
+  submitted: 'Submitted. Waiting for the organizers to start judging',
   queued: 'Queued for review',
   running: 'Agents are reviewing it',
   judged: 'Judged',

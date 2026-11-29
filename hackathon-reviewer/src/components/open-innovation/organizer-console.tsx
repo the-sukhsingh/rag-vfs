@@ -319,6 +319,7 @@ function Organizers({ hackathonId, initial, me }: { hackathonId: string; initial
 /* ---------- Submissions ---------- */
 
 const SUB_STATUS: Record<Submission['status'], { label: string; tone: string }> = {
+  submitted: { label: 'Awaiting judging', tone: 'text-amber-700 dark:text-amber-400 bg-amber-500/10' },
   queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted/70' },
   running: { label: 'Reviewing', tone: 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' },
   judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },
@@ -336,6 +337,24 @@ const FLAG_TONE: Record<SubmissionFlag['severity'], string> = {
 function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; hackathonId: string; flags: Record<string, SubmissionFlag[]> }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [bulk, setBulk] = useState<{ text: string; ok: boolean } | null>(null);
+  const waiting = initial.filter((s) => s.status === 'submitted').length;
+
+  const judgeAll = async () => {
+    setBusy('all');
+    setBulk(null);
+    try {
+      const res = await fetch(`/api/hackathons/${encodeURIComponent(hackathonId)}/judging`, { method: 'POST' });
+      const data = await res.json();
+      if (!data.success) setBulk({ ok: false, text: data.error ?? 'Could not start judging.' });
+      else setBulk({ ok: !data.stoppedBecause, text: `Started ${data.started} of ${data.waiting}.${data.stoppedBecause ? ' ' + data.stoppedBecause : ''}` });
+    } catch {
+      setBulk({ ok: false, text: 'Could not reach the server.' });
+    } finally {
+      setBusy(null);
+      router.refresh();
+    }
+  };
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
   const rerun = async (id: string) => {
@@ -344,7 +363,7 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
     const res = await fetch(`/api/submissions/${id}/rerun`, { method: 'POST' });
     const data = await res.json();
     setBusy(null);
-    setMsg({ id, ok: !!data.success, text: data.success ? 'Review restarted' : (data.error ?? 'Could not restart.') });
+    setMsg({ id, ok: !!data.success, text: data.success ? 'Judging started' : (data.error ?? 'Could not restart.') });
     router.refresh();
   };
 
@@ -361,6 +380,24 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
   }
   const sorted = [...initial].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.createdAt.localeCompare(a.createdAt));
   return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card px-4 py-3">
+        <p className="text-xs text-muted-foreground max-w-xl">
+          Projects are not judged when teams submit. They wait here until you run judging, one at a time or all together. Each run uses one review credit.
+        </p>
+        <div className="flex items-center gap-3">
+          {bulk && <span role="status" className={`text-xs ${bulk.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{bulk.text}</span>}
+          <button
+            type="button"
+            onClick={judgeAll}
+            disabled={busy !== null || waiting === 0}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#1E66F5] text-white text-xs font-medium hover:bg-[#1E66F5]/90 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-40"
+          >
+            {busy === 'all' && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+            Judge all waiting ({waiting})
+          </button>
+        </div>
+      </div>
     <div className="rounded-xl border border-border/70 bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
@@ -398,7 +435,7 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
               </td>
               <td className="py-3 text-right font-mono tabular-nums text-foreground">{s.score ?? '–'}</td>
               <td className="py-3 pr-4 text-right">
-                {(s.status === 'judged' || s.status === 'failed' || ((s.status === 'queued' || s.status === 'running') && Date.now() - Date.parse(s.updatedAt) > STALE_MS)) && (
+                {(s.status === 'submitted' || s.status === 'judged' || s.status === 'failed' || ((s.status === 'queued' || s.status === 'running') && Date.now() - Date.parse(s.updatedAt) > STALE_MS)) && (
                   <button
                     type="button"
                     onClick={() => rerun(s.id)}
@@ -406,7 +443,7 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
                     className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     {busy === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" aria-hidden />}
-                    {s.status === 'queued' || s.status === 'running' ? 'Restart stuck review' : 'Re-run'}
+                    {s.status === 'queued' || s.status === 'running' ? 'Restart stuck review' : s.status === 'submitted' ? 'Run judging' : 'Re-run'}
                   </button>
                 )}
               </td>
@@ -417,6 +454,7 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
       <p className="px-4 py-2.5 border-t border-border/60 text-[11px] text-muted-foreground">
         Scores show here even while a project is in the arena. Re-run a review after a failure.
       </p>
+    </div>
     </div>
   );
 }
@@ -480,10 +518,12 @@ export function OrganizerConsole({
   const shortlistMode = hackathon.config.mode === 'shortlist';
   const judged = submissions.filter((s) => s.status === 'judged').length;
   const reviewing = submissions.filter((s) => s.status === 'queued' || s.status === 'running').length;
+  const awaiting = submissions.filter((s) => s.status === 'submitted').length;
   const failed = submissions.filter((s) => s.status === 'failed').length;
   const stats = [
     ['Projects', submissions.length],
     ['Judged', judged],
+    ...(awaiting > 0 ? ([['Awaiting judging', awaiting]] as const) : []),
     ...(reviewing > 0 ? ([['Reviewing', reviewing]] as const) : []),
     ...(failed > 0 ? ([['Incomplete', failed]] as const) : []),
   ] as const;

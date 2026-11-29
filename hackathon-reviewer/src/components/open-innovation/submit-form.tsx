@@ -86,8 +86,8 @@ export function SubmitProjectForm({ hackathon, existing, proofCode }: { hackatho
         </h1>
         <p className="text-sm text-muted-foreground">
           {editing
-            ? 'Saving starts a fresh review: the agents and judges look at it again from the start.'
-            : 'Build anything. You submit once, then watch the agents review it live.'}
+            ? 'Saving updates your entry. It is not judged until the organizers run judging, and any earlier score is cleared.'
+            : 'Build anything. You submit once. The organizers start judging, and the review appears on your project page.'}
         </p>
       </div>
 
@@ -152,11 +152,11 @@ export function SubmitProjectForm({ hackathon, existing, proofCode }: { hackatho
 
         <div className="flex items-center justify-between gap-4 pt-1">
           <p className="text-xs text-muted-foreground">
-            Code, demo and live link are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
+            When an organizer runs judging, code, demo and live link are reviewed in parallel, then fact-checked, then scored by {hackathon.config.judges.length} judges.
           </p>
           <ColoredButton type="submit" color="blue" size="sm" disabled={submitting} className="h-9 px-4 font-semibold gap-1.5 shrink-0">
             {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
-            <Morph>{submitting ? (editing ? 'Saving' : 'Submitting') : editing ? 'Save and review again' : 'Submit project'}</Morph>
+            <Morph>{submitting ? (editing ? 'Saving' : 'Submitting') : editing ? 'Save changes' : 'Submit project'}</Morph>
           </ColoredButton>
         </div>
       </form>

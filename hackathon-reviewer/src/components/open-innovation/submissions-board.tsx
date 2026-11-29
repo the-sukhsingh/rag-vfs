@@ -10,6 +10,7 @@ import type { Hackathon } from '@/lib/hackathon-types';
 import type { Submission } from '@/lib/open-innovation/types';
 
 const STATUS: Record<Submission['status'], { label: string; tone: string }> = {
+  submitted: { label: 'Awaiting judging', tone: 'text-amber-700 dark:text-amber-400 bg-amber-500/10' },
   queued: { label: 'Queued', tone: 'text-muted-foreground bg-muted' },
   running: { label: 'Reviewing', tone: 'text-[#1E66F5] dark:text-blue-400 bg-[#1E66F5]/10' },
   judged: { label: 'Judged', tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10' },

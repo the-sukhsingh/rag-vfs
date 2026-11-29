@@ -66,7 +66,7 @@ function useSubmissionStream(id: string) {
         if (cancelled) return;
         if (!data.success) setError(data.error ?? 'Submission not found.');
         else setSnap(data);
-        if (data.submission && (data.submission.status === 'judged' || data.submission.status === 'failed')) {
+        if (data.submission && ['submitted', 'judged', 'failed'].includes(data.submission.status)) {
           clearInterval(poll);
         }
       };
@@ -79,6 +79,14 @@ function useSubmissionStream(id: string) {
       if (poll) clearInterval(poll);
     };
   }, [id, reload]);
+
+  // Nothing is running while an entry waits for judging; look again now and then so the page picks up the start
+  const waiting = snap?.submission.status === 'submitted';
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => setReload((n) => n + 1), 20_000);
+    return () => clearInterval(t);
+  }, [waiting]);
 
   return { snap, error, restart: () => setReload((n) => n + 1) };
 }
@@ -394,7 +402,8 @@ export function PipelineView({ id }: { id: string }) {
   }
 
   const s = snap.submission;
-  const finished = s.status === 'judged' || s.status === 'failed';
+  const awaiting = s.status === 'submitted';
+  const finished = awaiting || s.status === 'judged' || s.status === 'failed';
   const step = (k: string) => snap.steps.find((x) => x.step === k);
   const judgeSteps = snap.judges.map((j) => step(`judge:${j.id}`));
   const anyJudged = judgeSteps.some((x) => x?.status === 'done' || x?.status === 'failed');
@@ -496,7 +505,9 @@ export function PipelineView({ id }: { id: string }) {
               </>
             ) : (
               <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-muted text-sm text-muted-foreground">
-                {finished ? (
+                {awaiting ? (
+                  'Awaiting judging'
+                ) : finished ? (
                   'No score'
                 ) : (
                   <>
@@ -509,18 +520,26 @@ export function PipelineView({ id }: { id: string }) {
           </div>
         </header>
 
+        {awaiting && (
+          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+            {viewer.canManage
+              ? 'This entry has not been judged yet. Run judging when you are ready; it uses one review credit.'
+              : 'Your entry is saved. It is not judged automatically: the organizers start judging, and the results appear here when they do.'}
+          </p>
+        )}
+
         {finished && (viewer.canEdit || viewer.canManage) && (
           <div className="flex flex-wrap items-center gap-2">
             {viewer.canEdit && (
               <Link href={`/hackathons/${s.hackathonId}/submit`} className={secondary}>
                 <Pencil className="size-3.5" aria-hidden />
-                Edit and resubmit
+                {awaiting ? 'Edit your entry' : 'Edit and resubmit'}
               </Link>
             )}
             {viewer.canManage && (
               <button type="button" onClick={rerun} disabled={rerunning} className={secondary}>
                 {rerunning ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <RotateCcw className="size-3.5" aria-hidden />}
-                Re-run review
+                {awaiting ? 'Run judging' : 'Re-run review'}
               </button>
             )}
             {rerunError && (
