@@ -334,7 +334,7 @@ const FLAG_TONE: Record<SubmissionFlag['severity'], string> = {
   high: 'text-destructive bg-destructive/10',
 };
 
-function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; hackathonId: string; flags: Record<string, SubmissionFlag[]> }) {
+function Submissions({ initial, hackathonId, flags, locked, onUpgrade }: { initial: Submission[]; hackathonId: string; flags: Record<string, SubmissionFlag[]>; locked: boolean; onUpgrade: () => void }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [bulk, setBulk] = useState<{ text: string; ok: boolean } | null>(null);
@@ -383,14 +383,23 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-card px-4 py-3">
         <p className="text-xs text-muted-foreground max-w-xl">
-          Projects are not judged when teams submit. They wait here until you run judging, one at a time or all together. Each run uses one review credit.
+          {locked ? (
+            <>
+              Judging starts once this hackathon is on a paid plan.{' '}
+              <button type="button" onClick={onUpgrade} className="font-medium text-[#1E66F5] dark:text-blue-400 hover:underline">
+                Upgrade to start judging
+              </button>
+            </>
+          ) : (
+            'Projects are not judged when teams submit. They wait here until you run judging, one at a time or all together. Each run uses one review credit.'
+          )}
         </p>
         <div className="flex items-center gap-3">
           {bulk && <span role="status" className={`text-xs ${bulk.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive'}`}>{bulk.text}</span>}
           <button
             type="button"
             onClick={judgeAll}
-            disabled={busy !== null || waiting === 0}
+            disabled={locked || busy !== null || waiting === 0}
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#1E66F5] text-white text-xs font-medium hover:bg-[#1E66F5]/90 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-40"
           >
             {busy === 'all' && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
@@ -439,7 +448,7 @@ function Submissions({ initial, hackathonId, flags }: { initial: Submission[]; h
                   <button
                     type="button"
                     onClick={() => rerun(s.id)}
-                    disabled={busy === s.id}
+                    disabled={locked || busy === s.id}
                     className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border/70 text-xs font-medium text-foreground hover:bg-muted/60 active:scale-[0.97] transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     {busy === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCcw className="size-3.5" aria-hidden />}
@@ -619,7 +628,7 @@ export function OrganizerConsole({
         </TabsPrimitive.List>
 
         <TabsPrimitive.Content value="submissions" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
-          <Submissions initial={submissions} hackathonId={hackathon.id} flags={flags} />
+          <Submissions initial={submissions} hackathonId={hackathon.id} flags={flags} locked={hackathon.planId === 'sandbox'} onUpgrade={() => change('billing')} />
         </TabsPrimitive.Content>
         <TabsPrimitive.Content value="participants" className="pt-5 focus-visible:outline-none animate-in fade-in-0 duration-200">
           <JoinRequests hackathonId={hackathon.id} onPendingChange={setPending} />

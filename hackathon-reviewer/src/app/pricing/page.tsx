@@ -4,7 +4,7 @@ import { PricingPageClient } from '@/components/pricing/pricing-page-client';
 export const metadata: Metadata = {
   title: 'Pricing — Quorum',
   description:
-    'Flat per-hackathon pricing for autonomous AI code reviews, demo walkthroughs, fact-checking, and arena voting. Start free with 3 sandbox projects; Event passes start at $149.',
+    'Flat per-hackathon pricing for autonomous AI code reviews, demo walkthroughs, fact-checking, and arena voting. Set up a hackathon for free and upgrade to start judging; Starter passes start at $49.',
 };
 
 export default function PricingPage() {

@@ -33,9 +33,9 @@ const COMPARISON_GROUPS: MatrixGroup[] = [
   {
     group: "Review volume & guardrails",
     rows: [
-      { label: "Reviewed projects included", sandbox: "3 projects", starter: "50 projects", event: "150 projects", scale: "500 projects" },
-      { label: "Re-reviews per project (edits & reruns)", sandbox: "1 per project", starter: "1 per project", event: "2 per project", scale: "3 per project" },
-      { label: "Fact-check claim cap per submission", sandbox: "8 claims", starter: "14 claims", event: "20 claims", scale: "30 claims" },
+      { label: "Reviewed projects included", sandbox: "Upgrade to judge", starter: "50 projects", event: "150 projects", scale: "500 projects" },
+      { label: "Re-reviews per project (edits & reruns)", sandbox: false, starter: "1 per project", event: "2 per project", scale: "3 per project" },
+      { label: "Fact-check claim cap per submission", sandbox: false, starter: "14 claims", event: "20 claims", scale: "30 claims" },
       { label: "Top-up packs (+25 projects)", sandbox: false, starter: `$${TOP_UP_PACK.priceUsd} / pack`, event: `$${TOP_UP_PACK.priceUsd} / pack`, scale: `$${TOP_UP_PACK.priceUsd} / pack` },
     ],
   },
