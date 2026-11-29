@@ -14,6 +14,7 @@ import { hashPassword, sessionCookieOptions, signPurposeToken, signSessionToken,
 import { markEmailVerified, type User } from '@/lib/auth';
 import { sendEmail, verificationRequired } from '@/lib/email';
 import { appBaseUrl } from '@/lib/dodo';
+import { ensureDemoData } from '@/lib/demo-data';
 import { clientIp, rateLimit, tooMany } from '@/lib/rate-limit';
 
 function isGoogleConfigured(): boolean {
@@ -86,6 +87,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       }
       const role: UserRole = body.role === 'organizer' ? 'organizer' : 'participant';
       const demo = DEMO_USERS.find((u) => u.role === role)!;
+      // Fill the demo hackathons with dummy data the first time. A failure here must not block signing in.
+      await ensureDemoData().catch((err) => console.warn('[demo] could not write demo data:', (err as Error).message));
       const user = (await findUserByEmail(demo.email)) ?? demo;
       store.set(AUTH_COOKIE_NAME, signSessionToken(user.id), cookieOpts);
       return NextResponse.json({ success: true, user });
